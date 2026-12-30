@@ -110,7 +110,8 @@ class LiveFlowTest extends LiveTest {
 			for (int i = 0; i < screens.size(); i++) {
 				JsonNode mine = await(screens.get(i), "QUESTION_CLOSED", question);
 				assertThat(mine.path("result")).isEqualTo(JSON.readTree(
-						i < 70 ? "{\"share\":1.0,\"points\":1000}" : "{\"share\":0.0,\"points\":0}"));
+						i < 70 ? "{\"share\":1.0,\"points\":1000,\"maxPoints\":1000}"
+								: "{\"share\":0.0,\"points\":0,\"maxPoints\":1000}"));
 				assertThat(mine.at("/me/points").asInt()).isEqualTo(i < 70 ? 1000 * number : 0);
 				assertThat(mine.at("/solution/correct/0").asString()).isEqualTo("a");
 				assertThat(mine.has("answers")).isFalse();
@@ -229,7 +230,7 @@ class LiveFlowTest extends LiveTest {
 		clock.advance(Duration.ofSeconds(21));
 
 		assertThat(await(screen, "QUESTION_CLOSED", 1).path("result"))
-				.isEqualTo(JSON.readTree("{\"share\":0.0,\"points\":0}"));
+				.isEqualTo(JSON.readTree("{\"share\":0.0,\"points\":0,\"maxPoints\":1000}"));
 		assertProblem(answer(game, bo.token(), selected(1, "a")), 409, "Conflict", "question_closed");
 	}
 

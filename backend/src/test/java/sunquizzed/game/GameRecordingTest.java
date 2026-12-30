@@ -71,7 +71,7 @@ class GameRecordingTest {
 						FinishedGame.Player::points)
 				.containsExactly(tuple(anna, "Anna", 1, 1000), tuple(null, "Bo", 2, 0), tuple(null, "Late", 2, 0));
 		assertThat(result.players().get(0).answers())
-				.containsExactly(new FinishedGame.Answered(1, Games.json("{\"selected\":[\"a\"]}"), 1.0, 1000));
+				.containsExactly(new FinishedGame.Answered(1, Games.json("{\"selected\":[\"a\"]}"), 1.0, 1000, null, null, 1000));
 		assertThat(result.players().get(2).answers()).isEmpty();
 		assertThat(late.accountId).isNull();
 	}

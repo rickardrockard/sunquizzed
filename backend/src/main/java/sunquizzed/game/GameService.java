@@ -869,13 +869,13 @@ class GameService implements MediaHolders {
 				.stream()
 				.map(player -> new FinishedGame.Player(player.accountId, player.nickname,
 						1 + (int) game.players.values().stream().filter(other -> other.points > player.points).count(),
-						player.points, answered(player)))
+						player.points, answered(game, player)))
 				.toList();
 		return new FinishedGame(game.id, game.quiz.quizId(), game.quiz.version(), game.quiz.title(), questions,
 				game.host.accountId, finishedAt, game.questionsClosed, players);
 	}
 
-	private static List<FinishedGame.Answered> answered(Player player) {
+	private static List<FinishedGame.Answered> answered(Game game, Player player) {
 		return player.results.entrySet()
 				.stream()
 				.sorted(Map.Entry.comparingByKey())
@@ -885,7 +885,9 @@ class GameService implements MediaHolders {
 					return new FinishedGame.Answered(entry.getKey(), sent == null ? null : sent.value(),
 							result == null ? null : result.share(), result == null ? null : result.points(),
 							result == null ? null : result.tally(),
-							result == null ? null : result.shares());
+							result == null ? null : result.shares(), sent == null ? null : game.questions
+									.get(entry.getKey() - 1)
+									.maxPoints(Objects.requireNonNullElse(sent.step(), 1)));
 				})
 				.toList();
 	}

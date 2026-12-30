@@ -31,6 +31,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import sunquizzed.game.LiveClient;
+import sunquizzed.questiontype.Timing;
 import sunquizzed.result.FinishedGame;
 import sunquizzed.result.GameResults;
 import tools.jackson.databind.JsonNode;
@@ -270,6 +271,26 @@ class SavedResultsTest extends AccountTest {
 		assertThat(question.has("answer")).isFalse();
 		assertThat(question.path("share").asDouble()).isZero();
 		assertThat(question.has("points")).isTrue();
+	}
+
+	/** An answer of an older game has none of its own, and gets the question's. */
+	@Test
+	void theHistoryTellsWhatEachAnswerCouldGive() {
+		var user = user("host");
+		var browser = loggedIn(user);
+		var question = new FinishedGame.Question(1000, Timing.LIMIT, 20, List.of(), null, null);
+		var answers = List.of(new FinishedGame.Answered(1, null, 1.0, 600, null, null, 600),
+				new FinishedGame.Answered(2, null, 1.0, 600));
+		var game = new FinishedGame(UUID.randomUUID(), UUID.randomUUID(), 1, "Q", List.of(question, question),
+				accountOf(user), clock.instant(), 2,
+				List.of(new FinishedGame.Player(accountOf(user), "n", 1, 1200, answers)));
+
+		results.save(game);
+		awaitSaved(1);
+
+		JsonNode questions = json(browser.get("/api/results/played/" + game.id()), 200).path("questions");
+		assertThat(questions.get(0).path("maxPoints").asInt()).isEqualTo(600);
+		assertThat(questions.get(1).path("maxPoints").asInt()).isEqualTo(1000);
 	}
 
 	@Test
