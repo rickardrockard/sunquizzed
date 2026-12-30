@@ -17,7 +17,7 @@ import { MediaImage } from '../blocks/media-image';
 import { DesignBlock, TypedRight } from './design';
 import { followKeyboard, sheet } from './keyboard';
 import { SuggestField } from './suggest-field';
-import { formatNumber, numberOf, shareOf } from './values';
+import { couldBeMisread, formatNumber, numberOf, shareOf } from './values';
 
 /** A field block: typed in on a phone, shown on the big screen, and marked once closed. */
 @Component({
@@ -126,6 +126,13 @@ import { formatNumber, numberOf, shareOf } from './values';
         </span>
         @if (invalid()) {
           <p class="field-error" role="alert">{{ 'parts.number' | translate }}</p>
+        } @else if (block().number) {
+          <!-- Always there, so that nothing moves as it comes and goes. -->
+          <p class="d-read soft small" aria-live="polite">
+            @if (readAs(); as number) {
+              {{ 'parts.readAs' | translate: { number } }}
+            }
+          </p>
         }
       </div>
     }
@@ -137,6 +144,9 @@ import { formatNumber, numberOf, shareOf } from './values';
     }
     p {
       margin: 0;
+    }
+    .d-read {
+      min-height: 1lh;
     }
     .d-line {
       display: flex;
@@ -252,12 +262,7 @@ export class DesignField {
   /** What is in a plain or a number field. */
   protected readonly written = computed(() => {
     const value = this.value();
-    return (
-      this.own() ??
-      (typeof value === 'number'
-        ? formatNumber(value, this.language() ?? 'en').replace(/[\s\u00a0\u202f]/g, '')
-        : (value ?? ''))
-    );
+    return this.own() ?? (typeof value === 'number' ? this.ungrouped(value) : (value ?? ''));
   });
   private readonly left = signal(false);
   protected readonly invalid = computed(
@@ -265,8 +270,15 @@ export class DesignField {
       !!this.block().number &&
       this.left() &&
       !!this.written().trim() &&
-      numberOf(this.written()) === null,
+      this.numberIn(this.written()) === null,
   );
+
+  /** How a number with a separator was understood, without grouping it again. */
+  protected readonly readAs = computed(() => {
+    const written = this.written();
+    const number = couldBeMisread(written) ? this.numberIn(written) : null;
+    return number === null ? null : this.ungrouped(number);
+  });
 
   protected readonly share = computed(() => {
     const value = this.value();
@@ -305,6 +317,17 @@ export class DesignField {
     });
   }
 
+  private numberIn(text: string): number | null {
+    return numberOf(text, this.language() ?? 'en');
+  }
+
+  private ungrouped(value: number): string {
+    return new Intl.NumberFormat(this.language() ?? 'en', {
+      maximumFractionDigits: 6,
+      useGrouping: false,
+    }).format(value);
+  }
+
   private shown(value: string | number | undefined): string {
     if (typeof value === 'number') {
       return formatNumber(value, this.language() ?? 'en', this.block().unit);
@@ -315,7 +338,7 @@ export class DesignField {
   protected type(text: string): void {
     this.left.set(false);
     this.own.set(text);
-    this.typed.emit(this.block().number ? numberOf(text) : text.trim() ? text : null);
+    this.typed.emit(this.block().number ? this.numberIn(text) : text.trim() ? text : null);
   }
 
   /** A list: the field and its suggestions cover what the keyboard leaves. */

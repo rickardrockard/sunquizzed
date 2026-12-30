@@ -1,5 +1,14 @@
 import { HttpClient } from '@angular/common/http';
-import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  DestroyRef,
+  Injectable,
+  InjectionToken,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Subscription, timer } from 'rxjs';
 import { Problem, toProblem } from '../api/problem';
 import type { Drafts } from '../game/design/drafts';
@@ -24,7 +33,14 @@ interface Kept {
   token: string;
   question: number;
   answer: unknown;
+  /** A draft that the server is to have too. */
+  server?: boolean;
 }
+
+/** The code that keeps a draft on the server, which is not in the player page's own download. */
+export const FETCH_DRAFTS = new InjectionToken('fetch Drafts', {
+  factory: () => () => import('../game/design/drafts'),
+});
 
 const keptKey = (pin: string) => `sunquizzed.answer.${pin}`;
 /** What is chosen and not yet sent, so that a reload does not lose what was typed. */
@@ -40,10 +56,12 @@ export class AnswerSender {
   private readonly api = inject(GameApi);
   private readonly session = inject(GameSession);
   private readonly http = inject(HttpClient);
+  private readonly fetchDrafts = inject(FETCH_DRAFTS);
 
   private pin = '';
   /** For a question with several parts; fetched when there is something to keep. */
   private drafts: Promise<Drafts> | null = null;
+  private fetchAgain: Subscription | null = null;
   private readonly draft = signal<{ question: number; answer: unknown } | null>(null);
   private readonly attempt = signal<Attempt | null>(null);
   private request: Subscription | null = null;
@@ -122,7 +140,11 @@ export class AnswerSender {
       this.request?.unsubscribe();
       this.retry?.unsubscribe();
       this.pause?.unsubscribe();
-      void this.drafts?.then((drafts) => drafts.stop());
+      this.fetchAgain?.unsubscribe();
+      void this.drafts?.then(
+        (drafts) => drafts.stop(),
+        () => undefined,
+      );
     });
     effect(() => {
       if (this.session.status() === 'lost') {
@@ -168,17 +190,36 @@ export class AnswerSender {
       this.draft.set({ question, answer });
       const token = this.session.token();
       if (token) {
-        store(draftKey(this.pin), { token, question, answer });
+        store(draftKey(this.pin), { token, question, answer, server });
       }
-      if (token && server && this.open()) {
-        this.drafts ??= import('../game/design/drafts').then(
-          (module) => new module.Drafts(this.http),
-        );
-        void this.drafts.then((drafts) =>
-          drafts.keep({ pin: this.pin, token, questionNumber: question, answer }),
-        );
+      if (server) {
+        this.keepOnServer();
       }
     }
+  }
+
+  /** Gives the server the draft as it is now; fetching the code for it is tried until it works. */
+  private keepOnServer(): void {
+    const draft = this.draft();
+    const token = this.session.token();
+    if (!draft || !token || !this.open() || draft.question !== this.question() || this.sent()) {
+      return;
+    }
+    this.fetchAgain?.unsubscribe();
+    this.drafts ??= this.fetchDrafts().then((module) => new module.Drafts(this.http));
+    this.drafts.then(
+      (drafts) => {
+        if (!this.locked()) {
+          const { question, answer } = draft;
+          drafts.keep({ pin: this.pin, token, questionNumber: question, answer });
+        }
+      },
+      () => {
+        this.drafts = null;
+        this.fetchAgain?.unsubscribe();
+        this.fetchAgain = timer(RETRY).subscribe(() => this.keepOnServer());
+      },
+    );
   }
 
   /**
@@ -190,7 +231,11 @@ export class AnswerSender {
       return;
     }
     this.draft.set({ question, answer });
-    void this.drafts?.then((drafts) => drafts.cancel());
+    this.fetchAgain?.unsubscribe();
+    void this.drafts?.then(
+      (drafts) => drafts.cancel(),
+      () => undefined,
+    );
     this.deliver(question, answer);
   }
 
@@ -242,6 +287,10 @@ export class AnswerSender {
       drop(draftKey(this.pin));
     } else if (this.draft()?.question !== kept.question) {
       this.draft.set({ question: kept.question, answer: kept.answer });
+      // A change just before the reload may not have reached the server.
+      if (kept.server && !stored(keptKey(this.pin))) {
+        this.keepOnServer();
+      }
     }
   }
 

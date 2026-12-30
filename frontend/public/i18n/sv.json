@@ -1320,6 +1320,7 @@
     "noneInList": "Finns inte i listan.",
     "listFailed": "Listan kunde inte hämtas.",
     "number": "Skriv ett tal.",
+    "readAs": "Tolkat som {{number}}",
     "close": "Nära",
     "none": "Inget svar",
     "onPhones": "Skrivs på telefonerna",
