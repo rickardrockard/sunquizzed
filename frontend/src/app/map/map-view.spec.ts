@@ -1,0 +1,177 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import { provideTranslations } from '../i18n/provide-translations';
+import { COUNTRIES, useFakeCanvas } from '../testing/map';
+import { Pin, View } from './map';
+import { MapData } from './map-data';
+import { MapView } from './map-view';
+import { km } from './shapes';
+
+const WORLD: View = { west: -180, south: -70, east: 180, north: 70 };
+
+let fixture: ComponentFixture<MapView>;
+let element: HTMLElement;
+let http: HttpTestingController;
+let pins: Pin[];
+
+const canvas = () => element.querySelector('canvas')!;
+const zoomButton = (name: string) =>
+  element.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+const words = () => element.textContent!.replace(/\s+/g, ' ');
+
+async function fetched(url: string): Promise<TestRequest> {
+  return vi.waitFor(() => http.expectOne(url));
+}
+
+async function send(version = 'v1'): Promise<void> {
+  (await fetched('/api/info')).flush({ mapVersion: version });
+  (await fetched(`/api/map/${version}/countries.json`)).flush(COUNTRIES);
+}
+
+async function show(inputs: Record<string, unknown> = {}): Promise<void> {
+  fixture = TestBed.createComponent(MapView);
+  fixture.componentRef.setInput('map', { view: WORLD, layers: ['borders'] });
+  for (const [name, value] of Object.entries(inputs)) {
+    fixture.componentRef.setInput(name, value);
+  }
+  element = fixture.nativeElement;
+  fixture.componentInstance.pressed.subscribe((pin) => {
+    pins.push(pin);
+    fixture.componentRef.setInput('pin', pin);
+  });
+  await fixture.whenStable();
+}
+
+async function shown(inputs: Record<string, unknown> = {}): Promise<void> {
+  await show(inputs);
+  await send();
+  await vi.waitFor(async () => {
+    await fixture.whenStable();
+    expect(words()).not.toContain('Getting the map');
+  });
+}
+
+/** One finger down and up again. */
+async function tap(x: number, y: number): Promise<void> {
+  for (const type of ['pointerdown', 'pointerup']) {
+    const event = new MouseEvent(type, { clientX: x, clientY: y, bubbles: true });
+    canvas().dispatchEvent(Object.assign(event, { pointerId: 1 }));
+  }
+  await fixture.whenStable();
+}
+
+async function key(key: string): Promise<void> {
+  canvas().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  await fixture.whenStable();
+}
+
+beforeEach(() => {
+  useFakeCanvas();
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslations()],
+  });
+  http = TestBed.inject(HttpTestingController);
+  pins = [];
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('app-map', () => {
+  it('says that the map could not be fetched, and fetches it again on request', async () => {
+    await show({ use: 'look' });
+    expect(words()).toContain('Getting the map');
+    (await fetched('/api/info')).flush({ mapVersion: 'v1' });
+    (await fetched('/api/map/v1/countries.json')).flush('', { status: 500, statusText: 'Error' });
+    await vi.waitFor(() => expect(words()).toContain('could not be fetched'));
+
+    element.querySelector<HTMLButtonElement>('.state button')!.click();
+    await send('v2');
+    await vi.waitFor(() => expect(zoomButton('Closer')).toBeTruthy());
+  });
+
+  /** How far apart in km the middle of the map and its right edge are, by pressing both. */
+  async function halfWidth(): Promise<number> {
+    fixture.componentRef.setInput('use', 'press');
+    await fixture.whenStable();
+    await tap(180, 150);
+    const middle = pins.at(-1)!;
+    await tap(360, 150);
+    return km(middle, pins.at(-1)!);
+  }
+
+  it('comes closer at each press while a finger covers a border, down to 5 km across', async () => {
+    await shown({ use: 'pin' });
+    // The tiny country's lower left corner is at 30 east on the equator: pressed again and again.
+    await tap(210, 150);
+    for (let press = 0; press < 8; press++) {
+      await tap(180, 150);
+    }
+    expect(await halfWidth()).toBeCloseTo(2.5, 0);
+  });
+
+  it('places the pin with arrows and Enter, and sends nothing when only looked at', async () => {
+    await shown({ use: 'pin' });
+    await key('ArrowRight');
+    const first = pins.at(-1)!;
+    await key('ArrowRight');
+    expect(pins.at(-1)!.lon).toBeGreaterThan(first.lon);
+    await key('Enter');
+    expect(pins).toHaveLength(3);
+
+    fixture.componentRef.setInput('use', 'look');
+    await fixture.whenStable();
+    await key('Enter');
+    await tap(100, 100);
+    expect(pins).toHaveLength(3);
+  });
+
+  it('names what is right, with how far away the pin is', async () => {
+    await shown({
+      use: 'look',
+      right: { lat: 0, lon: 0, name: 'Null Island', full: 50, none: 100 },
+      pin: { lat: 0, lon: 1 },
+    });
+    expect(words()).toContain('Right answer: Null Island');
+    expect(words()).toContain('Your pin is 110 km away.');
+  });
+
+  it('names a right area, and says how many were right', async () => {
+    await shown({
+      right: { area: 'VV' },
+      others: [
+        { lat: 0.01, lon: 30.01, share: 1 },
+        { lat: 5, lon: 5, share: 0 },
+      ],
+    });
+    await vi.waitFor(() => expect(words()).toContain('Right answer: Tiny'));
+    expect(words()).toContain('1 of 2 were right');
+  });
+});
+
+describe('the map’s data', () => {
+  it('finds the area under a pin, with no margin, and searches by name', async () => {
+    const data = TestBed.inject(MapData);
+    const loaded = data.load();
+    await send();
+    await loaded;
+    expect(data.areaAt({ lat: 0.01, lon: 30.01 })?.id).toBe('VV');
+    expect(data.areaAt({ lat: 0.03, lon: 30.01 })).toBeNull();
+
+    const found = data.search('lar');
+    (await fetched('/api/map/v1/places.json')).flush([['Larnaca', 'Larnaca', 'AA', 1, 2, 50, 0]]);
+    (await fetched('/api/map/v1/regions.json')).flush([['AA-X', null, null]]);
+    expect((await found).map(({ name, within }) => [name, within])).toEqual([
+      ['Large', null],
+      ['Larnaca', 'Large'],
+    ]);
+  });
+});

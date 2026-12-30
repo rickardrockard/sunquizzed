@@ -131,9 +131,11 @@ export function paint(
       (width / 2 - x * s) * ratio,
       (height / 2 - y * s) * ratio,
     );
-  const line = (pixels: number) => (c.lineWidth = (pixels * u) / s);
+  // Far out, lines are one pixel of the screen wide: wider ones take a slow phone far too long.
+  const line = (pixels: number) => (c.lineWidth = s < 14 ? 1 / (ratio * s) : (pixels * u) / s);
 
-  const tolerance = s < 4 ? 0.25 : s < 14 ? 0.08 : 0;
+  // Detail smaller than a pixel is left out, in a few steps so that outlines are kept.
+  const tolerance = [0.4, 0.2, 0.1, 0.05, 0.025].find((step) => step <= 0.8 / s) ?? 0;
   const { layers, country, marks, right } = scene;
   const countries = data
     .countries()
@@ -152,14 +154,19 @@ export function paint(
   toMap();
   c.lineJoin = 'round';
   const land = countries.map((shape) => outline(shape, tolerance));
-  c.strokeStyle = colour.coast;
-  line(1.8);
-  land.forEach((path) => c.stroke(path));
+  if (!layers.has('borders')) {
+    // The coasts alone: what is inside the land is covered by the land.
+    c.strokeStyle = colour.coast;
+    c.lineWidth = 2.4 / s;
+    land.forEach((path) => c.stroke(path));
+  }
   c.fillStyle = c.strokeStyle = colour.land;
-  line(0.7);
+  c.lineWidth = 0.7 / s;
   for (const path of land) {
     c.fill(path, 'evenodd');
-    c.stroke(path);
+    if (!layers.has('borders')) {
+      c.stroke(path);
+    }
   }
   for (const shape of marked) {
     c.fillStyle = colour.mark;
@@ -186,7 +193,7 @@ export function paint(
     c.fillStyle = colour.sea;
     c.fill(kept.lakes);
     c.strokeStyle = colour.water;
-    line(s < 4 ? 0.7 : 1.2);
+    line(1.2);
     c.stroke(kept.rivers);
   }
   if (layers.has('regions')) {
@@ -196,7 +203,7 @@ export function paint(
   }
   if (layers.has('borders')) {
     c.strokeStyle = colour.border;
-    line(s < 4 ? 0.6 : 1.1);
+    line(1.1);
     land.forEach((path) => c.stroke(path));
   }
   // Marked areas are striped, so that colour is not all that tells them.
@@ -311,6 +318,9 @@ export function paint(
       return;
     }
     const name = data.name(shape);
+    if (!name) {
+      return;
+    }
     c.font = `700 ${size * u}px ${colour.font}`;
     const room = (shape.main[2] - shape.main[0]) * s * 1.3 + (s > 25 ? 50 : 0);
     if (c.measureText(name).width < room) {

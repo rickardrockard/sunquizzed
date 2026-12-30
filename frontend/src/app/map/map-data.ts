@@ -88,7 +88,7 @@ export class MapData {
 
   loadRegionNames(): Promise<void> {
     return this.once('regions.json', (names: RegionName[]) => {
-      this.names = names;
+      this.names = names.filter(([, sv, en]) => sv && en);
     });
   }
 
@@ -118,9 +118,9 @@ export class MapData {
     return this.names;
   }
 
-  /** In the app's language. */
+  /** In the app's language. A few regions have no name, which is then ''. */
   name(named: { sv: string; en: string }): string {
-    return this.translate.currentLang() === 'sv' ? named.sv : named.en;
+    return (this.translate.currentLang() === 'sv' ? named.sv : named.en) ?? '';
   }
 
   /** The country at the pin, or with `country` that country's region. Null before `load`. */
