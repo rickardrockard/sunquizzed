@@ -353,6 +353,9 @@
     },
     "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": {
       "name": "Bild bredvid svaren"
+    },
+    "6bb34e90-1363-486d-a292-ede9e9421bfa": {
+      "name": "Sätt nålen på kartan"
     }
   },
   "join": {
@@ -1005,7 +1008,8 @@
       "7c1e5a90-3b64-4d2f-9e18-a05d6f2b8c31": "En fråga, en bild om du vill, och två svar.",
       "d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62": "En fråga och fyra svar.",
       "4b96e3d8-0f52-47ac-a6c1-e83b7d15f9a0": "En fråga, och bilder att klicka på.",
-      "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": "Bilden på ena sidan, svaren på andra."
+      "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": "Bilden på ena sidan, svaren på andra.",
+      "6bb34e90-1363-486d-a292-ede9e9421bfa": "En fråga och en karta, där spelarna pekar ut ett land, en region eller en plats."
     },
     "back": "Till quizet",
     "startOver": "Börja om",
@@ -1020,7 +1024,7 @@
     "areaUp": "Flytta upp område {{number}}",
     "areaDown": "Flytta ned område {{number}}",
     "removeArea": "Ta bort område {{number}}",
-    "emptyArea": "Tomt. Lägg till en text eller en bild.",
+    "emptyArea": "Tomt. Lägg till en text, en bild eller en karta.",
     "textHint": "Skriv din fråga eller en text",
     "answerHint": "Svar {{number}}",
     "choosePicture": "Välj en bild",
@@ -1051,7 +1055,7 @@
     "areaRemoved": "Området är borttaget.",
     "undo": "Ångra",
     "timeAndPoints": "Tid och poäng",
-    "later": "Senare i studion: ljud, film, karta och skrivrutor, och att spelarna drar saker på plats.",
+    "later": "Senare i studion: ljud, film och skrivrutor, och att dra saker på plats.",
     "leftToDo": "Kvar att göra:",
     "ready": "Frågan är klar.",
     "readyHint": "Prova att svara på mobilen, eller spara.",
@@ -1062,7 +1066,10 @@
       "right": "Markera vad som är rätt.",
       "tooMany": "Ta bort svar tills det är högst 12.",
       "upload": "Vänta tills bilden är uppladdad.",
-      "uploadFailed": "En bild kunde inte laddas upp. Välj den igen, eller ta bort rutan."
+      "uploadFailed": "En bild kunde inte laddas upp. Välj den igen, eller ta bort rutan.",
+      "pin": "Välj vad som är rätt på kartan: sök, eller klicka på den.",
+      "placeName": "Ge den rätta platsen ett namn.",
+      "distances": "Kontrollera avstånden: rätt inom 1–5000 km, och inga poäng från det avståndet upp till 20000 km."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1078,7 +1085,9 @@
       "answer": "1 svar",
       "answers": "{{count}} svar",
       "pictureAnswer": "1 bild att välja",
-      "pictureAnswers": "{{count}} bilder att välja"
+      "pictureAnswers": "{{count}} bilder att välja",
+      "map": "{{count}} karta",
+      "maps": "{{count}} kartor"
     },
     "saved": "Frågan är sparad i ditt quiz",
     "typeNotSaved": "Frågan är sparad. Bara frågetypen blev inte det.",
@@ -1107,6 +1116,62 @@
       "sent": "Svaret är framme.",
       "send": "Skicka svaret",
       "press": "Klicka på ett svar"
+    },
+    "add": "Lägg till",
+    "addOther": "Annat",
+    "addMap": "Karta",
+    "menu": {
+      "text": "En fråga, en ledtråd eller ett svar",
+      "picture": "Att titta på eller välja bland",
+      "map": "Världen, en del av den eller ett land"
+    },
+    "pinHere": "Spelarna sätter en nål här",
+    "oneAsk": "En fråga har än så länge bara en sak att svara på.",
+    "mapUp": "Flytta upp kartan, område {{number}}",
+    "mapRemove": "Ta bort kartan, område {{number}}",
+    "map": {
+      "choose": "Det du väljer är",
+      "right": "rätt svar",
+      "mark": "en markering",
+      "change": "Byt",
+      "placeName": "Namn, visas med svaret",
+      "full": "Rätt inom (km)",
+      "none": "Inga poäng från (km)",
+      "insideOnly": "Bara en nål innanför gränsen räknas.",
+      "findRight": "Vad är rätt?",
+      "findMark": "Markera något på kartan (om du vill)",
+      "findHint": "Sök land, region eller stad, eller klicka på kartan",
+      "marked": "Markerad. Tryck för att avmarkera.",
+      "nothing": "Hittar inget med det namnet. Klicka på kartan i stället.",
+      "press": "Ett klick på land väljer",
+      "pressArea": "landet eller regionen",
+      "pressPlace": "platsen",
+      "point": "Platsen på kartan",
+      "failed": "Kartans uppgifter kunde inte hämtas.",
+      "marks": "Markerat på kartan",
+      "unmark": "Avmarkera {{name}}",
+      "marksSay": "Spelarna ser det markerade, men inga namn på det förrän svaret visas.",
+      "shows": "Kartan visar",
+      "orMove": "Eller dra och zooma kartan själv.",
+      "draw": "Rita ut",
+      "seen": "Spelarna ser kusterna, och det som är valt här.",
+      "secret": {
+        "country": "Ländernas namn syns för spelarna först när svaret visas.",
+        "region": "Regionernas namn syns för spelarna först när svaret visas.",
+        "town": "Städernas namn syns för spelarna först när svaret visas."
+      },
+      "part": {
+        "own": "Det utsnitt du har valt",
+        "world": "Hela världen",
+        "europe": "Europa",
+        "nordic": "Norden",
+        "africa": "Afrika",
+        "asia": "Asien",
+        "north": "Nordamerika",
+        "south": "Sydamerika",
+        "oceania": "Oceanien",
+        "country": "Ett land"
+      }
     }
   },
   "trial": {

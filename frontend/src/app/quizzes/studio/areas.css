@@ -17,6 +17,13 @@
   padding: var(--space-3) var(--space-4);
   container-type: inline-size;
 }
+.block.mapped {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.block.mapped .main {
+  flex-basis: 100%;
+}
 .area.click {
   border: 2px solid var(--color-accent);
 }
