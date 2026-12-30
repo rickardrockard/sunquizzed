@@ -188,7 +188,7 @@ export class DesignNamer {
   protected readonly hardest = computed(() =>
     this.all()
       .map((mark) => ({ ...mark, count: this.counts()?.[mark.id] ?? 0 }))
-      .sort((a, b) => a.count - b.count)
+      .sort((a, b) => a.count - b.count || this.byName()(a, b))
       .slice(0, 5),
   );
 

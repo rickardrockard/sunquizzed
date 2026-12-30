@@ -33,7 +33,7 @@ const box = (west: number, south: number, east: number, north: number): View => 
 /** What can be shown besides a country, by the name of its text. */
 const PARTS = [
   { id: 'world', name: 'studio.map.part.world', view: WORLD },
-  { id: 'europe', name: 'studio.map.part.europe', view: box(-25, 34, 45, 71) },
+  { id: 'europe', name: 'studio.map.part.europe', view: box(-25, 31, 45, 71) },
   { id: 'nordic', name: 'studio.map.part.nordic', view: box(-25, 54, 32, 71.5) },
   { id: 'africa', name: 'studio.map.part.africa', view: box(-20, -36, 53, 38) },
   { id: 'asia', name: 'studio.map.part.asia', view: box(26, -11, 150, 60) },
@@ -127,6 +127,11 @@ export class StudioMap {
   protected readonly ask = computed(() => (this.mode() === 'pin' ? this.block().ask! : null));
   /** All that is marked, with what the set stands for. */
   protected readonly marks = computed(() => this.sets.expand(this.settings()));
+  /** As they are listed: by name, as the page's language orders them. */
+  protected readonly listed = computed(() => {
+    const order = new Intl.Collator(this.language() ?? 'en');
+    return [...this.marks()].sort((a, b) => order.compare(this.nameOf(a), this.nameOf(b)));
+  });
   protected readonly set = computed(() => this.settings().set);
   protected readonly setValue = computed(() => {
     const set = this.set();

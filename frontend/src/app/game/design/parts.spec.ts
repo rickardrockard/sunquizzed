@@ -477,3 +477,28 @@ describe('typing', () => {
     expect(words()).toMatch(/Nearest: Nils 1,900 metres ?Moa 900 metres/);
   });
 });
+
+describe('The hardest to name, on the big screen', () => {
+  it('lists those that equally many knew by name, not by code', async () => {
+    TestBed.configureTestingModule({ providers: [provideTranslations()] });
+    const fixture = TestBed.createComponent(DesignNamer);
+    const names: Record<string, string> = { AD: 'Andorra', AL: 'Albania', BF: 'Burkina Faso' };
+    const set = (name: string, value: unknown) => fixture.componentRef.setInput(name, value);
+    set('askId', 'k1');
+    set('screen', 'stage');
+    set('marks', [{ area: 'AD' }, { area: 'AL' }, { area: 'BF' }]);
+    set('named', {});
+    set('items', null);
+    set('closed', true);
+    set('counts', { AD: 1, AL: 1, BF: 0 });
+    set('total', 2);
+    set('nameOf', (id: string) => names[id]);
+    await fixture.whenStable();
+    const listed = (fixture.nativeElement as HTMLElement).querySelectorAll('.d-one');
+    expect([...listed].map((one) => one.textContent!.trim())).toEqual([
+      'Burkina Faso 0',
+      'Albania 1',
+      'Andorra 1',
+    ]);
+  });
+});

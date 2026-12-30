@@ -94,15 +94,18 @@ import { Sets } from './sets';
               {{ 'studio.field.of.' + list | translate }}
             </option>
           }
-          @for (country of divided(); track country.id) {
-            @let value = 'regions/' + country.id;
-            <option [value]="value" [selected]="field.list === value">
-              {{ 'studio.set.regionsOf' | translate: { of: country.name } }}
-            </option>
-          }
+          <!-- Before the countries' regions, which are many. -->
           <option value="own" [selected]="field.list === 'own'">
             {{ 'studio.field.of.own' | translate }}
           </option>
+          <optgroup [label]="'studio.set.regions' | translate">
+            @for (country of divided(); track country.id) {
+              @let value = 'regions/' + country.id;
+              <option [value]="value" [selected]="field.list === value">
+                {{ 'studio.set.regionsOf' | translate: { of: country.name } }}
+              </option>
+            }
+          </optgroup>
         </select>
       </div>
       @if (field.list === 'own') {
