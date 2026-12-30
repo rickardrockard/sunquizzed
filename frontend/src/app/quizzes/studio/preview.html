@@ -64,7 +64,10 @@
             <p class="banner good">
               <app-icon name="check" /><span
                 ><strong>{{ 'studio.preview.right' | translate }}</strong>
-                {{ 'studio.preview.award' | translate: { points: award() } }}</span
+                {{
+                  (one() ? 'studio.preview.awardOne' : 'studio.preview.award')
+                    | translate: { points: award() }
+                }}</span
               >
             </p>
           } @else {

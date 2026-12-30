@@ -226,6 +226,12 @@
     "changeTimingNamed": "Ändra svarstid",
     "timingHeading": "Svarstid i det här quizet",
     "timingHelp": "Gäller alla frågor som inte har ett eget val.",
+    "pointsChange": {
+      "toOne": "När du sparar ändras {{count}} frågor från {{points}} poäng till 1 poäng. Frågor med andra poäng behåller sina.",
+      "toOneOne": "När du sparar ändras 1 fråga från {{points}} poäng till 1 poäng. Frågor med andra poäng behåller sina.",
+      "toMany": "När du sparar ändras {{count}} frågor från 1 poäng till {{points}} poäng. Frågor med andra poäng behåller sina.",
+      "toManyOne": "När du sparar ändras 1 fråga från 1 poäng till {{points}} poäng. Frågor med andra poäng behåller sina."
+    },
     "timingSaved": "Svarstiden är sparad.",
     "timingFirst": "Spara eller avbryt svarstiden för att ändra frågorna.",
     "secondsNoBonus": "{{seconds}} sekunder, ingen snabbhetsbonus",
@@ -1095,6 +1101,7 @@
       "try": "Prova: svara på mobilen.",
       "right": "Rätt!",
       "award": "+{{points}} poäng",
+      "awardOne": "+1 poäng",
       "wrong": "Fel den här gången. Rätt svar är markerat.",
       "again": "Prova igen",
       "sent": "Svaret är framme.",

@@ -13,7 +13,7 @@ A question:
  "scoring":{"correct":["a"]}}
 ```
 
-The client chooses a new question's `id` (random UUID). Changes name the quiz's `version`; an outdated one gives `quiz_changed`.
+The client chooses a new question's `id` (random UUID). Changes name the quiz's `version`, else `quiz_changed`.
 
 | Value | Limits |
 |---|---|
@@ -27,11 +27,13 @@ The client chooses a new question's `id` (random UUID). Changes name the quiz's 
 | `accepted` | 0-20 texts of 1-100 characters |
 | `left`, `right` | 2-6, equally many, each text 1-60 characters, once per list ignoring case and spacing; `id` as above |
 
-**Timing** (ADR 0014) is `speed` (faster gives more), `limit` (only a time limit) or `none`; a new quiz has `speed`. A question's is null, or missing in a request, while it follows the quiz.
+**Timing** (ADR 0014) is `speed` (faster gives more), `limit` (only a time limit) or `none`; a new quiz has `speed`. A question's is null or missing while it follows the quiz.
 
-**Playback**: whose devices play a quiz's sound and video, `host` (at first) or `players`.
+**Points** start at 1000 with `speed`, else 1; a change moves those.
 
-`PATCH /api/quizzes/{id}?version=7` takes any of `title`, `timing` and `playback`; what is missing or null stays. With none, `/title` is `required`.
+**Playback** of sound and video: `host` (at first) or `players`.
+
+`PATCH /api/quizzes/{id}?version=7` takes any of `title`, `timing` and `playback`; the rest stays. With none, `/title` is `required`.
 
 ## Question types
 
@@ -43,7 +45,7 @@ POST  /api/question-types       name, content, input; 201, or 200 with the equal
 PATCH /api/question-types/{id}  name, hidden or both; 200, or question_type_not_found if not own
 ```
 
-`name` has 1-60 characters; `content` is `text`, then 0-3 `media`. A `choice` needs `multiple`; ids of `options` are `a`, `b`, ..., so that equal lists are equal. `POST` and `PATCH` answer the type.
+`name` has 1-60 characters; `content` is `text`, then 0-3 `media`. A `choice` needs `multiple`; ids of `options` are `a`, `b`, ..., so that equal lists are equal.
 
 ## Media
 

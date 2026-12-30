@@ -1957,6 +1957,27 @@ describe('Timing', () => {
     expect(document.activeElement).toBe(button(editorTexts.editor.changeTimingNamed));
   });
 
+  it('says before saving which points change, and begins a new question with 1', async () => {
+    // Worth 500 and 1000 points.
+    await start(capitals, norway);
+    await press(editorTexts.editor.changeTimingNamed);
+    const notice = () => page.querySelector('.changing [role=status]')!.textContent!.trim();
+    await check(choice('.changing', 'limit'));
+    expect(notice()).toBe(filled(editorTexts.editor.pointsChange.toOneOne, { points: '1,000' }));
+    await check(choice('.changing', 'speed'));
+    expect(notice()).toBe('');
+    await check(choice('.changing', 'limit'));
+    await press(en.quizzes.save);
+    request('PATCH', `${QUIZ}?version=7`).flush(
+      withTiming(8, 'limit', capitals, { ...norway, maxPoints: 1 }),
+    );
+    await render();
+    expect(summaries()[1]).toContain(editorTexts.editor.pointOne);
+
+    await addOld();
+    expect(field('#question-points').value).toBe('1');
+  });
+
   it('keeps one thing at a time while the quiz’s choice is open', async () => {
     await start(capitals);
     await press(editorTexts.editor.changeTimingNamed);

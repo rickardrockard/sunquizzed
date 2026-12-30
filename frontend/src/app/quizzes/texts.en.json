@@ -84,6 +84,12 @@
     "changeTimingNamed": "Change time to answer",
     "timingHeading": "Time to answer in this quiz",
     "timingHelp": "Applies to every question without a choice of its own.",
+    "pointsChange": {
+      "toOne": "When you save, {{count}} questions change from {{points}} points to 1 point. Questions with other points stay as they are.",
+      "toOneOne": "When you save, 1 question changes from {{points}} points to 1 point. Questions with other points stay as they are.",
+      "toMany": "When you save, {{count}} questions change from 1 point to {{points}} points. Questions with other points stay as they are.",
+      "toManyOne": "When you save, 1 question changes from 1 point to {{points}} points. Questions with other points stay as they are."
+    },
     "timingSaved": "The time to answer is saved.",
     "timingFirst": "Save or cancel the time to answer to change the questions.",
     "secondsNoBonus": "{{seconds}} seconds, no speed bonus",
@@ -333,6 +339,7 @@
       "try": "Try it: answer on the phone.",
       "right": "Right!",
       "award": "+{{points}} points",
+      "awardOne": "+1 point",
       "wrong": "Not this time. The right answer is marked.",
       "again": "Try again",
       "sent": "The answer has arrived.",
