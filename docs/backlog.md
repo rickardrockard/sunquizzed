@@ -176,7 +176,6 @@ For M12, when task files are free. Each is one task for `frontend`, game and stu
 
 - **Scale:** upright on a phone, with names beside the line, moved by finger, by a press or by plus and minus; lying on the big screen, with everyone's marks once closed. In the studio: numbers or words, even or growing steps, near or in order, few choices to begin with. Try 12 things with long names at 360 px, and two at the same value.
 - **Clues:** a choice at each text and picture, and repeated presses at a layer of the map; points for each step, filled in evenly; host's screen and phone say "Clue 2 of 4, 650 points"; the host can bring the next. Try it with a map, a list, a scale and choices, and with 1 point.
-- **Pairs and sorting:** drag, or press the thing and then the place. A press soon after a drag must count: Chromium drops its click, and the prototype makes it itself (last lines of its script). Try six pairs at 360 px, and pictures.
 
 ## Map quizzes that come with the app, and questions with several parts
 
