@@ -84,6 +84,7 @@ const full = (block: DesignBlock) => {
                   class="di"
                   [class.dc]="item.ask"
                   [class.d-map]="item.kind === 'map'"
+                  [class.d-listed]="item.map?.naming && solution()"
                   [class.d-ghost]="item.empty"
                   [class.d-hidden]="block.hidden"
                   [class.d-chosen]="item.chosen"

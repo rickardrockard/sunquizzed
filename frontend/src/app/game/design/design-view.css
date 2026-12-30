@@ -145,5 +145,15 @@ app-map {
 /* A low window, as above a keyboard: the map takes what is left. */
 .d-sheet app-map {
   flex: 1 1 0;
-  min-height: 0;
+}
+/* Closed, the lists of wrong and missed are under the map, which keeps its size. */
+.dp .d-map.d-listed {
+  height: auto;
+}
+.dp .d-listed app-map {
+  flex: none;
+  height: clamp(15rem, 50dvh, 36rem);
+}
+.d-sheet app-map {
+  min-height: 4.5rem;
 }

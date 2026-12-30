@@ -262,7 +262,13 @@ describe('Judging plain fields of a design', () => {
     const design = {
       rows: [
         [
-          { id: 'a', blocks: [{ id: 'f1', block: 'field' }] },
+          {
+            id: 'a',
+            blocks: [
+              { id: 't', block: 'text', text: 'Two towns' },
+              { id: 'f1', block: 'field' },
+            ],
+          },
           { id: 'b', blocks: [{ id: 'f2', block: 'field' }] },
         ],
       ],
@@ -278,6 +284,7 @@ describe('Judging plain fields of a design', () => {
       ],
       { question: { design, timing: 'none', maxPoints: 1 } },
     );
+    expect(page.querySelector('h1')!.textContent).toContain('Two towns');
     expect(rows()).toHaveLength(2);
     expect(rows()[1].textContent).toContain('Field 2');
 
