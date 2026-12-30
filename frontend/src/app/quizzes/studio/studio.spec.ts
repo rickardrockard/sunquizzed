@@ -1033,10 +1033,20 @@ describe('Typing and naming in the studio', () => {
   });
 
   it('takes a ready-made question as it is', async () => {
-    comesWith([{ id: 'africa-countries', title: 'Countries of Africa', questionCount: 1 }]);
+    comesWith([
+      {
+        id: 'africa-countries',
+        title: 'Countries of Africa',
+        questionCount: 1,
+        parts: 54,
+        partsWithoutSmallIslands: 48,
+      },
+    ]);
     await start('new', [writeType]);
+    page.querySelector<HTMLInputElement>('app-ready-islands input')!.click();
+    await render();
     await press('Countries of Africa');
-    await answer('GET', '/api/ready-quizzes/africa-countries?language=en', {
+    await answer('GET', '/api/ready-quizzes/africa-countries?language=en&smallIslands=false', {
       questions: [
         {
           timeLimitSeconds: 600,

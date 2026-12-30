@@ -25,8 +25,9 @@ class ReadyQuizController {
 	}
 
 	@GetMapping("/{id}")
-	ReadyQuizzes.ReadyQuiz get(@PathVariable String id, @RequestParam(required = false) String language) {
-		return quizzes.get(id, language);
+	ReadyQuizzes.ReadyQuiz get(@PathVariable String id, @RequestParam(required = false) String language,
+			@RequestParam(defaultValue = "true") boolean smallIslands) {
+		return quizzes.get(id, language, smallIslands);
 	}
 
 	record ReadyList(List<ReadyQuizzes.Summary> quizzes) {

@@ -188,13 +188,13 @@ Text, pictures and layers of a map can come later, in every kind of question:
 ## Quizzes that come with the app
 
 ```
-GET  /api/ready-quizzes?language=sv          {"quizzes":[{"id":"europe-countries","title":"Europas länder","questionCount":1}]}
-GET  /api/ready-quizzes/{id}?language=sv     a quiz as in authoring, without version; questions without id
-POST /api/quizzes {"readyId":"europe-countries","language":"sv"}   201, an own copy
-POST /api/games {"readyId":"europe-countries","language":"sv"}     201, played as it is
+GET  /api/ready-quizzes?language=sv          {"quizzes":[{"id":"europe-countries","title":"Europas länder","questionCount":1,"parts":47,"partsWithoutSmallIslands":44}]}
+GET  /api/ready-quizzes/{id}?language=sv&smallIslands=false   a quiz as in authoring, without version; questions without id
+POST /api/quizzes {"readyId":"europe-countries","language":"sv","smallIslands":false}   201, an own copy
+POST /api/games {"readyId":"europe-countries","language":"sv","smallIslands":false}     201, played as it is
 ```
 
-They need login. An unknown one is `quiz_not_found`. To take one question into an own quiz, the client reads it and adds it as any other. They are files in the backend with texts in both languages, checked by a test as any quiz is. A new version of the app may change them; copies and history are the host's and never change. An id is never used for another quiz.
+They need login. An unknown one is `quiz_not_found`. `smallIslands` is optional, `true` if left out: a set of countries or capitals has the small island countries. `parts` is how many are answered with them; `partsWithoutSmallIslands` is there only if the quiz has any. To take one question into an own quiz, the client reads it and adds it as any other. They are files in the backend with texts in both languages, checked by a test as any quiz is. A new version of the app may change them; copies and history are the host's and never change. An id is never used for another quiz.
 
 ## In a quiz
 

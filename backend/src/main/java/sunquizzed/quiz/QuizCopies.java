@@ -41,8 +41,8 @@ public class QuizCopies {
 	 *
 	 * @throws ApiException {@code quiz_not_found}
 	 */
-	public QuizCopy readyCopy(String readyId, String language) {
-		var quiz = ready.get(readyId, language);
+	public QuizCopy readyCopy(String readyId, String language, boolean smallIslands) {
+		var quiz = ready.get(readyId, language, smallIslands);
 		var questions = quiz.questions()
 				.stream()
 				.map(question -> new QuizCopy.Question(null, quiz.timing(), question.timeLimitSeconds(),
