@@ -17,23 +17,47 @@ import { Icon } from './icon';
 /** The bars at the bottom of the pages that have one. */
 const BARS = '.stage > footer, .phone > .bar, .shell > .foot';
 
+let menus = 0;
+
 /**
- * Changes the language of the interface. It is named in the language that it changes to, beside a
- * globe, so that it is found by someone who cannot read the page. Every page has one.
+ * Changes the language of the interface: a menu of the languages, each under its own name, with the
+ * one in use ticked. The globe lets someone who cannot read the page find it. Every page has one.
  */
 @Component({
   selector: 'app-language-choice',
   imports: [Icon, TranslatePipe],
   template: `
-    <button
-      #button
-      type="button"
-      class="button quiet"
-      [attr.lang]="other().code"
-      (click)="choose()"
-    >
-      <app-icon name="globe" /><span class="name">{{ other().name }}</span>
+    <button #button type="button" class="button quiet" [attr.popovertarget]="id">
+      <app-icon name="globe" /><span class="name">{{ 'language.title' | translate }}</span>
     </button>
+    <!-- Over the page, and closed by Escape or a press outside: the browser's own popover. -->
+    <!-- Not a list: the menu can be projected into one, and its items are not that list's. -->
+    <div
+      #menu
+      popover
+      class="menu"
+      role="group"
+      [attr.aria-label]="'language.title' | translate"
+      [id]="id"
+      [style.inset-block-start]="spot().below ? edge() : 'auto'"
+      [style.inset-block-end]="spot().below ? 'auto' : edge()"
+      [style.--end.px]="spot().end"
+      [style.max-block-size]="height()"
+      (beforetoggle)="toggled($event)"
+    >
+      @for (language of languages; track language.code) {
+        <button
+          type="button"
+          class="button quiet wide"
+          [attr.lang]="language.code"
+          [attr.aria-current]="language.code === current() ? 'true' : null"
+          (click)="choose(language.code)"
+        >
+          <app-icon name="check" [class.unseen]="language.code !== current()" />
+          {{ language.name }}
+        </button>
+      }
+    </div>
     @if (failed()) {
       <!--
         Over the page: it comes a while after the press, and must move nothing. It lies below the
@@ -44,7 +68,7 @@ const BARS = '.stage > footer, .phone > .bar, .shell > .foot';
         role="alert"
         [style.inset-block-start]="spot().below ? edge() : 'auto'"
         [style.inset-block-end]="spot().below ? 'auto' : edge()"
-        [style.max-block-size]="'calc(' + spot().room + 'px - 2 * var(--space-2))'"
+        [style.max-block-size]="height()"
       >
         <app-icon name="alert" />
         <p class="grow">{{ 'language.failed' | translate }}</p>
@@ -65,9 +89,28 @@ const BARS = '.stage > footer, .phone > .bar, .shell > .foot';
       flex-direction: column;
       align-items: flex-end;
     }
-    :host > .button {
+    .button {
       font-size: var(--text-body);
       font-weight: var(--font-weight-normal);
+    }
+    .menu {
+      --width: min(12rem, 100% - 2 * var(--space-2));
+      position: fixed;
+      inset-inline: auto;
+      /* At the button's far end, and inside the window wherever the button is. */
+      inset-inline-end: clamp(var(--space-2), var(--end), 100% - var(--width) - var(--space-2));
+      width: var(--width);
+      margin: 0;
+      overflow-y: auto;
+      padding: var(--space-2);
+      background: var(--color-surface);
+      color: var(--color-ink);
+      border: var(--border-width) solid var(--color-line);
+      border-radius: var(--radius-large);
+      box-shadow: var(--shadow-raised);
+    }
+    .menu .button {
+      justify-content: flex-start;
     }
     .failure {
       position: fixed;
@@ -81,33 +124,40 @@ const BARS = '.stage > footer, .phone > .bar, .shell > .foot';
       text-align: start;
     }
   `,
+  // Escape that closes the menu is not also the game's.
+  host: { '(keydown.escape)': 'open && $event.stopPropagation()' },
 })
 export class LanguageChoice {
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 
-  /** The language after the one in use: with two, the other one. */
-  protected readonly other = computed(() => {
-    const current = LANGUAGES.findIndex(({ code }) => code === this.translate.currentLang());
-    return LANGUAGES[(current + 1) % LANGUAGES.length];
-  });
+  protected readonly languages = LANGUAGES;
+  protected readonly current = this.translate.currentLang;
+  protected readonly id = `languages-${++menus}`;
+  protected open = false;
   protected readonly failed = signal(false);
 
+  private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');
   private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>('button');
   /**
-   * The side of the button that the message is on, how far from that edge of the window it starts,
-   * and how much room there is for it from there.
+   * The side of the button that the menu and the message are on, how far from that edge of the
+   * window they start, how much room there is from there, and how far the button is from the far
+   * side of the window.
    */
   protected readonly spot = signal(
-    { below: true, from: 0, room: 0 },
-    { equal: (a, b) => a.below === b.below && a.from === b.from && a.room === b.room },
+    { below: true, from: 0, room: 0, end: 0 },
+    {
+      equal: (a, b) =>
+        a.below === b.below && a.from === b.from && a.room === b.room && a.end === b.end,
+    },
   );
   protected readonly edge = computed(() => `calc(${this.spot().from}px + var(--space-2))`);
+  protected readonly height = computed(() => `calc(${this.spot().room}px - 2 * var(--space-2))`);
 
   constructor() {
     // The button moves as the page is scrolled, resized or changed by the game.
     const keepUp = () => {
-      if (this.failed()) {
+      if (this.open || this.failed()) {
         this.follow();
       }
     };
@@ -117,8 +167,17 @@ export class LanguageChoice {
       .subscribe(keepUp);
   }
 
-  protected choose(): void {
-    const language: Language = this.other().code;
+  protected toggled(event: Event): void {
+    this.open = (event as ToggleEvent).newState === 'open';
+    if (this.open) {
+      this.follow();
+    }
+  }
+
+  protected choose(language: Language): void {
+    // Not in the DOM of the unit tests, which has no popovers.
+    this.menu().nativeElement.hidePopover?.();
+    this.button().nativeElement.focus({ preventScroll: true });
     rememberLanguage(language);
     this.failed.set(false);
     this.translate
@@ -144,14 +203,15 @@ export class LanguageChoice {
    * A button out of sight leaves the message at the edge that it went past.
    */
   private follow(): void {
-    const { top, bottom } = this.button().nativeElement.getBoundingClientRect();
-    const height = document.documentElement.clientHeight;
+    const { top, bottom, right } = this.button().nativeElement.getBoundingClientRect();
+    const { clientHeight: height, clientWidth: width } = document.documentElement;
     const bar = document.querySelector(BARS)?.getBoundingClientRect().top ?? height;
     const end = bar > 0 ? Math.min(height, bar) : height;
     const below = top + bottom < end;
     const from = below
       ? Math.min(end, Math.max(0, bottom))
       : height - Math.min(end, Math.max(0, top));
-    this.spot.set({ below, from, room: below ? end - from : height - from });
+    const room = below ? end - from : height - from;
+    this.spot.set({ below, from, room, end: width - right });
   }
 }

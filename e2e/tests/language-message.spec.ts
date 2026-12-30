@@ -46,8 +46,9 @@ test.afterEach(async ({ request }) => {
 
 /** Fails to change the language, leaves the button out of sight, and closes the message. */
 async function keepsOff(page: Page, scrollerName: string, pressed: Locator) {
-  const language = page.getByRole('button', { name: 'Svenska' });
+  const language = page.getByRole('button', { name: 'Language' });
   await language.click();
+  await page.getByRole('button', { name: 'Svenska' }).click();
   const message = page.getByRole('alert').filter({ hasText: 'could not be loaded' });
   await expect(message).toBeVisible();
   const scroller = page.locator(scrollerName);
