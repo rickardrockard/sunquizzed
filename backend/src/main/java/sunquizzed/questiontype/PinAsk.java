@@ -3,7 +3,6 @@ package sunquizzed.questiontype;
 import static sunquizzed.questiontype.Json.array;
 import static sunquizzed.questiontype.Json.object;
 import static sunquizzed.questiontype.Json.refuseOthers;
-import static sunquizzed.questiontype.Json.string;
 
 import java.util.List;
 import java.util.Map;
@@ -12,10 +11,8 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 import sunquizzed.error.FieldError;
-import sunquizzed.error.TextChecks;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -48,9 +45,9 @@ class PinAsk implements AskKind {
 	}
 
 	@Override
-	public void check(ObjectNode ask, String pointer, Map<String, String> blocks, boolean type,
+	public void check(ObjectNode ask, String pointer, Map<String, JsonNode> blocks, boolean type,
 			List<FieldError> errors) {
-		checkMap(array(ask.get("blocks")), pointer + "/blocks", blocks, errors);
+		Json.oneBlock(array(ask.get("blocks")), pointer + "/blocks", "map", blocks, errors);
 		if (type) {
 			if (ask.hasNonNull("right")) {
 				errors.add(FieldError.invalid(pointer + "/right"));
@@ -74,38 +71,13 @@ class PinAsk implements AskKind {
 		}
 	}
 
-	private static void checkMap(ArrayNode asked, String pointer, Map<String, String> blocks,
-			List<FieldError> errors) {
-		if (asked == null) {
-			errors.add(FieldError.required(pointer));
-		}
-		else if (asked.isEmpty()) {
-			errors.add(FieldError.tooFew(pointer, 1));
-		}
-		else if (asked.size() > 1) {
-			errors.add(FieldError.tooMany(pointer, 1));
-		}
-		else {
-			String id = string(asked.get(0));
-			if (TextChecks.isBlank(id)) {
-				errors.add(FieldError.required(pointer + "/0"));
-			}
-			else if (!blocks.containsKey(id)) {
-				errors.add(FieldError.unknown(pointer + "/0"));
-			}
-			else if (!blocks.get(id).equals("map")) {
-				errors.add(FieldError.invalid(pointer + "/0"));
-			}
-		}
-	}
-
 	@Override
-	public JsonNode solution(JsonNode ask, List<String> order) {
+	public JsonNode solution(JsonNode ask, Map<String, JsonNode> blocks) {
 		return ask.path("right").deepCopy();
 	}
 
 	@Override
-	public Set<String> telling(JsonNode ask) {
+	public Set<String> telling(JsonNode ask, Map<String, JsonNode> blocks) {
 		JsonNode right = ask.path("right");
 		if (!right.has("area")) {
 			return Set.of("townNames");
@@ -115,7 +87,7 @@ class PinAsk implements AskKind {
 
 	/** The answer is {@code {"lat":42.1,"lon":23.9}}. */
 	@Override
-	public JsonNode checkAnswer(JsonNode ask, JsonNode value, String pointer, List<String> order,
+	public JsonNode checkAnswer(JsonNode ask, Map<String, JsonNode> blocks, JsonNode value, String pointer,
 			List<FieldError> errors) {
 		if (value == null || value.isNull()) {
 			errors.add(FieldError.required(pointer));
@@ -145,7 +117,7 @@ class PinAsk implements AskKind {
 		else if (!value.isNumber()) {
 			errors.add(FieldError.invalid(pointer));
 		}
-		else if (!(Math.abs(value.asDouble()) <= max)) {
+		else if (!(Math.abs(value.numberValue().doubleValue()) <= max)) {
 			errors.add(FieldError.outOfRange(pointer, -max, max));
 		}
 		else {
@@ -155,8 +127,14 @@ class PinAsk implements AskKind {
 	}
 
 	@Override
-	public double share(JsonNode ask, JsonNode answer) {
-		JsonNode right = ask.path("right");
+	public List<Part> parts(JsonNode ask, Map<String, JsonNode> blocks, JsonNode answer, Boolean ruling) {
+		if (answer == null || answer.isMissingNode()) {
+			return List.of(Part.MISSED);
+		}
+		return List.of(Part.of(share(ask.path("right"), answer)));
+	}
+
+	private double share(JsonNode right, JsonNode answer) {
 		double lat = answer.path("lat").asDouble();
 		double lon = answer.path("lon").asDouble();
 		if (right.has("area")) {

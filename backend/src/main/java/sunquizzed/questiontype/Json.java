@@ -1,11 +1,13 @@
 package sunquizzed.questiontype;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import sunquizzed.error.ApiException;
 import sunquizzed.error.ErrorCode;
 import sunquizzed.error.FieldError;
+import sunquizzed.error.TextChecks;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -58,6 +60,32 @@ final class Json {
 				.findFirst()
 				.ifPresent(name -> errors.add(
 						FieldError.unknown(pointer + "/" + name.replace("~", "~0").replace("/", "~1"))));
+	}
+
+	/** The {@code blocks} of an ask that takes one, of the kind {@code name}. */
+	static void oneBlock(ArrayNode asked, String pointer, String name, Map<String, JsonNode> blocks,
+			List<FieldError> errors) {
+		if (asked == null) {
+			errors.add(FieldError.required(pointer));
+		}
+		else if (asked.isEmpty()) {
+			errors.add(FieldError.tooFew(pointer, 1));
+		}
+		else if (asked.size() > 1) {
+			errors.add(FieldError.tooMany(pointer, 1));
+		}
+		else {
+			String id = string(asked.get(0));
+			if (TextChecks.isBlank(id)) {
+				errors.add(FieldError.required(pointer + "/0"));
+			}
+			else if (!blocks.containsKey(id)) {
+				errors.add(FieldError.unknown(pointer + "/0"));
+			}
+			else if (!blocks.get(id).path("block").asString("").equals(name)) {
+				errors.add(FieldError.invalid(pointer + "/0"));
+			}
+		}
 	}
 
 	private static boolean missing(JsonNode value) {
