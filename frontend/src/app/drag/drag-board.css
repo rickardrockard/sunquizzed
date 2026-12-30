@@ -214,6 +214,10 @@ app-media-image {
   position: relative;
   z-index: 1;
 }
+/* Three narrow groups on a phone: the words get the room, and are not broken. */
+:host(:not(.stage)) .cols-3 .slot .thing {
+  padding-inline: var(--space-1);
+}
 /* The big screen reads from far away, and all of it follows the size of the text. */
 :host(.stage) {
   gap: 0.5em;

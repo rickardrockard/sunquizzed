@@ -204,6 +204,21 @@
                 (input)="place(block.id, $any($event.target).value)"
               />
             }
+            @if (picks(area) && block.block !== 'field') {
+              <button
+                type="button"
+                class="rightb"
+                [class.nudge]="nudge() && !click().right.includes(block.id)"
+                [attr.aria-pressed]="click().right.includes(block.id)"
+                [attr.aria-label]="'studio.rightNamed' | translate: params"
+                (click)="mark(block.id)"
+              >
+                <span class="ring"><app-icon name="check" /></span>{{ 'studio.right' | translate }}
+              </button>
+            }
+            @if (block.block !== 'map' && block.block !== 'field' && block.block !== 'scale') {
+              <ng-container [ngTemplateOutlet]="acts" />
+            }
             @if (dragging && isThing(block)) {
               @let belongs = goalOf(dragging, block);
               <label class="belongs">
@@ -223,21 +238,6 @@
                   }
                 </select>
               </label>
-            }
-            @if (picks(area) && block.block !== 'field') {
-              <button
-                type="button"
-                class="rightb"
-                [class.nudge]="nudge() && !click().right.includes(block.id)"
-                [attr.aria-pressed]="click().right.includes(block.id)"
-                [attr.aria-label]="'studio.rightNamed' | translate: params"
-                (click)="mark(block.id)"
-              >
-                <span class="ring"><app-icon name="check" /></span>{{ 'studio.right' | translate }}
-              </button>
-            }
-            @if (block.block !== 'map' && block.block !== 'field' && block.block !== 'scale') {
-              <ng-container [ngTemplateOutlet]="acts" />
             }
           </div>
         } @empty {
