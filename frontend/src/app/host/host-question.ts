@@ -6,7 +6,7 @@ import { liveBoard } from '../game/blocks/boards';
 import { mediaKind, mediaOf } from '../game/blocks/media';
 import { QuestionHeading } from '../game/blocks/question-heading';
 import { QuestionMedia } from '../game/blocks/question-media';
-import { DesignAnswer, DesignCounts } from '../game/design/design';
+import { DesignSolution, DesignCounts } from '../game/design/design';
 import { DesignView } from '../game/design/design-view';
 import { GameSession } from '../game/game-session';
 import { waitingAnswers } from '../game/game-state';
@@ -50,6 +50,7 @@ const LONG = 125;
               [design]="design"
               [solution]="solution()"
               [counts]="counts()"
+              [given]="given()"
               [total]="state.answers?.received ?? 0"
             />
           }
@@ -300,11 +301,12 @@ export class HostQuestion {
 
   private readonly question = computed(() => this.session.state()!.question!);
   protected readonly solution = computed(
-    () => this.session.state()!.solution as DesignAnswer | undefined,
+    () => this.session.state()!.solution as DesignSolution | undefined,
   );
   protected readonly counts = computed(
     () => this.session.state()!.answers?.counts as DesignCounts | undefined,
   );
+  protected readonly given = computed(() => this.session.state()!.answers?.given);
   protected readonly board = computed(() => liveBoard(this.question().input?.block ?? ''));
   protected readonly inputs = computed(() => {
     const state = this.session.state()!;

@@ -37,6 +37,17 @@ class MapFilesTest {
 	}
 
 	@Test
+	void groupsOfTinyIslandsAreLinesWithTheIslandsBeside() {
+		var lines = read("countries.json").at("/objects/areas/geometries").valueStream()
+				.filter(area -> area.at("/properties/group").asBoolean(false))
+				.map(area -> area.path("id").asString()).toList();
+
+		assertThat(lines).containsExactly("AS", "CK", "FM", "IO", "KI", "MH", "MP", "MV", "PW", "SC", "TO", "TV");
+		assertThat(read("countries.json").at("/objects/islets/geometries").valueStream()
+				.map(area -> area.path("id").asString()).toList()).containsExactlyElementsOf(lines);
+	}
+
+	@Test
 	void theRegionFilesHoldTheRegionsOfTheList() {
 		var listed = read("regions.json").valueStream().map(region -> region.get(0).asString()).toList();
 		var inFiles = areaIds("countries.json").stream().filter(country -> files.file(file(country)) != null)

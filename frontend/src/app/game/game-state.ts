@@ -1,6 +1,6 @@
 /** The state of a live game as the server sends it, see "State" in docs/contracts/live-game.md. */
 
-import type { Design, DesignAnswer, DesignCounts } from './design/design';
+import type { Design, DesignCounts, DesignGiven, DesignSolution } from './design/design';
 
 export type Role = 'host' | 'player';
 
@@ -72,7 +72,7 @@ export interface GameState {
   questionCount: number;
   playerCount: number;
   question?: LiveQuestion;
-  solution?: Block | DesignAnswer;
+  solution?: Block | DesignSolution;
   me?: { nickname: string; points: number; rank: number };
   playing?: boolean;
   answer?: unknown;
@@ -80,6 +80,8 @@ export interface GameState {
   answers?: {
     received: number;
     expected: number;
+    /** In place of `counts` for a pin, once closed. */
+    given?: DesignGiven;
     counts?: Record<string, number> | DesignCounts;
     /** For free text: each distinct answer, in the order that they first arrived. */
     groups?: AnswerGroup[];

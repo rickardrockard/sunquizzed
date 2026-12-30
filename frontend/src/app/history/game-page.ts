@@ -21,7 +21,7 @@ import { LoadError } from '../api/load-error';
 import { toProblem } from '../api/problem';
 import { options } from '../game/blocks/choice';
 import { QuestionMedia } from '../game/blocks/question-media';
-import { Design, DesignAnswer } from '../game/design/design';
+import { Design, DesignAnswer, DesignSolution } from '../game/design/design';
 import { DesignView } from '../game/design/design-view';
 import { liveContent } from '../game/blocks/registry';
 import { Points } from '../game/format';
@@ -133,7 +133,7 @@ export class GamePage implements OnInit {
   }
 
   protected solution(question: PlayedQuestion) {
-    return question.solution as DesignAnswer | undefined;
+    return question.solution as DesignSolution | undefined;
   }
 
   protected firstText(design: Design): string | undefined {
