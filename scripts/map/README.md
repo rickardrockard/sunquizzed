@@ -22,6 +22,8 @@ The backend serves them as `GET /api/map/<hash>/<file>`; the hash is `mapVersion
 
 `at` is `[lon, lat]`, where the name goes; a lower `rank` matters more. `type` is `Polygon` or `MultiPolygon`. No ring crosses the 180th meridian: such an area is cut there.
 
+**Island groups.** A country of at least 5 islands, each under 500 km², some 200 km or more apart, is judged and marked by a line around them: its geometry in `objects.areas` is that line (`"group": true` in its properties), and all inside it is the country. The islands are in `objects.islets`, with the same ids, only to be drawn as land. Islands within 500 km of each other, directly or by others, share a line, which passes 25 km outside them. The build fails if a line goes over another country's land.
+
 ## Ids
 
 ISO 3166 (`SE`, `SE-M`), `XK` for Kosovo. Where ISO has none: countries `X~...`, regions `<country id>-~...`. A country's id has no dash and a region's has one: what comes before it is its country's id, which names the region's file.
