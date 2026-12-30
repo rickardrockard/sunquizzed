@@ -160,6 +160,12 @@ From a tester. Ask the user after they have played.
 
 Sending an invite link by email from the app.
 
+## Video or sound from a link
+
+The user, 2026-12-30: enter a link to a YouTube video, and the app saves it as a video or as sound only, as MeTube does (yt-dlp), for use in a question. Not decided. This would change the earlier "No YouTube links".
+
+Possible, but YouTube's terms forbid downloads without permission, and yt-dlp stops working when YouTube changes and so needs updates of its own. Proposed by the lead: upload in the studio of a file from any tool, with a choice of sound only and of start and end, which needs FFmpeg on the server; a link only as an optional connection to the host's own MeTube, off by default.
+
 ## Help in the app, and a manual
 
 The user, 2026-12-30: a help button with a dialog where something is described in more detail, and a manual beside the language button, best made when the product is nearly finished, "to not risk having dated texts scattered around"; "maybe that manual just brings in all the help texts from the help dialogs".
