@@ -216,6 +216,16 @@ describe('practising a quiz alone', () => {
     expect(inputs()[0].value).toBe('Rom');
     close();
 
+    // A page that was just loaded replaces nothing: the first press counts at once.
+    signedIn({ kind: 'user', username: 'asa' });
+    await open('/quizzes/q1/practice');
+    await until(() => request('GET', QUIZ).flush(quiz));
+    await until(() => expect(page.querySelector('app-design-view')).not.toBeNull());
+    button('Show the answer').click();
+    await render();
+    request('POST', `${URL}/check`);
+    close();
+
     signedIn({ kind: 'user', username: 'bo' });
     await open('/quizzes/q1/practice');
     await until(() => request('GET', QUIZ).flush(quiz));

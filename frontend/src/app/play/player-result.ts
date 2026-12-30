@@ -72,7 +72,7 @@ const ICONS = {
     @if (state.me; as me) {
       <dl class="facts">
         <!-- No place without points: everyone there would share it. -->
-        @if (me.points > 0) {
+        @if (me.points > 0 && me.rank) {
           <div>
             <dt>{{ 'result.place' | translate: { count: state.playerCount } }}</dt>
             <dd class="number">{{ me.rank | points }}</dd>
@@ -106,11 +106,13 @@ const ICONS = {
         <app-standings [standings]="standings" [own]="state.me?.nickname" />
       </section>
     }
-    <p class="end center soft small">
-      {{
-        (state.questionNumber === state.questionCount ? 'result.last' : 'result.next') | translate
-      }}
-    </p>
+    @if (!session.selfPaced) {
+      <p class="end center soft small">
+        {{
+          (state.questionNumber === state.questionCount ? 'result.last' : 'result.next') | translate
+        }}
+      </p>
+    }
   `,
   styles: `
     :host {

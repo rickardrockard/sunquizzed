@@ -119,7 +119,10 @@ export class PracticePage {
 
   private request: Subscription | null = null;
   private key = '';
-  /** When what is on the screen appeared: a press just after was not meant for it. */
+  /**
+   * When what is on the screen took the place of something else: a press just after was not meant
+   * for it. A page that was just loaded replaces nothing.
+   */
   private shownAt = -Infinity;
 
   protected readonly number = computed(() => {
@@ -307,7 +310,6 @@ export class PracticePage {
     this.request?.unsubscribe();
     this.busy.set(null);
     this.problem.set(null);
-    this.shownAt = performance.now();
     const entry = this.entry();
     if (!entry) {
       if (this.progress()!.all) {
@@ -330,6 +332,7 @@ export class PracticePage {
       write(this.key, { ...this.progress()!, version: -1 });
       this.quiz.set(null);
       this.progress.set(null);
+      this.shownAt = performance.now();
       this.load();
       return;
     }
@@ -429,6 +432,7 @@ export class PracticePage {
     this.designButton.set(null);
     this.changed.set(false);
     this.set({ ...progress, at: progress.at + 1 });
+    this.shownAt = performance.now();
     this.enter();
     this.top();
   }
@@ -464,6 +468,7 @@ export class PracticePage {
     this.clued.set(null);
     this.designButton.set(null);
     this.set(onlyWrong ? beginWrong(quiz, progress) : { ...begin(quiz), kept: progress.kept });
+    this.shownAt = performance.now();
     this.enter();
     this.top();
   }

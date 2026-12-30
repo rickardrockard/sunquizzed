@@ -178,6 +178,19 @@ import { LanguageChoice } from '../ui/language-choice';
             <app-icon name="alert" /><span>{{ problem.key | translate }}</span>
           </p>
         }
+        <!-- Without a clock only the player can bring the next clue. -->
+        @if (
+          session.selfPaced && question.timing === 'none' && question.stepCount && !sender.sent()
+        ) {
+          <button
+            type="button"
+            class="button wide"
+            [attr.aria-disabled]="question.step! >= question.stepCount || locked()"
+            (click)="nextClue()"
+          >
+            {{ 'share.clue' | translate }}
+          </button>
+        }
         @if (submit(); as button) {
           @if (!sender.sent() && !sender.retrying()) {
             <button
@@ -464,6 +477,13 @@ export class PlayerAnswering {
       parseFloat(getComputedStyle(scroll).paddingBottom);
     const room = scroll.clientHeight - used + media.offsetHeight;
     media.style.setProperty('--media-room', `${Math.floor(room)}px`);
+  }
+
+  protected nextClue(): void {
+    const { step, stepCount } = this.session.state()!.question!;
+    if (step! < stepCount! && !this.locked() && !this.tooEarly()) {
+      this.session.nextClue();
+    }
   }
 
   protected pick(answer: DesignAnswer): void {

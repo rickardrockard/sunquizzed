@@ -20,6 +20,9 @@ export class GameSession {
   private readonly connection = inject(LiveConnection);
   private readonly tokens = inject(GameTokens);
 
+  /** Whether the player goes on to the next question, as no host does: a shared quiz. */
+  readonly selfPaced: boolean = false;
+
   /** Kept while the connection is away. */
   readonly state = signal<GameState | null>(null);
   /** The question and step that were under way when the page first heard of the game. */
@@ -37,7 +40,7 @@ export class GameSession {
   /** Refused as one connection too many: nothing is tried until `retry`. */
   readonly crowded = signal(false);
 
-  private current: { role: Role; pin: string; token: string } | null = null;
+  protected current: { role: Role; pin: string; token: string } | null = null;
   private subscription: Subscription | null = null;
 
   constructor() {
@@ -64,15 +67,23 @@ export class GameSession {
     }
   }
 
-  private connect(token: string): void {
+  protected receive(state: GameState): void {
+    this.deadline.set(deadlineIn(state.question?.timeLeftMillis));
+    this.readingDeadline.set(deadlineIn(state.question?.readingTimeLeftMillis));
+    this.found ??= moment(state);
+    this.state.set(state);
+    this.status.set('live');
+  }
+
+  /** The next clue, where the player asks for it themselves. */
+  nextClue(): void {
+    // In a live game the host brings it.
+  }
+
+  protected connect(token: string): void {
     this.subscription = this.connection.watch(token).subscribe((event) => {
       if (event.kind === 'state') {
-        const question = event.state.question;
-        this.deadline.set(deadlineIn(question?.timeLeftMillis));
-        this.readingDeadline.set(deadlineIn(question?.readingTimeLeftMillis));
-        this.found ??= moment(event.state);
-        this.state.set(event.state);
-        this.status.set('live');
+        this.receive(event.state);
       } else if (event.kind === 'lost') {
         this.status.set('lost');
       } else if (event.kind === 'crowded') {
@@ -104,7 +115,7 @@ export class GameSession {
     this.crowded.set(false);
   }
 
-  private leave(): void {
+  protected leave(): void {
     this.subscription?.unsubscribe();
     this.subscription = null;
     this.current = null;

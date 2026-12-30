@@ -17,7 +17,8 @@
     "requestInvite": "Begär en inbjudan",
     "studio": "Frågestudion",
     "trial": "Test",
-    "practice": "Öva"
+    "practice": "Öva",
+    "shared": "Delat quiz"
   },
   "language": {
     "title": "Språk",
@@ -145,7 +146,12 @@
     "too_many_games": "Du kan inte ha fler spel igång samtidigt. Gå till ett av dem från startsidan och avsluta det, och starta sedan det här.",
     "too_many_question_types": "Du kan inte göra fler frågetyper. Använd någon som du redan har. En dold typ går att visa igen.",
     "too_many_uploads": "Det laddas upp många filer just nu. Vänta lite och försök igen.",
-    "own_storage_full": "Ditt utrymme för filer är fullt. Ta bort filer som du inte använder längre och försök igen."
+    "own_storage_full": "Ditt utrymme för filer är fullt. Ta bort filer som du inte använder längre och försök igen.",
+    "share_not_found": "Det finns inget sådant delat quiz. Det kan vara borttaget.",
+    "share_closed": "Quizet är stängt. Ingen ny kan börja.",
+    "share_full": "Quizet har så många spelare som det rymmer.",
+    "quiz_not_shareable": "En fråga kan inte rättas utan värd, så quizet kan inte delas. Skriv vilka svar som godtas.",
+    "too_many_shares": "Det finns redan 20 delade quiz, vilket är det mesta. Ta bort ett först."
   },
   "notFound": {
     "title": "Sidan finns inte",
@@ -1617,5 +1623,23 @@
     "notSaved": "Resultatet kunde inte sparas.",
     "wrongAgain": "Öva på det som blev fel",
     "allAgain": "Öva på allt igen"
+  },
+  "share": {
+    "questions": "{{count}} frågor",
+    "oneQuestion": "1 fråga",
+    "intro": "Spela själv, när det passar. Frågorna börjar direkt.",
+    "start": "Börja",
+    "starting": "Börjar…",
+    "closed": "Quizet är stängt. Ingen ny kan börja.",
+    "board": "Resultattavla",
+    "nobody": "Ingen har spelat klart än.",
+    "row": "{{points}} poäng",
+    "rowOne": "1 poäng",
+    "noName": "Utan namn",
+    "loading": "Hämtar…",
+    "next": "Nästa fråga",
+    "result": "Se resultatet",
+    "clue": "Nästa ledtråd",
+    "gone": "Ditt resultat finns inte kvar här."
   }
 }

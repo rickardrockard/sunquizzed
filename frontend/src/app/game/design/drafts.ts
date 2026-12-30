@@ -32,7 +32,11 @@ export class Drafts {
     }
   };
 
-  constructor(private readonly http: HttpClient) {
+  constructor(
+    private readonly http: HttpClient,
+    private readonly url = (pin: string) => `/api/games/${encodeURIComponent(pin)}/draft`,
+    private readonly pause = DRAFT_PAUSE,
+  ) {
     document.addEventListener('visibilitychange', this.hidden);
   }
 
@@ -58,7 +62,7 @@ export class Drafts {
 
   private schedule(): void {
     if (!this.timer && !this.sending && this.waiting) {
-      const wait = this.sentAt + DRAFT_PAUSE - Date.now();
+      const wait = this.sentAt + this.pause - Date.now();
       if (wait <= 0) {
         this.post();
       } else {
@@ -94,7 +98,7 @@ export class Drafts {
     const { pin, token, questionNumber, answer } = draft;
     this.http
       .put(
-        `/api/games/${encodeURIComponent(pin)}/draft`,
+        this.url(pin),
         { questionNumber, answer },
         { headers: new HttpHeaders({ 'Game-Token': token }), timeout: REQUEST_TIMEOUT },
       )

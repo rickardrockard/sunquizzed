@@ -42,6 +42,14 @@ export const FETCH_DRAFTS = new InjectionToken('fetch Drafts', {
   factory: () => () => import('../game/design/drafts'),
 });
 
+/** Where drafts go, and at most how often. */
+export const DRAFTS_AT = new InjectionToken('where drafts go', {
+  factory: () => ({
+    url: (pin: string) => `/api/games/${encodeURIComponent(pin)}/draft`,
+    pause: 1000,
+  }),
+});
+
 const keptKey = (pin: string) => `sunquizzed.answer.${pin}`;
 /** What is chosen and not yet sent, so that a reload does not lose what was typed. */
 const draftKey = (pin: string) => `sunquizzed.draft.${pin}`;
@@ -57,6 +65,7 @@ export class AnswerSender {
   private readonly session = inject(GameSession);
   private readonly http = inject(HttpClient);
   private readonly fetchDrafts = inject(FETCH_DRAFTS);
+  private readonly draftsAt = inject(DRAFTS_AT);
 
   private pin = '';
   /** For a question with several parts; fetched when there is something to keep. */
@@ -206,7 +215,9 @@ export class AnswerSender {
       return;
     }
     this.fetchAgain?.unsubscribe();
-    this.drafts ??= this.fetchDrafts().then((module) => new module.Drafts(this.http));
+    this.drafts ??= this.fetchDrafts().then(
+      (module) => new module.Drafts(this.http, this.draftsAt.url, this.draftsAt.pause),
+    );
     this.drafts.then(
       (drafts) => {
         if (!this.locked()) {

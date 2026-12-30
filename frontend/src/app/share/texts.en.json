@@ -1,0 +1,27 @@
+{
+  "share": {
+    "questions": "{{count}} questions",
+    "oneQuestion": "1 question",
+    "intro": "Play on your own, whenever it suits. The questions begin at once.",
+    "start": "Start",
+    "starting": "Starting…",
+    "closed": "This quiz is closed. Nobody new can start.",
+    "board": "Scoreboard",
+    "nobody": "Nobody has finished yet.",
+    "row": "{{points}} points",
+    "rowOne": "1 point",
+    "noName": "No name",
+    "loading": "Loading…",
+    "next": "Next question",
+    "result": "See the result",
+    "clue": "Next clue",
+    "gone": "Your result is no longer here."
+  },
+  "errors": {
+    "share_not_found": "There is no such shared quiz. It may have been removed.",
+    "share_closed": "This quiz is closed. Nobody new can start.",
+    "share_full": "This quiz has as many players as it can hold.",
+    "quiz_not_shareable": "A question cannot be judged without a host, so the quiz cannot be shared. Give the typed answers that are accepted.",
+    "too_many_shares": "You have 20 shared quizzes, which is the most. Remove one first."
+  }
+}
