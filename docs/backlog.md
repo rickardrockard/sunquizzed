@@ -110,7 +110,6 @@ Decided by the user (2026-12-30). At the same time, turn on "Private vulnerabili
   - A restore replaces Keycloak's whole database, so it takes the users of the other apps back too.
   - A public address of Keycloak's own passes our gate for registration: its proxy should let through only the other apps' realms and `/auth/resources/`.
   - Our extension for the language counts in every realm.
-- The first run of GitHub's checks (2026-12-30) failed in `images`: Compose there does not print what the hook of `settings-check` writes, only that it failed, so the test that looks for the names in the output of `up` fails. The refusal itself works, and the log has the names.
 - Licenses and icon, before images are published:
   - `scripts/ci/image_licenses.py` passes a jar under the EPL if its header is written `EPL-2.0` in capitals or is missing, and an AGPL jar that also holds an MIT text. It does not look at the packages in the browser bundle.
   - `hosting/NOTICE` could name https://snapshot.debian.org, which keeps old versions of the packages. Whether pointing to others' servers for the source of the GPL parts is enough is not beyond doubt.

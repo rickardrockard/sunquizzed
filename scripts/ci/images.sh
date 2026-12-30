@@ -76,7 +76,8 @@ with_settings() {
     PUBLIC_URL=$1 DB_PASSWORD=$2 KEYCLOAK_DB_PASSWORD=$3 KEYCLOAK_ADMIN_PASSWORD=$4 \
         KEYCLOAK_CLIENT_SECRET=$5 compose "${@:6}" 2>&1
 }
-# The whole stack must be refused, naming exactly these, in the output of "up" and in the log.
+# The whole stack must be refused, and the log must name exactly these. Not every version of Compose
+# prints in the output of "up" what the hook writes.
 refused_settings() {
     local names=$1 output
     shift
@@ -89,9 +90,8 @@ refused_settings() {
     # "up" ends with the hook, while the container still runs: its log may not be complete yet.
     status=$(docker wait "$(compose ps --all --quiet settings-check)")
     [ "$status" -eq 1 ] || { echo "FAILED: settings-check ended with $status" >&2; exit 1; }
-    if ! grep -q "Set them in .env: $names\$" <<< "$output" ||
-        ! grep -q "Set them in .env: $names\$" <<< "$(compose logs --no-color settings-check 2>&1)"; then
-        echo "FAILED: the refusal does not name $names in the output of up and in the log" >&2
+    if ! grep -q "Set them in .env: $names\$" <<< "$(compose logs --no-color settings-check 2>&1)"; then
+        echo "FAILED: the refusal does not name $names in the log" >&2
         exit 1
     fi
     if [ -n "$(compose ps --quiet --status running frontend backend keycloak db)" ]; then
