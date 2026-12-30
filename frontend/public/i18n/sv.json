@@ -297,7 +297,8 @@
       "remove": "Ta bort par {{number}}",
       "full": "Högst {{max}} par. Ta bort ett för att lägga till ett annat.",
       "goesWith": "hör ihop med"
-    }
+    },
+    "pinArea": "Ett område på kartan"
   },
   "questionType": {
     "0d7835a3-52f2-4291-9a76-09498e903d3f": {

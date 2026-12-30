@@ -807,6 +807,22 @@ describe('A map in the studio', () => {
     await saved(sent);
   });
 
+  it('names what is right for a pin where the quiz lists its questions', async () => {
+    TestBed.overrideProvider(MapData, {
+      useValue: { ...mapData, shape: () => ({ sv: 'Burkina Faso', en: 'Burkina Faso' }) },
+    });
+    const design = structuredClone(pinType.design) as Design;
+    design.rows[0][0].blocks[0].text = 'Where?';
+    design.asks[0].right = { area: 'BF' };
+    await open('/quizzes/q1');
+    await until(() => request('GET', QUIZ).flush(quiz(7, { ...stored, design })));
+    await answer('GET', '/api/question-types', { questionTypes: [] });
+
+    const listed = page.querySelector('.questions app-question-summary li')!;
+    expect(listed.textContent).toContain('Burkina Faso');
+    expect(listed.textContent).toContain(texts.editor.correct);
+  });
+
   it('does not open a design that this version cannot show', async () => {
     const design = structuredClone(pinType.design);
     design.asks[0].do = 'drag';

@@ -155,7 +155,8 @@
       "remove": "Remove pair {{number}}",
       "full": "At most {{max}} pairs. Remove one to add another.",
       "goesWith": "goes with"
-    }
+    },
+    "pinArea": "An area on the map"
   },
   "files": {
     "title": "Your files",
