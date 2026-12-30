@@ -89,7 +89,7 @@ async function game(browser: Browser, page: Page) {
   ).newPage();
   const fetched: string[] = [];
   phone.on('request', (request) => {
-    if (request.url().includes('/media/')) fetched.push(request.url());
+    if (request.url().endsWith('.mp3')) fetched.push(request.url());
   });
   await phone.goto(`/play/${pin}`);
   await phone.getByLabel('Smeknamn').fill('Anna');

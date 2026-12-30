@@ -306,14 +306,14 @@ export class HostQuestion {
   protected readonly session = inject(GameSession);
   /**
    * Whether the sound of a design starts by itself: while the question is open, unless it was so
-   * already when the page was loaded.
+   * already when the page was loaded. A trial's screen is loaded with its first question under way.
    */
   protected readonly byItself = computed(() => {
     const state = this.session.state()!;
     return (
       (state.state === 'QUESTION_READING' || state.state === 'QUESTION_OPEN') &&
       state.question?.playback !== 'players' &&
-      moment(state) !== this.session.found
+      (!!state.trial || moment(state) !== this.session.found)
     );
   });
   protected readonly judgeUrl = computed(

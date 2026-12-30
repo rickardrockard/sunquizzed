@@ -47,7 +47,7 @@ interface Group {
         {{ player().failed() ? ('media.soundFails' | translate) : '' }}
       </p>
     }
-    <div class="buttons">
+    <div class="buttons" [class.several]="buttons().length > 1">
       @for (button of buttons(); track button.step) {
         <button
           type="button"
@@ -123,6 +123,20 @@ interface Group {
       display: inline-flex;
       align-items: center;
       gap: var(--space-2);
+    }
+    /* On a phone the clues' buttons share a line, the icon above the word. */
+    @media (max-width: 32rem) {
+      .several {
+        width: 100%;
+      }
+      .several button {
+        flex: 1 1 6rem;
+        padding-inline: var(--space-2);
+      }
+      .several button .swap > * {
+        flex-direction: column;
+        gap: 0;
+      }
     }
   `,
 })
