@@ -166,11 +166,6 @@ textarea.input {
   font-weight: var(--font-weight-strong);
   cursor: pointer;
 }
-.switch input {
-  width: 1.5rem;
-  height: 1.5rem;
-  accent-color: var(--color-accent);
-}
 .pick {
   display: flex;
   flex-wrap: wrap;
@@ -230,5 +225,6 @@ textarea.input {
   }
   .area {
     flex: none;
+    padding-inline: var(--space-3);
   }
 }

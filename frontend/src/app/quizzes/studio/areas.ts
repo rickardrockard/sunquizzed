@@ -35,7 +35,7 @@ import {
   selector: 'app-studio-areas',
   imports: [AnswerMark, Icon, TranslatePipe],
   templateUrl: './areas.html',
-  styleUrl: './areas.css',
+  styleUrls: ['./areas.css', './switch.css'],
 })
 export class StudioAreas {
   readonly design = model.required<Model>();

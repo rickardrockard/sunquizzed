@@ -2,6 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from '../host';
 
+const MULTIPLE_CHOICE = '0d7835a3-52f2-4291-9a76-09498e903d3f';
+const TRUE_OR_FALSE = 'aa69e2f4-b35f-41c8-ab8b-4b4d17367812';
+const PICK_ONE = '5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25';
+
 /** Names this run's quiz, so that tests running at the same time do not meet. */
 let title: string;
 
@@ -39,7 +43,7 @@ async function save(page: Page): Promise<void> {
   await expect(page.getByRole('status')).toHaveText('The question is saved.');
 }
 
-test('a host creates, edits, reorders and deletes a quiz', async ({ page }) => {
+test('a host creates, edits, reorders and deletes a quiz', async ({ page, request }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Your quizzes' }).click();
   await page.getByLabel('Title of a new quiz').fill(title);
@@ -50,36 +54,47 @@ test('a host creates, edits, reorders and deletes a quiz', async ({ page }) => {
   const answer = (number: number) => page.getByLabel(`Answer ${number}`, { exact: true });
   const correct = (number: number) => page.getByLabel(`Answer ${number} is correct`);
 
-  await test.step('add a multiple choice question', async () => {
-    await page.getByRole('button', { name: 'Add question' }).click();
-    await page.getByLabel('Question type').selectOption({ label: 'Multiple choice' });
-    await text.fill('Vilka städer ligger i Sverige?');
-    await answer(1).fill('Göteborg');
-    await answer(2).fill('Oslo');
-    await page.getByRole('button', { name: 'Add answer' }).click();
-    await answer(3).fill('Åre');
-    await correct(1).check();
-    await save(page);
-  });
-
-  await test.step('add a true or false question', async () => {
-    await page.getByRole('button', { name: 'Add question' }).click();
-    await page.getByLabel('Question type').selectOption({ label: 'True or false' });
-    await text.fill('Östersjön är ett hav.');
-    await page.getByLabel('True', { exact: true }).check();
-    await save(page);
-  });
-
-  await test.step('add a pick one question, where one answer is correct', async () => {
-    await page.getByRole('button', { name: 'Add question' }).click();
-    await page.getByLabel('Question type').selectOption({ label: 'Pick one' });
-    await text.fill('Vad heter Sveriges huvudstad?');
-    await answer(1).fill('Stockholm');
-    await answer(2).fill('Uppsala');
-    await correct(2).check();
-    await correct(1).check();
-    await expect(correct(2)).not.toBeChecked();
-    await save(page);
+  // Choices without media are made in the studio now (studio.spec.ts). Those made before are
+  // edited where they were, so three are put in the quiz as they were stored.
+  await test.step('have three questions of the old kind', async () => {
+    const choices = (...texts: string[]) => ({
+      options: texts.map((text, i) => ({ id: 'abc'[i], text })),
+    });
+    const questions = [
+      {
+        typeId: MULTIPLE_CHOICE,
+        content: [{ text: 'Vilka städer ligger i Sverige?' }],
+        input: choices('Göteborg', 'Oslo', 'Åre'),
+        scoring: { correct: ['a'] },
+      },
+      {
+        typeId: TRUE_OR_FALSE,
+        content: [{ text: 'Östersjön är ett hav.' }],
+        input: {},
+        scoring: { correct: ['true'] },
+      },
+      {
+        typeId: PICK_ONE,
+        content: [{ text: 'Vad heter Sveriges huvudstad?' }],
+        input: choices('Stockholm', 'Uppsala'),
+        scoring: { correct: ['a'] },
+      },
+    ];
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    const id = page.url().split('/').pop()!;
+    for (const [i, stored] of questions.entries()) {
+      const added = await request.post(`/api/quizzes/${id}/questions?version=${i + 1}`, {
+        data: {
+          id: randomUUID(),
+          timeLimitSeconds: 20,
+          readingTimeSeconds: 3,
+          maxPoints: 1000,
+          ...stored,
+        },
+      });
+      expect(added.status()).toBe(201);
+    }
+    await page.reload();
     await expect(question(page, 3)).toContainText('Pick one · 20 seconds · 1,000 points');
     await expect(question(page, 3).getByRole('listitem')).toHaveText([
       'AStockholm Correct',
@@ -134,7 +149,9 @@ test('a host creates, edits, reorders and deletes a quiz', async ({ page }) => {
     const second = question(page, 2);
     // Markup is shown as the text it is.
     await expect(
-      second.getByText('Vilka <b>städer</b> ligger i Sverige? Välj alla.', { exact: true }),
+      second.getByText('Vilka <b>städer</b> ligger i Sverige? Välj alla.', {
+        exact: true,
+      }),
     ).toBeVisible();
     await expect(second).toContainText('Multiple choice · 45 seconds · 1,500 points');
     await expect(second.getByRole('listitem')).toHaveText([

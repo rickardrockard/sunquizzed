@@ -29,7 +29,6 @@ import { Timing } from '../../game/game-state';
 import { Dialog } from '../../ui/dialog';
 import { Icon } from '../../ui/icon';
 import { LanguageChoice } from '../../ui/language-choice';
-import { Shell } from '../../ui/shell';
 import { randomUuid } from '../../uuid';
 import { FieldErrors } from '../blocks/field-errors';
 import { numberFaults, wholeNumber } from '../blocks/validators';
@@ -134,7 +133,6 @@ function canonical(question: Question): string {
     LoginLink,
     LoginPrompt,
     RouterLink,
-    Shell,
     StudioAreas,
     StudioPreview,
     StudioStarts,
@@ -142,7 +140,7 @@ function canonical(question: Question): string {
     TranslatePipe,
   ],
   templateUrl: './studio-page.html',
-  styleUrl: './studio-page.css',
+  styleUrls: ['./studio-page.css', './switch.css'],
   host: {
     '(window:online)': 'recover()',
     '(window:beforeunload)': 'warn($event)',

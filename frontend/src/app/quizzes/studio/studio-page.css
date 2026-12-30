@@ -11,6 +11,15 @@
   padding: var(--space-2) var(--space-4);
   border-bottom: var(--border-width) solid var(--color-line);
 }
+.start {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-6) var(--space-4) var(--space-8);
+}
+.start > .stack {
+  max-width: 68rem;
+  margin: 0 auto;
+}
 .studio {
   flex: 1;
   min-height: 0;
@@ -45,6 +54,10 @@ summary {
   align-content: center;
   cursor: pointer;
   font-weight: var(--font-weight-strong);
+}
+summary app-icon {
+  vertical-align: middle;
+  margin-inline-end: var(--space-2);
 }
 summary span {
   font-weight: var(--font-weight-normal);
@@ -96,7 +109,16 @@ fieldset {
 }
 @media (max-width: 56rem) {
   .top {
+    gap: var(--space-2);
     padding-inline: var(--space-3);
+  }
+  .back-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .studio {
     display: block;

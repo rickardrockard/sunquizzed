@@ -54,7 +54,7 @@
     <div class="app" [attr.data-tab]="tab()">
       <header class="top">
         <a class="button quiet" [routerLink]="['/quizzes', quizId()]">
-          <app-icon name="back" /><span class="wide-only">{{ 'studio.back' | translate }}</span>
+          <app-icon name="back" /><span class="back-label">{{ 'studio.back' | translate }}</span>
           <span class="visually-hidden narrow-only">{{ 'studio.back' | translate }}</span>
         </a>
         <app-language-choice class="push-end" />
@@ -355,34 +355,45 @@
       </app-dialog>
     }
   } @else {
-    <app-shell>
-      <a shellTop class="button quiet" [routerLink]="['/quizzes', quizId()]">
-        <app-icon name="back" />{{ 'studio.back' | translate }}
-      </a>
-      <span shellStatus>
-        @if (view() === 'loading' && (quiz.isLoading() || types.isLoading())) {
-          {{ 'quiz.loading' | translate }}
-        }
-      </span>
-      @if (view() === 'start') {
-        <h1 tabindex="-1">{{ 'studio.startWith' | translate }}</h1>
-        <p class="soft">{{ 'studio.startHint' | translate }}</p>
-        <app-studio-starts
-          [types]="types.value() ?? []"
-          (chosen)="begin($event)"
-          (oldChosen)="beginOld($event)"
-        />
-      } @else if (view() === 'missing') {
-        <p class="banner" role="alert">
-          <app-icon name="alert" /><span>{{ 'studio.missing' | translate }}</span>
-        </p>
-      } @else if (needsLogin()) {
-        <app-login-prompt />
-      } @else if (quiz.error(); as error) {
-        <app-load-error role="alert" [quizById]="true" [error]="error" (retry)="recover()" />
-      } @else if (types.error() && questionId() === 'new') {
-        <app-load-error role="alert" [error]="types.error()" (retry)="recover()" />
-      }
-    </app-shell>
+    <div class="app">
+      <header class="top">
+        <a class="button quiet" [routerLink]="['/quizzes', quizId()]">
+          <app-icon name="back" />{{ 'studio.back' | translate }}
+        </a>
+        <app-language-choice class="push-end" />
+      </header>
+      <main class="start">
+        <div class="stack loose">
+          <p class="visually-hidden" role="status">
+            @if (view() === 'loading' && (quiz.isLoading() || types.isLoading())) {
+              {{ 'quiz.loading' | translate }}
+            }
+          </p>
+          @if (view() === 'start') {
+            <div class="stack tight">
+              <h1 tabindex="-1">{{ 'studio.startWith' | translate }}</h1>
+              <p class="soft">{{ 'studio.startHint' | translate }}</p>
+            </div>
+            <app-studio-starts
+              [types]="types.value() ?? []"
+              (chosen)="begin($event)"
+              (oldChosen)="beginOld($event)"
+            />
+          } @else if (view() === 'missing') {
+            <p class="banner" role="alert">
+              <app-icon name="alert" /><span>{{ 'studio.missing' | translate }}</span>
+            </p>
+          } @else if (needsLogin()) {
+            <app-login-prompt />
+          } @else if (quiz.error(); as error) {
+            <app-load-error role="alert" [quizById]="true" [error]="error" (retry)="recover()" />
+          } @else if (types.error() && questionId() === 'new') {
+            <app-load-error role="alert" [error]="types.error()" (retry)="recover()" />
+          } @else {
+            <p class="skeleton" aria-hidden="true"></p>
+          }
+        </div>
+      </main>
+    </div>
   }
 </app-account-guard>

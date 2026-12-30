@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { test } from '../host';
+import { addOldQuestion } from '../studio';
 
 // A host writes a pairing question and shows it on the big screen, where a player's answer is sent
 // straight to the server. In the other test a player pairs on their own screen.
@@ -38,8 +39,7 @@ test('a host writes a pairing question and shows it on the big screen', async ({
 }) => {
   await host.setViewportSize({ width: 1280, height: 720 });
   await host.goto(`/quizzes/${quiz.id}`);
-  await host.getByRole('button', { name: 'Add question' }).click();
-  await host.getByLabel('Question type').selectOption({ label: 'Match pairs' });
+  await addOldQuestion(host, 'Match pairs');
   await host.locator('#question-text').fill('Which capital belongs to which country?');
   for (const [i, [left, right]] of PAIRS.entries()) {
     if (i >= 2) {
@@ -100,7 +100,10 @@ test('a player pairs by dragging, and sees which were right', async ({ browser, 
       input: {
         left: PAIRS.map(([left], i) => ({ id: `l${i}`, text: left })),
         // The server sorts them by id, which leaves every one in the wrong row.
-        right: PAIRS.map(([, right], i) => ({ id: `r${(i + 1) % PAIRS.length}`, text: right })),
+        right: PAIRS.map(([, right], i) => ({
+          id: `r${(i + 1) % PAIRS.length}`,
+          text: right,
+        })),
       },
       scoring: {
         pairs: Object.fromEntries(PAIRS.map((_, i) => [`l${i}`, `r${(i + 1) % PAIRS.length}`])),
@@ -112,7 +115,9 @@ test('a player pairs by dragging, and sees which were right', async ({ browser, 
     await request.post('/api/games', { data: { quizId: quiz.id } })
   ).json();
 
-  const phone = await browser.newContext({ viewport: { width: 360, height: 640 } });
+  const phone = await browser.newContext({
+    viewport: { width: 360, height: 640 },
+  });
   const player = await phone.newPage();
   await player.goto(`/play/${pin}`);
   await player.getByLabel('Nickname').fill('Anna');
@@ -135,7 +140,9 @@ test('a player pairs by dragging, and sees which were right', async ({ browser, 
     await items.nth(from).hover();
     await player.mouse.down();
     const box = (await items.nth(to).boundingBox())!;
-    await player.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+    await player.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+      steps: 5,
+    });
     await player.mouse.up();
   }
 
