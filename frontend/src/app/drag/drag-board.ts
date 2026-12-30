@@ -185,12 +185,12 @@ export class DragBoard {
   protected nameOf(blocks: DesignBlock[]): string {
     this.language();
     return blocks
-      .map(
-        (block) =>
-          block.text ??
-          this.translate.instant('drag.picture', {
-            number: this.pictures().indexOf(block.id) + 1,
-          }),
+      .map((block) =>
+        block.block === 'media'
+          ? this.translate.instant('drag.picture', {
+              number: this.pictures().indexOf(block.id) + 1,
+            })
+          : (block.text ?? ''),
       )
       .join(', ');
   }

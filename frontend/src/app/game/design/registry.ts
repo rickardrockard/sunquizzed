@@ -43,4 +43,5 @@ export const ACTS: Record<
   type: set,
   name: set,
   place: set,
+  drag: set,
 };

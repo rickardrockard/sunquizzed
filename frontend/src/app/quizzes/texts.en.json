@@ -249,7 +249,9 @@
       "6bb34e90-1363-486d-a292-ede9e9421bfa": "A question and a map, to point out a country, a region or a place.",
       "597ea1de-b2e1-47f0-8bc0-26ff50c78802": "A map with something marked: what is it called? One country, or as many as there is time for.",
       "faddf717-1524-4554-9bb6-dc9a24a08fbd": "The players write a text or a number.",
-      "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Years, prices, sizes or what you like, along a line."
+      "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Years, prices, sizes or what you like, along a line.",
+      "d82a8edc-3885-496b-83fa-496eb8167181": "Two lists, where each thing has its partner.",
+      "ce04529c-84e7-40cf-80e6-fc73316a634a": "Players put each thing in the right group."
     },
     "back": "Back to the quiz",
     "startOver": "Start over",
@@ -295,7 +297,7 @@
     "areaRemoved": "The area is removed.",
     "undo": "Undo",
     "timeAndPoints": "Time and points",
-    "later": "Later in the studio: sound, video and dragging things into place.",
+    "later": "Later in the studio: sound and video.",
     "leftToDo": "Left to do:",
     "ready": "The question is ready.",
     "readyHint": "Try answering on the phone, or save.",
@@ -324,7 +326,12 @@
       "words": "Write the words at both ends of the scale.",
       "ends": "Write two numbers for the scale, the lower one first; with growing steps above 0.",
       "values": "Give every thing a value on the scale.",
-      "scaleDistances": "Write how near is right."
+      "scaleDistances": "Write how near is right.",
+      "pairGoals": "Write at least two things to pair with, and at most 12.",
+      "groups": "Put the groups in at least two areas beside each other, at most 8, each with a name.",
+      "dragged": "Write at least two things to drag.",
+      "tooManyDragged": "At most 12 things can be dragged.",
+      "belongs": "Choose where every thing belongs."
     },
     "share": "Share as a question type",
     "shareHelp": "You and other hosts can then begin from this layout. Pictures and what is right are never shared.",
@@ -530,7 +537,18 @@
       "value": "Value",
       "where": "Where thing {{thing}} belongs, area {{number}}"
     },
-    "scaleUp": "Move the scale up, area {{number}}"
+    "scaleUp": "Move the scale up, area {{number}}",
+    "drag": {
+      "pick": "pick",
+      "pairs": "match pairs",
+      "sort": "sort",
+      "sayPairs": "Each thing has its own partner. Players get the things mixed, and every right pair gives points.",
+      "saySort": "A group can get any number. Every thing in the right place gives points.",
+      "belongs": "belongs to",
+      "where": "Where thing {{thing}} belongs, area {{number}}",
+      "choose": "Choose…",
+      "place": "row {{number}}"
+    }
   },
   "trial": {
     "try": "Try",

@@ -374,6 +374,12 @@
     },
     "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": {
       "name": "Placera på en skala"
+    },
+    "d82a8edc-3885-496b-83fa-496eb8167181": {
+      "name": "Para ihop"
+    },
+    "ce04529c-84e7-40cf-80e6-fc73316a634a": {
+      "name": "Sortera i grupper"
     }
   },
   "join": {
@@ -1030,7 +1036,9 @@
       "6bb34e90-1363-486d-a292-ede9e9421bfa": "En fråga och en karta, där spelarna pekar ut ett land, en region eller en plats.",
       "597ea1de-b2e1-47f0-8bc0-26ff50c78802": "En karta med något markerat: vad heter det? Ett land, eller så många man hinner.",
       "faddf717-1524-4554-9bb6-dc9a24a08fbd": "Spelarna skriver en text eller ett tal.",
-      "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Årtal, priser, storlekar eller vad du vill, längs en linje."
+      "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Årtal, priser, storlekar eller vad du vill, längs en linje.",
+      "d82a8edc-3885-496b-83fa-496eb8167181": "Två listor, där var sak har sin partner.",
+      "ce04529c-84e7-40cf-80e6-fc73316a634a": "Spelarna lägger varje sak i rätt grupp."
     },
     "back": "Till quizet",
     "startOver": "Börja om",
@@ -1076,7 +1084,7 @@
     "areaRemoved": "Området är borttaget.",
     "undo": "Ångra",
     "timeAndPoints": "Tid och poäng",
-    "later": "Senare i studion: ljud, video och att dra saker på plats.",
+    "later": "Senare i studion: ljud och video.",
     "leftToDo": "Kvar att göra:",
     "ready": "Frågan är klar.",
     "readyHint": "Prova att svara på mobilen, eller spara.",
@@ -1105,7 +1113,12 @@
       "words": "Skriv orden i skalans båda ändar.",
       "ends": "Skriv två tal för skalan, det lägsta först; med växande steg över 0.",
       "values": "Ge varje sak ett värde på skalan.",
-      "scaleDistances": "Skriv hur nära som är rätt."
+      "scaleDistances": "Skriv hur nära som är rätt.",
+      "pairGoals": "Skriv minst två och högst 12 saker att para ihop med.",
+      "groups": "Lägg grupperna i minst två områden bredvid varandra, högst 8, alla med namn.",
+      "dragged": "Skriv minst två saker att dra.",
+      "tooManyDragged": "Högst 12 saker kan dras.",
+      "belongs": "Välj vart varje sak hör."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1311,7 +1324,18 @@
       "value": "Värde",
       "where": "Var sak {{thing}} hör hemma, område {{number}}"
     },
-    "scaleUp": "Flytta upp skalan, område {{number}}"
+    "scaleUp": "Flytta upp skalan, område {{number}}",
+    "drag": {
+      "pick": "väljer",
+      "pairs": "parar ihop",
+      "sort": "sorterar",
+      "sayPairs": "Var sak har sin egen partner. Spelarna får sakerna blandade, och varje rätt par ger poäng.",
+      "saySort": "En grupp kan få hur många som helst. Varje sak på rätt plats ger poäng.",
+      "belongs": "hör till",
+      "where": "Vart sak {{thing}} hör, område {{number}}",
+      "choose": "Välj…",
+      "place": "rad {{number}}"
+    }
   },
   "trial": {
     "try": "Testa",

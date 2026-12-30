@@ -24,6 +24,7 @@ import { MediaImage } from '../blocks/media-image';
 import type { Places } from '../../scale/scale';
 import { ScaleBoard } from '../../scale/scale-board';
 import { ScaleLine } from '../../scale/scale-line';
+import { DragBoard, Placing } from '../../drag/drag-board';
 import { SETTLE } from '../settle';
 import {
   AnswerValue,
@@ -75,6 +76,7 @@ export { Drafts } from './drafts';
     AnswerMark,
     DesignField,
     DesignNamer,
+    DragBoard,
     Icon,
     MapView,
     MediaImage,
@@ -86,181 +88,203 @@ export { Drafts } from './drafts';
     @let big = screen() === 'stage';
     <div #view class="d" [class.ds]="big" [class.dp]="!big">
       @for (row of rows(); track $index) {
-        <div
-          class="dr"
-          [class.d-answers]="row.lines"
-          [class.d-pictured]="row.pictured"
-          [style.flex-grow]="row.grow"
-        >
-          @for (area of row.areas; track area.id) {
-            <div
-              [class]="area.shape"
-              [style.max-height.em]="big && !row.pictured && area.asked ? area.lines * 5.5 : null"
-            >
-              @for (item of area.items; track item.block.id) {
-                @let block = item.block;
-                <div
-                  class="di"
-                  [class.dc]="item.ask"
-                  [class.d-map]="item.kind === 'map'"
-                  [class.d-scale]="item.kind === 'scale'"
-                  [class.d-listed]="item.map?.naming && solution()"
-                  [class.d-ghost]="item.empty"
-                  [class.d-hidden]="block.hidden"
-                  [class.d-chosen]="item.chosen"
-                  [class.d-right]="item.right"
-                  [class.d-other]="item.right === false"
-                >
-                  @if (item.ask && !big && !solution()) {
-                    <button
-                      type="button"
-                      class="d-press"
-                      [attr.aria-pressed]="item.chosen"
-                      [attr.aria-disabled]="locked() || block.hidden || item.empty"
-                      (click)="press(item.ask, block)"
-                    >
+        <!-- Things and their places, wherever they stand in the design. -->
+        @if (row.board; as board) {
+          <div class="dr d-answers d-drag" [style.flex-grow]="row.grow">
+            <app-drag-board
+              [kind]="board.kind"
+              [things]="board.things"
+              [goals]="board.goals"
+              [screen]="screen()"
+              [value]="board.value"
+              [locked]="board.locked"
+              [solution]="board.solution"
+              [shares]="board.shares"
+              [maxPoints]="maxPoints() ?? 1"
+              [minus]="design().minus ?? {}"
+              [counts]="counts()?.[board.ask.id]"
+              [total]="total()"
+              (changed)="drag(board.ask, $event)"
+            />
+          </div>
+        } @else {
+          <div
+            class="dr"
+            [class.d-answers]="row.lines"
+            [class.d-pictured]="row.pictured"
+            [style.flex-grow]="row.grow"
+          >
+            @for (area of row.areas; track area.id) {
+              <div
+                [class]="area.shape"
+                [style.max-height.em]="big && !row.pictured && area.asked ? area.lines * 5.5 : null"
+              >
+                @for (item of area.items; track item.block.id) {
+                  @let block = item.block;
+                  <div
+                    class="di"
+                    [class.dc]="item.ask"
+                    [class.d-map]="item.kind === 'map'"
+                    [class.d-scale]="item.kind === 'scale'"
+                    [class.d-listed]="item.map?.naming && solution()"
+                    [class.d-ghost]="item.empty"
+                    [class.d-hidden]="block.hidden"
+                    [class.d-chosen]="item.chosen"
+                    [class.d-right]="item.right"
+                    [class.d-other]="item.right === false"
+                  >
+                    @if (item.ask && !big && !solution()) {
+                      <button
+                        type="button"
+                        class="d-press"
+                        [attr.aria-pressed]="item.chosen"
+                        [attr.aria-disabled]="locked() || block.hidden || item.empty"
+                        (click)="press(item.ask, block)"
+                      >
+                        <app-answer-mark [index]="item.letter" />&ngsp;
+                        @if (item.kind === 'words') {
+                          <span class="d-words">{{ block.text }}</span>
+                        } @else {
+                          <span class="visually-hidden">{{ 'media.imageAlt' | translate }}</span>
+                        }
+                      </button>
+                    } @else if (item.ask) {
                       <app-answer-mark [index]="item.letter" />&ngsp;
                       @if (item.kind === 'words') {
                         <span class="d-words">{{ block.text }}</span>
-                      } @else {
-                        <span class="visually-hidden">{{ 'media.imageAlt' | translate }}</span>
                       }
-                    </button>
-                  } @else if (item.ask) {
-                    <app-answer-mark [index]="item.letter" />&ngsp;
-                    @if (item.kind === 'words') {
-                      <span class="d-words">{{ block.text }}</span>
+                    } @else if (item.kind === 'words') {
+                      <p class="d-words">{{ block.text }}</p>
                     }
-                  } @else if (item.kind === 'words') {
-                    <p class="d-words">{{ block.text }}</p>
-                  }
-                  @if (item.kind === 'picture') {
-                    <div class="d-picture">
-                      @if (block.file) {
-                        <app-media-image
-                          [file]="block.file"
-                          [width]="block.width"
-                          [height]="block.height"
+                    @if (item.kind === 'picture') {
+                      <div class="d-picture">
+                        @if (block.file) {
+                          <app-media-image
+                            [file]="block.file"
+                            [width]="block.width"
+                            [height]="block.height"
+                          />
+                        } @else {
+                          <span
+                            class="d-space"
+                            [style.aspect-ratio]="(block.width ?? 4) / (block.height ?? 3)"
+                          ></span>
+                        }
+                      </div>
+                    } @else if (item.map; as map) {
+                      <div class="d-inner">
+                        <app-map
+                          [map]="map.block"
+                          [use]="map.use"
+                          [pin]="map.pin"
+                          [right]="map.right"
+                          [others]="map.others"
+                          [looks]="map.looks"
+                          [focus]="map.focus"
+                          (pressed)="place(map.ask!, $event)"
+                          (picked)="select(map.ask!, $event)"
                         />
-                      } @else {
-                        <span
-                          class="d-space"
-                          [style.aspect-ratio]="(block.width ?? 4) / (block.height ?? 3)"
-                        ></span>
-                      }
-                    </div>
-                  } @else if (item.map; as map) {
-                    <div class="d-inner">
-                      <app-map
-                        [map]="map.block"
-                        [use]="map.use"
-                        [pin]="map.pin"
-                        [right]="map.right"
-                        [others]="map.others"
-                        [looks]="map.looks"
-                        [focus]="map.focus"
-                        (pressed)="place(map.ask!, $event)"
-                        (picked)="select(map.ask!, $event)"
-                      />
-                      @if (map.naming; as ask) {
-                        <app-design-namer
-                          [askId]="ask.id"
-                          [screen]="screen()"
-                          [marks]="map.block.marks ?? []"
-                          [named]="named(ask)"
-                          [items]="lists()[ask.id] ?? null"
-                          [failed]="!!failed()[ask.id]"
-                          (retry)="again()"
-                          [chosen]="map.focus"
-                          [locked]="locked() || sent()"
-                          [closed]="!!solution()"
-                          [counts]="counts()?.[ask.id]"
-                          [total]="total()"
-                          [nameOf]="nameOf()"
-                          (take)="take(ask, $event)"
-                          (next)="next(ask)"
-                          (back)="back()"
-                        />
-                      }
-                    </div>
-                  } @else if (item.field; as field) {
-                    <app-design-field
-                      [block]="block"
-                      [screen]="screen()"
-                      [value]="field.value"
-                      [items]="field.items"
-                      [failed]="!!failed()[field.ask.id]"
-                      (retry)="again()"
-                      [locked]="locked() || sent()"
-                      [right]="field.right"
-                      [pending]="pending()"
-                      [given]="field.given"
-                      [number]="field.number"
-                      [texts]="context().texts"
-                      [pictures]="context().pictures"
-                      (typed)="type(field.ask, $event)"
-                    />
-                  } @else if (item.scale; as scale) {
-                    @if (big) {
-                      <app-scale-board
-                        [scale]="block"
-                        [rule]="scale.rule"
-                        [things]="scale.things"
-                        [closed]="scale.closed"
-                        [given]="scale.given"
-                      />
-                    } @else {
-                      <app-scale-line
-                        [scale]="block"
-                        [rule]="scale.rule"
-                        [things]="scale.things"
-                        [places]="scale.places"
+                        @if (map.naming; as ask) {
+                          <app-design-namer
+                            [askId]="ask.id"
+                            [screen]="screen()"
+                            [marks]="map.block.marks ?? []"
+                            [named]="named(ask)"
+                            [items]="lists()[ask.id] ?? null"
+                            [failed]="!!failed()[ask.id]"
+                            (retry)="again()"
+                            [chosen]="map.focus"
+                            [locked]="locked() || sent()"
+                            [closed]="!!solution()"
+                            [counts]="counts()?.[ask.id]"
+                            [total]="total()"
+                            [nameOf]="nameOf()"
+                            (take)="take(ask, $event)"
+                            (next)="next(ask)"
+                            (back)="back()"
+                          />
+                        }
+                      </div>
+                    } @else if (item.field; as field) {
+                      <app-design-field
+                        [block]="block"
+                        [screen]="screen()"
+                        [value]="field.value"
+                        [items]="field.items"
+                        [failed]="!!failed()[field.ask.id]"
+                        (retry)="again()"
                         [locked]="locked() || sent()"
-                        [closed]="scale.closed"
-                        (moved)="move(scale.ask, $event)"
+                        [right]="field.right"
+                        [pending]="pending()"
+                        [given]="field.given"
+                        [number]="field.number"
+                        [texts]="context().texts"
+                        [pictures]="context().pictures"
+                        (typed)="type(field.ask, $event)"
                       />
+                    } @else if (item.scale; as scale) {
+                      @if (big) {
+                        <app-scale-board
+                          [scale]="block"
+                          [rule]="scale.rule"
+                          [things]="scale.things"
+                          [closed]="scale.closed"
+                          [given]="scale.given"
+                        />
+                      } @else {
+                        <app-scale-line
+                          [scale]="block"
+                          [rule]="scale.rule"
+                          [things]="scale.things"
+                          [places]="scale.places"
+                          [locked]="locked() || sent()"
+                          [closed]="scale.closed"
+                          (moved)="move(scale.ask, $event)"
+                        />
+                      }
+                    } @else if (!item.kind) {
+                      <p class="soft">{{ 'game.partMissing' | translate }}</p>
                     }
-                  } @else if (!item.kind) {
-                    <p class="soft">{{ 'game.partMissing' | translate }}</p>
-                  }
-                  @if (item.ask?.pick === 'many' && !big && !solution()) {
-                    <span class="d-box" aria-hidden="true">
-                      @if (item.chosen) {
-                        <app-icon name="check" />
-                      }
-                    </span>
-                  }
-                  @if (item.badge) {
-                    &ngsp;<span class="d-badge">
-                      @if (item.right) {
-                        <span class="d-good"
-                          ><app-icon name="check" />{{ 'result.correctOne' | translate }}</span
-                        >
-                      } @else if (item.right === false && item.chosen) {
-                        <span class="d-bad"
-                          ><app-icon name="cross" />{{ 'result.wrong' | translate }}</span
-                        >
-                      }
-                      @if (item.chosen && (sent() || solution())) {
-                        <span>&ngsp;{{ 'answer.yours' | translate }}</span>
-                      }
-                      @if (item.count !== null) {
-                        <span>
-                          {{ item.count }}
-                          <span class="visually-hidden">{{
-                            (item.count === 1 ? 'host.answerWord' : 'host.answersWord') | translate
-                          }}</span>
-                        </span>
-                      }
-                    </span>
-                  }
-                </div>
-              } @empty {
-                <div class="di d-ghost"></div>
-              }
-            </div>
-          }
-        </div>
+                    @if (item.ask?.pick === 'many' && !big && !solution()) {
+                      <span class="d-box" aria-hidden="true">
+                        @if (item.chosen) {
+                          <app-icon name="check" />
+                        }
+                      </span>
+                    }
+                    @if (item.badge) {
+                      &ngsp;<span class="d-badge">
+                        @if (item.right) {
+                          <span class="d-good"
+                            ><app-icon name="check" />{{ 'result.correctOne' | translate }}</span
+                          >
+                        } @else if (item.right === false && item.chosen) {
+                          <span class="d-bad"
+                            ><app-icon name="cross" />{{ 'result.wrong' | translate }}</span
+                          >
+                        }
+                        @if (item.chosen && (sent() || solution())) {
+                          <span>&ngsp;{{ 'answer.yours' | translate }}</span>
+                        }
+                        @if (item.count !== null) {
+                          <span>
+                            {{ item.count }}
+                            <span class="visually-hidden">{{
+                              (item.count === 1 ? 'host.answerWord' : 'host.answersWord')
+                                | translate
+                            }}</span>
+                          </span>
+                        }
+                      </span>
+                    }
+                  </div>
+                } @empty {
+                  <div class="di d-ghost"></div>
+                }
+              </div>
+            }
+          </div>
+        }
       }
     </div>
   `,
@@ -346,9 +370,12 @@ export class DesignView {
     // What is placed on a scale is shown by the scale, wherever it stands in the design.
     const places = asks.filter((ask) => ask.do === 'place');
     const onScale = new Set(places.flatMap((ask) => ask.blocks));
+    // Nor what is dragged, or dragged to: the board shows both.
+    const boards = asks.filter((ask) => ask.do === 'drag').map((ask) => this.boardOf(ask));
+    const elsewhere = new Set([...onScale, ...boards.flatMap((board) => board.blocks)]);
     const areaOf = (area: Area, alone: boolean) => {
       const items = area.blocks
-        .filter((block) => !onScale.has(block.id) && (ghosts || full(block)))
+        .filter((block) => !elsewhere.has(block.id) && (ghosts || full(block)))
         .map((block) => {
           const kind = Object.hasOwn(BLOCKS, block.block) ? BLOCKS[block.block] : null;
           const answered = asks.find(
@@ -416,15 +443,16 @@ export class DesignView {
         shape: `da d-cols-${columns} d-length-${length}`,
       };
     };
-    // Without the areas that held only what a scale shows.
+    // Without the areas that held only what a scale or a board shows.
     const shown = rows
-      .map((row) =>
-        row.filter(
-          (area) => !area.blocks.length || area.blocks.some((block) => !onScale.has(block.id)),
+      .map((row, at) => ({
+        at,
+        row: row.filter(
+          (area) => !area.blocks.length || area.blocks.some((block) => !elsewhere.has(block.id)),
         ),
-      )
-      .filter((row) => row.length);
-    return shown.map((row) => {
+      }))
+      .filter(({ row }) => row.length);
+    const made = shown.map(({ row, at }) => {
       const areas = row.map((area) => areaOf(area, row.length === 1));
       const pictured = areas.some((area) => area.pictured);
       const lines = Math.max(...areas.map((area) => area.lines));
@@ -434,13 +462,77 @@ export class DesignView {
         ? Math.max(...areas.map((area) => (area.pictured ? area.lines || 1 : 0)))
         : 0;
       return {
+        at,
+        board: null,
         areas,
         pictured,
         lines,
         grow: big ? (pictured ? 3.5 * pictureLines : lines) : null,
       };
     });
+    // A board stands where the first of what it shows stood.
+    const all = [...made, ...boards.map((board) => this.boardRow(board, big))];
+    return all.sort((a, b) => a.at - b.at || Number(!a.board) - Number(!b.board));
   });
+
+  /** What a `drag` ask moves and where to, with all the blocks that this takes from the rows. */
+  private boardOf(ask: Ask) {
+    const { rows } = this.design();
+    const blocks = new Map(blocksOf(this.design()).map((each) => [each.id, each]));
+    const areas = new Map(rows.flat().map((area) => [area.id, area]));
+    const ghosts = this.ghosts();
+    const shown = (ids: string[]) =>
+      ids.flatMap((id) => {
+        const block = blocks.get(id);
+        return block && (ghosts || full(block)) ? [block] : [];
+      });
+    const to = ask.to ?? [];
+    const sort = to.some((id) => areas.has(id));
+    const goals = to.map((id) => ({
+      id,
+      blocks: shown(sort ? (areas.get(id)?.blocks ?? []).map((block) => block.id) : [id]),
+    }));
+    const taken = [
+      ...ask.blocks,
+      ...(sort ? to.flatMap((id) => areas.get(id)?.blocks.map((block) => block.id) ?? []) : to),
+    ];
+    return {
+      ask,
+      kind: sort ? ('sort' as const) : ('pairs' as const),
+      things: shown(ask.blocks),
+      goals: goals.filter((goal) => goal.blocks.length),
+      blocks: taken,
+      at: rows.findIndex((row) =>
+        row.some((area) => area.blocks.some((block) => taken.includes(block.id))),
+      ),
+    };
+  }
+
+  private boardRow(board: ReturnType<DesignView['boardOf']>, big: boolean) {
+    const { id } = board.ask;
+    const solution = this.solution()?.[id] as Placing | undefined;
+    const result = this.result();
+    return {
+      at: board.at,
+      board: {
+        ...board,
+        value: (this.answer()?.[id] as Placing | undefined) ?? {},
+        // While the question is read, the things are not there yet.
+        locked: this.locked() || this.sent() || board.things.some((block) => block.hidden),
+        solution,
+        // What was missed is left out by the server, and with it all of an ask.
+        shares: result && this.maxPoints() !== undefined ? (result.shares?.[id] ?? {}) : undefined,
+      },
+      areas: [],
+      pictured: false,
+      lines: 0,
+      grow: big ? 4 + Math.ceil(board.goals.length / 4) * 2 : null,
+    };
+  }
+
+  protected drag(ask: Ask, placing: Placing): void {
+    this.act(ask, Object.keys(placing).length ? placing : null);
+  }
 
   constructor() {
     const language = inject(TranslateService).currentLang;

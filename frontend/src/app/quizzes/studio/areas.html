@@ -62,13 +62,15 @@
         </div>
 
         @let scale = scaleIn(area);
+        @let dragging = draggingOf(area);
+        @let things = !!scale || !!dragging;
         @for (block of area.blocks; track block.id; let i = $index) {
           @let k = picks(area) ? letter(block) : -1;
           @let params =
             {
               letter: 'ABCDEFGHIJKL'.charAt(k),
               number: n,
-              thing: scale ? thingNumber(area, block) : 0,
+              thing: things ? thingNumber(area, block) : 0,
             };
           @let what = whatIs(area, block);
           <div
@@ -77,7 +79,7 @@
             [class.mapped]="
               block.block === 'map' || block.block === 'field' || block.block === 'scale'
             "
-            [class.thing]="scale && isThing(block)"
+            [class.thing]="things && isThing(block)"
             [attr.data-block]="block.id"
           >
             <ng-template #acts>
@@ -143,12 +145,12 @@
                 />
               } @else if (block.block === 'text') {
                 @let hint =
-                  scale
+                  things
                     ? 'studio.thingHint'
                     : picks(area)
                       ? 'studio.answerHint'
                       : 'studio.textHint';
-                @let at = { number: scale ? i : i + 1 };
+                @let at = { number: things ? thingNumber(area, block) : i + 1 };
                 <textarea
                   class="input"
                   rows="1"
@@ -195,6 +197,26 @@
                 (input)="place(block.id, $any($event.target).value)"
               />
             }
+            @if (dragging && isThing(block)) {
+              @let belongs = goalOf(dragging, block);
+              <label class="belongs">
+                <span class="small soft">{{ 'studio.drag.belongs' | translate }}</span>
+                <select
+                  class="input"
+                  [attr.aria-label]="'studio.drag.where' | translate: params"
+                  (change)="this.belongs(block.id, $any($event.target).value)"
+                >
+                  <option value="" [selected]="!belongs">
+                    {{ 'studio.drag.choose' | translate }}
+                  </option>
+                  @for (place of dragging.goals; track place.id) {
+                    <option [value]="place.id" [selected]="belongs === place.id">
+                      {{ placeName(place, $index) }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
             @if (picks(area) && block.block !== 'field') {
               <button
                 type="button"
@@ -216,7 +238,7 @@
         }
 
         <div class="afoot">
-          @let listed = (picks(area) || !!scale) && area.blocks.length;
+          @let listed = (picks(area) || things) && area.blocks.length;
           @if (listed) {
             <button
               type="button"
@@ -227,7 +249,7 @@
               "
             >
               <app-icon name="plus" />{{
-                (scale ? 'studio.addThing' : 'studio.addAnswer') | translate
+                (things ? 'studio.addThing' : 'studio.addAnswer') | translate
               }}
             </button>
           }
@@ -250,34 +272,53 @@
           }
         </div>
 
-        @if (area.id === lastClick()) {
+        @if (area.id === lastClick() || dragging) {
           @let ask = click();
+          @let mode = dragging?.drag?.kind ?? 'pick';
           <div class="pick" role="group" [attr.aria-label]="'studio.pick' | translate">
             <span class="strong">{{ 'studio.pick' | translate }}</span>
             <span class="seg">
-              <button
-                type="button"
-                [attr.aria-pressed]="ask.pick === 'one'"
-                (click)="setPick('one')"
-              >
-                {{ 'studio.pickOne' | translate }}
-              </button>
-              <button
-                type="button"
-                [attr.aria-pressed]="ask.pick === 'many'"
-                (click)="setPick('many')"
-              >
-                {{ 'studio.pickMany' | translate }}
-              </button>
+              @for (each of modes; track each.kind) {
+                <button
+                  type="button"
+                  [class]="'mode-' + each.kind"
+                  [attr.aria-pressed]="mode === each.kind"
+                  (click)="setMode(area, each.kind)"
+                >
+                  {{ each.label | translate }}
+                </button>
+              }
             </span>
-            <span class="small">{{
-              (ask.pick === 'many'
-                ? 'studio.sayMany'
-                : rightCount() > 1
-                  ? 'studio.sayAny'
-                  : 'studio.sayOne'
-              ) | translate
-            }}</span>
+            @if (dragging) {
+              <span class="small">{{
+                (mode === 'pairs' ? 'studio.drag.sayPairs' : 'studio.drag.saySort') | translate
+              }}</span>
+            } @else {
+              <span class="seg">
+                <button
+                  type="button"
+                  [attr.aria-pressed]="ask.pick === 'one'"
+                  (click)="setPick('one')"
+                >
+                  {{ 'studio.pickOne' | translate }}
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="ask.pick === 'many'"
+                  (click)="setPick('many')"
+                >
+                  {{ 'studio.pickMany' | translate }}
+                </button>
+              </span>
+              <span class="small">{{
+                (ask.pick === 'many'
+                  ? 'studio.sayMany'
+                  : rightCount() > 1
+                    ? 'studio.sayAny'
+                    : 'studio.sayOne'
+                ) | translate
+              }}</span>
+            }
           </div>
         }
       </section>

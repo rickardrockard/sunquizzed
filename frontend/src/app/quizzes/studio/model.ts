@@ -80,6 +80,12 @@ export interface Scale {
   none?: string;
 }
 
+/** What players do with the things of an area: each pairs with a block, or goes in an area. */
+export interface Drag {
+  ask: string;
+  kind: 'pairs' | 'sort';
+}
+
 /** A block as the studio holds it: empty ones too, until the question is saved. */
 export interface Block {
   id: string;
@@ -94,6 +100,8 @@ export interface Block {
   scale?: Scale;
   /** Where a thing belongs on the scale of its area, as written. */
   value?: string;
+  /** Where a thing that is dragged belongs: the id of a block, or of an area. */
+  to?: string;
   /** A picture box that came with the suggestion the question was begun from. */
   suggested?: boolean;
 }
@@ -102,6 +110,8 @@ export interface StudioArea {
   id: string;
   /** Players answer here: every block in it can be picked, or its map is answered on. */
   answers: boolean;
+  /** Its things are dragged, and not picked. */
+  drag?: Drag;
   blocks: Block[];
 }
 
@@ -200,10 +210,13 @@ export const full = (block: Block) =>
   block.block === 'scale' ||
   (block.block === 'text' ? block.text.trim() : block.file) !== '';
 /** Players pick among the blocks of this area. */
-export const picksIn = (area: StudioArea) => area.answers && !holdsMap(area) && !scaleIn(area);
+export const picksIn = (area: StudioArea) =>
+  area.answers && !holdsMap(area) && !scaleIn(area) && !area.drag;
 /** The maps that are answered on: the first of each area where players answer. */
 export const askedMaps = (model: Model) =>
-  areas(model).flatMap((area) => (area.answers && !scaleIn(area) ? (firstMap(area) ?? []) : []));
+  areas(model).flatMap((area) =>
+    area.answers && !scaleIn(area) && !area.drag ? (firstMap(area) ?? []) : [],
+  );
 export const fields = (model: Model) => blocks(model).filter((block) => block.block === 'field');
 /** The blocks to pick among, in the order of their letters. */
 export const clicks = (model: Model) =>
@@ -222,6 +235,110 @@ export const right = (model: Model) =>
     .filter((block) => model.click.right.includes(block.id))
     .map((block) => block.id);
 
+/** A place to drag to: a block to pair with, or an area to sort into, with what names it. */
+export interface Place {
+  id: string;
+  blocks: Block[];
+}
+
+export interface Dragging {
+  area: StudioArea;
+  drag: Drag;
+  /** All that the area holds to drag, also what is still empty. */
+  things: Block[];
+  goals: Place[];
+}
+
+/**
+ * The areas whose things are dragged, each with its places, which are found by where they stand:
+ * to pair, the first area beside it where nothing is answered, or else the nearest above with
+ * several blocks; to sort, the areas of the nearest row with several such.
+ */
+export function drags(model: Model): Dragging[] {
+  const taken = new Set<StudioArea>();
+  const free = (area: StudioArea) =>
+    !area.answers && !area.drag && !taken.has(area) && area.blocks.every(isThing);
+  return model.rows.flatMap((row, at) =>
+    row.flatMap((area) => {
+      const { drag } = area;
+      if (!drag) {
+        return [];
+      }
+      let goals: Place[];
+      if (drag.kind === 'pairs') {
+        const beside =
+          row.find(free) ??
+          model.rows
+            .slice(0, at)
+            .reverse()
+            .flat()
+            .find((other) => free(other) && other.blocks.length > 1);
+        if (beside) {
+          taken.add(beside);
+        }
+        goals = (beside?.blocks ?? []).map((block) => ({ id: block.id, blocks: [block] }));
+      } else {
+        const near = model.rows
+          .map((other, i) => ({ away: Math.abs(i - at), places: other.filter(free) }))
+          .filter(({ places }) => places.length > 1)
+          .sort((a, b) => a.away - b.away)[0];
+        goals = (near?.places ?? []).map((place) => {
+          taken.add(place);
+          return { id: place.id, blocks: place.blocks };
+        });
+      }
+      return [{ area, drag, things: area.blocks.filter(isThing), goals }];
+    }),
+  );
+}
+
+/**
+ * Where a thing belongs: what the host chose, if it is still a place; for a pair otherwise the
+ * place at its own position, unless another thing has that one.
+ */
+export function goalOf({ things, goals, drag }: Dragging, thing: Block): string {
+  const there = (id: string | undefined) => goals.some((goal) => goal.id === id);
+  if (there(thing.to)) {
+    return thing.to!;
+  }
+  if (drag.kind === 'sort') {
+    return '';
+  }
+  const own = goals[things.indexOf(thing)]?.id;
+  return own && !things.some((other) => other.to === own) ? own : '';
+}
+
+/** Where each filled thing belongs. */
+function dragRight(dragging: Dragging): Record<string, string> {
+  return Object.fromEntries(
+    dragging.things.filter(full).flatMap((thing) => {
+      const goal = goalOf(dragging, thing);
+      return goal ? [[thing.id, goal]] : [];
+    }),
+  );
+}
+
+function dragTodo(dragging: Dragging): string | null {
+  const things = dragging.things.filter(full);
+  const goals = dragging.goals.filter((goal) => goal.blocks.some(full));
+  if (dragging.drag.kind === 'pairs') {
+    if (goals.length < 2 || goals.length > MAX_THINGS) {
+      return 'studio.todo.pairGoals';
+    }
+  } else if (dragging.goals.length < 2 || goals.length < dragging.goals.length) {
+    return 'studio.todo.groups';
+  } else if (goals.length > MAX.areas) {
+    return 'studio.todo.groups';
+  }
+  if (things.length < 2) {
+    return 'studio.todo.dragged';
+  }
+  if (things.length > MAX_THINGS) {
+    return 'studio.todo.tooManyDragged';
+  }
+  return things.some((thing) => !goalOf(dragging, thing)) ? 'studio.todo.belongs' : null;
+}
+
 /** How many things are judged by themselves. */
 export const parts = (model: Model, expand: Expand) =>
   (picking(model) ? 1 : 0) +
@@ -230,6 +347,7 @@ export const parts = (model: Model, expand: Expand) =>
     0,
   ) +
   scales(model).reduce((sum, { things }) => sum + things.length, 0) +
+  drags(model).reduce((sum, { things }) => sum + things.length, 0) +
   fields(model).length;
 
 /** Blocks that are gone, or no longer picked among, are no longer right. */
@@ -279,6 +397,18 @@ export function canOpen({ rows, asks }: Design): boolean {
   }
   return asks.every((ask) => {
     const [first] = ask.blocks;
+    if (ask.do === 'drag') {
+      // The things are those of one area, and the places those that the studio would find.
+      const made = fromDesign({ rows, asks });
+      const found = drags(made).find((each) => each.drag.ask === ask.id);
+      return (
+        !!found &&
+        found.things.length === ask.blocks.length &&
+        found.things.every((thing) => ask.blocks.includes(thing.id)) &&
+        JSON.stringify(found.goals.map((goal) => goal.id).sort()) ===
+          JSON.stringify([...(ask.to ?? [])].sort())
+      );
+    }
     if (ask.do === 'place') {
       return scaled.some((area) => area.blocks.some((block) => block.id === ask.on));
     }
@@ -316,13 +446,22 @@ export function fromDesign(
   const places = design.asks.filter((ask) => ask.do === 'place');
   const values = (ask: Ask | undefined) =>
     (ask?.right as { values?: Record<string, number> } | undefined)?.values ?? {};
-  const rows = design.rows.map((row) =>
+  const dragged = design.asks.filter((ask) => ask.do === 'drag');
+  const dragOf = (area: { blocks: DesignBlock[] }) =>
+    dragged.find((ask) => area.blocks.some((block) => ask.blocks.includes(block.id)));
+  const drag = (ask: Ask): Drag => ({
+    ask: askId(ask),
+    // A type and a stored design hold the places, which are areas when sorting.
+    kind: design.rows.flat().some((area) => ask.to?.includes(area.id)) ? 'sort' : 'pairs',
+  });
+  const rows: StudioArea[][] = design.rows.map((row) =>
     row.map((area) => ({
       id: id(area.id),
+      ...(dragOf(area) ? { drag: drag(dragOf(area)!) } : {}),
       // A field is answered wherever it is: it makes no answers of its neighbours. What is placed
       // on a scale is no answer to pick.
       answers: area.blocks.some((block) =>
-        ['click', 'pin', 'name'].includes(askOf(block.id)?.do ?? ''),
+        ['click', 'pin', 'name', 'drag'].includes(askOf(block.id)?.do ?? ''),
       ),
       blocks: inStudioOrder(area.blocks as StoredBlock[], places).map((block): Block => {
         const ask = askOf(block.id);
@@ -345,6 +484,18 @@ export function fromDesign(
       }),
     })),
   );
+  // Where each thing belongs, once all places have their new ids.
+  for (const ask of dragged) {
+    for (const [thing, to] of Object.entries((ask.right ?? {}) as Record<string, string>)) {
+      const block = rows
+        .flat()
+        .flatMap((area) => area.blocks)
+        .find((each) => each.id === ids.get(thing));
+      if (block) {
+        block.to = ids.get(to);
+      }
+    }
+  }
   const click = design.asks.find((ask) => ask.do === 'click');
   if (!click) {
     return { rows, click: newClick() };
@@ -614,7 +765,8 @@ export function todo(
   const maps = askedMaps(model);
   const typed = fields(model);
   const placed = scales(model);
-  const asks = (picks ? 1 : 0) + maps.length + typed.length + placed.length;
+  const dragged = drags(model);
+  const asks = (picks ? 1 : 0) + maps.length + typed.length + placed.length + dragged.length;
   if (!asks) {
     return 'studio.todo.area';
   }
@@ -658,6 +810,12 @@ export function todo(
       return left;
     }
   }
+  for (const dragging of dragged) {
+    const left = dragTodo(dragging);
+    if (left) {
+      return left;
+    }
+  }
   for (const { field } of typed) {
     const left = fieldTodo(field!, points, language);
     if (left) {
@@ -687,6 +845,7 @@ function design(
     : [];
   const maps = new Set(askedMaps(model).map((block) => block.id));
   const asks: Ask[] = [];
+  const dragged = drags(model);
   // In the order of the blocks, with all that is picked in one.
   for (const block of blocks(model)) {
     if (maps.has(block.id)) {
@@ -701,6 +860,17 @@ function design(
         blocks: things.filter(keep).map((thing) => thing.id),
         on: block.id,
         rule: ruleOf(scale),
+      });
+    } else if (dragged.some((each) => each.things[0] === block)) {
+      const { area, drag, things, goals } = dragged.find((each) => each.things[0] === block)!;
+      const there = new Set(
+        rows.flat().flatMap((other) => [other.id, ...other.blocks.map((each) => each.id)]),
+      );
+      asks.push({
+        id: drag.ask,
+        do: 'drag',
+        blocks: area.blocks.filter((each) => things.includes(each) && keep(each)).map((b) => b.id),
+        to: goals.map((goal) => goal.id).filter((id) => there.has(id)),
       });
     } else if (block.id === picked[0]) {
       asks.push({ id: model.click.id, do: 'click', blocks: picked, pick: model.click.pick });
@@ -795,6 +965,12 @@ export function solutionOf(
       solution[scale.ask] = values;
     }
   }
+  for (const dragging of drags(model)) {
+    const right = dragRight(dragging);
+    if (Object.keys(right).length) {
+      solution[dragging.drag.ask] = right;
+    }
+  }
   for (const { field } of fields(model)) {
     const typed = typedRight(field!, points, language);
     if (typed) {
@@ -850,6 +1026,12 @@ export function previewDesign(model: Model, expand: Expand, language: string): D
       return file ? { id, block: 'media', file, width, height } : { id, block: 'media' };
     },
   );
+  // As a game sends them: by id, which says nothing of where they belong.
+  for (const ask of made.asks) {
+    if (ask.do === 'drag') {
+      ask.blocks.sort();
+    }
+  }
   // Also areas without a block are seen while the question is made.
   made.rows = model.rows.map((row) =>
     row.map(
@@ -926,7 +1108,7 @@ export interface ShapePart {
 export function shapeParts({ rows, asks }: Design): ShapePart[] {
   // What is picked among, or placed on a scale, counts as answers.
   const picked = new Set(
-    asks.filter((ask) => ask.do === 'click' || ask.do === 'place').flatMap((ask) => ask.blocks),
+    asks.filter((ask) => ['click', 'place', 'drag'].includes(ask.do)).flatMap((ask) => ask.blocks),
   );
   const all = rows.flat().flatMap((area) => area.blocks);
   const chosen = all.filter((block) => picked.has(block.id));

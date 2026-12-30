@@ -46,19 +46,26 @@ export interface Area {
 /** What the player does with which blocks. */
 export interface Ask {
   id: string;
-  /** `click`, `pin`, `type`, `name` or `place`. */
+  /** `click`, `pin`, `type`, `name`, `place` or `drag`. */
   do: string;
   /** `place`: the scale that the blocks are placed on, and how they are judged. */
   on?: string;
   rule?: 'near' | 'order';
+  /** `drag`: the blocks to pair with, or the areas to sort into. */
+  to?: string[];
   blocks: string[];
   pick?: 'one' | 'many';
   /**
    * `click`: the ids of the blocks; `pin`: a target; `type`: what is typed; `name` has none;
-   * `place`: the values.
+   * `place`: the values; `drag`: each thing's place.
    * Missing in a live game and in a type.
    */
-  right?: string[] | Target | TypedRight | { values: Places; full?: number; none?: number };
+  right?:
+    | string[]
+    | Target
+    | TypedRight
+    | Record<string, string>
+    | { values: Places; full?: number; none?: number };
 }
 
 export interface Design {
@@ -86,7 +93,10 @@ export type AnswerValue = string[] | Pin | string | number | Record<string, stri
 export type DesignAnswer = Record<string, AnswerValue>;
 
 /** As an answer, but with what is right: for `name` the ids of the marks. */
-export type DesignSolution = Record<string, string[] | Target | TypedRight | Places>;
+export type DesignSolution = Record<
+  string,
+  string[] | Target | TypedRight | Places | Record<string, string>
+>;
 
 /** How many picked each block, or knew each mark, by ask id. */
 export type DesignCounts = Record<string, Record<string, number>>;

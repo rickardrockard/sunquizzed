@@ -238,3 +238,13 @@ textarea.input {
 .thing {
   flex-wrap: wrap;
 }
+.belongs {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: var(--space-2);
+}
+.belongs select {
+  flex: 1;
+  min-width: 0;
+}

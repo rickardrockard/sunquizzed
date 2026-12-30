@@ -128,6 +128,8 @@ export class StudioPreview {
   private readonly data = inject(MapData);
   /** Anything that changes the question starts the trial over. */
   private readonly version = computed(() => JSON.stringify([this.design(), this.right()]));
+  /** With what a wrong and a missed one cost, which the phone shows beside each thing. */
+  protected readonly priced = computed((): Design => ({ ...this.design(), minus: this.minus() }));
   protected readonly answer = linkedSignal<string, DesignAnswer | null>({
     source: this.version,
     computation: () => null,
@@ -159,8 +161,24 @@ export class StudioPreview {
       }),
     ),
   );
+  /** How right each thing that was dragged is. */
+  private readonly dragged = computed(() =>
+    Object.fromEntries(
+      this.design().asks.flatMap((ask) => {
+        if (ask.do !== 'drag') {
+          return [];
+        }
+        const value = (this.answer()?.[ask.id] ?? {}) as Record<string, string>;
+        const right = (this.right()[ask.id] ?? {}) as Record<string, string>;
+        const shares = Object.entries(value).map(([id, to]) => [id, Number(right[id] === to)]);
+        return [[ask.id, Object.fromEntries(shares) as Record<string, number>]];
+      }),
+    ),
+  );
   /** What the phone shows beside each thing, once closed. */
-  protected readonly result = computed(() => ({ shares: this.placed() }));
+  protected readonly result = computed(() => ({
+    shares: { ...this.placed(), ...this.dragged() },
+  }));
 
   /** Each thing that is judged by itself: how right it is, or null when it is not filled in. */
   private readonly parts = computed((): (number | null)[] => {
@@ -175,8 +193,8 @@ export class StudioPreview {
         });
       }
       const right = this.right()[ask.id];
-      if (ask.do === 'place') {
-        const shares = this.placed()[ask.id] ?? {};
+      if (ask.do === 'place' || ask.do === 'drag') {
+        const shares = this.result().shares[ask.id] ?? {};
         return ask.blocks.map((id) => shares[id] ?? null);
       }
       if (value === undefined || !right) {
@@ -249,6 +267,9 @@ export class StudioPreview {
           return [
             [ask.id, Object.fromEntries(ask.blocks.map((id) => [id, Number(picked.includes(id))]))],
           ];
+        }
+        if (ask.do === 'drag') {
+          return [[ask.id, this.dragged()[ask.id]]];
         }
         if (ask.do === 'name') {
           const named = (value ?? {}) as Record<string, string>;

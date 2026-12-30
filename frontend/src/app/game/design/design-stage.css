@@ -53,6 +53,10 @@
   flex-direction: column;
   min-height: 6em;
 }
+.ds app-drag-board {
+  min-height: 0;
+  font-size: calc(1em * var(--a, 1));
+}
 .ds .d-picture {
   container-type: size;
   flex: 1 1 0;

@@ -10,11 +10,12 @@ import {
   model,
   output,
 } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
 import { mediaUrl } from '../media/media-api';
 import { Upload } from '../media/upload';
+import { randomUuid } from '../../uuid';
 import { BlockMenu } from './menu';
 import { StudioMap } from './map-panel';
 import {
@@ -28,6 +29,10 @@ import {
   askedMaps,
   blocks,
   clicks,
+  Dragging,
+  drags,
+  goalOf,
+  Place,
   full,
   isThing,
   newArea,
@@ -80,6 +85,71 @@ export class StudioAreas {
   protected readonly all = computed(() => areas(this.design()));
   private readonly picked = computed(() => clicks(this.design()));
   protected readonly lastClick = computed(() => this.all().filter(picksIn).at(-1)?.id);
+  private readonly dragged = computed(
+    () => new Map(drags(this.design()).map((each) => [each.area.id, each])),
+  );
+  protected draggingOf(area: StudioArea): Dragging | undefined {
+    return this.dragged().get(area.id);
+  }
+  protected readonly goalOf = goalOf;
+  protected readonly modes = [
+    { kind: 'pick', label: 'studio.drag.pick' },
+    { kind: 'pairs', label: 'studio.drag.pairs' },
+    { kind: 'sort', label: 'studio.drag.sort' },
+  ] as const;
+  private readonly translate = inject(TranslateService);
+  private readonly language = this.translate.currentLang;
+  /** What names a place in the list of where a thing belongs. */
+  protected placeName(place: Place, index: number): string {
+    this.language();
+    const text = place.blocks.find((block) => block.block === 'text' && block.text.trim())?.text;
+    return text
+      ? text.trim().slice(0, 40)
+      : this.translate.instant('studio.drag.place', { number: index + 1 });
+  }
+
+  protected belongs(id: string, to: string): void {
+    this.change((design) => {
+      find(design, id).block.to = to || undefined;
+      // What another held by its position only is no longer free.
+      for (const dragging of drags(design)) {
+        for (const thing of dragging.things) {
+          thing.to = goalOf(dragging, thing) || undefined;
+        }
+      }
+    });
+  }
+
+  /** What players do with a list; the other side is made if it is missing. */
+  protected setMode(area: StudioArea, mode: 'pick' | 'pairs' | 'sort'): void {
+    this.change((design) => {
+      const found = areas(design).find((other) => other.id === area.id)!;
+      found.answers = true;
+      if (mode === 'pick') {
+        delete found.drag;
+        return;
+      }
+      found.drag = { ask: found.drag?.ask ?? randomUuid(), kind: mode };
+      removeFrom(design, found.blocks);
+      const places = drags(design).find((each) => each.area.id === area.id)!.goals.length;
+      const at = design.rows.findIndex((row) => row.includes(found));
+      const empty = () => newArea([newBlock('text')]);
+      if (mode === 'pairs' && !places) {
+        const count = Math.max(2, found.blocks.filter(isThing).length);
+        const beside = newArea(Array.from({ length: count }, () => newBlock('text')));
+        const row = design.rows[at];
+        if (row.length < MAX.beside) {
+          row.splice(row.indexOf(found), 0, beside);
+        } else {
+          design.rows.splice(at, 0, [beside]);
+        }
+      } else if (mode === 'sort' && places < 2) {
+        design.rows.splice(at, 0, [empty(), empty()]);
+      }
+    });
+    this.focus(`[data-area="${area.id}"] .mode-${mode}`);
+  }
+
   protected readonly fullAreas = computed(() => this.all().length >= MAX.areas);
   protected readonly fullBlocks = computed(() => blocks(this.design()).length >= MAX.blocks);
   /** Nothing is marked although there is something to mark: the buttons are pointed out. */
@@ -101,7 +171,7 @@ export class StudioAreas {
    * neighbours.
    */
   protected readonly switched = (area: StudioArea) =>
-    !scaleIn(area) && (area.answers || !area.blocks.some((b) => b.block === 'field'));
+    !scaleIn(area) && !area.drag && (area.answers || !area.blocks.some((b) => b.block === 'field'));
   protected readonly scaleIn = scaleIn;
   protected readonly isThing = isThing;
   /** A thing's number among those of its scale, from 1. */
@@ -110,7 +180,7 @@ export class StudioAreas {
   }
 
   protected whatIs(area: StudioArea, { block }: Block): What {
-    if (block === 'scale' || (scaleIn(area) && (block === 'text' || block === 'media'))) {
+    if (block === 'scale' || ((scaleIn(area) || area.drag) && isThing({ block }))) {
       return block === 'scale' ? 'scale' : 'thing';
     }
     return block === 'field'
@@ -134,7 +204,7 @@ export class StudioAreas {
     return (
       this.fullBlocks() ||
       (picksIn(area) && this.picked().length >= MAX.answers) ||
-      (!!scaleIn(area) && area.blocks.filter(isThing).length >= MAX_THINGS)
+      (!!(scaleIn(area) || area.drag) && area.blocks.filter(isThing).length >= MAX_THINGS)
     );
   }
 
@@ -182,6 +252,7 @@ export class StudioAreas {
         return;
       }
       // What is there goes on the scale, which stands first; with nothing there, two empty things.
+      delete found.drag;
       removeFrom(design, found.blocks);
       found.answers = false;
       found.blocks.unshift(block);
@@ -197,7 +268,7 @@ export class StudioAreas {
 
   /** Enter goes to the next answer, as in a list. */
   protected next(event: Event, area: StudioArea, block: Block): void {
-    if (!(picksIn(area) || scaleIn(area)) || (event as KeyboardEvent).shiftKey) {
+    if (!(picksIn(area) || scaleIn(area) || area.drag) || (event as KeyboardEvent).shiftKey) {
       return;
     }
     event.preventDefault();
