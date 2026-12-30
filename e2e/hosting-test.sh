@@ -299,6 +299,73 @@ ready
 step backup restored
 [ "$(database -d otherapp -c 'SELECT kept FROM precious')" = 1 ] || fail "the other database was touched"
 
+echo "== A restore beside another app's realm leaves that realm alone"
+# Keycloak's admin command line, as its administrator.
+kc() {
+    docker exec "$name-keycloak" /opt/keycloak/bin/kcadm.sh "$@" --no-config --server http://127.0.0.1:8080/auth \
+        --realm master --user admin --password hosting-test-keycloak
+}
+# The users of another realm, or ours.
+users() {
+    kc get users -r "$1" --fields username --format csv --noquotes | sort | tr '\n' ' '
+}
+delete_user() {
+    local id
+    id=$(kc get users -r "$1" -q "username=$2" -q exact=true --fields id --format csv --noquotes)
+    kc delete "users/$id" -r "$1"
+}
+kc create realms -s realm=otherapp -s enabled=true
+kc create users -r otherapp -s username=alice -s enabled=true
+# As in a backup from another installation: a secret that is not the app's.
+client=$(kc get clients -r sunquizzed -q clientId=sunquizzed --fields id --format csv --noquotes)
+kc update "clients/$client" -r sunquizzed -s secret=abcdefghijklmnopqrstuvwxyz0123456789
+shared=$(hosting/backup.sh "${containers[@]}" "$state/shared" < /dev/null) && shared=${shared#Saved } ||
+    fail "no backup"
+# Since the backup: the other app's users changed, and ours is gone. The realm of this installation
+# has a Frontend URL.
+delete_user otherapp alice
+kc create users -r otherapp -s username=bob -s enabled=true
+delete_user sunquizzed "$user"
+kc update realms/sunquizzed -s attributes.frontendUrl=https://first-door:8443/auth
+untouched() {
+    [ "$(users otherapp)" = 'bob ' ] || fail "the other realm was changed: $(users otherapp)"
+    [ "$(docker inspect --format '{{.State.Running}}' "$app_container")" = true ] || fail "the app is stopped"
+}
+helpers_gone() {
+    [ -z "$(docker ps --all --quiet --filter name=sunquizzed-restore-)" ] || fail "a container is left"
+    [ -z "$(database -c "SELECT datname FROM pg_database WHERE datname LIKE 'sunquizzed_restore%'")" ] ||
+        fail "a database is left"
+}
+
+# One whose realm cannot be read changes nothing.
+cp -r "$shared" "$state/unreadable"
+truncate -s -2000 "$state/unreadable/keycloak.dump"
+(cd "$state/unreadable" && sha256sum sunquizzed.dump keycloak.dump media.tar > SHA256SUMS)
+not_restored 'RESTORE FAILED before any data was changed' --yes "$state/unreadable"
+ready
+untouched
+helpers_gone
+
+restore --yes "$shared" > "$state/restored" 2>&1 || { cat "$state/restored" && fail "not restored"; }
+cat "$state/restored"
+grep -qF "In Keycloak it replaces only the realm 'sunquizzed'" "$state/restored" ||
+    fail "it does not say what it replaces"
+ready
+untouched
+helpers_gone
+[ "$(kc get realms/sunquizzed --fields 'attributes(frontendUrl)' --format csv --noquotes)" = \
+    https://first-door:8443/auth ] || fail "the Frontend URL is gone"
+# The same user id, or their quizzes would not be theirs, and the same password.
+step backup restored
+
+restore --all-of-keycloak --yes "$shared" > "$state/restored" 2>&1 ||
+    { cat "$state/restored" && fail "not restored"; }
+cat "$state/restored"
+grep -qF 'It replaces ALL of Keycloak: the other realms (otherapp)' "$state/restored" ||
+    fail "it does not say what it replaces"
+ready
+[ "$(users otherapp)" = 'alice ' ] || fail "Keycloak was not replaced as a whole: $(users otherapp)"
+
 echo "== If nginx or the backend ends, the container ends with a failure"
 for program in java nginx; do
     docker start "$name-app" > /dev/null

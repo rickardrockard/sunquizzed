@@ -9,21 +9,30 @@ Run the server's commands as `root`, with bash. Replace `quiz.example.com` with 
 - A name, `quiz.example.com`, that points to your public address. At home, ask your provider whether you share that address (CGNAT): then ports cannot be forwarded.
 - Publish an `A` record (IPv4). Add an `AAAA` record only if your proxy sees the real addresses of IPv6 visitors. A proxy installed on a router or a computer does; one in a Docker container without IPv6 in Docker sees them all as one address, and they share the [limits against misuse](adr/0020-limits-against-misuse.md).
 - A fixed address for the server, Docker on it, and about 3 GB of free memory.
-- A computer with Git and Docker to build the app. It can be the server.
 
-## 2. Build the app and copy it to the server
+## 2. Get the app
 
-No image is published yet. Build it for the server's kind of processor (otherwise add `--platform`, such as `--platform linux/arm64`):
+On the server: the published image, and three files that go with it.
 
 ```sh
-git clone <address of the repository> sunquizzed && cd sunquizzed
+mkdir -p /srv/sunquizzed && cd /srv/sunquizzed
+docker pull ghcr.io/rickardrockard/sunquizzed:latest
+for file in databases.sql backup.sh restore.sh; do
+    curl -fsSLO https://raw.githubusercontent.com/rickardrockard/sunquizzed/main/hosting/$file
+done
+```
+
+`latest` is the newest version. A tag such as `:1.0.0` keeps one until you change it.
+
+**Or build it yourself,** on a computer with Git and Docker, for the server's kind of processor (otherwise add `--platform`, such as `--platform linux/arm64`). Then write `sunquizzed` wherever this guide has `ghcr.io/rickardrockard/sunquizzed:latest`:
+
+```sh
+git clone https://github.com/rickardrockard/sunquizzed && cd sunquizzed
 docker build -f hosting/Dockerfile --build-arg VERSION=$(git rev-parse --short HEAD) -t sunquizzed .
 docker save sunquizzed | ssh root@192.168.1.20 docker load
 ssh root@192.168.1.20 mkdir -p /srv/sunquizzed
 scp hosting/databases.sql hosting/backup.sh hosting/restore.sh root@192.168.1.20:/srv/sunquizzed/
 ```
-
-If you build on the server, only copy the three files.
 
 ## 3. The database
 
@@ -47,7 +56,9 @@ docker exec -i "$PG" psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
 
 - **Keep a copy of `passwords`** somewhere safe. A `passwords` file that is there already is used, not replaced.
 - `-U postgres` is the administrator of your PostgreSQL (its `POSTGRES_USER`).
-- If the server already has a database or role called `sunquizzed` or `keycloak`, stop: change the names in `databases.sql`, and set `DB_NAME`, `DB_USER`, `KC_DB_URL` and `KC_DB_USERNAME` to match in the next step.
+- **A Keycloak that exists** has its database already: run the `psql` command with `grep sunquizzed databases.sql |` before it, instead of `< databases.sql` after it.
+- If the two databases and roles are there from before, skip the `psql` command, and put their passwords in `passwords`.
+- If another app uses a database or role called `sunquizzed` or `keycloak`, stop: change the names in `databases.sql`, and set `DB_NAME`, `DB_USER`, `KC_DB_URL` and `KC_DB_USERNAME` to match in the next step.
 - Without a PostgreSQL: `docker run -d --name postgres --restart unless-stopped -e POSTGRES_PASSWORD=<a password> -v sunquizzed-db:/var/lib/postgresql postgres:18.7-trixie`, then the above.
 - A container that is removed and made again, as for an upgrade, leaves the network: connect it again.
 
@@ -58,32 +69,30 @@ In the same terminal. `app.env` holds the app's [settings](#settings), `keycloak
 ```sh
 (
 umask 077
-cat > app.env <<END
-PUBLIC_URL=https://quiz.example.com
-TRUSTED_PROXY=
-DB_HOST=$PG
-DB_PASSWORD=$DB_PASSWORD
-KEYCLOAK_CLIENT_SECRET=$KEYCLOAK_CLIENT_SECRET
-ADMIN_USERNAME=admin
-ADMIN_PASSWORD=$ADMIN_PASSWORD
-KEYCLOAK_USER=1000:0
-END
-cat > keycloak.env <<END
-KC_DB=postgres
-KC_DB_URL=jdbc:postgresql://$PG:5432/keycloak
-KC_DB_USERNAME=keycloak
-KC_DB_PASSWORD=$KEYCLOAK_DB_PASSWORD
-KC_DB_POOL_MAX_SIZE=20
-KC_HTTP_RELATIVE_PATH=/auth
-KC_HTTP_ENABLED=true
-KC_HOSTNAME_STRICT=false
-KC_PROXY_HEADERS=xforwarded
-KC_CACHE=local
-KC_BOOTSTRAP_ADMIN_USERNAME=admin
-KC_BOOTSTRAP_ADMIN_PASSWORD=$KEYCLOAK_ADMIN_PASSWORD
-JAVA_OPTS_KC_HEAP=-Xms64m -Xmx384m
-MALLOC_ARENA_MAX=2
-END
+printf '%s\n' \
+    PUBLIC_URL=https://quiz.example.com \
+    TRUSTED_PROXY= \
+    "DB_HOST=$PG" \
+    "DB_PASSWORD=$DB_PASSWORD" \
+    "KEYCLOAK_CLIENT_SECRET=$KEYCLOAK_CLIENT_SECRET" \
+    ADMIN_USERNAME=admin \
+    "ADMIN_PASSWORD=$ADMIN_PASSWORD" \
+    KEYCLOAK_USER=1000:0 > app.env
+printf '%s\n' \
+    KC_DB=postgres \
+    "KC_DB_URL=jdbc:postgresql://$PG:5432/keycloak" \
+    KC_DB_USERNAME=keycloak \
+    "KC_DB_PASSWORD=$KEYCLOAK_DB_PASSWORD" \
+    KC_DB_POOL_MAX_SIZE=20 \
+    KC_HTTP_RELATIVE_PATH=/auth \
+    KC_HTTP_ENABLED=true \
+    KC_HOSTNAME_STRICT=false \
+    KC_PROXY_HEADERS=xforwarded \
+    KC_CACHE=local \
+    KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+    "KC_BOOTSTRAP_ADMIN_PASSWORD=$KEYCLOAK_ADMIN_PASSWORD" \
+    'JAVA_OPTS_KC_HEAP=-Xms64m -Xmx384m' \
+    MALLOC_ARENA_MAX=2 > keycloak.env
 )
 ```
 
@@ -91,20 +100,21 @@ END
 
 ## 5. Keycloak
 
+If you have a Keycloak that serves other apps, read [that case](#or-a-keycloak-that-exists) instead.
+
 **Never publish Keycloak's port, and never let it be reachable from the internet.** No `-p`: the app passes on what a browser needs, and checks who may register. Keycloak's own port skips that check and serves its administration.
 
 An unchanged Keycloak gets the app's realm and look from two files that the app's image writes:
 
 ```sh
-docker run --rm --user 0 -v /srv/sunquizzed/keycloak:/out --env-file app.env sunquizzed keycloak-files
-cat > run-keycloak.sh <<'END'
-docker stop keycloak 2> /dev/null; docker rm keycloak 2> /dev/null
-docker run -d --name keycloak --network quiz --memory 1g --restart unless-stopped \
-    --log-opt max-size=10m --log-opt max-file=3 --env-file /srv/sunquizzed/keycloak.env \
-    -v /srv/sunquizzed/keycloak/import:/opt/keycloak/data/import:ro \
-    -v /srv/sunquizzed/keycloak/providers:/opt/keycloak/providers:ro \
-    quay.io/keycloak/keycloak:26.8.4 start --import-realm
-END
+docker run --rm --user 0 -v /srv/sunquizzed/keycloak:/out --env-file app.env ghcr.io/rickardrockard/sunquizzed:latest keycloak-files
+printf '%s\n' \
+    'docker stop keycloak 2> /dev/null; docker rm keycloak 2> /dev/null' \
+    'docker run -d --name keycloak --network quiz --memory 1g --restart unless-stopped \' \
+    '    --log-opt max-size=10m --log-opt max-file=3 --env-file /srv/sunquizzed/keycloak.env \' \
+    '    -v /srv/sunquizzed/keycloak/import:/opt/keycloak/data/import:ro \' \
+    '    -v /srv/sunquizzed/keycloak/providers:/opt/keycloak/providers:ro \' \
+    '    quay.io/keycloak/keycloak:26.8.4 start --import-realm' > run-keycloak.sh
 bash run-keycloak.sh
 ```
 
@@ -126,36 +136,48 @@ On the server, instead of the commands above:
 ```sh
 (
 umask 077
-cat > keycloak.env <<END
-KC_DB_URL=jdbc:postgresql://$PG:5432/keycloak
-KC_DB_USERNAME=keycloak
-KC_DB_PASSWORD=$KEYCLOAK_DB_PASSWORD
-KC_BOOTSTRAP_ADMIN_PASSWORD=$KEYCLOAK_ADMIN_PASSWORD
-KEYCLOAK_CLIENT_SECRET=$KEYCLOAK_CLIENT_SECRET
-KC_DB_POOL_MAX_SIZE=20
-JAVA_OPTS_KC_HEAP=-Xms64m -Xmx384m
-MALLOC_ARENA_MAX=2
-END
+printf '%s\n' \
+    "KC_DB_URL=jdbc:postgresql://$PG:5432/keycloak" \
+    KC_DB_USERNAME=keycloak \
+    "KC_DB_PASSWORD=$KEYCLOAK_DB_PASSWORD" \
+    "KC_BOOTSTRAP_ADMIN_PASSWORD=$KEYCLOAK_ADMIN_PASSWORD" \
+    "KEYCLOAK_CLIENT_SECRET=$KEYCLOAK_CLIENT_SECRET" \
+    KC_DB_POOL_MAX_SIZE=20 \
+    'JAVA_OPTS_KC_HEAP=-Xms64m -Xmx384m' \
+    MALLOC_ARENA_MAX=2 > keycloak.env
 )
-cat > run-keycloak.sh <<'END'
-docker stop keycloak 2> /dev/null; docker rm keycloak 2> /dev/null
-docker run -d --name keycloak --network quiz --memory 1g --restart unless-stopped \
-    --log-opt max-size=10m --log-opt max-file=3 --env-file /srv/sunquizzed/keycloak.env sunquizzed-keycloak
-END
+printf '%s\n' \
+    'docker stop keycloak 2> /dev/null; docker rm keycloak 2> /dev/null' \
+    'docker run -d --name keycloak --network quiz --memory 1g --restart unless-stopped \' \
+    '    --log-opt max-size=10m --log-opt max-file=3 --env-file /srv/sunquizzed/keycloak.env sunquizzed-keycloak' \
+    > run-keycloak.sh
 bash run-keycloak.sh
 ```
+
+### Or: a Keycloak that exists
+
+A Keycloak 26.8 that serves other apps can serve this one too, with a realm of its own, `sunquizzed`:
+
+- **Path:** it must run under `/auth` (`KC_HTTP_RELATIVE_PATH=/auth`), for all its apps.
+- **Behind the app:** it needs `KC_HTTP_ENABLED=true` and `KC_PROXY_HEADERS=xforwarded`.
+- **Network:** keep the one it has, and add the app's: `docker network connect quiz <its name>`. If its name is not `keycloak`, set `KEYCLOAK_URL=http://<its name>:8080` in `app.env`, and add `--keycloak <its name>` to `backup.sh` and `restore.sh`.
+- **The two files:** set `KEYCLOAK_USER` in `app.env` to the ids that it runs as, and run the `keycloak-files` command above. Mount `keycloak/import/sunquizzed.json` at `/opt/keycloak/data/import/sunquizzed.json` and `keycloak/providers/sunquizzed-keycloak.jar` at `/opt/keycloak/providers/sunquizzed-keycloak.jar`, both read only. Add `--import-realm` after `start`, and make the container anew. If you build it with `kc.sh build`, build it again with the jar.
+- **With `KC_HOSTNAME` set:** it must end in `/auth`, and so must `KC_HOSTNAME_ADMIN` (without it, the admin pages are not found). In the realm `sunquizzed`, set Realm settings, **Frontend URL**, to `<PUBLIC_URL>/auth`, or logins fail with "Invalid parameter: redirect_uri". Set `TRUSTED_PROXY` ([step 9](#9-trusted_proxy)) before the first login.
+- **A public address of its own** passes the app's check of who may register. Let its proxy pass on only the other apps' realms and `/auth/resources/`.
+- **The jar** counts in every realm: an app that asks for a language on the login page gets it, before the user's stored one.
+- **Backups:** `backup.sh` saves Keycloak's whole database. `restore.sh` puts back only the realm `sunquizzed`, and leaves the others as they are: [step 12](#12-back-up-every-night). Both need its database in the same PostgreSQL container, set by `KC_DB_…` variables.
 
 ## 6. The app
 
 ```sh
 mkdir -p media backups
 chown 10001:0 media && chmod 775 media
-cat > run-app.sh <<'END'
-docker stop sunquizzed 2> /dev/null; docker rm sunquizzed 2> /dev/null
-docker run -d --name sunquizzed --network quiz --memory 2g --restart unless-stopped \
-    --log-opt max-size=10m --log-opt max-file=3 --env-file /srv/sunquizzed/app.env \
-    -p 192.168.1.20:8090:8080 -v /srv/sunquizzed/media:/var/lib/sunquizzed/media sunquizzed
-END
+printf '%s\n' \
+    'docker stop sunquizzed 2> /dev/null; docker rm sunquizzed 2> /dev/null' \
+    'docker run -d --name sunquizzed --network quiz --memory 2g --restart unless-stopped \' \
+    '    --log-opt max-size=10m --log-opt max-file=3 --env-file /srv/sunquizzed/app.env \' \
+    '    -p 192.168.1.20:8090:8080 -v /srv/sunquizzed/media:/var/lib/sunquizzed/media ghcr.io/rickardrockard/sunquizzed:latest' \
+    > run-app.sh
 bash run-app.sh
 ```
 
@@ -178,12 +200,12 @@ Only if you have one, with quizzes, accounts and files to keep. Your PostgreSQL 
    bash restore.sh --postgres "$PG" backups/sunquizzed-<date>
    ```
 
-6. **With an unchanged Keycloak only:** it now has the old client secret and administrator password. Set the new ones (`OLD_PASSWORD` is your `KEYCLOAK_ADMIN_PASSWORD` there, if you set one):
+6. **With an unchanged Keycloak of its own only** (with one that serves other apps, the restore has set the client secret already): it now has the old client secret and administrator password. Set the new ones (`OLD_PASSWORD` is your `KEYCLOAK_ADMIN_PASSWORD` there, if you set one):
 
    ```sh
    . ./passwords
-   docker exec -i -e OLD_PASSWORD=sunquizzed-dev-only -e NEW_PASSWORD="$KEYCLOAK_ADMIN_PASSWORD" \
-       -e SECRET="$KEYCLOAK_CLIENT_SECRET" keycloak bash -eu <<'END'
+   docker exec -e OLD_PASSWORD=sunquizzed-dev-only -e NEW_PASSWORD="$KEYCLOAK_ADMIN_PASSWORD" \
+       -e SECRET="$KEYCLOAK_CLIENT_SECRET" keycloak bash -euc '
    kc() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/move.config; }
    tries=0
    until KC_CLI_PASSWORD=$OLD_PASSWORD kc config credentials --server http://127.0.0.1:8080/auth \
@@ -197,7 +219,7 @@ Only if you have one, with quizzes, accounts and files to keep. Your PostgreSQL 
    KC_CLI_PASSWORD=$NEW_PASSWORD kc set-password -r master --username admin
    rm /tmp/move.config
    echo Done
-   END
+   '
    ```
 
    It waits for Keycloak, and gives up after a few minutes. With "Invalid user credentials", `OLD_PASSWORD` is wrong: run the block again with the right one.
@@ -272,9 +294,9 @@ Copy backups to another machine too, and keep them as safe as `passwords`: they 
 bash /srv/sunquizzed/restore.sh --postgres postgres /srv/sunquizzed/backups/sunquizzed-<date>
 ```
 
-It replaces everything in the two databases and the media files, and refuses a damaged backup, a database that belongs to another role, one that something else is connected to, and a media folder that another container uses. If the names of your containers differ, add `--app` and `--keycloak`.
+It replaces everything in the two databases and the media files. **If Keycloak holds other realms** besides `master`, it replaces only the realm `sunquizzed` there, with its users and passwords: the other realms stay as they are, Keycloak is stopped for a few minutes, and the realm keeps the Frontend URL that it has now and gets the client secret of `app.env`. It says which of the two it will do before it asks. To replace all of Keycloak, add `--all-of-keycloak`. It refuses a damaged backup, a database that belongs to another role, one that something else is connected to, and a media folder that another container uses. If the names of your containers differ, add `--app` and `--keycloak`.
 
-**On a new server**, do steps 2 to 6 first, with your `passwords` file copied there before step 3. With other passwords, an unchanged Keycloak needs step 7.6 afterwards.
+**On a new server**, do steps 2 to 6 first, with your `passwords` file copied there before step 3. With other passwords, an unchanged Keycloak of its own needs step 7.6 afterwards.
 
 **Try a backup** on a computer with the repository and Docker Compose, which leaves the server alone. `KEYCLOAK_OLD_ADMIN_PASSWORD` is the server's `KEYCLOAK_ADMIN_PASSWORD`:
 
@@ -286,22 +308,25 @@ docker compose -p sunquizzed-try down --volumes    # when you have logged in and
 
 ## 13. Upgrade
 
-On the server, back up, and keep the image that works:
+On the server: back up, get the new image and files, and start again with them.
 
 ```sh
 cd /srv/sunquizzed
-bash backup.sh --postgres postgres backups && docker tag sunquizzed sunquizzed:before
-```
-
-Then build and copy the new one as in step 2, after `git pull`, the three files included. Then on the server:
-
-```sh
-docker run --rm --user 0 -v /srv/sunquizzed/keycloak:/out --env-file app.env sunquizzed keycloak-files --overwrite
+bash backup.sh --postgres postgres backups
+docker pull ghcr.io/rickardrockard/sunquizzed:latest
+for file in databases.sql backup.sh restore.sh; do
+    curl -fsSLO https://raw.githubusercontent.com/rickardrockard/sunquizzed/main/hosting/$file
+done
+docker run --rm --user 0 -v /srv/sunquizzed/keycloak:/out --env-file app.env ghcr.io/rickardrockard/sunquizzed:latest keycloak-files --overwrite
 docker restart keycloak
 bash run-app.sh
 ```
 
-Changes to Keycloak's realm and new Keycloak versions are told in the release notes: the realm is imported only once. With the project's Keycloak image, build and copy it again instead of the first two lines, and run `bash run-keycloak.sh`. To go back, run `docker tag sunquizzed:before sunquizzed`, `bash run-app.sh` and restore the backup.
+If you built the image before, first keep it (`docker tag sunquizzed sunquizzed:before`, the name to go back to) and change `sunquizzed` at the end of `run-app.sh` to `ghcr.io/rickardrockard/sunquizzed:latest`. If you still build it, do step 2 again after `git pull`, and then the last three commands with `sunquizzed`.
+
+Changes to Keycloak's realm and new Keycloak versions are told in the release notes: the realm is imported only once. With the project's Keycloak image, build and copy it again instead of the `keycloak-files` and `restart` lines, and run `bash run-keycloak.sh`.
+
+**To go back,** name the version from before in `run-app.sh`, such as `:1.0.0` for `:latest` (`docker run --rm ghcr.io/rickardrockard/sunquizzed:latest version` tells what you have, before you upgrade), run `bash run-app.sh`, and restore the backup.
 
 ## 14. Check that it is right
 
@@ -345,8 +370,8 @@ Beside them, for `docker run`:
 
 - **User:** the image runs as `10001:0`, or what `--user` says. The media folder must be that user's to write. Mount a folder, not a named volume, which gets the owner `10001` while it is empty.
 - **`keycloak-files --overwrite`** replaces the files.
-- **Version:** `docker run --rm sunquizzed version`.
+- **Version:** `docker run --rm ghcr.io/rickardrockard/sunquizzed:latest version`.
 
 ## What is tried, and what is only read
 
-**Tried** on Linux with Docker 29 and no Compose, with a PostgreSQL 18 container that held another database and a Keycloak 26.8.4: steps 2 to 7 (both Keycloaks), backup, restore, a restore tried with Compose, the database away at start, and login, upload and games behind an HTTPS proxy with a certificate of our own, and an upgrade of the app (step 13) with Keycloak as `99:0`. **Not tried:** another processor, a second server, Let's Encrypt, a router, port forwarding, IPv6 from the internet, the crontab line, a restart of a real server, and a new version of Keycloak.
+**Tried** with a locally built image on Linux with Docker 29 and no Compose, with a PostgreSQL 18 container that held another database and a Keycloak 26.8.4: steps 2 to 7 (both Keycloaks), backup, restore, a restore tried with Compose, the database away at start, and login, upload and games behind an HTTPS proxy with a certificate of our own, and an upgrade of the app (step 13) with Keycloak as `99:0`. **Not tried:** another processor, a second server, Let's Encrypt, a router, port forwarding, IPv6 from the internet, the crontab line, a restart of a real server, and a new version of Keycloak. **A Keycloak that exists:** the restore of one realm beside another is tried (`e2e/hosting-test.sh`); mounting the two files into a Keycloak with other apps, `KC_HOSTNAME` there, and pulling the published image are not.
