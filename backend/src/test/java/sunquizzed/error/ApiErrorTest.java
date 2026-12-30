@@ -44,6 +44,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import jakarta.servlet.Filter;
+import sunquizzed.Logged;
 import sunquizzed.PostgresTest;
 import sunquizzed.account.AccessRule;
 
@@ -162,7 +163,9 @@ class ApiErrorTest extends PostgresTest {
 		while (!output.getAll().contains("The client disconnected") && Instant.now().isBefore(deadline)) {
 			Thread.sleep(20);
 		}
-		assertThat(output.getAll()).contains("The client disconnected").doesNotContain(" ERROR ", "ClientAbort");
+		// Of the threads that answer requests: others write what has nothing to do with this one.
+		assertThat(Logged.by(output, thread -> thread.contains("-exec-"))).contains("The client disconnected")
+				.doesNotContain(" ERROR ", "ClientAbort");
 	}
 
 	@Test
