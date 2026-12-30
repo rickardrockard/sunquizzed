@@ -59,15 +59,20 @@ class GameController {
 	@ResponseStatus(HttpStatus.CREATED)
 	CreatedGame create(@RequestBody NewGame request) {
 		UUID account = accounts.current();
-		UUID quizId = required(request.quizId(), "/quizId");
+		boolean ready = request.readyId() != null;
+		if (ready && request.quizId() != null) {
+			throw new ValidationFailedException(List.of(FieldError.invalid("/readyId")));
+		}
+		UUID quizId = ready ? null : required(request.quizId(), "/quizId");
 		boolean trial = Boolean.TRUE.equals(request.trial());
-		if (trial && account == null) {
+		if ((trial || ready) && account == null) {
 			throw new ApiException(ErrorCode.LOGIN_REQUIRED);
 		}
 		String name = trial ? accounts.playerName() : null;
 		// Until the game is there to say that it holds them, no file of the quiz may be removed.
 		return media.holding(() -> {
-			var copy = quizzes.playableCopy(quizId, account);
+			var copy = ready ? quizzes.readyCopy(request.readyId(), request.language())
+					: quizzes.playableCopy(quizId, account);
 			if (!trial) {
 				Game game = games.create(copy, account);
 				return new CreatedGame(game.pin, game.host.token, null);
@@ -225,7 +230,7 @@ class GameController {
 		return id;
 	}
 
-	record NewGame(JsonNode quizId, Boolean trial) {
+	record NewGame(JsonNode quizId, String readyId, String language, Boolean trial) {
 	}
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)

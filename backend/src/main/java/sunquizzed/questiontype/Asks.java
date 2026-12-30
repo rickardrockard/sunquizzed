@@ -149,6 +149,19 @@ public final class Asks {
 		return shown;
 	}
 
+	/** A checked design as a game plays it: each set by rule as the marks that it stands for now. */
+	public JsonNode expanded(JsonNode design) {
+		ObjectNode expanded = (ObjectNode) design.deepCopy();
+		expanded.path("rows").forEach(row -> row.forEach(area -> {
+			var content = (ArrayNode) area.path("blocks");
+			for (int i = 0; i < content.size(); i++) {
+				var block = (ObjectNode) content.get(i);
+				content.set(i, blocks.get(block.path("block").asString()).expanded(block));
+			}
+		}));
+		return expanded;
+	}
+
 	/** Whether reading would show nothing, as every block is one to answer with. */
 	public boolean hidesAll(JsonNode design) {
 		return asked(design).containsAll(blocksOf((ObjectNode) design).keySet());

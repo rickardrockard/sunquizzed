@@ -1,7 +1,9 @@
 package sunquizzed.quiz;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -14,6 +16,7 @@ import sunquizzed.questiontype.QuestionType;
 import sunquizzed.questiontype.QuestionTypes;
 import sunquizzed.questiontype.QuestionValues;
 import sunquizzed.questiontype.Timing;
+import tools.jackson.databind.json.JsonMapper;
 
 /** The module's public service for playing a quiz. */
 @Service
@@ -22,9 +25,33 @@ public class QuizCopies {
 	private final QuizRepository repository;
 	private final QuestionTypes types;
 
-	QuizCopies(QuizRepository repository, QuestionTypes types) {
+	private final ReadyQuizzes ready;
+	private final JsonMapper json;
+
+	QuizCopies(QuizRepository repository, QuestionTypes types, ReadyQuizzes ready, JsonMapper json) {
+		this.ready = ready;
+		this.json = json;
 		this.repository = repository;
 		this.types = types;
+	}
+
+	/**
+	 * A quiz that comes with the app, to be played as it is. Its id and version stand for what is
+	 * played, so that the history keeps each as it was.
+	 *
+	 * @throws ApiException {@code quiz_not_found}
+	 */
+	public QuizCopy readyCopy(String readyId, String language) {
+		var quiz = ready.get(readyId, language);
+		var questions = quiz.questions()
+				.stream()
+				.map(question -> new QuizCopy.Question(null, quiz.timing(), question.timeLimitSeconds(),
+						question.readingTimeSeconds(), question.maxPoints(), null,
+						types.asks().expanded(question.design())))
+				.toList();
+		UUID id = UUID.nameUUIDFromBytes(("ready:" + readyId + ":" + language).getBytes(StandardCharsets.UTF_8));
+		int version = json.writeValueAsString(List.of(quiz.title(), questions)).hashCode() & Integer.MAX_VALUE;
+		return new QuizCopy(id, version, quiz.title(), quiz.playback(), questions);
 	}
 
 	/**
@@ -51,7 +78,8 @@ public class QuizCopies {
 					throw new ApiException(ErrorCode.QUIZ_NOT_PLAYABLE);
 				}
 				questions.add(new QuizCopy.Question(null, timing, question.timeLimitSeconds(),
-						question.readingTimeSeconds(), question.maxPoints(), null, question.design()));
+						question.readingTimeSeconds(), question.maxPoints(), null,
+						types.asks().expanded(question.design())));
 				continue;
 			}
 			QuestionType type = known.computeIfAbsent(question.typeId(), id -> types.findUsable(id).orElse(null));

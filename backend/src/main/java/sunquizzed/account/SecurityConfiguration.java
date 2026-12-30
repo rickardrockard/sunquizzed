@@ -145,6 +145,8 @@ class SecurityConfiguration {
 				login(GET, "/api/results/played/{gameId}"),
 				login(GET, "/api/results/hosted"),
 				login(GET, "/api/results/hosted/{gameId}"),
+				login(GET, "/api/ready-quizzes"),
+				login(GET, "/api/ready-quizzes/{id}"),
 				// Any method: the controller decides which exist.
 				login(null, "/api/quizzes/**"));
 	}

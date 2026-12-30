@@ -1,0 +1,65 @@
+{
+ "title": {
+  "sv": "Europas huvudstäder",
+  "en": "Capitals of Europe"
+ },
+ "questions": [
+  {
+   "timeLimitSeconds": 600,
+   "readingTimeSeconds": 5,
+   "maxPoints": 1,
+   "design": {
+    "rows": [
+     [
+      {
+       "id": "a1",
+       "blocks": [
+        {
+         "id": "b1",
+         "block": "text",
+         "text": {
+          "sv": "Sätt namn på Europas huvudstäder.",
+          "en": "Name the capitals of Europe."
+         }
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "id": "a2",
+       "blocks": [
+        {
+         "id": "m1",
+         "block": "map",
+         "view": {
+          "west": -25,
+          "south": 34,
+          "east": 45,
+          "north": 72
+         },
+         "layers": [
+          "borders"
+         ],
+         "set": {
+          "what": "capitals",
+          "of": "europe"
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "asks": [
+     {
+      "id": "k1",
+      "do": "name",
+      "blocks": [
+       "m1"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

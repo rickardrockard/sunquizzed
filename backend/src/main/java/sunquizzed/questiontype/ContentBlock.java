@@ -38,6 +38,11 @@ interface ContentBlock {
 	 */
 	void checkDesign(ObjectNode block, String pointer, boolean type, ValueReader reader, List<FieldError> errors);
 
+	/** A checked block of a design as a game plays it, where that differs from how it is stored. */
+	default JsonNode expanded(ObjectNode block) {
+		return block;
+	}
+
 	/** Adds what the layout of a type keeps of the block. A block that adds nothing is empty. */
 	default void layout(JsonNode block, ObjectNode layout) {
 	}

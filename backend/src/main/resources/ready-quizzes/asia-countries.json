@@ -1,0 +1,65 @@
+{
+ "title": {
+  "sv": "Asiens länder",
+  "en": "Countries of Asia"
+ },
+ "questions": [
+  {
+   "timeLimitSeconds": 600,
+   "readingTimeSeconds": 5,
+   "maxPoints": 1,
+   "design": {
+    "rows": [
+     [
+      {
+       "id": "a1",
+       "blocks": [
+        {
+         "id": "b1",
+         "block": "text",
+         "text": {
+          "sv": "Sätt namn på Asiens länder.",
+          "en": "Name the countries of Asia."
+         }
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "id": "a2",
+       "blocks": [
+        {
+         "id": "m1",
+         "block": "map",
+         "view": {
+          "west": 25,
+          "south": -12,
+          "east": 150,
+          "north": 60
+         },
+         "layers": [
+          "borders"
+         ],
+         "set": {
+          "what": "countries",
+          "of": "asia"
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "asks": [
+     {
+      "id": "k1",
+      "do": "name",
+      "blocks": [
+       "m1"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
