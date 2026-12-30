@@ -1,0 +1,39 @@
+# Updates of packages, images and actions, weekly, with one pull request for each kind. New major
+# versions are chosen by a person: some move data, or need changes in the code. Playwright's package
+# and image must move together, so both are left to a person too.
+# The versions that Dependabot does not see: scripts/ci/versions.sh tells where they differ.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule: {interval: weekly}
+    ignore: [{dependency-name: "*", update-types: ["version-update:semver-major"]}]
+    groups:
+      all: {patterns: ["*"]}
+  - package-ecosystem: npm
+    directories: [/frontend, /e2e]
+    schedule: {interval: weekly}
+    ignore:
+      - {dependency-name: "*", update-types: ["version-update:semver-major"]}
+      - {dependency-name: "@playwright/test"}
+    groups:
+      all: {patterns: ["*"]}
+  - package-ecosystem: docker
+    directories: [/backend, /frontend, /keycloak, /hosting, /e2e, /e2e/https-proxy]
+    schedule: {interval: weekly}
+    ignore:
+      - {dependency-name: "*", update-types: ["version-update:semver-major"]}
+      - {dependency-name: playwright}
+    groups:
+      all: {patterns: ["*"]}
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: {interval: weekly}
+    ignore: [{dependency-name: "*", update-types: ["version-update:semver-major"]}]
+    groups:
+      all: {patterns: ["*"]}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+    groups:
+      all: {patterns: ["*"]}

@@ -1,0 +1,32 @@
+# The settings of the realm that are kept up to date. bin/start-keycloak sets them at every start;
+# the realm file that the app's image writes for an own Keycloak holds them (hosting/realm.mjs), and
+# "keycloak-update" of that image sets them in a realm that is there already. "name=value" is a
+# setting of the realm; "-NAME" switches off a required action, which realm.json does for a new one.
+#
+# The lock after wrong passwords. After the fifth wrong password a name is locked for a minute, and again at each one after that.
+# The minute grows by one at every fifth, up to 15. A login that succeeds, or 12 hours without a
+# wrong password, starts the count again. Two within a second lock for a minute at once. Never
+# permanent: anyone who knows a name can lock it.
+bruteForceProtected=true
+permanentLockout=false
+maxTemporaryLockouts=0
+bruteForceStrategy=MULTIPLE
+failureFactor=5
+waitIncrementSeconds=60
+maxFailureWaitSeconds=900
+maxDeltaTimeSeconds=43200
+quickLoginCheckMilliSeconds=1000
+minimumQuickLoginWaitSeconds=60
+# A new password has at least 8 characters, and is neither the user name nor one of these very
+# common ones, in any case. Passwords that are set already are not checked. A regular expression, so
+# that any Keycloak can do it: its list of denied passwords wants a file on Keycloak's server.
+passwordPolicy=length(8) and notUsername and regexPattern(^(?!(?iu:password|password1|password12|password123|password1234|passw0rd|p@ssw0rd|12345678|123456789|1234567890|87654321|987654321|00000000|11111111|66666666|88888888|99999999|12121212|11223344|12341234|123123123|147258369|1234qwer|123qweasd|1q2w3e4r|1q2w3e4r5t|1qaz2wsx|qazwsxedc|zaq12wsx|qwerty12|qwerty123|qwerty1234|qwertyui|qwertyuiop|asdfghjk|asdfghjkl|asdfasdf|abcdefgh|abcd1234|abc12345|pass1234|test1234|passpass|secret123|changeme|default1|welcome1|welcome123|letmein123|admin123|admin1234|administrator|iloveyou|iloveyou1|sunshine|sunshine1|princess|princess1|football|football1|baseball|superman|starwars|trustno1|whatever|computer|internet|michelle|jennifer|michael1|charlie1|jordan23|monkey123|dragon123|master123|shadow123|killer123|freedom1|samsung1|liverpool|chocolate|butterfly|minecraft|pokemon1|lösenord|lösenord1|lösenord123|losenord|losenord1|hejhejhej|hejsan123|sommar123|sommaren|sommar2026|sommar2027|vinter123|fotboll1|hemlighet|sunquizzed|sunquizzed1|quizquiz)$).*$)
+# A login of Keycloak ends after 12 hours, as the app's does.
+ssoSessionIdleTimeout=43200
+ssoSessionMaxLifespan=43200
+# No second factor: one that a stranger adds to an account would keep its user out, and a new
+# password does not remove it.
+-CONFIGURE_TOTP
+-CONFIGURE_RECOVERY_AUTHN_CODES
+-webauthn-register
+-webauthn-register-passwordless
