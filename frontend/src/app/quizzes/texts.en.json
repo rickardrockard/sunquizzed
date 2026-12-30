@@ -329,13 +329,14 @@
       "values": "Give every thing a value on the scale.",
       "scaleDistances": "Write how near is right.",
       "pairGoals": "Write at least two things to pair with, and at most 12.",
-      "groups": "Put the groups in at least two areas beside each other, at most 8, each with a name.",
+      "groups": "Put the groups in two or three areas beside each other, each with a name.",
       "dragged": "Write at least two things to drag.",
       "tooManyDragged": "At most 12 things can be dragged.",
       "belongs": "Choose where every thing belongs.",
       "clues": "Write at least two clues, and choose which come later.",
       "clueGap": "Every number up to the last clue must show something new.",
-      "cluePoints": "A later clue cannot give more points than the one before."
+      "cluePoints": "A later clue cannot give more points than the one before.",
+      "partner": "Write the partner of each thing."
     },
     "share": "Share as a question type",
     "shareHelp": "You and other hosts can then begin from this layout. Pictures and what is right are never shared.",
@@ -376,7 +377,6 @@
       "answered": "{{count}} of 1 has answered",
       "player": "Alex",
       "first": "First:",
-      "later": "When the question is ready, the phone's answer can be tried here.",
       "try": "Try it: answer on the phone.",
       "right": "Right!",
       "award": "+{{points}} points",
@@ -554,12 +554,14 @@
       "pick": "pick",
       "pairs": "match pairs",
       "sort": "sort",
-      "sayPairs": "Each thing has its own partner. Players get the things mixed, and every right pair gives points.",
-      "saySort": "A group can get any number. Every thing in the right place gives points.",
+      "sayPairs": "Each thing has its own partner, such as a country and its capital. Every right pair gives points.",
+      "saySort": "Several things belong to the same group, such as animals under mammals and birds. Every thing in the right group gives points.",
       "belongs": "belongs to",
       "where": "Where thing {{thing}} belongs, area {{number}}",
       "choose": "Choose…",
-      "place": "row {{number}}"
+      "place": "row {{number}}",
+      "sayPick": "Players press what is right among the answers.",
+      "tooManyGroups": "There can be at most three groups: remove pairs to change."
     },
     "clues": {
       "switch": "Clues that come one after another",
