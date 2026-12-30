@@ -61,6 +61,7 @@ Keycloak is checked in the background, and nothing waits for it (`KeycloakCheck`
 | `GET /api/map/<mapVersion>/...` | [The map's files](../scripts/map/README.md) |
 | `/api/login/keycloak`, `/api/account`, `/api/logout` | Accounts, see [the contract](../docs/contracts/accounts.md#accounts) |
 | `/api/quizzes`, `/api/question-types` | Quiz authoring, see [the contract](../docs/contracts/authoring.md#quizzes) |
+| `/api/ready-quizzes` | The quizzes that come with the app, see [the contract](../docs/contracts/studio.md#quizzes-that-come-with-the-app) |
 | `/api/registration`, `/api/invite`, `/api/invites`, `/api/invite-requests`, `/api/admin/...` | Registration, invites and the administrator, see [the contract](../docs/contracts/admin.md) |
 | `/api/games`, WebSocket `/api/live` | Live games, see [the contract](../docs/contracts/live-game.md) |
 | `GET /api/results/...` | History of finished games, see [the contract](../docs/contracts/accounts.md#history) |

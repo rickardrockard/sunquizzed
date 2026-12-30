@@ -13,14 +13,17 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Icon } from '../ui/icon';
-import { MapBlock, Pin, Target, View } from './map';
+import { MapBlock, MarkLook, Pin, Target, View, markId } from './map';
 import { MapData, countryOf } from './map-data';
 import { Camera, Colours, colours, paint } from './paint';
-import { borderNear, km, latitude, mercator } from './shapes';
+import { Shape, borderNear, inside, km, latitude, mercator } from './shapes';
 import { useMapTexts } from './texts';
 
 /** Pixels per degree from which a press places a pin well enough, away from a border. */
 const NEAR = 44;
+/** A map lower than this has its buttons in a row, see the styles; and how much they cover. */
+const LOW = 176;
+const BUTTONS = 56;
 /** How near a border must be to the finger for a press to come closer still, in pixels. */
 const FINGER = 24;
 /** No map comes closer than this across its width, in km. */
@@ -31,69 +34,72 @@ const FLIGHT = 380;
 /**
  * A map that fills its box. `still` is only looked at; `look` can also be moved and zoomed; `pin`
  * too, and a press places a pin and comes closer; `press` is moved, but a press does not zoom, and
- * it is not held to the map's view.
+ * it is not held to the map's view; `name` too, and a press picks a mark.
  */
 @Component({
   selector: 'app-map',
   imports: [Icon, TranslatePipe],
   template: `
-    <canvas
-      #canvas
-      [class.still]="use() === 'still'"
-      [class.looked]="use() === 'look'"
-      [class.aimed]="use() === 'pin' || use() === 'press'"
-      [attr.role]="use() === 'still' ? 'img' : 'application'"
-      [attr.tabindex]="use() === 'still' ? null : 0"
-      [attr.aria-label]="label() | translate"
-      (pointerdown)="down($event)"
-      (pointermove)="move($event)"
-      (pointerup)="up($event)"
-      (pointercancel)="up($event)"
-      (wheel)="wheel($event)"
-      (keydown)="key($event)"
-    ></canvas>
-    @if (use() === 'press') {
-      <span class="cross" aria-hidden="true"></span>
-    }
-    @if (failed()) {
-      <div class="state">
-        <p class="banner error" role="alert">
-          <app-icon name="alert" /><span>{{ 'map.failed' | translate }}</span>
-        </p>
-        <button type="button" class="button" (click)="fetch()">
-          {{ 'media.retry' | translate }}
-        </button>
-      </div>
-    } @else if (!ready()) {
-      <p class="state soft" role="status">{{ 'map.loading' | translate }}</p>
-    } @else if (use() !== 'still') {
-      <span class="zooms">
-        <button
-          type="button"
-          class="button square"
-          [attr.aria-label]="'map.closer' | translate"
-          (click)="zoom(2)"
-        >
-          +
-        </button>
-        <button
-          type="button"
-          class="button square"
-          [attr.aria-label]="'map.farther' | translate"
-          (click)="zoom(0.5)"
-        >
-          −
-        </button>
-        <button
-          type="button"
-          class="button square"
-          [attr.aria-label]="'map.all' | translate"
-          (click)="showAll()"
-        >
-          <app-icon name="globe" />
-        </button>
-      </span>
-    }
+    <div class="view">
+      <canvas
+        #canvas
+        [class.still]="use() === 'still'"
+        [class.looked]="use() === 'look'"
+        [class.aimed]="use() === 'pin' || use() === 'press' || use() === 'name'"
+        [attr.role]="use() === 'still' ? 'img' : 'application'"
+        [attr.tabindex]="use() === 'still' ? null : 0"
+        [attr.aria-label]="label() | translate"
+        (pointerdown)="down($event)"
+        (pointermove)="move($event)"
+        (pointerup)="up($event)"
+        (pointercancel)="up($event)"
+        (wheel)="wheel($event)"
+        (keydown)="key($event)"
+      ></canvas>
+      @if (use() === 'press' || use() === 'name') {
+        <span class="cross" aria-hidden="true"></span>
+      }
+      @if (failed()) {
+        <div class="state">
+          <p class="banner error" role="alert">
+            <app-icon name="alert" /><span>{{ 'map.failed' | translate }}</span>
+          </p>
+          <button type="button" class="button" (click)="fetch()">
+            {{ 'media.retry' | translate }}
+          </button>
+        </div>
+      } @else if (!ready()) {
+        <p class="state soft" role="status">{{ 'map.loading' | translate }}</p>
+      } @else if (use() !== 'still') {
+        <span class="zooms">
+          <button
+            type="button"
+            class="button square"
+            [attr.aria-label]="'map.closer' | translate"
+            (click)="zoom(2)"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            class="button square"
+            [attr.aria-label]="'map.farther' | translate"
+            (click)="zoom(0.5)"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            class="button square"
+            [attr.aria-label]="'map.all' | translate"
+            (click)="showAll()"
+          >
+            <app-icon name="globe" />
+          </button>
+        </span>
+      }
+    </div>
+    <!-- Under the map, not over it: it tells about what is marked there. -->
     @if (ready() && (answer() || others().length)) {
       <p class="caption" [class.small]="use() !== 'still'" role="status">
         @if (answer(); as answer) {
@@ -133,14 +139,25 @@ const FLIGHT = 380;
       --map-pin: var(--color-focus);
       --map-other: var(--color-ink-soft);
       --map-pin-line: var(--color-surface);
-      display: block;
-      position: relative;
+      --map-chosen: color-mix(in srgb, var(--color-focus) 35%, var(--color-surface));
+      --map-named: color-mix(in srgb, var(--color-accent) 30%, var(--color-surface));
+      --map-named-line: var(--color-accent);
+      --map-wrong: color-mix(in srgb, var(--color-wrong) 35%, var(--color-surface));
+      --map-wrong-line: var(--color-wrong);
+      display: flex;
+      flex-direction: column;
       width: 100%;
       height: 100%;
       overflow: hidden;
       border-radius: var(--radius-medium);
       background: var(--map-sea);
       text-align: center;
+    }
+    .view {
+      container-type: size;
+      position: relative;
+      flex: 1;
+      min-height: 0;
     }
     canvas {
       display: block;
@@ -192,6 +209,12 @@ const FLIGHT = 380;
       box-shadow: var(--shadow-card);
       font-size: var(--text-large);
     }
+    /* In a low map the three buttons lie side by side, so that none is cut off. */
+    @container (max-height: 11rem) {
+      .zooms {
+        flex-direction: row;
+      }
+    }
     .state {
       position: absolute;
       inset: 0;
@@ -204,27 +227,26 @@ const FLIGHT = 380;
       padding: var(--space-3);
     }
     .caption {
-      position: absolute;
-      bottom: var(--space-2);
-      left: var(--space-2);
-      right: var(--space-2);
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       column-gap: var(--space-3);
       width: fit-content;
-      margin: 0 auto;
+      margin: var(--space-2) auto;
       padding: var(--space-1) var(--space-3);
       border-radius: var(--radius-medium);
       background: var(--color-surface);
       box-shadow: var(--shadow-card);
-      pointer-events: none;
     }
   `,
 })
 export class MapView {
   readonly map = input.required<MapBlock>();
-  readonly use = input<'still' | 'look' | 'pin' | 'press'>('still');
+  readonly use = input<'still' | 'look' | 'pin' | 'press' | 'name'>('still');
+  /** By mark id: how those that are named, or were to be, are drawn. */
+  readonly looks = input<Record<string, MarkLook>>({});
+  /** The mark that is being named: the map comes to it, and goes back after. */
+  readonly focus = input<string | null>(null);
   readonly pin = input<Pin | null>(null);
   /** What is right: drawn and named. */
   readonly right = input<Target | null>(null);
@@ -233,6 +255,8 @@ export class MapView {
 
   /** A press on the map, with `use` `pin` or `press`. */
   readonly pressed = output<Pin>();
+  /** With `use` `name`: the mark that was pressed, or null beside them all. */
+  readonly picked = output<string | null>();
   /** What is shown, when the map has been moved and has come to rest. */
   readonly moved = output<View>();
 
@@ -249,12 +273,20 @@ export class MapView {
   /** What has to be fetched, as text so that only a change of it fetches. */
   private readonly needs = computed(() => {
     const { country, layers, marks, asked } = this.map();
-    const areas = [...(marks ?? []), this.right()].flatMap((target) =>
-      target && 'area' in target ? (countryOf(target.area) ?? []) : [],
-    );
+    const chosen = Object.values(this.looks()).flatMap(({ name }) => name ?? []);
+    const areas = [
+      ...[...(marks ?? []), this.right()].flatMap((target) =>
+        target && 'area' in target ? target.area : [],
+      ),
+      ...chosen,
+    ].flatMap((area) => countryOf(area) ?? []);
     return JSON.stringify({
       countries: [...new Set([...(country ? [country] : []), ...areas])],
-      places: layers.some((layer) => ['capitals', 'towns', 'townNames'].includes(layer)),
+      places:
+        layers.some((layer) => ['capitals', 'towns', 'townNames'].includes(layer)) ||
+        chosen.some((id) => /^p\d/.test(id)) ||
+        // Their names are looked up by id, not taken from the mark.
+        (!!Object.keys(this.looks()).length && !!marks?.some((mark) => 'place' in mark)),
       water: layers.includes('water'),
       names: layers.includes('townNames') && (asked || !!marks?.length),
     });
@@ -269,7 +301,13 @@ export class MapView {
   });
 
   protected readonly label = computed(() => {
-    const labels = { still: 'map.still', look: 'map.look', press: 'map.press', pin: 'map.pin' };
+    const labels = {
+      still: 'map.still',
+      look: 'map.look',
+      press: 'map.press',
+      pin: 'map.pin',
+      name: 'map.name',
+    };
     return labels[this.use()];
   });
   protected readonly answer = computed(() => {
@@ -318,6 +356,9 @@ export class MapView {
   private tap: [number, number] | null = null;
   /** Whether the player has moved the camera: a box of another size then keeps it. */
   private own = false;
+  private attended: string | null = null;
+  /** Where the camera was before it went to a mark. */
+  private back: Camera | null = null;
 
   constructor() {
     useMapTexts();
@@ -333,13 +374,19 @@ export class MapView {
       this.pin();
       this.right();
       this.others();
+      this.looks();
       this.translate.currentLang();
       this.frame();
       untracked(() => this.size());
     });
+    afterRenderEffect(() => {
+      const focus = this.focus();
+      this.arrived();
+      untracked(() => this.attend(focus));
+    });
     const sized =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.size());
-    afterRenderEffect(() => sized?.observe(this.host.nativeElement));
+    afterRenderEffect(() => sized?.observe(this.canvas().nativeElement));
     const dark =
       typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-color-scheme: dark)');
     const recolour = () => {
@@ -414,10 +461,103 @@ export class MapView {
         return;
       }
     } else if (resized) {
-      // As when the phone is turned: what the player has zoomed to stays.
-      this.camera = this.own && this.camera ? this.limit(this.camera) : this.home();
+      // As when the phone is turned: what the player has zoomed to stays. A mark that is being
+      // named is framed anew, also when an on-screen keyboard takes room.
+      const spot = this.attended ? this.data.position(this.attended) : null;
+      this.camera = spot
+        ? this.closeTo(this.attended!, spot)
+        : this.own && this.camera
+          ? this.limit(this.camera)
+          : this.home();
     }
     this.draw();
+  }
+
+  /** Comes to the mark, closer to a small one, and goes back when there is none. */
+  private attend(id: string | null): void {
+    const camera = this.camera;
+    if (id === this.attended || !camera) {
+      return;
+    }
+    const spot = id ? this.data.position(id) : null;
+    if (id && !spot) {
+      return;
+    }
+    this.attended = id;
+    if (!id || !spot) {
+      if (this.back) {
+        this.fly(this.back);
+        this.back = null;
+      }
+      return;
+    }
+    this.back ??= { ...camera };
+    this.fly(this.closeTo(id, spot));
+  }
+
+  /**
+   * The mark in the middle, so large that it is told from its neighbours, also in the little that
+   * a keyboard leaves. A small one has its ring, and some land around it.
+   */
+  private closeTo(id: string, spot: Pin): Camera {
+    const shape = this.data.shape(id);
+    // By the width: above a keyboard the height says little of how far apart things are.
+    const { west: left, east: right } = this.map().view;
+    const whole = this.width / (right - left);
+    let s = whole * 4;
+    if (shape) {
+      const [west, south, east, north] = shape.main;
+      const fill =
+        0.4 *
+        Math.min(
+          this.width / Math.max(east - west, 1e-6),
+          this.height / Math.max(mercator(north) - mercator(south), 1e-6),
+        );
+      s = Math.min(Math.max(fill, whole), whole * 8);
+    }
+    return this.limit({ x: spot.lon, y: mercator(spot.lat), s });
+  }
+
+  /** What a finger means: a small mark by its ring, then what it is in, then what is near. */
+  private markAt(x: number, y: number): string | null {
+    const camera = this.camera!;
+    const at = (lon: number, lat: number) => [
+      (lon - camera.x) * camera.s + this.width / 2,
+      (camera.y - mercator(lat)) * camera.s + this.height / 2,
+    ];
+    interface Spot {
+      id: string;
+      shape?: Shape;
+      far: number;
+      size: number;
+    }
+    const marks = (this.map().marks ?? []).flatMap((mark): Spot[] => {
+      const id = markId(mark);
+      if (!('area' in mark)) {
+        const [ax, ay] = at(mark.lon, mark.lat);
+        return [{ id, shape: undefined, far: Math.hypot(ax - x, ay - y), size: 0 }];
+      }
+      const shape = this.data.shape(mark.area);
+      if (!shape) {
+        return [];
+      }
+      const [west, south, east, north] = shape.main;
+      const [ax, ay] = at(west, north);
+      const [bx, by] = at(east, south);
+      const far = Math.hypot((ax + bx) / 2 - x, (ay + by) / 2 - y);
+      return [{ id, shape, far, size: Math.max(bx - ax, by - ay) }];
+    });
+    const small = marks
+      .filter(({ size, far }) => size < 22 && far < 22)
+      .sort((a, b) => a.far - b.far)[0];
+    if (small) {
+      return small.id;
+    }
+    const pin = this.geo(x, y);
+    const hit =
+      marks.find(({ shape }) => shape && inside(shape, pin)) ??
+      marks.find(({ shape }) => shape && borderNear([shape], pin, FINGER / camera.s));
+    return hit?.id ?? null;
   }
 
   /** The camera that shows the box, with room in pixels at its sides, and above and below it. */
@@ -434,12 +574,11 @@ export class MapView {
   /** What is shown from the start: the map's view, or what is right and most pins. */
   private home(): Camera {
     const right = untracked(this.right);
-    if (!right || untracked(this.use) === 'press') {
-      return this.fit(untracked(this.map).view);
-    }
-    const area = 'area' in right ? this.data.shape(right.area) : undefined;
-    if ('area' in right && !area) {
-      return this.fit(untracked(this.map).view);
+    const area = right && 'area' in right ? this.data.shape(right.area) : undefined;
+    if (!right || untracked(this.use) === 'press' || ('area' in right && !area)) {
+      // In a low map the three buttons lie in a row at the top: what is shown goes below them.
+      const low = untracked(this.use) !== 'still' && this.height < LOW;
+      return this.fit(untracked(this.map).view, 0, low ? BUTTONS : 0);
     }
     const centre = 'area' in right ? { lon: area!.at[0], lat: area!.at[1] } : right;
     const box = area
@@ -568,6 +707,7 @@ export class MapView {
         pin: untracked(this.pin),
         others: untracked(this.others),
         asked: !!asked || !!marks?.length || untracked(this.use) === 'pin',
+        looks: untracked(this.looks),
       },
       this.camera,
       this.width,
@@ -707,6 +847,10 @@ export class MapView {
 
   /** A press places the pin, and with `pin` comes closer around it while a finger is too wide. */
   private press(x: number, y: number): void {
+    if (this.use() === 'name') {
+      this.picked.emit(this.markAt(x, y));
+      return;
+    }
     if (this.use() !== 'pin' && this.use() !== 'press') {
       return;
     }

@@ -1,0 +1,67 @@
+{
+ "title": {
+  "sv": "Sveriges län",
+  "en": "Regions of Sweden"
+ },
+ "questions": [
+  {
+   "timeLimitSeconds": 300,
+   "readingTimeSeconds": 5,
+   "maxPoints": 1,
+   "design": {
+    "rows": [
+     [
+      {
+       "id": "a1",
+       "blocks": [
+        {
+         "id": "b1",
+         "block": "text",
+         "text": {
+          "sv": "Sätt namn på Sveriges län.",
+          "en": "Name the regions of Sweden."
+         }
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "id": "a2",
+       "blocks": [
+        {
+         "id": "m1",
+         "block": "map",
+         "view": {
+          "west": 10,
+          "south": 55,
+          "east": 25,
+          "north": 69.5
+         },
+         "country": "SE",
+         "layers": [
+          "regions",
+          "around"
+         ],
+         "set": {
+          "what": "regions",
+          "of": "SE"
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "asks": [
+     {
+      "id": "k1",
+      "do": "name",
+      "blocks": [
+       "m1"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -50,10 +50,12 @@ final class Spots {
 		if (!number.isNumber()) {
 			throw new ApiException(ErrorCode.MALFORMED_REQUEST);
 		}
-		if (!(number.asDouble() >= min && number.asDouble() <= max)) {
+		// Never throws, however large: it then is infinite.
+		double read = number.numberValue().doubleValue();
+		if (!(read >= min && read <= max)) {
 			errors.add(FieldError.outOfRange(pointer + "/" + field, min, max));
 			return null;
 		}
-		return number.asDouble();
+		return read;
 	}
 }

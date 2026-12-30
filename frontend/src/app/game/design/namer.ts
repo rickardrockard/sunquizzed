@@ -1,0 +1,185 @@
+import { Component, computed, input, output, viewChild } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Target, markId } from '../../map/map';
+import { ListItem } from '../../map/suggest';
+import { SuggestField } from './suggest-field';
+
+/**
+ * Under a map with marks to name: the field for the chosen one, or what to do, and once closed what
+ * was wrong and missed, or on the big screen what most did not know.
+ */
+@Component({
+  selector: 'app-design-namer',
+  imports: [SuggestField, TranslatePipe],
+  template: `
+    @if (screen() === 'stage') {
+      @if (closed()) {
+        @if (marks().length === 1) {
+          <p class="d-result">
+            {{
+              'parts.knew'
+                | translate: { count: hardest()[0].count, total: total(), name: hardest()[0].name }
+            }}
+          </p>
+        } @else {
+          <p class="d-result">
+            <strong>{{ 'parts.hardest' | translate: { total: total() } }}</strong>&ngsp;
+            @for (mark of hardest(); track mark.id) {
+              <span class="d-one">{{ mark.name }} {{ mark.count }}</span>
+            }
+          </p>
+        }
+      }
+    } @else if (closed()) {
+      @if (wrong().length) {
+        <p>
+          <strong>{{ 'parts.wrong' | translate }}</strong>&ngsp;
+          @for (mark of wrong(); track mark.id) {
+            <span class="d-one"
+              >✗ {{ mark.name }} ({{ 'parts.youWrote' | translate: { name: mark.wrote } }})</span
+            >
+          }
+        </p>
+      }
+      @if (missed().length) {
+        <p>
+          <strong>{{ 'parts.missed' | translate }}</strong>&ngsp;
+          @for (mark of missed(); track mark.id) {
+            <span class="d-one">– {{ mark.name }}</span>
+          }
+        </p>
+      }
+    } @else if (!locked()) {
+      @if (items(); as items) {
+        @if (chosen(); as chosen) {
+          <app-suggest-field
+            [id]="'name-' + askId()"
+            [shownLabel]="false"
+            [items]="items"
+            [value]="named()[chosen] ?? null"
+            (chosen)="take.emit($event)"
+            (left)="back.emit()"
+          />
+          <div class="d-row">
+            <button
+              type="button"
+              class="button quiet"
+              (mousedown)="$event.preventDefault()"
+              (click)="back.emit()"
+            >
+              {{ 'parts.back' | translate }}
+            </button>
+            @if (named()[chosen]) {
+              <button
+                type="button"
+                class="button quiet"
+                (mousedown)="$event.preventDefault()"
+                (click)="take.emit(null); back.emit()"
+              >
+                {{ 'parts.unname' | translate }}
+              </button>
+            }
+          </div>
+        } @else {
+          <div class="d-row">
+            <p class="soft">{{ (left() ? 'parts.press' : 'parts.allNamed') | translate }}</p>
+            @if (left()) {
+              <button type="button" class="button d-next" (click)="next.emit()">
+                {{ 'parts.next' | translate }}
+              </button>
+            }
+          </div>
+        }
+      } @else if (failed()) {
+        <p class="banner error" role="alert">{{ 'parts.listFailed' | translate }}</p>
+        <button type="button" class="button wide" (click)="retry.emit()">
+          {{ 'media.retry' | translate }}
+        </button>
+      } @else {
+        <p class="soft" role="status">{{ 'start.loading' | translate }}</p>
+      }
+    }
+  `,
+  styles: `
+    :host {
+      display: block;
+      min-width: 0;
+    }
+    p {
+      margin: 0;
+    }
+    .d-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      min-height: var(--size-target);
+    }
+    .d-row .button {
+      flex: none;
+    }
+    app-suggest-field + .d-row {
+      margin-top: var(--space-1);
+    }
+    /* A press on the map leads back, and typing over a name takes it away. */
+    :host-context(.d-low) .d-row {
+      display: none;
+    }
+    .d-result {
+      text-align: center;
+    }
+    .d-one {
+      display: inline-block;
+      margin-inline-start: 0.6em;
+    }
+  `,
+})
+export class DesignNamer {
+  readonly askId = input.required<string>();
+  readonly marks = input.required<Target[]>();
+  readonly screen = input.required<'stage' | 'phone'>();
+  readonly named = input<Record<string, string>>({});
+  readonly items = input<ListItem[] | null>(null);
+  /** The list did not come. */
+  readonly failed = input(false);
+  readonly retry = output<void>();
+  /** The mark that is being named. */
+  readonly chosen = input<string | null>(null);
+  readonly locked = input(false);
+  readonly closed = input(false);
+  readonly counts = input<Record<string, number>>();
+  readonly total = input(0);
+  /** The name of a mark itself. */
+  readonly nameOf = input.required<(id: string) => string>();
+
+  readonly take = output<string | null>();
+  readonly next = output<void>();
+  readonly back = output<void>();
+
+  private readonly field = viewChild(SuggestField);
+
+  private readonly all = computed(() =>
+    this.marks().map((mark) => {
+      const id = markId(mark);
+      return { id, name: this.nameOf()(id), given: this.named()[id] };
+    }),
+  );
+  protected readonly left = computed(() => this.all().some(({ given }) => given === undefined));
+  protected readonly wrong = computed(() =>
+    this.all()
+      .filter(({ id, given }) => given !== undefined && given !== id)
+      .map((mark) => ({ ...mark, wrote: this.nameOf()(mark.given) })),
+  );
+  protected readonly missed = computed(() => this.all().filter(({ given }) => given === undefined));
+  /** The five that the fewest knew. */
+  protected readonly hardest = computed(() =>
+    this.all()
+      .map((mark) => ({ ...mark, count: this.counts()?.[mark.id] ?? 0 }))
+      .sort((a, b) => a.count - b.count)
+      .slice(0, 5),
+  );
+
+  focus(): void {
+    this.field()?.focus();
+  }
+}

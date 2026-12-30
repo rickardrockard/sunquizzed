@@ -1,0 +1,176 @@
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { Icon } from '../../ui/icon';
+import { Block } from './model';
+
+/** The blocks there are to add. A new kind needs an entry here. */
+const ENTRIES: { block: Block['block']; icon: string; name: string; about: string }[] = [
+  { block: 'text', icon: 'text', name: 'studio.addText', about: 'studio.menu.text' },
+  { block: 'media', icon: 'image', name: 'studio.addPicture', about: 'studio.menu.picture' },
+  { block: 'map', icon: 'map', name: 'studio.addMap', about: 'studio.menu.map' },
+];
+
+/**
+ * The button "Add" of an area, with its menu of blocks. The menu opens under the button, over what
+ * follows, so that nothing moves.
+ */
+@Component({
+  selector: 'app-block-menu',
+  imports: [Icon, TranslatePipe],
+  template: `
+    <button
+      type="button"
+      class="button add"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="open()"
+      [attr.aria-disabled]="disabled()"
+      (click)="toggle()"
+    >
+      <app-icon name="plus" />{{ label() | translate }}
+    </button>
+    @if (open()) {
+      <div
+        role="menu"
+        tabindex="-1"
+        [attr.aria-label]="label() | translate"
+        (keydown)="key($event)"
+      >
+        @for (entry of entries; track entry.block) {
+          <button type="button" role="menuitem" tabindex="-1" (click)="choose(entry.block)">
+            <app-icon [name]="entry.icon" />
+            <span>
+              <strong>{{ entry.name | translate }}</strong>
+              <span class="small soft">{{ entry.about | translate }}</span>
+            </span>
+          </button>
+        }
+      </div>
+    }
+  `,
+  styles: `
+    :host {
+      position: relative;
+      display: inline-block;
+    }
+    [role='menu'] {
+      position: absolute;
+      z-index: 5;
+      top: calc(100% + var(--space-1));
+      left: 0;
+      width: min(18rem, calc(100vw - 4rem));
+      padding: var(--space-1);
+      border: var(--border-width) solid var(--color-line);
+      border-radius: var(--radius-medium);
+      background: var(--color-surface);
+      box-shadow: var(--shadow-raised);
+    }
+    [role='menuitem'] {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      width: 100%;
+      min-height: var(--size-target);
+      padding: var(--space-2);
+      border: 0;
+      border-radius: var(--radius-small);
+      background: transparent;
+      color: var(--color-ink);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    [role='menuitem']:hover,
+    [role='menuitem']:focus-visible {
+      background: var(--color-accent-wash);
+    }
+    [role='menuitem'] > app-icon {
+      flex: none;
+      color: var(--color-accent);
+    }
+    [role='menuitem'] span span {
+      display: block;
+    }
+  `,
+  host: {
+    '(focusout)': 'left($event)',
+    '(document:pointerdown)': 'outside($event)',
+  },
+})
+export class BlockMenu {
+  readonly label = input('studio.add');
+  readonly disabled = input(false);
+  readonly chosen = output<Block['block']>();
+
+  protected readonly entries = ENTRIES;
+  protected readonly open = signal(false);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+
+  protected toggle(): void {
+    if (this.disabled()) {
+      return;
+    }
+    this.open.update((open) => !open);
+    if (this.open()) {
+      afterNextRender(
+        () => {
+          this.host.querySelector('[role=menu]')?.scrollIntoView?.({ block: 'nearest' });
+          this.items()[0]?.focus({ preventScroll: true });
+        },
+        { injector: this.injector },
+      );
+    }
+  }
+
+  protected choose(block: Block['block']): void {
+    this.open.set(false);
+    this.chosen.emit(block);
+  }
+
+  protected key(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.open.set(false);
+      this.host.querySelector<HTMLElement>('.add')?.focus();
+      return;
+    }
+    const items = this.items();
+    const at = items.indexOf(event.target as HTMLElement);
+    const to: Record<string, number> = {
+      ArrowDown: at + 1,
+      ArrowUp: at - 1,
+      Home: 0,
+      End: items.length - 1,
+    };
+    if (event.key in to) {
+      event.preventDefault();
+      items[(to[event.key] + items.length) % items.length].focus();
+    }
+  }
+
+  protected left(event: FocusEvent): void {
+    // Safari does not focus a pressed button: then there is no next, and a press outside closes.
+    if (event.relatedTarget && !this.host.contains(event.relatedTarget as Node)) {
+      this.open.set(false);
+    }
+  }
+
+  protected outside(event: Event): void {
+    if (!this.host.contains(event.target as Node)) {
+      this.open.set(false);
+    }
+  }
+
+  private items(): HTMLElement[] {
+    return [...this.host.querySelectorAll<HTMLElement>('[role=menuitem]')];
+  }
+}

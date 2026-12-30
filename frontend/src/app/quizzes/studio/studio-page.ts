@@ -48,6 +48,7 @@ import {
   canOpen,
   emptyModel,
   fromDesign,
+  pinRight,
   previewDesign,
   questionDesign,
   right,
@@ -105,12 +106,13 @@ function bodyOf(model: Model, settings: Settings): DesignQuestionBody {
   const number = (text: string, { min, max, suggested }: typeof TIME) =>
     // Without a limit a time is hidden, and what is wrong in it must not stop the save.
     numberFaults(text, min, max) && settings.timing === 'none' ? suggested : wholeNumber(text);
+  const points = wholeNumber(settings.maxPoints);
   return {
-    design: questionDesign(model),
+    design: questionDesign(model, points ?? 0),
     timing: settings.timing === 'quiz' ? null : settings.timing,
     timeLimitSeconds: number(settings.timeLimitSeconds, TIME),
     readingTimeSeconds: number(settings.readingTimeSeconds, READING),
-    maxPoints: wholeNumber(settings.maxPoints),
+    maxPoints: points,
   };
 }
 
@@ -218,10 +220,13 @@ export class StudioPage {
     if (this.busy()) {
       return 'studio.todo.upload';
     }
-    return this.failedUpload() ? 'studio.todo.uploadFailed' : todo(this.design());
+    return this.failedUpload() ? 'studio.todo.uploadFailed' : todo(this.design(), this.points());
   });
   protected readonly preview = computed(() => previewDesign(this.design()));
-  protected readonly solution = computed(() => right(this.design()));
+  protected readonly solution = computed(() => {
+    const { ask } = this.design();
+    return ask.do === 'pin' ? pinRight(ask, this.points()) : right(this.design());
+  });
   protected readonly quizTiming = computed(() =>
     this.quiz.hasValue() ? this.quiz.value().timing : 'speed',
   );

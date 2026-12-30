@@ -255,3 +255,43 @@ describe('A free text question on the host’s screen', () => {
     button(hostTexts.host.toLeaderboard);
   });
 });
+
+describe('Judging plain fields of a design', () => {
+  it('names the field, and sends the ask with the ruling', async () => {
+    await judgingPage();
+    const design = {
+      rows: [
+        [
+          {
+            id: 'a',
+            blocks: [
+              { id: 't', block: 'text', text: 'Two towns' },
+              { id: 'f1', block: 'field' },
+            ],
+          },
+          { id: 'b', blocks: [{ id: 'f2', block: 'field' }] },
+        ],
+      ],
+      asks: [
+        { id: 'k1', do: 'type', blocks: ['f1'] },
+        { id: 'k2', do: 'type', blocks: ['f2'] },
+      ],
+    };
+    await state(
+      [
+        { ...group('oslo'), ask: 'k1' },
+        { ...group('oslo'), ask: 'k2' },
+      ],
+      { question: { design, timing: 'none', maxPoints: 1 } },
+    );
+    expect(page.querySelector('h1')!.textContent).toContain('Two towns');
+    expect(rows()).toHaveLength(2);
+    expect(rows()[1].textContent).toContain('Field 2');
+
+    await rule(1, 'right');
+    expect(request('POST', RULINGS).request.body.rulings).toEqual([
+      { key: 'oslo', ask: 'k2', correct: true },
+    ]);
+    expect(pressed(0)).toEqual([]);
+  });
+});

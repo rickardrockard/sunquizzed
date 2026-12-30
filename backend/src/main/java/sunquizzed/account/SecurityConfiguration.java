@@ -129,6 +129,7 @@ class SecurityConfiguration {
 				// The token of a game is the only proof in it (ADR 0010).
 				open(POST, "/api/games/{pin}/players"),
 				open(POST, "/api/games/{pin}/answers"),
+				open(PUT, "/api/games/{pin}/draft"),
 				open(POST, "/api/games/{pin}/advance"),
 				open(POST, "/api/games/{pin}/rulings"),
 				open(POST, "/api/games/{pin}/finish"),
@@ -145,6 +146,8 @@ class SecurityConfiguration {
 				login(GET, "/api/results/played/{gameId}"),
 				login(GET, "/api/results/hosted"),
 				login(GET, "/api/results/hosted/{gameId}"),
+				login(GET, "/api/ready-quizzes"),
+				login(GET, "/api/ready-quizzes/{id}"),
 				// Any method: the controller decides which exist.
 				login(null, "/api/quizzes/**"));
 	}

@@ -24,9 +24,24 @@ export interface PlaceTarget extends Pin {
   /** Of what is right, in km: all points within `full`, none from `none`. */
   full?: number;
   none?: number;
+  /** The id in the map's places, which a mark that is named has. */
+  place?: string;
 }
 
 export type Target = AreaTarget | PlaceTarget;
+
+/** A mark's id, as an answer names it: the area's, or the place's. */
+export const markId = (mark: Target): string =>
+  'area' in mark ? mark.area : (mark.place ?? `${mark.lat},${mark.lon}`);
+
+/** How a mark that is named, or was to be, is drawn. */
+export interface MarkLook {
+  state: 'open' | 'chosen' | 'named' | 'right' | 'wrong' | 'missed' | 'often' | 'some' | 'seldom';
+  /** The id of the name that the player has chosen. */
+  name?: string;
+  /** How many knew it, on the big screen: written after its name. */
+  count?: number;
+}
 
 /** What `app-map` draws: a map block, or the map's part of one. */
 export interface MapBlock {

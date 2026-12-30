@@ -4,7 +4,7 @@
       @let n = areaNumber(area);
       <section
         class="card area"
-        [class.click]="area.click"
+        [class.click]="area.answers"
         [attr.data-area]="area.id"
         [attr.aria-label]="'studio.area' | translate: { number: n }"
       >
@@ -62,16 +62,56 @@
         </div>
 
         @for (block of area.blocks; track block.id; let i = $index) {
-          @let k = area.click ? letter(block) : -1;
+          @let k = picks(area) ? letter(block) : -1;
           @let params = { letter: 'ABCDEFGHIJKL'.charAt(k), number: n };
-          @let what = area.click ? 'answer' : block.block === 'text' ? 'text' : 'picture';
-          <div class="block" [class.answer]="area.click" [attr.data-block]="block.id">
-            @if (area.click) {
+          @let what = whatIs(area, block);
+          <div
+            class="block"
+            [class.answer]="picks(area)"
+            [class.mapped]="block.block === 'map'"
+            [attr.data-block]="block.id"
+          >
+            <ng-template #acts>
+              <span class="acts">
+                @if (area.blocks.length > 1) {
+                  <button
+                    type="button"
+                    class="tool up"
+                    [attr.aria-label]="'studio.' + what + 'Up' | translate: params"
+                    [attr.aria-disabled]="i === 0"
+                    (click)="blockUp(block)"
+                  >
+                    <app-icon name="up" />
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="tool remove"
+                  [attr.aria-label]="'studio.' + what + 'Remove' | translate: params"
+                  (click)="removeBlock(area, block)"
+                >
+                  <app-icon name="cross" />
+                </button>
+              </span>
+            </ng-template>
+            @if (block.block === 'map') {
+              <span class="kind"><app-icon name="map" />{{ 'studio.addMap' | translate }}</span>
+              <ng-container [ngTemplateOutlet]="acts" />
+            }
+            @if (picks(area)) {
               <app-answer-mark [index]="k" />
             }
             <div class="main">
-              @if (block.block === 'text') {
-                @let hint = area.click ? 'studio.answerHint' : 'studio.textHint';
+              @if (block.block === 'map') {
+                <app-studio-map
+                  [design]="design()"
+                  (designChange)="design.set($event)"
+                  [blockId]="block.id"
+                  [asked]="block.id === pinMap()"
+                  [points]="points()"
+                />
+              } @else if (block.block === 'text') {
+                @let hint = picks(area) ? 'studio.answerHint' : 'studio.textHint';
                 <textarea
                   class="input"
                   rows="1"
@@ -107,90 +147,70 @@
                 </button>
               }
             </div>
-            @if (area.click) {
+            @if (picks(area)) {
               <button
                 type="button"
                 class="rightb"
-                [class.nudge]="nudge() && !design().right.includes(block.id)"
-                [attr.aria-pressed]="design().right.includes(block.id)"
+                [class.nudge]="nudge() && !click()?.right?.includes(block.id)"
+                [attr.aria-pressed]="!!click()?.right?.includes(block.id)"
                 [attr.aria-label]="'studio.rightNamed' | translate: params"
                 (click)="mark(block.id)"
               >
                 <span class="ring"><app-icon name="check" /></span>{{ 'studio.right' | translate }}
               </button>
             }
-            <span class="acts">
-              @if (area.blocks.length > 1) {
-                <button
-                  type="button"
-                  class="tool up"
-                  [attr.aria-label]="'studio.' + what + 'Up' | translate: params"
-                  [attr.aria-disabled]="i === 0"
-                  (click)="blockUp(block)"
-                >
-                  <app-icon name="up" />
-                </button>
-              }
-              <button
-                type="button"
-                class="tool remove"
-                [attr.aria-label]="'studio.' + what + 'Remove' | translate: params"
-                (click)="removeBlock(area, block)"
-              >
-                <app-icon name="cross" />
-              </button>
-            </span>
+            @if (block.block !== 'map') {
+              <ng-container [ngTemplateOutlet]="acts" />
+            }
           </div>
         } @empty {
           <p class="soft">{{ 'studio.emptyArea' | translate }}</p>
         }
 
         <div class="afoot">
-          <button
-            type="button"
-            class="button add-text"
-            [attr.aria-disabled]="noMoreAnswers(area)"
-            (click)="add(area, 'text')"
-          >
-            <app-icon name="plus" />{{
-              (area.click ? 'studio.addAnswer' : 'studio.addText') | translate
-            }}
-          </button>
-          <button
-            type="button"
-            class="button add-picture"
-            [attr.aria-disabled]="noMoreAnswers(area)"
-            (click)="add(area, 'media')"
-          >
-            <app-icon name="plus" />{{ 'studio.addPicture' | translate }}
-          </button>
+          @let listed = picks(area) && area.blocks.length;
+          @if (listed) {
+            <button
+              type="button"
+              class="button same"
+              [attr.aria-disabled]="noMoreAnswers(area)"
+              (click)="add(area, area.blocks.at(-1)!.block)"
+            >
+              <app-icon name="plus" />{{ 'studio.addAnswer' | translate }}
+            </button>
+          }
+          <app-block-menu
+            [label]="listed ? 'studio.addOther' : 'studio.add'"
+            [disabled]="noMoreAnswers(area)"
+            (chosen)="add(area, $event)"
+          />
           <label class="switch">
-            <input type="checkbox" role="switch" [checked]="area.click" (change)="toggle(area)" />
-            {{ 'studio.answerHere' | translate }}
+            <input type="checkbox" role="switch" [checked]="area.answers" (change)="toggle(area)" />
+            {{ (hasMap(area) ? 'studio.pinHere' : 'studio.answerHere') | translate }}
           </label>
         </div>
 
-        @if (area.id === lastClick()) {
+        @if (area.id === lastClick() && click(); as ask) {
           <div class="pick" role="group" [attr.aria-label]="'studio.pick' | translate">
             <span class="strong">{{ 'studio.pick' | translate }}</span>
             <span class="seg">
               <button
                 type="button"
-                [attr.aria-pressed]="design().pick === 'one'"
+                [attr.aria-pressed]="ask.pick === 'one'"
                 (click)="setPick('one')"
               >
                 {{ 'studio.pickOne' | translate }}
               </button>
               <button
                 type="button"
-                [attr.aria-pressed]="design().pick === 'many'"
+                [attr.aria-pressed]="ask.pick === 'many'"
                 (click)="setPick('many')"
               >
                 {{ 'studio.pickMany' | translate }}
               </button>
             </span>
             <span class="small">{{
-              (design().pick === 'many'
+              (ask.pick === 'many'
                 ? 'studio.sayMany'
                 : rightCount() > 1
                   ? 'studio.sayAny'
