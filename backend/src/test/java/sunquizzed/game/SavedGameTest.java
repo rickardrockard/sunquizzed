@@ -140,6 +140,17 @@ class SavedGameTest extends PostgresTest {
 		return new Table(game.pin, game.host.token, anna, bo);
 	}
 
+	@Test
+	void aTrialIsNeverSaved() {
+		var instance = new Instance(new Kept());
+		var trial = instance.games.createTrial(quiz(), account(), "Anna");
+		instance.games.advance(trial.game().pin, trial.game().host.token, Phase.LOBBY, 0);
+
+		instance.saver.save();
+
+		assertThat(jdbc.sql("SELECT count(*) FROM saved_game").query(Long.class).single()).isZero();
+	}
+
 	/** Takes the one step that the game is waiting for. */
 	private void step(Instance instance, Table table) {
 		Game game = instance.game(table.pin());

@@ -187,7 +187,7 @@ class GameSaver implements SmartInitializingSingleton {
 		SavedGame saved;
 		game.lock.lock();
 		try {
-			if (!game.unsaved || game.ended) {
+			if (!game.unsaved || game.ended || game.trial) {
 				return;
 			}
 			game.unsaved = false;

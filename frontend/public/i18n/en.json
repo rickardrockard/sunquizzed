@@ -8,7 +8,8 @@
     "loggedIn": "Logged in",
     "answers": "Judge answers",
     "files": "Your files",
-    "questionTypes": "Question types"
+    "questionTypes": "Question types",
+    "trial": "Trial"
   },
   "language": {
     "title": "Language",

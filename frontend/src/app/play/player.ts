@@ -87,7 +87,9 @@ const ICONS: Partial<Record<View, string>> = {
           @case ('finished') {
             <app-language-choice />
             <app-player-final />
-            <a class="button wide foot" routerLink="/play">{{ 'final.join' | translate }}</a>
+            @if (!session.state()!.trial) {
+              <a class="button wide foot" routerLink="/play">{{ 'final.join' | translate }}</a>
+            }
           }
           @default {
             @if (me(); as me) {
@@ -136,9 +138,11 @@ const ICONS: Partial<Record<View, string>> = {
                 </button>
               }
               @case ('gone') {
-                <a class="button primary wide big foot" routerLink="/">{{
-                  'player.gone.home' | translate
-                }}</a>
+                @if (!session.state()?.trial) {
+                  <a class="button primary wide big foot" routerLink="/">{{
+                    'player.gone.home' | translate
+                  }}</a>
+                }
               }
               @case ('late') {
                 <p class="foot center soft small">{{ 'player.late.note' | translate }}</p>
@@ -228,7 +232,9 @@ export class Player implements OnInit {
       const current = screen();
       const moved = last !== null && last !== current;
       last = current;
-      if (moved) {
+      // A frame of a trial must not take the focus from the one that is being used.
+      const framed = untracked(() => this.session.state()?.trial && !document.hasFocus());
+      if (moved && !framed) {
         untracked(() =>
           // Without scrolling: a long question would push the time left out of sight.
           afterNextRender(

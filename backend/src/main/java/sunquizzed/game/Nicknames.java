@@ -24,6 +24,16 @@ final class Nicknames {
 	private Nicknames() {
 	}
 
+	/** A name that is not typed as a nickname, cut to the length of one. */
+	static String shortened(String name) {
+		if (name.length() <= MAX_LENGTH) {
+			return name;
+		}
+		// Never half of a character.
+		int end = Character.isHighSurrogate(name.charAt(MAX_LENGTH - 1)) ? MAX_LENGTH - 1 : MAX_LENGTH;
+		return name.substring(0, end).strip();
+	}
+
 	/** The nickname in NFC without the spaces around it, or {@code validation_failed}. */
 	static String check(String sent) {
 		String nickname = sent == null ? null : TextChecks.trim(sent);

@@ -236,5 +236,21 @@
     "too_many_quizzes": "You cannot have more quizzes. Delete one that you no longer use, then try again.",
     "too_many_uploads": "Many files are being uploaded just now. Wait a little and try again.",
     "own_storage_full": "Your space for files is full. Delete files that you no longer use, then try again."
+  },
+  "trial": {
+    "try": "Try",
+    "tryNamed": "Try: “{{title}}”",
+    "title": "Trial of “{{title}}”",
+    "heading": "Trial",
+    "back": "Back to the quiz",
+    "again": "Start over",
+    "phone": "Phone",
+    "screen": "Big screen",
+    "waits": "waits for you",
+    "which": "Show",
+    "starting": "Opening the trial…",
+    "over": "The trial is over.",
+    "done": "That was the last question.",
+    "noStorage": "This browser does not let the page keep what a trial needs. Allow site data and try again."
   }
 }

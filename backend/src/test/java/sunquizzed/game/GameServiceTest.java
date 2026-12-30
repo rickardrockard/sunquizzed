@@ -229,14 +229,14 @@ class GameServiceTest {
 		var views = new GameViews(game, TestQuestionTypes.create(), clock.instant());
 
 		assertThat(views.of(bo)).isEqualTo(new GameState(3, "player", GameState.Phase.LOBBY, "Huvudstäder", 0, 1, 3,
-				null, null, new GameState.Me("Bo", 0, 3), null, null, null, null, null, null));
+				null, null, new GameState.Me("Bo", 0, 3), null, null, null, null, null, null, null));
 		assertThat(views.of(cy).me()).isEqualTo(new GameState.Me("Cy", 100, 1));
 		assertThat(views.of(di).me().rank()).isEqualTo(1);
 		assertThat(views.of(game.host)).isEqualTo(new GameState(3, "host", GameState.Phase.LOBBY, "Huvudstäder", 0, 1,
 				3, null, null, null, null, null, null, null,
 				List.of(new GameState.PlayerEntry(bo.id, "Bo", true), new GameState.PlayerEntry(cy.id, "Cy", true),
 						new GameState.PlayerEntry(di.id, "Di", true)),
-				null));
+				null, null));
 	}
 
 	@Test

@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { AccountGuard } from '../account/account-guard';
@@ -92,6 +92,7 @@ interface Notice {
 export class QuizListPage {
   private readonly api = inject(QuizApi);
   private readonly starter = inject(GameStarter);
+  private readonly router = inject(Router);
   private readonly tokens = inject(GameTokens);
   private readonly myGames = inject(MyGames);
   /** The games under way that this browser hosts, each in the bar at the bottom. */
@@ -340,6 +341,12 @@ export class QuizListPage {
           }
         },
       });
+  }
+
+  protected tryQuiz({ id, questionCount }: QuizSummary): void {
+    if (!this.starting() && !this.pending() && questionCount) {
+      void this.router.navigate(['/quizzes', id, 'try']);
+    }
   }
 
   protected startRename(quiz: QuizSummary): void {

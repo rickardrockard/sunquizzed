@@ -102,6 +102,7 @@ const composed = [
       ['_correct'],
     ),
   ],
+  ["'trial.' + side", each('trial.', ['phone', 'screen'])],
   ["'host.' + view() + '.title'", each('host.', hostAlone, ['.title', '.text'])],
   [
     "'host.screen.' + view()",

@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import jakarta.servlet.http.HttpServletRequest;
 import sunquizzed.account.Accounts;
 import sunquizzed.error.ApiException;
@@ -58,9 +60,21 @@ class GameController {
 	CreatedGame create(@RequestBody NewGame request) {
 		UUID account = accounts.current();
 		UUID quizId = required(request.quizId(), "/quizId");
+		boolean trial = Boolean.TRUE.equals(request.trial());
+		if (trial && account == null) {
+			throw new ApiException(ErrorCode.LOGIN_REQUIRED);
+		}
+		String name = trial ? accounts.playerName() : null;
 		// Until the game is there to say that it holds them, no file of the quiz may be removed.
-		Game game = media.holding(() -> games.create(quizzes.playableCopy(quizId, account), account));
-		return new CreatedGame(game.pin, game.host.token);
+		return media.holding(() -> {
+			var copy = quizzes.playableCopy(quizId, account);
+			if (!trial) {
+				Game game = games.create(copy, account);
+				return new CreatedGame(game.pin, game.host.token, null);
+			}
+			var created = games.createTrial(copy, account, name);
+			return new CreatedGame(created.game().pin, created.game().host.token, created.player().token);
+		});
 	}
 
 	@PostMapping("/{pin}/players")
@@ -211,10 +225,11 @@ class GameController {
 		return id;
 	}
 
-	record NewGame(JsonNode quizId) {
+	record NewGame(JsonNode quizId, Boolean trial) {
 	}
 
-	record CreatedGame(String pin, String token) {
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	record CreatedGame(String pin, String token, String playerToken) {
 	}
 
 	record Join(JsonNode joinId, String nickname, Boolean asAccount) {

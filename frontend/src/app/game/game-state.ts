@@ -82,6 +82,8 @@ export interface GameState {
   };
   players?: PlayerEntry[];
   publicUrl?: string;
+  /** A host plays alone, to try the quiz: there is nobody to invite, list or go on to. */
+  trial?: boolean;
   leaderboard?: Standing[];
 }
 

@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormRoot, form } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { RouterLink, Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { AccountGuard } from '../../account/account-guard';
@@ -102,6 +102,7 @@ export class QuizEditor {
 
   private readonly api = inject(QuizApi);
   private readonly starter = inject(GameStarter);
+  private readonly router = inject(Router);
   private readonly uploads = inject(Uploads);
   /** Why no game could be started. */
   protected readonly startProblem = signal<Problem | null>(null);
@@ -284,6 +285,14 @@ export class QuizEditor {
           }
         },
       });
+  }
+
+  protected tryQuiz(): void {
+    if (this.pending() || this.startReason()) {
+      this.explain(this.startReason());
+      return;
+    }
+    void this.router.navigate(['/quizzes', this.quizId(), 'try']);
   }
 
   protected renameReason(): string | null {

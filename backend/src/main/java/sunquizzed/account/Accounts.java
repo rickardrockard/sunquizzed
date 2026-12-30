@@ -34,6 +34,16 @@ public class Accounts {
 		return login != null && login.getPrincipal() instanceof AccountUser user ? user.accountId() : null;
 	}
 
+	/** The nickname of the current account, or else its user name; null for a guest. */
+	public String playerName() {
+		Authentication login = SecurityContextHolder.getContext().getAuthentication();
+		if (login == null || !(login.getPrincipal() instanceof AccountUser user)) {
+			return null;
+		}
+		String nickname = repository.nickname(user.accountId());
+		return nickname != null ? nickname : user.username();
+	}
+
 	/** The user's id, which is Keycloak's, for each of these accounts that there is. */
 	public Map<UUID, String> userIds(Collection<UUID> accountIds) {
 		return repository.subjects(accountIds);

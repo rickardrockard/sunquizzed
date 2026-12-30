@@ -20,7 +20,9 @@ export class GameTokens {
   get(role: Role, pin: string): string | null {
     const key = tokenKey(role, pin);
     try {
-      return localStorage.getItem(key) ?? this.memory.get(key) ?? null;
+      return (
+        localStorage.getItem(key) ?? sessionStorage.getItem(key) ?? this.memory.get(key) ?? null
+      );
     } catch {
       return this.memory.get(key) ?? null;
     }
@@ -59,12 +61,33 @@ export class GameTokens {
   }
 
   /**
+   * A trial's: kept for this tab, which its frames share, and seen by no other tab and by no list of
+   * running games. False if the browser refuses to store it, as the frames then cannot have it.
+   */
+  setForTab(role: Role, pin: string, token: string): boolean {
+    try {
+      sessionStorage.setItem(tokenKey(role, pin), token);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * Every token, of hosts and players: at logout, the next person here gets none of them. Gives back
    * what was removed, for a logout that the server then refuses.
    */
   forgetAll(): () => void {
     const removed = new Map(this.memory);
     this.memory.clear();
+    try {
+      // A trial's are not given back after a refused logout: it is started anew.
+      Object.keys(sessionStorage)
+        .filter((key) => key.startsWith(PREFIX))
+        .forEach((key) => sessionStorage.removeItem(key));
+    } catch {
+      // Nothing stored that could be removed.
+    }
     try {
       for (let index = localStorage.length - 1; index >= 0; index--) {
         const key = localStorage.key(index);
@@ -94,8 +117,10 @@ export class GameTokens {
       this.memory.delete(key);
     }
     try {
-      if (localStorage.getItem(key) === token) {
-        localStorage.removeItem(key);
+      for (const storage of [localStorage, sessionStorage]) {
+        if (storage.getItem(key) === token) {
+          storage.removeItem(key);
+        }
       }
     } catch {
       // Nothing stored that could be removed.

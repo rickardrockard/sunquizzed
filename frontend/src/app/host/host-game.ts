@@ -514,6 +514,10 @@ export class HostGame implements OnInit {
   }
 
   private focus(selector: string): void {
+    // A frame of a trial must not take the focus from the one that is being used.
+    if (this.session.state()?.trial && !this.window.document.hasFocus()) {
+      return;
+    }
     this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus();
   }
 

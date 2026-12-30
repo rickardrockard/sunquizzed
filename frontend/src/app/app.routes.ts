@@ -30,6 +30,11 @@ export const routes: Routes = [
     data: { title: 'quiz.title' },
     canDeactivate: [(page: QuizPage) => page.canLeave()],
   },
+  {
+    path: 'quizzes/:quizId/try',
+    loadComponent: () => import('./quizzes/trial-page').then((m) => m.TrialPage),
+    data: { title: 'titles.trial' },
+  },
   // The pages of one user, fetched like the others: not in the first load.
   {
     path: 'files',

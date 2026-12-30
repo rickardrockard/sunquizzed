@@ -13,7 +13,7 @@ test('the app’s pages say what they may load, and no other site may show them'
   for (const path of ['/', '/play']) {
     const headers = (await page.goto(path))!.headers();
     expect(headers['content-security-policy']).toContain("default-src 'self'");
-    expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(headers['content-security-policy']).toContain("frame-ancestors 'self'");
     expect(headers['x-content-type-options']).toBe('nosniff');
     expect(headers['referrer-policy']).toBe('same-origin');
     await expect(page.locator('h1')).toBeVisible();

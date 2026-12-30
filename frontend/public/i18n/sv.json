@@ -14,7 +14,8 @@
     "questionTypes": "Frågetyper",
     "admin": "Administration",
     "invite": "Inbjudan",
-    "requestInvite": "Begär en inbjudan"
+    "requestInvite": "Begär en inbjudan",
+    "trial": "Test"
   },
   "language": {
     "title": "Språk",
@@ -980,5 +981,21 @@
     "ended": "Fungerar inte längre",
     "gone": "Inbjudan fungerar inte längre: den har använts, gått ut eller tagits bort.",
     "unknownOutcome": "Det kan ändå ha blivit gjort. Listan visar vad som gäller nu."
+  },
+  "trial": {
+    "try": "Testa",
+    "tryNamed": "Testa: ”{{title}}”",
+    "title": "Test av ”{{title}}”",
+    "heading": "Test",
+    "back": "Till quizet",
+    "again": "Börja om",
+    "phone": "Telefonen",
+    "screen": "Storbilden",
+    "waits": "väntar på dig",
+    "which": "Visa",
+    "starting": "Öppnar testet…",
+    "over": "Testet är slut.",
+    "done": "Det var sista frågan.",
+    "noStorage": "Webbläsaren låter inte sidan spara det som ett test behöver. Tillåt webbplatsdata och försök igen."
   }
 }

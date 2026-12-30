@@ -23,6 +23,26 @@ export class GameApi {
     );
   }
 
+  /** A game that is played alone, with its one player in it already. */
+  createTrial(quizId: string): Observable<{ pin: string; token: string; playerToken: string }> {
+    const sent = { quizId, trial: true };
+    return this.http.post('/api/games', sent, { timeout: REQUEST_TIMEOUT }).pipe(
+      map((body) => {
+        const game = body as { pin?: unknown; token?: unknown; playerToken?: unknown } | null;
+        const { pin, token, playerToken } = game ?? {};
+        if (
+          typeof pin !== 'string' ||
+          !/^\d{6}$/.test(pin) ||
+          typeof token !== 'string' ||
+          typeof playerToken !== 'string'
+        ) {
+          throw new Error('Unexpected response for a new trial');
+        }
+        return { pin, token, playerToken };
+      }),
+    );
+  }
+
   /** `asAccount` when the page showed the player as logged in: never a silent guest then. */
   join(pin: string, joinId: string, nickname: string, asAccount: boolean): Observable<string> {
     const body = { joinId, nickname, ...(asAccount && { asAccount }) };
@@ -61,6 +81,19 @@ export class GameApi {
 
   finish(pin: string, token: string): Observable<unknown> {
     return this.http.post(`${gameUrl(pin)}/finish`, null, as(token));
+  }
+
+  /**
+   * As `finish`, for a page that is being left: the request outlives the page. Nothing waits for it,
+   * and a trial that it does not reach ends by itself.
+   */
+  finishOnLeave(pin: string, token: string): void {
+    const proof = /(?:^|; )XSRF-TOKEN=([^;]*)/.exec(document.cookie)?.[1];
+    void fetch(`${gameUrl(pin)}/finish`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Game-Token': token, ...(proof && { 'X-XSRF-TOKEN': decodeURIComponent(proof) }) },
+    }).catch(() => undefined);
   }
 
   removePlayer(pin: string, token: string, playerId: string): Observable<unknown> {

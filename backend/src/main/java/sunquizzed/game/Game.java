@@ -24,6 +24,8 @@ class Game {
 	/** Known from the start, so that saving the results twice has no effect. */
 	final UUID id;
 	final String pin;
+	/** A host who tries the quiz alone: see "Trying a quiz" in {@code docs/contracts/studio.md}. */
+	boolean trial;
 	final QuizCopy quiz;
 	final Instant createdAt;
 	/** In the order that they are played. */
