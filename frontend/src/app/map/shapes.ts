@@ -24,6 +24,8 @@ export interface Shape {
   en: string;
   /** Where the name goes. */
   at: [number, number];
+  /** The outline is a line around tiny scattered islands: all inside is the country. */
+  group?: boolean;
   /** A lower one matters more. */
   rank: number;
   /** Longitude and latitude by turns. */
@@ -40,7 +42,7 @@ interface Geometry {
   type: string;
   id?: string;
   arcs: unknown[];
-  properties?: { sv: string; en: string; at: [number, number]; rank: number };
+  properties?: { sv: string; en: string; at: [number, number]; rank: number; group?: boolean };
 }
 
 export interface Topology {
@@ -119,6 +121,11 @@ export function areaShapes(topology: Topology): Shape[] {
       },
     };
   });
+}
+
+/** The islands inside the groups, which are only drawn: their rings. */
+export function isletRings(topology: Topology): Float32Array[] {
+  return topology.objects['islets'] ? lines(topology, 'islets') : [];
 }
 
 export function lines(topology: Topology, object: string): Float32Array[] {
