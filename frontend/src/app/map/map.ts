@@ -35,6 +35,8 @@ export interface MapBlock {
   country?: string;
   layers: string[];
   marks?: Target[];
+  /** The map is answered on: towns that give away a country or a region are never named. */
+  asked?: boolean;
 }
 
 export interface Area {
