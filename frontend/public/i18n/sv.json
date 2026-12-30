@@ -309,7 +309,8 @@
       "goesWith": "hör ihop med"
     },
     "pinArea": "Ett område på kartan",
-    "toName": "{{count}} markerade att namnge"
+    "toName": "{{count}} markerade att namnge",
+    "videoSize": "Videorna i quizet är {{size}}. Varje spelares telefon hämtar dem själv, över sin egen uppkoppling."
   },
   "questionType": {
     "0d7835a3-52f2-4291-9a76-09498e903d3f": {
@@ -1133,7 +1134,11 @@
       "belongs": "Välj vart varje sak hör.",
       "clues": "Skriv minst två ledtrådar, och välj vilka som ska komma senare.",
       "clueGap": "Varje nummer fram till den sista ledtråden måste visa något nytt.",
-      "cluePoints": "En senare ledtråd kan inte ge fler poäng än den före."
+      "cluePoints": "En senare ledtråd kan inte ge fler poäng än den före.",
+      "playable": "En fråga rymmer högst 3 ljud och videor.",
+      "partTimes": "Skriv början och slut för varje del, med minst en halv sekund emellan.",
+      "playedParts": "Ett ljud eller en video spelas i högst 12 delar.",
+      "partStep": "Minst en del måste komma med sitt ljud eller sin video: från början eller vid samma ledtråd."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1155,7 +1160,11 @@
       "field": "1 skrivruta",
       "fields": "{{count}} skrivrutor",
       "scale": "skala",
-      "scales": "{{count}} skalor"
+      "scales": "{{count}} skalor",
+      "sound": "ljud",
+      "sounds": "{{count}} ljud",
+      "video": "video",
+      "videos": "{{count}} videor"
     },
     "saved": "Frågan är sparad i ditt quiz",
     "typeNotSaved": "Frågan är sparad. Bara frågetypen blev inte det.",
@@ -1197,7 +1206,8 @@
       "picture": "Att titta på eller välja bland",
       "map": "Världen, en del av den eller ett land",
       "field": "Spelarna skriver en text, ett tal eller väljer ur en lista",
-      "scale": "En linje att placera saker på"
+      "scale": "En linje att placera saker på",
+      "playable": "Att lyssna på eller titta på, hela eller i delar"
     },
     "pinHere": "Spelarna svarar på kartan",
     "mapUp": "Flytta upp kartan, område {{number}}",
@@ -1370,7 +1380,39 @@
       "next": "Nästa ledtråd (värden trycker)",
       "time": "Sekunder per ledtråd",
       "seconds": "{{seconds}} sekunder per ledtråd"
-    }
+    },
+    "playable": {
+      "choose": "Ljud eller video",
+      "help": "Ljud: MP3 eller M4A. Video: MP4 eller MOV med H.264.",
+      "line": "Var i filen",
+      "position": "{{time}} av {{length}}",
+      "whole": "Hela filen spelas.",
+      "addPart": "Lägg till en del",
+      "part": "Del {{number}}",
+      "from": "Från",
+      "to": "Till",
+      "fromEarlier": "Del {{number}}: börja 0,1 s tidigare",
+      "fromLater": "Del {{number}}: börja 0,1 s senare",
+      "toEarlier": "Del {{number}}: sluta 0,1 s tidigare",
+      "toLater": "Del {{number}}: sluta 0,1 s senare",
+      "startHere": "Börja här",
+      "endHere": "Sluta här",
+      "playPart": "Spela delen",
+      "playAll": "Spela allt",
+      "stop": "Stoppa",
+      "up": "Flytta upp del {{number}}",
+      "down": "Flytta ned del {{number}}",
+      "remove": "Ta bort del {{number}}",
+      "badTime": "Skriv en tid som 1:02,5. Slutet ska komma minst en halv sekund efter början.",
+      "phonesGet": "Spelarnas telefoner får hela filen. Den som letar i webbläsaren kan höra resten, även det som kommer som senare ledtrådar. En egen fil för varje del undviker det.",
+      "mp3": "En MP3 kan börja lite fel i en del webbläsare. M4A blir exakt.",
+      "phoneSize": "Quizet spelar på spelarnas telefoner: varje telefon som spelar videon hämtar {{size}}.",
+      "timeAfter": "Tiden börjar när det har spelats ({{seconds}} s)",
+      "clueTime": "Tiden för varje ledtråd blir längre med det dess delar tar."
+    },
+    "addPlayable": "Ljud eller video",
+    "playableUp": "Flytta upp ljudet eller videon, område {{number}}",
+    "playableRemove": "Ta bort ljudet eller videon, område {{number}}"
   },
   "trial": {
     "try": "Testa",

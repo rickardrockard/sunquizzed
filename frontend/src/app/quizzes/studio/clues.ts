@@ -12,7 +12,11 @@ export function stepsOf({ rows }: Design): number {
     ...rows
       .flat()
       .flatMap((area) => area.blocks)
-      .flatMap((block) => [block.step ?? 1, ...Object.values(block.layerSteps ?? {})]),
+      .flatMap((block) => [
+        block.step ?? 1,
+        ...Object.values(block.layerSteps ?? {}),
+        ...(block.parts ?? []).map((part) => part.step ?? 1),
+      ]),
   );
 }
 
@@ -23,7 +27,11 @@ export function stepsOfBlocks({ rows }: Model): number {
     ...rows
       .flat()
       .flatMap((area) => area.blocks)
-      .flatMap((block) => [block.step ?? 1, ...Object.values(block.map?.layerSteps ?? {})]),
+      .flatMap((block) => [
+        block.step ?? 1,
+        ...Object.values(block.map?.layerSteps ?? {}),
+        ...(block.parts ?? []).map((part) => part.step ?? 1),
+      ]),
   );
 }
 
@@ -73,7 +81,18 @@ export function withClues(model: Model, design: Design): Design {
       return layers.length ? { ...block, layerSteps: Object.fromEntries(layers) } : block;
     }
     const step = from?.step ?? 1;
-    return step > 1 && !answering.has(block.id) ? { ...block, step } : block;
+    const made = step > 1 && !answering.has(block.id) ? { ...block, step } : block;
+    if (!block.parts) {
+      return made;
+    }
+    // A part that comes with its block says nothing of it.
+    const later = (from?.parts ?? []).map((part) => part.step ?? 1);
+    return {
+      ...made,
+      parts: block.parts.map((part, at) =>
+        later[at] > (made.step ?? 1) ? { ...part, step: later[at] } : part,
+      ),
+    };
   };
   const rows = design.rows.map((row) =>
     row.map((area) => ({ ...area, blocks: area.blocks.map(stepped) })),
@@ -89,6 +108,15 @@ export function atStep(design: Design, step: number): Design {
       blocks: area.blocks.map((block): DesignBlock => {
         if ((block.step ?? 1) > step) {
           return { id: block.id, block: block.block, step: block.step, hidden: true };
+        }
+        if (block.parts) {
+          const own = block.step ?? 1;
+          return {
+            ...block,
+            parts: block.parts.map((part) =>
+              (part.step ?? own) > step ? { step: part.step, hidden: true } : part,
+            ),
+          };
         }
         const later = block.layerSteps ?? {};
         return block.layers
@@ -116,6 +144,7 @@ export function clueTodo(model: Model, design: Design, points: number): string |
     const shows = all.some(
       (block) =>
         (block.step === step && written(block)) ||
+        (block.parts ?? []).some((part) => part.step === step) ||
         Object.values(block.layerSteps ?? {}).includes(step),
     );
     if (!shows) {
@@ -147,7 +176,19 @@ export function turnOn(model: Model): void {
   const later = model.rows
     .flat()
     .flatMap((area) => area.blocks.filter((block) => canComeLater(model, area, block)));
+  const inParts = model.rows
+    .flat()
+    .flatMap((area) => area.blocks)
+    .filter((block) => (block.parts?.length ?? 0) > 1);
+  // Parts that are chosen already are the clues: the first part, then the next.
   if (model.clues && !later.some((block) => (block.step ?? 1) > 1)) {
+    for (const block of inParts) {
+      if (!block.parts!.some((part) => (part.step ?? 1) > 1)) {
+        block.parts!.forEach((part, at) => (part.step = Math.min(MAX_STEPS, at + 1)));
+      }
+    }
+  }
+  if (model.clues && !inParts.length && !later.some((block) => (block.step ?? 1) > 1)) {
     later.slice(1, MAX_STEPS).forEach((block, index) => (block.step = index + 2));
   }
 }

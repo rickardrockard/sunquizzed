@@ -35,8 +35,10 @@ import { randomUuid } from '../../uuid';
 import { FieldErrors } from '../blocks/field-errors';
 import { numberFaults, wholeNumber } from '../blocks/validators';
 import { TimingChoice, defaultPoints } from '../editor/timing-choice';
+import { mediaKind } from '../../game/blocks/media';
+import { playingSeconds } from '../../game/blocks/parts-player';
 import { FilePicker } from '../media/file-picker';
-import { MediaFile } from '../media/media-api';
+import { Limits, MediaFile } from '../media/media-api';
 import { Upload } from '../media/upload';
 import { NewQuestion } from '../new-question';
 import { DesignQuestionBody, Question, QuestionType, Quiz, QuizApi } from '../quiz-api';
@@ -54,6 +56,8 @@ import {
   fields,
   fromDesign,
   lines,
+  playable,
+  playedParts,
   parts,
   previewDesign,
   questionDesign,
@@ -68,10 +72,11 @@ import {
 } from './model';
 import { StudioPreview } from './preview';
 import { Sets } from './sets';
+import { StudioFiles } from './playable-panel';
 import { StudioStarts } from './starts';
 
 const TIME = { min: 5, max: 600, suggested: 20 };
-const READING = { min: 0, max: 60, suggested: 3, withMedia: 5 };
+const READING = { min: 0, max: 300, suggested: 3, withMedia: 5 };
 const POINTS = { min: 0, max: 2000 };
 /** How long a removal can be undone, as in the prototype. */
 export const UNDO_FOR = 8000;
@@ -181,6 +186,7 @@ export function bodyOf(
   ],
   templateUrl: './studio-page.html',
   styleUrls: ['./studio-page.css', './switch.css'],
+  providers: [StudioFiles],
   host: {
     '(window:online)': 'recover()',
     '(window:beforeunload)': 'warn($event)',
@@ -245,6 +251,29 @@ export class StudioPage {
 
   protected readonly uploads = signal<ReadonlyMap<string, Upload>>(new Map());
   protected readonly picturing = signal<string | null>(null);
+  /** The block whose sound or video is being chosen among the host's own. */
+  protected readonly choosing = signal<string | null>(null);
+  /** How long each sound and video is that has said so, by its file. */
+  private readonly lengths = signal<ReadonlyMap<string, number>>(new Map());
+  protected readonly onPhones = computed(
+    () => this.quiz.hasValue() && this.quiz.value().playback === 'players',
+  );
+  /**
+   * How long it takes to play the sounds and videos, or null while there are none or one has not
+   * said how long it is.
+   */
+  protected readonly playing = computed(() => {
+    const all = blocks(this.design())
+      .filter((block) => playable(block) && block.file)
+      .map((block) => {
+        const length = this.lengths().get(block.file);
+        const parts = playedParts(block);
+        return block.parts?.length ? parts : length ? [{ from: 0, to: length }] : [];
+      });
+    return all.length && all.every((parts) => parts.length)
+      ? Math.min(READING.max, playingSeconds(all.flat()))
+      : null;
+  });
   protected readonly undo = signal<{ key: string; before: Model } | null>(null);
   private undoTimer?: ReturnType<typeof setTimeout>;
   protected readonly pending = signal(false);
@@ -394,7 +423,19 @@ export class StudioPage {
     });
     effect(() => this.suggest('maxPoints', this.suggestedPoints(), this.own.points));
     effect(() => this.suggest('timeLimitSeconds', this.suggestedTime(), this.own.time));
-    // Uploaded pictures go into their blocks.
+    // Chosen, the reading time follows the parts.
+    let took: number | null = null;
+    effect(() => {
+      const takes = this.playing();
+      untracked(() => {
+        const reading = this.settingsForm.readingTimeSeconds().value;
+        if (took !== null && takes !== null && took !== takes && reading() === String(took)) {
+          reading.set(String(takes));
+        }
+        took = takes;
+      });
+    });
+    // Uploaded files go into their blocks.
     effect(() => {
       for (const [id, upload] of this.uploads()) {
         const file = upload.result();
@@ -438,7 +479,7 @@ export class StudioPage {
     }
     this.version = quiz.version;
     this.target.set(question.id);
-    this.open(fromDesign(question.design), settingsOf(question));
+    this.open(fromDesign(question.design, { language: this.read() }), settingsOf(question));
   }
 
   /** With `settings`, those of a question that is there already, which are then its own. */
@@ -482,12 +523,15 @@ export class StudioPage {
 
   /** A question of a ready-made quiz, as it is, to change or to save at once. */
   protected beginReady(question: Question): void {
-    this.open(fromDesign(question.design!, { copy: true }), settingsOf(question));
+    this.open(
+      fromDesign(question.design!, { copy: true, language: this.read() }),
+      settingsOf(question),
+    );
   }
 
   /** A stored question as the studio would send it, so that the two can be compared. */
   private canonical(question: Question): string {
-    const model = fromDesign(question.design!);
+    const model = fromDesign(question.design!, { language: this.read() });
     return JSON.stringify(bodyOf(model, settingsOf(question), this.expand, this.read()));
   }
 
@@ -584,13 +628,13 @@ export class StudioPage {
     this.undo.set(null);
   }
 
-  protected upload(block: string, file: File): void {
+  protected upload(block: string, file: File, limits?: Limits): void {
     let upload = this.uploads().get(block);
     if (!upload) {
       upload = runInInjectionContext(this.injector, () => new Upload());
       this.uploads.set(new Map(this.uploads()).set(block, upload));
     }
-    upload.start(file, undefined);
+    upload.start(file, limits);
   }
 
   protected setPicture(id: string, { file, width, height }: MediaFile): void {
@@ -598,9 +642,33 @@ export class StudioPage {
     const model = structuredClone(this.design());
     const block = blocks(model).find((other) => other.id === id);
     if (block) {
+      const kind = mediaKind(file);
+      // Parts are of the file they were chosen in.
+      if (block.file !== file) {
+        delete block.parts;
+      }
+      if (kind === 'sound' || kind === 'video') {
+        block.kind = kind;
+      } else {
+        delete block.kind;
+      }
       Object.assign(block, { file, width, height });
       this.changed(model);
     }
+  }
+
+  protected noteLength({ file, seconds }: { file: string; seconds: number }): void {
+    if (this.lengths().get(file) !== seconds) {
+      this.lengths.set(new Map(this.lengths()).set(file, seconds));
+    }
+  }
+
+  /** "The time starts when it has been played": the reading time is what the playing takes. */
+  protected setAfterPlaying(event: Event): void {
+    const on = (event.target as HTMLInputElement).checked;
+    this.settingsForm
+      .readingTimeSeconds()
+      .value.set(on ? String(this.playing()) : suggestedReading(this.design()));
   }
 
   protected setShare(event: Event): void {

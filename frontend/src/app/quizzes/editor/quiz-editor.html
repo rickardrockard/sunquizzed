@@ -263,6 +263,12 @@
         <h2 id="playback-heading">{{ 'editor.playbackHeading' | translate }}</h2>
         <form class="stack tight" [formRoot]="playbackForm">
           <app-playback-choice [field]="playbackForm" />
+          @if (newPlayback() === 'players') {
+            @let videos = videosOf(quiz.value().questions);
+            @if (videos.length) {
+              <app-video-size-note [files]="videos" />
+            }
+          }
           <div class="row end">
             <button
               type="button"

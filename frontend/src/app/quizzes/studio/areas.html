@@ -77,7 +77,10 @@
             class="block"
             [class.answer]="picks(area)"
             [class.mapped]="
-              block.block === 'map' || block.block === 'field' || block.block === 'scale'
+              block.block === 'map' ||
+              block.block === 'field' ||
+              block.block === 'scale' ||
+              playable(block)
             "
             [class.thing]="things && isThing(block)"
             [attr.data-block]="block.id"
@@ -117,7 +120,13 @@
               <span class="kind"><app-icon name="scale" />{{ 'studio.addScale' | translate }}</span>
               <ng-container [ngTemplateOutlet]="acts" />
             }
-            @if (picks(area) && block.block !== 'field') {
+            @if (playable(block)) {
+              <span class="kind"
+                ><app-icon name="note" />{{ 'studio.addPlayable' | translate }}</span
+              >
+              <ng-container [ngTemplateOutlet]="acts" />
+            }
+            @if (picks(area) && block.block !== 'field' && !playable(block)) {
               <app-answer-mark [index]="k" />
             }
             <div class="main">
@@ -142,6 +151,20 @@
                   (designChange)="design.set($event)"
                   [blockId]="block.id"
                   [points]="points()"
+                />
+              } @else if (playable(block)) {
+                <app-studio-playable
+                  [design]="design()"
+                  (designChange)="design.set($event)"
+                  [blockId]="block.id"
+                  [upload]="uploads().get(block.id)"
+                  [onPhones]="onPhones()"
+                  [steps]="steps()"
+                  (own)="own.emit(block.id)"
+                  (chosen)="
+                    dropped.emit({ block: block.id, file: $event.file, limits: $event.limits })
+                  "
+                  (measured)="measured.emit($event)"
                 />
               } @else if (block.block === 'text') {
                 @let hint =
@@ -204,7 +227,7 @@
                 (input)="place(block.id, $any($event.target).value)"
               />
             }
-            @if (picks(area) && block.block !== 'field') {
+            @if (picks(area) && block.block !== 'field' && !playable(block)) {
               <button
                 type="button"
                 class="rightb"
@@ -216,7 +239,12 @@
                 <span class="ring"><app-icon name="check" /></span>{{ 'studio.right' | translate }}
               </button>
             }
-            @if (block.block !== 'map' && block.block !== 'field' && block.block !== 'scale') {
+            @if (
+              block.block !== 'map' &&
+              block.block !== 'field' &&
+              block.block !== 'scale' &&
+              !playable(block)
+            ) {
               <ng-container [ngTemplateOutlet]="acts" />
             }
             @if (dragging && isThing(block)) {
@@ -274,6 +302,7 @@
             [label]="listed ? 'studio.addOther' : 'studio.add'"
             [disabled]="noMoreAnswers(area)"
             [has]="scale ? 'scale' : null"
+            [noPlayable]="allPlayable()"
             (chosen)="add(area, $event)"
           />
           @if (switched(area)) {

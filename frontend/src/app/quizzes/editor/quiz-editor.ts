@@ -40,6 +40,7 @@ import { RejectedTitle, TitleForm, titleFault } from '../title-form';
 import { QuestionDraft, canonical } from './question-draft';
 import { QuestionForm } from './question-form';
 import { PlaybackChoice } from './playback-choice';
+import { VideoSizeNote, videosOf } from './video-size-note';
 import { QuestionSummary } from './question-summary';
 import { TimingChoice, defaultPoints } from './timing-choice';
 import { MadeType, TypeForm } from '../types/type-form';
@@ -85,6 +86,7 @@ interface Deletion {
     LoginPrompt,
     NgTemplateOutlet,
     PlaybackChoice,
+    VideoSizeNote,
     QuestionForm,
     QuestionSummary,
     RouterLink,
@@ -103,6 +105,7 @@ export class QuizEditor {
   readonly quizId = input.required<string>();
 
   private readonly api = inject(QuizApi);
+  protected readonly videosOf = videosOf;
   private readonly starter = inject(GameStarter);
   private readonly uploads = inject(Uploads);
   private readonly router = inject(Router);

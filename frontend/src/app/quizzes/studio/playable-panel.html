@@ -1,0 +1,229 @@
+@let file = block().file;
+@if (state(); as state) {
+  <div class="stack tight">
+    @if (state.phase === 'failed') {
+      <p class="banner error" role="alert">
+        <app-icon name="alert" /><span>{{
+          state.fault!.key | translate: { size: '', limit: '' }
+        }}</span>
+      </p>
+      <div class="row">
+        <button type="button" class="button" (click)="upload()!.retry()">
+          {{ 'errors.retry' | translate }}
+        </button>
+        <button type="button" class="button quiet upload" (click)="upload()!.reset()">
+          {{ 'editor.media.dismiss' | translate }}
+        </button>
+      </div>
+    } @else {
+      <p class="verbatim">{{ state.file.name }}</p>
+      <progress
+        max="100"
+        [value]="state.percent"
+        [attr.aria-label]="'editor.media.uploading' | translate"
+      ></progress>
+      <p role="status">{{ 'editor.media.uploading' | translate }}</p>
+      <button type="button" class="button upload" (click)="upload()!.reset()">
+        {{ 'editor.media.cancelUpload' | translate }}
+      </button>
+    }
+  </div>
+} @else {
+  @if (file) {
+    @if (name()) {
+      <p class="small soft verbatim name">{{ name() }}</p>
+    }
+    <video
+      [appPartsPlayer]="file"
+      [class.sound]="!video()"
+      #shown="partsPlayer"
+      (durationchange)="measured.emit({ file, seconds: $any($event.target).duration })"
+    ></video>
+    @if (shown.failed()) {
+      <p class="banner error" role="alert">
+        <app-icon name="alert" /><span>{{
+          (video() ? 'media.videoFails' : 'media.soundFails') | translate
+        }}</span>
+      </p>
+    }
+    <div class="line">
+      <button type="button" class="button listen" (click)="toggle(shown)">
+        <app-icon [name]="shown.playing() ? 'pause' : 'play'" />{{
+          (shown.playing() ? 'media.pause' : video() ? 'media.playVideo' : 'media.playSound')
+            | translate
+        }}
+      </button>
+      <span class="small number clock">{{
+        'studio.playable.position'
+          | translate: { time: time(shown.time()), length: time(shown.duration()) }
+      }}</span>
+      <input
+        type="range"
+        min="0"
+        step="0.1"
+        [max]="shown.duration() ?? 0"
+        [value]="shown.time()"
+        [disabled]="!shown.duration()"
+        [attr.aria-label]="'studio.playable.line' | translate"
+        [attr.aria-valuetext]="time(shown.time())"
+        (input)="shown.seek(+$any($event.target).value)"
+      />
+    </div>
+
+    @for (part of parts(); track $index; let i = $index) {
+      @let params = { number: i + 1 };
+      <div
+        class="part stack tight"
+        role="group"
+        [attr.aria-label]="'studio.playable.part' | translate: params"
+      >
+        <div class="head">
+          <span class="strong">{{ 'studio.playable.part' | translate: params }}</span>
+          <button
+            type="button"
+            class="tool up"
+            [attr.aria-label]="'studio.playable.up' | translate: params"
+            [attr.aria-disabled]="i === 0"
+            (click)="moveUp(i)"
+          >
+            <app-icon name="up" />
+          </button>
+          <button
+            type="button"
+            class="tool down"
+            [attr.aria-label]="'studio.playable.down' | translate: params"
+            [attr.aria-disabled]="i === parts().length - 1"
+            (click)="moveDown(i)"
+          >
+            <app-icon name="down" />
+          </button>
+          <button
+            type="button"
+            class="tool remove"
+            [attr.aria-label]="'studio.playable.remove' | translate: params"
+            (click)="removePart(i)"
+          >
+            <app-icon name="cross" />
+          </button>
+        </div>
+        <div class="ends">
+          @for (end of ['from', 'to']; track end) {
+            @let side = $any(end);
+            <div class="end">
+              <label>
+                <span class="small soft">{{ 'studio.playable.' + end | translate }}</span>
+                <input
+                  class="input"
+                  [class]="end"
+                  autocomplete="off"
+                  [value]="part[side === 'from' ? 'from' : 'to']"
+                  [attr.aria-invalid]="bad(part)"
+                  (input)="write(i, side, $event)"
+                />
+              </label>
+              <button
+                type="button"
+                class="button nudge"
+                [attr.aria-label]="'studio.playable.' + end + 'Earlier' | translate: params"
+                (click)="nudge(i, side, -1)"
+              >
+                {{ less() }}
+              </button>
+              <button
+                type="button"
+                class="button nudge"
+                [attr.aria-label]="'studio.playable.' + end + 'Later' | translate: params"
+                (click)="nudge(i, side, 1)"
+              >
+                {{ more() }}
+              </button>
+              <button type="button" class="button here" (click)="here(i, side)">
+                {{
+                  (end === 'from' ? 'studio.playable.startHere' : 'studio.playable.endHere')
+                    | translate
+                }}
+              </button>
+            </div>
+          }
+        </div>
+        @if (bad(part)) {
+          <p class="field-error">
+            <app-icon name="alert" /><span>{{ 'studio.playable.badTime' | translate }}</span>
+          </p>
+        }
+        <button
+          type="button"
+          class="button playPart"
+          [attr.aria-disabled]="bad(part)"
+          (click)="playPart(shown, part)"
+        >
+          <app-icon name="play" />{{ 'studio.playable.playPart' | translate }}
+        </button>
+        @if (design().clues) {
+          <app-step-select
+            [value]="part.step ?? firstStep()"
+            [first]="firstStep()"
+            [count]="steps()"
+            (changed)="setStep(i, $event)"
+          />
+        }
+      </div>
+    } @empty {
+      <p class="small soft">{{ 'studio.playable.whole' | translate }}</p>
+    }
+    <div class="row">
+      <button
+        type="button"
+        class="button add-part"
+        [attr.aria-disabled]="parts().length >= most"
+        (click)="addPart()"
+      >
+        <app-icon name="plus" />{{ 'studio.playable.addPart' | translate }}
+      </button>
+      @if (parts().length > 1) {
+        <button type="button" class="button play-all" (click)="playAll(shown)">
+          <app-icon [name]="shown.playing() ? 'pause' : 'play'" />{{
+            (shown.playing() ? 'studio.playable.stop' : 'studio.playable.playAll') | translate
+          }}
+        </button>
+      }
+    </div>
+
+    @if (parts().length && onPhones()) {
+      <p class="banner">
+        <app-icon name="alert" /><span>{{ 'studio.playable.phonesGet' | translate }}</span>
+      </p>
+    }
+    @if (parts().length && mp3()) {
+      <p class="banner">
+        <app-icon name="alert" /><span>{{ 'studio.playable.mp3' | translate }}</span>
+      </p>
+    }
+    @if (video() && onPhones() && size(); as size) {
+      <p class="banner">
+        <app-icon name="alert" /><span>{{
+          'studio.playable.phoneSize' | translate: { size }
+        }}</span>
+      </p>
+    }
+  }
+  <!-- A third way, a link, is to stand beside these two. -->
+  <div class="row source" (dragover)="$event.preventDefault()" (drop)="drop($event)">
+    <button type="button" class="button upload" [class.primary]="!file" (click)="device.click()">
+      {{ (file ? 'editor.media.replace' : 'editor.media.upload') | translate }}
+    </button>
+    <button type="button" class="button own" (click)="own.emit()">
+      {{ 'editor.media.choose' | translate }}
+    </button>
+    <input
+      #device
+      hidden
+      type="file"
+      accept="audio/*,video/*,.mp3,.m4a,.mp4,.mov"
+      (change)="fromDevice($event)"
+    />
+  </div>
+  @if (!file) {
+    <p class="small soft">{{ 'studio.playable.help' | translate }}</p>
+  }
+}

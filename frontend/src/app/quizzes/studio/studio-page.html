@@ -71,6 +71,19 @@
     <path d="M7 10v4" />
   </symbol>
   <symbol
+    id="note"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M9 18V5l11-2v13" />
+    <circle cx="6" cy="18" r="3" />
+    <circle cx="17" cy="16" r="3" />
+  </symbol>
+  <symbol
     id="scale"
     viewBox="0 0 24 24"
     fill="none"
@@ -130,8 +143,11 @@
             [uploads]="uploads()"
             [points]="points()"
             (picture)="picturing.set($event)"
-            (dropped)="upload($event.block, $event.file)"
+            (dropped)="upload($event.block, $event.file, $event.limits)"
             (removed)="removed($event)"
+            [onPhones]="onPhones()"
+            (own)="choosing.set($event)"
+            (measured)="noteLength($event)"
           />
 
           <app-studio-clues
@@ -246,6 +262,19 @@
                   }
                 }
               </div>
+              @if (timed() && steps() <= 1 && playing() !== null) {
+                <label class="check after-playing">
+                  <input
+                    type="checkbox"
+                    [checked]="settingsForm.readingTimeSeconds().value() === '' + playing()"
+                    (change)="setAfterPlaying($event)"
+                  />
+                  <span>{{ 'studio.playable.timeAfter' | translate: { seconds: playing() } }}</span>
+                </label>
+              }
+              @if (timed() && steps() > 1 && playing() !== null) {
+                <p class="small soft">{{ 'studio.playable.clueTime' | translate }}</p>
+              }
               @if (many()) {
                 <p class="small soft parts">
                   {{ 'studio.points.say' | translate: { count: partCount() } }}
@@ -403,6 +432,13 @@
         (chosen)="upload(block, $event)"
         (picked)="setPicture(block, $event)"
         (closed)="picturing.set(null)"
+      />
+    }
+    @if (choosing(); as block) {
+      <app-file-picker
+        [forPlaying]="true"
+        (picked)="setPicture(block, $event)"
+        (closed)="choosing.set(null)"
       />
     }
     @if (saved(); as done) {
