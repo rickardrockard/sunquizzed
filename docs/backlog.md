@@ -79,7 +79,6 @@ Decided by the user (2026-12-30). At the same time, turn on "Private vulnerabili
 - Rare: after scrolling down in a wide window, zooming in, scrolling to the top and zooming out, the page jumps to the old place (`ui/shell.ts`).
 - The limit of 20 characters in nicknames counts one family emoji as many.
 - Restore: a port that is taken shows only after the data is restored, with a hint about Keycloak's password; and files uploaded while a backup runs come back without a row in the database, so nothing removes them.
-- "a button that cannot be used says why where it is pressed" (`quiz-layout.spec.ts:407`) failed once by chance on 2026-12-29, "Element is outside of the viewport", on a very busy machine. If it happens again, make the test steady.
 - The first download is about 495 kB, and the build fails above 505. What a player does not need before the first question goes in a lazy page.
 - Saved games: `lost-accounts.sql` does not clean `saved_game` (name and answers stay 24 hours at most); `ResultSaver.stop` still logs that results "are lost"; and after a kill within half a second of a game's end, a ruling changed at the last question does not reach the history.
 - Limits: count request bodies on all `/api` paths, not only uploads; and the README could advise a large group to register beforehand, as 60 can at the same moment from one address and then one a minute.
@@ -110,7 +109,6 @@ Decided by the user (2026-12-30). At the same time, turn on "Private vulnerabili
   - A restore replaces Keycloak's whole database, so it takes the users of the other apps back too.
   - A public address of Keycloak's own passes our gate for registration: its proxy should let through only the other apps' realms and `/auth/resources/`.
   - Our extension for the language counts in every realm.
-- The first run of GitHub's checks (2026-12-30) failed in `images`: Compose there does not print what the hook of `settings-check` writes, only that it failed, so the test that looks for the names in the output of `up` fails. The refusal itself works, and the log has the names.
 - Licenses and icon, before images are published:
   - `scripts/ci/image_licenses.py` passes a jar under the EPL if its header is written `EPL-2.0` in capitals or is missing, and an AGPL jar that also holds an MIT text. It does not look at the packages in the browser bundle.
   - `hosting/NOTICE` could name https://snapshot.debian.org, which keeps old versions of the packages. Whether pointing to others' servers for the source of the GPL parts is enough is not beyond doubt.
