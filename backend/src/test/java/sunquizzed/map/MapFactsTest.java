@@ -68,4 +68,32 @@ class MapFactsTest {
 
 		assertThat(read("facts.json").propertyNames()).containsExactlyInAnyOrderElementsOf(countries);
 	}
+
+	/** A wrong name in the source would make a right answer wrong. */
+	@Test
+	void noOtherPlaceOfACountryHasItsCapitalsName() {
+		var places = read("places.json").valueStream().toList();
+		for (var capital : places.stream().filter(place -> place.get(6).asInt() == 1).toList()) {
+			var names = java.util.List.of(capital.get(0).asString(), capital.get(1).asString());
+
+			assertThat(places.stream()
+					.filter(place -> place != capital && place.get(2).equals(capital.get(2)))
+					.filter(place -> names.contains(place.get(0).asString()) || names.contains(place.get(1).asString()))
+					.toList()).isEmpty();
+		}
+	}
+
+	@Test
+	void namesAreRightAndOtherSpellingsAreListed() {
+		var names = read("places.json").valueStream()
+				.collect(java.util.stream.Collectors.toMap(place -> place.get(7).asString(),
+						place -> place.get(0).asString() + "/" + place.get(1).asString()));
+
+		assertThat(names).containsEntry("p1159139161", "Pyongsan/Pyongsan")
+				.containsEntry("p1159149391", "Maradi/Maradi")
+				.containsEntry("p1159151609", "Tokyo/Tokyo");
+		var facts = read("facts.json");
+		assertThat(facts.at("/LC/also").toString()).contains("\"St Lucia\"", "\"S:t Lucia\"");
+		assertThat(facts.at("/UA/capitalAlso").toString()).contains("\"Kyjiv\"");
+	}
 }

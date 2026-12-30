@@ -146,7 +146,7 @@ const countryFeatures = [...countries]
 // Facts about countries, which only the studio, the server and typed answers need.
 const CONTINENTS = ['africa', 'asia', 'europe', 'north-america', 'south-america', 'oceania'];
 const ISLAND_KM2 = 6000;
-for (const name of ['states', 'continents', 'sides', 'also', 'capitals']) {
+for (const name of ['states', 'continents', 'sides', 'also', 'capitals', 'capitalAlso']) {
   const named = Array.isArray(corrections[name]) ? corrections[name] : Object.keys(corrections[name]);
   const unknown = named.filter((id) => !ids.has(id));
   if (unknown.length) fail(`${name}: no country ${unknown}`);
@@ -179,6 +179,7 @@ const facts = Object.fromEntries(
           ...(states.has(c.id) && { state: true }),
           ...(island && { island: true }),
           ...(also.length && { also }),
+          ...(corrections.capitalAlso[c.id] && { capitalAlso: corrections.capitalAlso[c.id] }),
         },
       ];
     })

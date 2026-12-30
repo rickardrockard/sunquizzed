@@ -641,6 +641,88 @@
    },
    "sv": "Astana",
    "en": "Astana"
+  },
+  {
+   "id": "p1159139161",
+   "was": {
+    "sv": "Pyongyang",
+    "en": "Pyongyang"
+   },
+   "sv": "Pyongsan",
+   "en": "Pyongsan"
+  },
+  {
+   "id": "p1159149391",
+   "was": {
+    "en": "Niamey"
+   },
+   "en": "Maradi"
+  },
+  {
+   "id": "p1159149507",
+   "was": {
+    "en": "Taza"
+   },
+   "en": "Oujda"
+  },
+  {
+   "id": "p1159122929",
+   "was": {
+    "en": "Rivera"
+   },
+   "en": "Tacuarembó"
+  },
+  {
+   "id": "p1159122171",
+   "was": {
+    "sv": "Chudzjand"
+   },
+   "sv": "Leninobod"
+  },
+  {
+   "id": "p1159135439",
+   "was": {
+    "sv": "Kaabong"
+   },
+   "sv": "Moroto"
+  },
+  {
+   "id": "p1159146993",
+   "was": {
+    "sv": "Jingmen"
+   },
+   "sv": "Tianmen",
+   "en": "Tianmen"
+  },
+  {
+   "id": "p1159149783",
+   "was": {
+    "sv": "Baicheng"
+   },
+   "sv": "Baise",
+   "en": "Baise"
+  },
+  {
+   "id": "p1159139827",
+   "was": {
+    "sv": "Denpasar"
+   },
+   "sv": "Kuta",
+   "en": "Kuta"
+  },
+  {
+   "id": "p1159118935",
+   "was": {
+    "sv": "Georgetown"
+   },
+   "sv": "Janjanbureh"
+  },
+  {
+   "id": "p1159151609",
+   "was": {
+    "sv": "Tokyo prefektur"
+   },
+   "sv": "Tokyo"
   }
  ],
  "states": [
@@ -920,7 +1002,8 @@
  "also": {
   "US": [
    "USA",
-   "Amerikas förenta stater"
+   "Amerikas förenta stater",
+   "Förenta staterna"
   ],
   "NL": [
    "Holland"
@@ -941,7 +1024,8 @@
   ],
   "CD": [
    "DR Congo",
-   "Zaire"
+   "Zaire",
+   "Congo-Kinshasa"
   ],
   "SZ": [
    "Swaziland"
@@ -953,7 +1037,8 @@
    "Vitryssland"
   ],
   "AE": [
-   "UAE"
+   "UAE",
+   "Emiraten"
   ],
   "MK": [
    "Makedonien",
@@ -964,6 +1049,51 @@
   ],
   "TL": [
    "Timor-Leste"
+  ],
+  "LC": [
+   "St Lucia",
+   "S:t Lucia"
+  ],
+  "KN": [
+   "St Kitts och Nevis",
+   "S:t Kitts och Nevis",
+   "St Kitts and Nevis"
+  ],
+  "VC": [
+   "St Vincent och Grenadinerna",
+   "S:t Vincent och Grenadinerna",
+   "St Vincent and the Grenadines"
+  ],
+  "BA": [
+   "Bosnien",
+   "Bosnia"
+  ],
+  "KG": [
+   "Kirgisistan"
+  ],
+  "KZ": [
+   "Kazachstan"
+  ],
+  "MD": [
+   "Moldova"
+  ],
+  "FM": [
+   "Mikronesien"
+  ],
+  "VA": [
+   "Vatikanen"
+  ],
+  "TT": [
+   "Trinidad"
+  ],
+  "KR": [
+   "Korea"
+  ],
+  "CG": [
+   "Congo-Brazzaville"
+  ],
+  "VN": [
+   "Viet Nam"
   ]
  },
  "capitals": {
@@ -991,5 +1121,100 @@
    "capital": 1,
    "id": "p~yaren"
   }
- ]
+ ],
+ "capitalAlso": {
+  "AG": [
+   "St John's",
+   "S:t John's"
+  ],
+  "AM": [
+   "Erevan"
+  ],
+  "BE": [
+   "Bruxelles"
+  ],
+  "CU": [
+   "La Habana"
+  ],
+  "CZ": [
+   "Praha"
+  ],
+  "DK": [
+   "København",
+   "Kobenhavn"
+  ],
+  "GD": [
+   "St George's",
+   "S:t George's",
+   "Saint George"
+  ],
+  "GE": [
+   "Tiflis"
+  ],
+  "GT": [
+   "Guatemala",
+   "Guatemala stad"
+  ],
+  "IN": [
+   "Delhi",
+   "Nya Delhi"
+  ],
+  "IR": [
+   "Teheran"
+  ],
+  "KW": [
+   "Kuwait stad"
+  ],
+  "KZ": [
+   "Nur-Sultan"
+  ],
+  "LY": [
+   "Tripolis"
+  ],
+  "MD": [
+   "Kisjinev"
+  ],
+  "MM": [
+   "Nay Pyi Taw",
+   "Nepiedau"
+  ],
+  "MN": [
+   "Ulaan Baatar"
+  ],
+  "MX": [
+   "Mexiko City",
+   "Mexico stad",
+   "Ciudad de México"
+  ],
+  "PA": [
+   "Panama",
+   "Panama stad"
+  ],
+  "PL": [
+   "Warszawa"
+  ],
+  "RS": [
+   "Beograd"
+  ],
+  "SO": [
+   "Muqdisho"
+  ],
+  "TM": [
+   "Ashkhabad"
+  ],
+  "UA": [
+   "Kyjiv",
+   "Kiev"
+  ],
+  "US": [
+   "Washington DC"
+  ],
+  "UZ": [
+   "Toshkent"
+  ],
+  "YE": [
+   "Sana'a",
+   "Sana"
+  ]
+ }
 }

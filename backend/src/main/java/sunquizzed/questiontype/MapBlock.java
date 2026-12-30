@@ -69,6 +69,7 @@ class MapBlock implements ContentBlock {
 			errors.add(FieldError.unknown(pointer + "/country"));
 		}
 		checkLayers(array(block.get("layers")), country != null, pointer + "/layers", errors);
+		int faults = errors.size();
 		ArrayNode marks = array(block.get("marks"));
 		if (marks != null) {
 			if (type) {
@@ -84,7 +85,6 @@ class MapBlock implements ContentBlock {
 				errors.add(FieldError.invalid(pointer + "/set"));
 			}
 			else {
-				int faults = errors.size();
 				checkSet(set, pointer + "/set", errors);
 				if (errors.size() == faults) {
 					checkTotal(block, pointer + "/set", errors);

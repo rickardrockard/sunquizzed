@@ -93,6 +93,7 @@ class NameAsk implements AskKind {
 		int faults = errors.size();
 		refuseOthers(sent, ids, pointer, errors);
 		Set<String> choices = choices(marks);
+		boolean places = choices.remove("places");
 		ObjectNode kept = JSON.createObjectNode();
 		for (String id : ids) {
 			JsonNode chosen = sent.get(id);
@@ -101,7 +102,7 @@ class NameAsk implements AskKind {
 			}
 			// Ids of places begin with "p", those of countries and regions do not.
 			if (!chosen.isString() || !(choices.contains(chosen.asString())
-					|| choices.contains("places") && outlines.hasPlace(chosen.asString()))) {
+					|| places && outlines.hasPlace(chosen.asString()))) {
 				errors.add(FieldError.unknown(pointer + "/" + id));
 			}
 			else {
