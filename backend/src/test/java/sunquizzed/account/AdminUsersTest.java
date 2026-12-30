@@ -92,7 +92,7 @@ class AdminUsersTest extends AdminTest {
 		assertThat(listed.path("bytes").asLong()).isPositive();
 		assertThat(users.get(0).path("account").asBoolean()).isFalse();
 		assertThat(users.get(2).propertyNames()).containsExactlyInAnyOrder("id", "account", "quizzes", "files",
-				"bytes");
+				"bytes", "invitesLeft");
 
 		var one = body(admin.get("/api/admin/users/" + annaUser.subject()));
 		assertThat(one.path("locked").asBoolean()).isFalse();
