@@ -264,14 +264,17 @@ public class QuestionTypes {
 	/**
 	 * The points for a judged answer. A player without an answer is not judged, and gets 0.
 	 *
-	 * @param share from the verdict; there are no points while it is null
+	 * @param share from the verdict; there are no points while it is null. A partly right answer is
+	 * rounded down, so that 1 point is only for a fully right one.
 	 * @param elapsed from the opening of the question to the arrival of the answer
 	 * @param timing of the question; only {@link Timing#SPEED} looks at {@code elapsed}
 	 * @param step the last part of the question that was shown when the answer arrived
 	 */
 	public int points(int maxPoints, double share, Timing timing, Duration elapsed, Duration timeLimit, int step) {
 		double speed = timing == Timing.SPEED ? Speed.factor(elapsed, timeLimit, step) : 1;
-		return Math.toIntExact(Math.round(maxPoints * share * speed));
+		double points = maxPoints * share * speed;
+		// The little added keeps what is whole but for the last bits of a double.
+		return Math.toIntExact(share == 1 ? Math.round(points) : (long) Math.floor(points + 1e-9));
 	}
 
 	private static <T> T block(Map<String, T> blocks, JsonNode value) {

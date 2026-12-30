@@ -172,15 +172,17 @@ public final class Asks {
 	}
 
 	/**
-	 * One verdict per answer, in the same order: all asks must be right.
+	 * One verdict per answer, in the same order: the share of the ask that is least right.
 	 *
 	 * @param answers with values from {@link #checkAnswer} for this design
 	 */
 	public List<Verdict> judge(JsonNode design, List<Answer> answers) {
 		return answers.stream().map(answer -> {
-			boolean right = design.path("asks").valueStream()
-					.allMatch(ask -> kind(ask).right(ask, answer.value().path(ask.path("id").asString())));
-			return new Verdict(right ? 1.0 : 0.0);
+			double least = design.path("asks").valueStream()
+					.mapToDouble(ask -> kind(ask).share(ask, answer.value().path(ask.path("id").asString())))
+					.min()
+					.orElseThrow();
+			return new Verdict(least);
 		}).toList();
 	}
 

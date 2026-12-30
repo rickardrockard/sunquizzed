@@ -32,8 +32,11 @@ interface AskKind {
 	 */
 	JsonNode checkAnswer(JsonNode ask, JsonNode value, String pointer, List<String> order, List<FieldError> errors);
 
-	/** @param answer from {@link #checkAnswer} */
-	boolean right(JsonNode ask, JsonNode answer);
+	/**
+	 * @param answer from {@link #checkAnswer}
+	 * @return how right it is, from 0 to 1
+	 */
+	double share(JsonNode ask, JsonNode answer);
 
 	JsonNode solution(JsonNode ask, List<String> order);
 
