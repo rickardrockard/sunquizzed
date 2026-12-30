@@ -177,6 +177,5 @@ app-map {
 }
 .dp .di.d-clue-picture {
   display: grid;
-  align-content: center;
   height: 12rem;
 }

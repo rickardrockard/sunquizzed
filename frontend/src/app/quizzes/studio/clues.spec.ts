@@ -1,15 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { StudioClues } from './clues-card';
 import { atStep, nextLayerStep, stepPointsOf, turnOn } from './clues';
-import {
-  Model,
-  emptyModel,
-  fromDesign,
-  newBlock,
-  questionDesign,
-  todo,
-  typeDesign,
-} from './model';
+import { Model, emptyModel, fromDesign, newBlock, questionDesign, todo, typeDesign } from './model';
 import { provideTranslations } from '../../i18n/provide-translations';
 
 /** A question of three texts and a field with what is right. */

@@ -174,7 +174,6 @@ Wanted only if someone asks. Up to zoom 6, a map with streets left out but roads
 
 For M12, when task files are free. Each is one task for `frontend`, game and studio together, after M12-11 and M12-12, and ends in a test image. They can be built at the same time once the first two have merged, as each has files of its own. All follow the prototype, `docs/contracts/studio.md` and the rules in M12-11: finger, keyboard, dark mode, drafts, no growth of the first download.
 
-- **Clues:** a choice at each text and picture, and repeated presses at a layer of the map; points for each step, filled in evenly; host's screen and phone say "Clue 2 of 4, 650 points"; the host can bring the next. Try it with a map, a list, a scale and choices, and with 1 point.
 - **Pairs and sorting:** drag, or press the thing and then the place. A press soon after a drag must count: Chromium drops its click, and the prototype makes it itself (last lines of its script). Try six pairs at 360 px, and pictures.
 
 ## Map quizzes that come with the app, and questions with several parts

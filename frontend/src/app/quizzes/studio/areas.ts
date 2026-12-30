@@ -126,6 +126,9 @@ export class StudioAreas {
   }
 
   protected readonly later = canComeLater;
+  /** An area with texts or pictures that can come later has a button for one more. */
+  protected readonly clueRoom = (area: StudioArea) =>
+    !!this.design().clues && area.blocks.some((block) => canComeLater(area, block));
   /** How many steps the clues have. */
   protected readonly steps = computed(() => stepsOfBlocks(this.design()));
 

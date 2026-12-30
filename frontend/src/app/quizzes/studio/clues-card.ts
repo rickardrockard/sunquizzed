@@ -8,7 +8,7 @@ import { Model } from './model';
   selector: 'app-studio-clues',
   imports: [TranslatePipe],
   template: `
-    <label class="check">
+    <label class="switch">
       <input type="checkbox" role="switch" [checked]="!!design().clues" (change)="toggle()" />
       <span class="strong">{{ 'studio.clues.switch' | translate }}</span>
     </label>
@@ -34,7 +34,14 @@ import { Model } from './model';
       }
     }
   `,
+  styleUrl: './switch.css',
   styles: `
+    .switch {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-height: var(--size-target);
+    }
     .steps {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));

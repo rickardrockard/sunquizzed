@@ -238,7 +238,7 @@
               }}
             </button>
           }
-          @if (design().clues && !area.answers && !scale) {
+          @if (clueRoom(area)) {
             <button
               type="button"
               class="button clue"

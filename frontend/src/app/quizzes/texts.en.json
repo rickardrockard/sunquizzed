@@ -537,7 +537,7 @@
     "scaleUp": "Move the scale up, area {{number}}",
     "clues": {
       "switch": "Clues that come one after another",
-      "say": "Choose at each text and picture when it comes. Press something that is drawn on a map several times, and it comes later. All get the clues at the same time, and the first answer is final.",
+      "say": "Choose at each text and picture when the players get it. Press something that is drawn on a map several times, and it comes later. All players get the clues at the same time, and the first answer is final.",
       "points": "Points at clue {{number}}",
       "when": "Comes",
       "start": "from the start",

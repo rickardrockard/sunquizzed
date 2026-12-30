@@ -1322,7 +1322,7 @@
     "scaleUp": "Flytta upp skalan, område {{number}}",
     "clues": {
       "switch": "Ledtrådar som kommer efter hand",
-      "say": "Välj vid varje text och bild när den visas. Klicka flera gånger på något som ritas ut på en karta, så kommer det senare. Alla får ledtrådarna samtidigt, och det första svaret gäller.",
+      "say": "Välj vid varje text och bild när spelarna får se den. Klicka flera gånger på något som ritas ut på en karta, så kommer det senare. Alla spelare får ledtrådarna samtidigt, och det första svaret gäller.",
       "points": "Poäng vid ledtråd {{number}}",
       "when": "Visas",
       "start": "från början",
