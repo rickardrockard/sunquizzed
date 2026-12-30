@@ -61,22 +61,33 @@
                     | translate: { number: question.number, count: game.questionCount }
                 }}
               </p>
-              <h2>
-                @for (part of content(question); track $index) {
-                  @if (part.component) {
-                    <ng-container
-                      *ngComponentOutlet="part.component; inputs: { value: part.block }"
-                    />
-                  } @else {
-                    <span class="soft">{{ 'game.partMissing' | translate }}</span>
-                  }
-                }
-              </h2>
-              <app-question-media [content]="question.content" />
-              @if (review(question); as component) {
-                <ng-container *ngComponentOutlet="component; inputs: inputs(question)" />
+              @if (question.design; as design) {
+                <app-design-view
+                  screen="phone"
+                  [design]="design"
+                  [answer]="answered(question)"
+                  [solution]="solution(question)"
+                  [locked]="true"
+                  [sent]="true"
+                />
               } @else {
-                <p class="soft">{{ 'game.partMissing' | translate }}</p>
+                <h2>
+                  @for (part of content(question); track $index) {
+                    @if (part.component) {
+                      <ng-container
+                        *ngComponentOutlet="part.component; inputs: { value: part.block }"
+                      />
+                    } @else {
+                      <span class="soft">{{ 'game.partMissing' | translate }}</span>
+                    }
+                  }
+                </h2>
+                <app-question-media [content]="question.content!" />
+                @if (review(question); as component) {
+                  <ng-container *ngComponentOutlet="component; inputs: inputs(question)" />
+                } @else {
+                  <p class="soft">{{ 'game.partMissing' | translate }}</p>
+                }
               }
               <p class="outcome strong">
                 @if (question.share === undefined && question.answer !== undefined) {

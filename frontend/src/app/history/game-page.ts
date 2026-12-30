@@ -21,6 +21,8 @@ import { LoadError } from '../api/load-error';
 import { toProblem } from '../api/problem';
 import { options } from '../game/blocks/choice';
 import { QuestionMedia } from '../game/blocks/question-media';
+import { DesignAnswer } from '../game/design/design';
+import { DesignView } from '../game/design/design-view';
 import { liveContent } from '../game/blocks/registry';
 import { Points } from '../game/format';
 import { Icon } from '../ui/icon';
@@ -35,6 +37,7 @@ import { whoIsHere } from './who-is-here';
   selector: 'app-game-page',
   imports: [
     AccountGuard,
+    DesignView,
     Icon,
     LoadError,
     LoginPrompt,
@@ -129,20 +132,28 @@ export class GamePage implements OnInit {
     }
   }
 
+  protected solution(question: PlayedQuestion) {
+    return question.solution as DesignAnswer | undefined;
+  }
+
+  protected answered(question: PlayedQuestion) {
+    return (question.answer ?? null) as DesignAnswer | null;
+  }
+
   protected content(question: PlayedQuestion) {
     // Files are shown under the heading, by `app-question-media`.
-    return question.content
+    return (question.content ?? [])
       .filter((block) => block.block !== 'media')
       .map((block) => ({ block, component: liveContent(block.block) }));
   }
 
   protected review(question: PlayedQuestion) {
-    return review(question.input.block);
+    return review(question.input!.block);
   }
 
   protected inputs(question: PlayedQuestion) {
     return {
-      definition: question.input,
+      definition: question.input!,
       typeId: this.typeId(question),
       solution: question.solution,
       answer: question.answer,
@@ -151,7 +162,7 @@ export class GamePage implements OnInit {
 
   /** The type that fixes exactly these options, so that "True" reads in the app's language. */
   private typeId(question: PlayedQuestion): string {
-    const listed = JSON.stringify(options(question.input).map(({ id, text }) => [id, text]));
+    const listed = JSON.stringify(options(question.input!).map(({ id, text }) => [id, text]));
     const type = this.fixed().find(
       (type) => JSON.stringify(type.options.map(({ id, text }) => [id, text])) === listed,
     );

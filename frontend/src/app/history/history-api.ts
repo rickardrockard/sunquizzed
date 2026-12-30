@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { REQUEST_TIMEOUT } from '../api/problem';
+import { DesignAnswer, Design } from '../game/design/design';
 import { Block } from '../game/game-state';
 
 /** The history as the server gives it, see "History" in docs/contracts/accounts.md. */
@@ -26,9 +27,11 @@ export interface ListedGame extends Game {
 export interface PlayedQuestion {
   number: number;
   maxPoints: number;
-  content: Block[];
-  input: Block;
-  solution?: Block;
+  /** A question has either `design`, or `content` and `input`. */
+  design?: Design;
+  content?: Block[];
+  input?: Block;
+  solution?: Block | DesignAnswer;
   /** Missing without an answer; `share` and `points` also if the player was not in the question. */
   answer?: unknown;
   share?: number;
