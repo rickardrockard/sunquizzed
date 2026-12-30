@@ -36,6 +36,17 @@ export const routes: Routes = [
     loadComponent: () => import('./quizzes/trial-page').then((m) => m.TrialPage),
     data: { title: 'titles.trial' },
   },
+  // Practising alone, an own quiz or one that comes with the app.
+  {
+    path: 'quizzes/:quizId/practice',
+    loadComponent: () => import('./practice/practice-page').then((m) => m.PracticePage),
+    data: { title: 'titles.practice' },
+  },
+  {
+    path: 'practice/:readyId',
+    loadComponent: () => import('./practice/practice-page').then((m) => m.PracticePage),
+    data: { title: 'titles.practice' },
+  },
   {
     path: 'quizzes/:quizId/studio/:questionId',
     loadComponent: () => import('./quizzes/studio/studio-page').then((m) => m.StudioPage),

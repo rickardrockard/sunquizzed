@@ -37,6 +37,8 @@ import {
   DesignCounts,
   DesignGiven,
   DesignSolution,
+  FixedParts,
+  fixedOf,
   Scored,
   TypedRight,
 } from './design';
@@ -115,6 +117,7 @@ export { Drafts } from './drafts';
               [locked]="board.locked"
               [solution]="board.solution"
               [shares]="board.shares"
+              [fixed]="board.fixed"
               [maxPoints]="maxPoints() ?? 1"
               [minus]="design().minus ?? {}"
               [counts]="counts()?.[board.ask.id]"
@@ -156,7 +159,7 @@ export { Drafts } from './drafts';
                         type="button"
                         class="d-press"
                         [attr.aria-pressed]="item.chosen"
-                        [attr.aria-disabled]="locked() || block.hidden || item.empty"
+                        [attr.aria-disabled]="locked() || block.hidden || item.empty || item.fixed"
                         (click)="press(item.ask, block)"
                       >
                         <app-answer-mark [index]="item.letter" />&ngsp;
@@ -223,6 +226,11 @@ export { Drafts } from './drafts';
                           (pressed)="place(map.ask!, $event)"
                           (picked)="select(map.ask!, $event)"
                         />
+                        @if (map.done) {
+                          <p class="d-done">
+                            <app-icon name="check" />{{ 'parts.already' | translate }}
+                          </p>
+                        }
                         @if (map.naming; as ask) {
                           <app-design-namer
                             [askId]="ask.id"
@@ -238,6 +246,7 @@ export { Drafts } from './drafts';
                             [counts]="counts()?.[ask.id]"
                             [total]="total()"
                             [nameOf]="nameOf()"
+                            [fixed]="map.fixedMarks"
                             (take)="take(ask, $event)"
                             (next)="next(ask)"
                             (back)="back()"
@@ -259,6 +268,7 @@ export { Drafts } from './drafts';
                         [pending]="pending()"
                         [given]="field.given"
                         [number]="field.number"
+                        [fixed]="field.fixed"
                         [texts]="context().texts"
                         [pictures]="context().pictures"
                         (typed)="type(field.ask, $event)"
@@ -280,6 +290,7 @@ export { Drafts } from './drafts';
                           [places]="scale.places"
                           [locked]="locked() || sent()"
                           [closed]="scale.closed"
+                          [fixed]="scale.fixed"
                           (moved)="move(scale.ask, $event)"
                         />
                       }
@@ -293,8 +304,13 @@ export { Drafts } from './drafts';
                         }
                       </span>
                     }
-                    @if (item.badge) {
+                    @if (item.badge || item.done) {
                       &ngsp;<span class="d-badge">
+                        @if (item.done) {
+                          <span class="d-good"
+                            ><app-icon name="check" />{{ 'parts.already' | translate }}</span
+                          >
+                        }
                         @if (item.right) {
                           <span class="d-good"
                             ><app-icon name="check" />{{ 'result.correctOne' | translate }}</span
@@ -358,6 +374,8 @@ export class DesignView {
   readonly step = input<number>();
   /** The first sound or video plays by itself: on the big screen, while the question is open. */
   readonly autoplay = input(false);
+  /** Filled in from the start: shown as done, and cannot be changed. */
+  readonly fixed = input<FixedParts>({});
   /** Also show empty blocks, as dashed boxes. */
   readonly ghosts = input(false);
 
@@ -425,6 +443,7 @@ export class DesignView {
     const solution = this.solution();
     const counts = this.counts();
     const lists = this.lists();
+    const fixed = this.fixed();
     const typed = asks.filter((ask) => ask.do === 'type');
     let letters = 0;
     // What is placed on a scale is shown by the scale, wherever it stands in the design.
@@ -450,9 +469,12 @@ export class DesignView {
               ? !!(solution[ask.id] as string[] | undefined)?.includes(block.id)
               : null;
           const count = ask && counts ? (counts[ask.id]?.[block.id] ?? 0) : null;
+          const whole = !!answered && fixed[answered.id] === true;
           return {
             block,
             ask,
+            fixed: !!ask && whole,
+            done: !!ask && whole && chosen && !solution,
             chosen,
             right,
             count,
@@ -469,6 +491,7 @@ export class DesignView {
                     right: (solution?.[answered.id] as TypedRight | undefined) ?? null,
                     given: this.given()?.[answered.id],
                     number: typed.length > 1 ? typed.indexOf(answered) + 1 : 0,
+                    fixed: whole && !solution,
                   }
                 : null,
             scale: kind === 'scale' ? this.scaleOf(block, places) : null,
@@ -582,6 +605,7 @@ export class DesignView {
       board: {
         ...board,
         value: (this.answer()?.[id] as Placing | undefined) ?? {},
+        fixed: fixedOf(this.fixed(), board.ask),
         // While the question is read, the things are not there yet.
         locked: this.locked() || this.sent() || board.things.some((block) => block.hidden),
         solution,
@@ -677,14 +701,18 @@ export class DesignView {
   private mapOf(block: DesignBlock, ask: Ask | undefined) {
     const solution = this.solution();
     const stage = this.screen() === 'stage';
-    const open = !!ask && !stage && !solution && !this.sent() && !this.locked();
     const naming = ask?.do === 'name' ? ask : null;
+    const done = !!ask && !naming && this.fixed()[ask.id] === true && !solution;
+    const open = !!ask && !done && !stage && !solution && !this.sent() && !this.locked();
+    const fixedMarks = naming ? fixedOf(this.fixed(), naming, (block.marks ?? []).map(markId)) : [];
     const selected = this.selected();
     const focus = naming && selected?.ask === naming.id ? selected.mark : null;
     return {
       ask,
       naming,
       focus,
+      done,
+      fixedMarks,
       looks: naming
         ? looksOf(block.marks ?? [], {
             named: this.named(naming),
@@ -693,6 +721,7 @@ export class DesignView {
             stage,
             counts: this.counts()?.[naming.id],
             total: this.total(),
+            fixed: fixedMarks,
           })
         : {},
       block: {
@@ -751,6 +780,7 @@ export class DesignView {
       ask,
       rule: ask.rule ?? 'near',
       things,
+      fixed: fixedOf(this.fixed(), ask),
       places: (this.answer()?.[ask.id] as Places | undefined) ?? null,
       closed: values ? { values, shares, points } : undefined,
       given: (this.given()?.[ask.id] ?? []).map(({ answer, nickname, share }) => ({
@@ -833,7 +863,7 @@ export class DesignView {
   }
 
   private act(ask: Ask, value: AnswerValue | null): void {
-    if (!this.locked() && !this.sent()) {
+    if (!this.locked() && !this.sent() && this.fixed()[ask.id] !== true) {
       this.choose.emit(ACTS[ask.do](ask, this.answer(), value));
     }
   }
@@ -847,6 +877,9 @@ export class DesignView {
   }
 
   protected select(ask: Ask, mark: string | null): void {
+    if (mark && fixedOf(this.fixed(), ask, [mark]).includes(mark)) {
+      return;
+    }
     if (mark) {
       this.selected.set({ ask: ask.id, mark });
       // Within the press, or a phone does not bring up its keyboard.
@@ -888,7 +921,9 @@ export class DesignView {
     const map = blocksOf(this.design()).find((block) => block.id === ask.blocks[0])!;
     const { west, east, south, north } = map.view!;
     const mark = nextMark(
-      map.marks ?? [],
+      (map.marks ?? []).filter(
+        (mark) => !fixedOf(this.fixed(), ask, [markId(mark)]).includes(markId(mark)),
+      ),
       this.named(ask),
       this.lastNamed,
       (mark) => ('area' in mark ? this.maps.position(mark.area) : mark),
@@ -902,7 +937,7 @@ export class DesignView {
   }
 
   protected press(ask: Ask, block: DesignBlock): void {
-    if (!this.locked() && !block.hidden && full(block)) {
+    if (!this.locked() && !block.hidden && full(block) && this.fixed()[ask.id] !== true) {
       this.choose.emit(ACTS[ask.do](ask, this.answer(), block.id));
     }
   }

@@ -11,7 +11,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
@@ -26,7 +26,10 @@ import { GameStarter } from '../game/game-starter';
 import { GameTokens } from '../game/game-tokens';
 import { MyGames } from '../game/my-games';
 import { RunningGame, RunningGames } from '../game/running-games';
+import { PracticeApi } from '../practice/practice-api';
 import { lastLogout } from '../play/join-draft';
+import { PracticeBest } from '../practice/practice-best';
+import { usePracticeTexts } from '../practice/texts';
 import { Icon } from '../ui/icon';
 import { Shell } from '../ui/shell';
 import { changed } from './changed';
@@ -58,6 +61,7 @@ interface Notice {
     LoadError,
     LoginLink,
     LoginPrompt,
+    PracticeBest,
     ReadyIslands,
     RouterLink,
     Shell,
@@ -96,6 +100,7 @@ export class QuizListPage {
   private readonly api = inject(QuizApi);
   private readonly starter = inject(GameStarter);
   private readonly readyApi = inject(ReadyApi);
+  private readonly practiceApi = inject(PracticeApi);
   private readonly router = inject(Router);
   private readonly tokens = inject(GameTokens);
   private readonly myGames = inject(MyGames);
@@ -110,6 +115,11 @@ export class QuizListPage {
 
   /** The quizzes that come with the app. */
   protected readonly ready = this.readyApi.list();
+  /** The best results of practising, fetched for this user. A failure shows none. */
+  protected readonly best = rxResource({
+    params: () => this.generation(),
+    stream: () => this.practiceApi.best(),
+  });
   /** The one being played or copied, and why the last one could not be. */
   protected readonly taking = signal<string | null>(null);
   protected readonly readyProblem = signal<Problem | null>(null);
@@ -179,6 +189,7 @@ export class QuizListPage {
 
   constructor() {
     useQuizTexts();
+    usePracticeTexts();
     effect(() => {
       if (this.doubted() && this.quizzes.hasValue()) {
         untracked(() => this.dropUnlisted(this.quizzes.value()!));
@@ -244,6 +255,7 @@ export class QuizListPage {
     }
     this.interrupted.set(null);
     this.quizzes.reload();
+    this.best.reload();
   }
 
   /**
@@ -322,6 +334,18 @@ export class QuizListPage {
           }
         },
       });
+  }
+
+  protected practise({ id, questionCount }: QuizSummary): void {
+    if (!this.starting() && !this.pending() && questionCount) {
+      void this.router.navigate(['/quizzes', id, 'practice']);
+    }
+  }
+
+  protected practiseReady({ id }: ReadyQuiz, smallIslands: boolean): void {
+    void this.router.navigate(['/practice', id], {
+      queryParams: smallIslands ? {} : { smallIslands: false },
+    });
   }
 
   protected startGame({ id, questionCount }: QuizSummary): void {

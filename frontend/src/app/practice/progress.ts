@@ -1,0 +1,157 @@
+import type { Design, DesignAnswer, FixedParts } from '../game/design/design';
+import { partsOf } from '../game/design/parts';
+import type { Given, Judged, Kept, PracticeQuiz, Which } from './practice-api';
+
+/** Where one question stands. */
+export interface Entry {
+  step: number;
+  answer: DesignAnswer | null;
+  rulings?: Record<string, boolean>;
+  /** Filled in from the start, as it was right before. */
+  fixed?: FixedParts;
+  /** The server has been asked how it went. */
+  sent?: boolean;
+  /** How it went, once judged. */
+  result?: Judged;
+}
+
+/**
+ * Where someone is in a quiz that they practise. It is kept in this browser only: a reload loses
+ * nothing, and the server keeps nothing but the best result.
+ */
+export interface Progress {
+  version: number;
+  /** The numbers, from 1, of the questions of this round. */
+  round: number[];
+  /** All questions, begun empty: such a round counts for the best result. */
+  all: boolean;
+  /** Where in `round`; its length once the round is over. */
+  at: number;
+  /** By question, in the quiz's order. */
+  entries: Entry[];
+  /** What the server said of the latest full round. */
+  kept?: Kept;
+}
+
+const fresh = (): Entry => ({ step: 1, answer: null });
+
+export function begin(quiz: PracticeQuiz): Progress {
+  return {
+    version: quiz.version,
+    round: quiz.questions.map((_, index) => index + 1),
+    all: true,
+    at: 0,
+    entries: quiz.questions.map(fresh),
+  };
+}
+
+/** How many parts of a question were right, and how many it has. */
+export function tallyOf(design: Design, entry: Entry): { right: number; parts: number } {
+  const { count } = partsOf(design, null);
+  const result = entry.result;
+  const right = count > 1 ? (result?.right ?? 0) : Number((result?.share ?? 0) > 0);
+  return { right, parts: count };
+}
+
+/** The questions of which something was wrong or missed. */
+export function wrongIn(quiz: PracticeQuiz, progress: Progress): number[] {
+  return quiz.questions.flatMap(({ design }, index) => {
+    const { right, parts } = tallyOf(design, progress.entries[index]);
+    return right < parts ? [index + 1] : [];
+  });
+}
+
+/**
+ * A question to do again: what was right is filled in and fixed. Not in a question with one part,
+ * nor in `click` with `many` or a scale in order, where the parts depend on each other.
+ */
+function again(design: Design, entry: Entry): Entry {
+  const fixed: FixedParts = {};
+  const answer: DesignAnswer = {};
+  const rulings: Record<string, boolean> = {};
+  if (partsOf(design, null).count > 1) {
+    for (const ask of design.asks) {
+      const share = entry.result?.shares?.[ask.id] as number | Record<string, number> | undefined;
+      const value = entry.answer?.[ask.id];
+      if (
+        value === undefined ||
+        share === undefined ||
+        ask.pick === 'many' ||
+        ask.rule === 'order'
+      ) {
+        continue;
+      }
+      if (typeof share === 'number') {
+        if (share > 0) {
+          fixed[ask.id] = true;
+          answer[ask.id] = value;
+          if (entry.rulings?.[ask.id] !== undefined) {
+            rulings[ask.id] = entry.rulings[ask.id];
+          }
+        }
+        continue;
+      }
+      const right = Object.keys(share).filter((id) => share[id] > 0);
+      if (right.length) {
+        fixed[ask.id] = right;
+        answer[ask.id] = Object.fromEntries(
+          Object.entries(value as Record<string, unknown>).filter(([id]) => right.includes(id)),
+        ) as Record<string, string>;
+      }
+    }
+  }
+  return {
+    step: 1,
+    answer: Object.keys(answer).length ? answer : null,
+    fixed,
+    rulings,
+  };
+}
+
+/** A round with only what was wrong or missed. */
+export function beginWrong(quiz: PracticeQuiz, progress: Progress): Progress {
+  const round = wrongIn(quiz, progress);
+  return {
+    ...progress,
+    round,
+    all: false,
+    at: 0,
+    entries: progress.entries.map((entry, index) =>
+      round.includes(index + 1) ? again(quiz.questions[index].design, entry) : entry,
+    ),
+  };
+}
+
+/** What is sent to be judged: what is not set is left out. */
+export function givenOf({ step, answer, rulings }: Entry): Given {
+  return {
+    step,
+    ...(answer && Object.keys(answer).length ? { answer } : {}),
+    ...(rulings && Object.keys(rulings).length ? { rulings } : {}),
+  };
+}
+
+/** One for each user and quiz, a ready-made one with and without small islands apart. */
+export function storageKey(user: string, which: Which): string {
+  const quiz =
+    'quizId' in which ? which.quizId : `${which.readyId}.${which.smallIslands ? 'all' : 'large'}`;
+  return `sunquizzed.practice.${user}.${quiz}`;
+}
+
+export function read(key: string): Progress | null {
+  try {
+    const found = JSON.parse(localStorage.getItem(key) ?? 'null') as Progress | null;
+    return found && Array.isArray(found.round) && Array.isArray(found.entries) ? found : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Without storage, practice goes on until the page is left. */
+export function write(key: string, progress: Progress): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(progress));
+  } catch {
+    // Nothing to do about it.
+  }
+}
