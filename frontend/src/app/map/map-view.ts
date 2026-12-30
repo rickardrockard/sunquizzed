@@ -40,6 +40,7 @@ const FLIGHT = 380;
     <canvas
       #canvas
       [class.still]="use() === 'still'"
+      [class.looked]="use() === 'look'"
       [class.aimed]="use() === 'pin' || use() === 'press'"
       [attr.role]="use() === 'still' ? 'img' : 'application'"
       [attr.tabindex]="use() === 'still' ? null : 0"
@@ -94,7 +95,7 @@ const FLIGHT = 380;
       </span>
     }
     @if (ready() && (answer() || others().length)) {
-      <p class="caption small" role="status">
+      <p class="caption" [class.small]="use() !== 'still'" role="status">
         @if (answer(); as answer) {
           <strong>{{ 'map.right' | translate: { name: answer } }}</strong>
         }
@@ -152,6 +153,10 @@ const FLIGHT = 380;
     }
     canvas.still {
       touch-action: auto;
+    }
+    /* What is only looked at must not stop the page from scrolling, in the history above all. */
+    canvas.looked {
+      touch-action: pan-y;
     }
     canvas.aimed {
       cursor: crosshair;
@@ -457,7 +462,8 @@ export class MapView {
       // Room for a pin, which stands above its point, and for the words below.
       24,
       48,
-      56,
+      // The words are larger on the big screen.
+      untracked(this.use) === 'still' ? 88 : 56,
     );
   }
 
@@ -513,7 +519,7 @@ export class MapView {
     const to = this.limit(target);
     const from = this.camera!;
     cancelAnimationFrame(this.flight);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       this.camera = to;
       this.draw();
       return;
