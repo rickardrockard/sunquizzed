@@ -1,6 +1,6 @@
 # Studio
 
-Questions with a `design` (ADR 0027, 0028), beside those in [authoring](authoring.md) and [live game](live-game.md), which hold where nothing is said here.
+Questions with a `design` (ADR 0027, 0028), beside those in [authoring](authoring.md) and [live game](live-game.md), which hold where nothing is said here. **Being built in M12: "Map".**
 
 ## A design
 
@@ -12,15 +12,15 @@ Questions with a `design` (ADR 0027, 0028), beside those in [authoring](authorin
  "asks":[{"id":"k1","do":"click","blocks":["b3","b4"],"pick":"one","right":["b3"]}]}
 ```
 
-| Value | Limits in M11 |
+| Value | Limits |
 |---|---|
 | `rows` | each 1-3 areas; 1-8 areas and at most 30 blocks in all |
 | `blocks` of an area | at least 1 |
 | `id` | 1-36 from `a-z0-9-`, once in the design; the client makes random ones, as players see them |
 | `text` | 1-300 characters |
 | `file` | an own picture; sound and video are `invalid`. The server adds `width` and `height` |
-| `asks` | exactly 1, `do` is `click` |
-| `asks[].blocks` | 2-12 ids of blocks |
+| `asks` | 1-4; a block is in at most one. M12-04 builds the judging, the map's task the rest |
+| `asks[].blocks` | for `click` 2-12 ids of blocks |
 | `pick` | `one` or `many` |
 | `right` | at least 1 of `blocks` |
 
@@ -29,6 +29,39 @@ Questions with a `design` (ADR 0027, 0028), beside those in [authoring](authorin
 Faults have pointers such as `/design/rows/1/0/blocks/0/text`. An id in `asks` that is no block, and any field, `block` or `do` not named here, is `unknown`: nothing in a design is dropped, except `width` and `height`, which the server sets.
 
 Clients leave out empty blocks, and areas without blocks, before they send.
+
+With several asks, the least right of them decides the share.
+
+## Map
+
+```json
+{"id":"m1","block":"map","view":{"west":-25,"south":34,"east":45,"north":71},"country":"SE","layers":["borders","regions"],"mark":{"area":"SE-M"}}
+{"id":"k1","do":"pin","blocks":["m1"],"right":{"area":"BF"}}
+{"id":"k1","do":"pin","blocks":["m1"],"right":{"lat":42.7,"lon":23.32,"name":"Sofia","full":50,"none":1000}}
+```
+
+| Value | Limits |
+|---|---|
+| `view` | what is shown, in degrees: west < east, south < north, within 180 and 85, at least 0.1 each way. The whole world or a country is only a box that the studio fills in |
+| `country` | left out, or the id of a country whose regions can be drawn |
+| `layers` | 0-9 of `borders`, `names`, `capitals`, `towns`, `townNames`, `water`; and with `country`: `regions`, `regionNames`, `around` (the countries around it), otherwise `invalid`. Coasts are always drawn |
+| `mark` | left out, or an area or place shown to all from the start; `invalid` on a map in an ask |
+| `blocks` of a `pin` | 1, a map |
+| `right` | an `area`: a country's or region's id, otherwise `unknown`; or a place: `lat`, `lon`, `name` (1-100 characters), and in km `full` 1-5,000 and `none` from `full` to 20,000 |
+
+**Right.** An area: inside it, or just outside: M12-04 has the distances. A place: share 1 within `full`, 0 from `none`, evenly between.
+
+**Partly right is rounded down:** points are `round(max × speed)` with the share 1, and otherwise `floor(max × share × speed)`. So with 1 point only a fully right answer counts.
+
+**In a type** `mark` and `right` are refused; the rest is part of the layout.
+
+**While the question is open** the server leaves out of `layers` those that name what is right, for all, the host's screen too: `names` for a country, `regionNames` for a region, `townNames` for a place. Clients never write the name of a town that has the name of its country or region, on a map that is to be answered: it cannot know whether that matters.
+
+**`answer`**: `{"k1":{"lat":42.1,"lon":23.9}}`; the server keeps 4 decimals. **`solution`**: `{"k1":<right>}`; clients tell the distance to a place themselves.
+
+**`answers.pins`**, for the host once closed, in place of `counts` for that ask: `{"k1":[{"lat":42.1,"lon":23.9,"nickname":"Åsa","share":0.94}]}`, nearest or most right first.
+
+**Files:** `GET /api/map/<hash>/<file>`, see M12-03. The hash is `mapVersion` in `GET /api/info`. Fetched only by pages that show a map, names and regions only when needed.
 
 ## In a quiz
 
