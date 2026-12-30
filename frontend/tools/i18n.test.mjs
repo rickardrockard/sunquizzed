@@ -153,7 +153,7 @@ const composed = [
   ],
   [
     "'studio.' + what + ",
-    each('studio.', quoted(part('quizzes/studio/areas.html', /@let what = area\.click \? (.*);/)), [
+    each('studio.', quoted(part('quizzes/studio/areas.ts', /type What =([^;]*);/)), [
       'Up',
       'Remove',
     ]),

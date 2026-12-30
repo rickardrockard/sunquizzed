@@ -155,7 +155,8 @@
       "remove": "Remove pair {{number}}",
       "full": "At most {{max}} pairs. Remove one to add another.",
       "goesWith": "goes with"
-    }
+    },
+    "pinArea": "An area on the map"
   },
   "files": {
     "title": "Your files",
@@ -243,7 +244,8 @@
       "7c1e5a90-3b64-4d2f-9e18-a05d6f2b8c31": "A question, a picture if you like, and two answers.",
       "d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62": "A question and four answers.",
       "4b96e3d8-0f52-47ac-a6c1-e83b7d15f9a0": "A question, and pictures to click.",
-      "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": "The picture on one side, the answers on the other."
+      "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": "The picture on one side, the answers on the other.",
+      "6bb34e90-1363-486d-a292-ede9e9421bfa": "A question and a map, to point out a country, a region or a place."
     },
     "back": "Back to the quiz",
     "startOver": "Start over",
@@ -258,7 +260,7 @@
     "areaUp": "Move area {{number}} up",
     "areaDown": "Move area {{number}} down",
     "removeArea": "Remove area {{number}}",
-    "emptyArea": "Empty. Add a text or a picture.",
+    "emptyArea": "Empty. Add a text, a picture or a map.",
     "textHint": "Write your question or a text",
     "answerHint": "Answer {{number}}",
     "choosePicture": "Choose a picture",
@@ -289,7 +291,7 @@
     "areaRemoved": "The area is removed.",
     "undo": "Undo",
     "timeAndPoints": "Time and points",
-    "later": "Later in the studio: sound, video, maps and boxes to type in, and dragging things into place.",
+    "later": "Later in the studio: sound, video and boxes to type in, and dragging things into place.",
     "leftToDo": "Left to do:",
     "ready": "The question is ready.",
     "readyHint": "Try answering on the phone, or save.",
@@ -300,7 +302,10 @@
       "right": "Mark what is right.",
       "tooMany": "Remove answers until there are at most 12.",
       "upload": "Wait until the picture is uploaded.",
-      "uploadFailed": "A picture could not be uploaded. Choose it again, or remove its box."
+      "uploadFailed": "A picture could not be uploaded. Choose it again, or remove its box.",
+      "pin": "Choose what is right on the map: search, or press the map.",
+      "placeName": "Name the place that is right.",
+      "distances": "Check the distances: right within 1–5000 km, and no points from there up to 20000 km."
     },
     "share": "Share as a question type",
     "shareHelp": "You and other hosts can then begin from this layout. Pictures and what is right are never shared.",
@@ -316,7 +321,9 @@
       "answer": "1 answer",
       "answers": "{{count}} answers",
       "pictureAnswer": "1 picture to pick",
-      "pictureAnswers": "{{count}} pictures to pick"
+      "pictureAnswers": "{{count}} pictures to pick",
+      "map": "{{count}} map",
+      "maps": "{{count}} maps"
     },
     "saved": "The question is saved in your quiz",
     "typeNotSaved": "The question is saved. Only the question type was not.",
@@ -344,7 +351,83 @@
       "again": "Try again",
       "sent": "The answer has arrived.",
       "send": "Send the answer",
-      "press": "Click an answer"
+      "press": "Click an answer",
+      "near": "Close!",
+      "distance": "{{distance}} km from {{name}}.",
+      "pinIn": "Your pin is in {{name}}.",
+      "pinSea": "Your pin is in no country.",
+      "place": "Place the pin on the map"
+    },
+    "add": "Add",
+    "addOther": "Other",
+    "addMap": "Map",
+    "menu": {
+      "text": "A question, a clue or an answer",
+      "picture": "To look at or to choose among",
+      "map": "The world, a part of it or a country"
+    },
+    "pinHere": "Players place a pin here",
+    "oneAsk": "For now a question has one thing to answer.",
+    "mapUp": "Move the map up, area {{number}}",
+    "mapRemove": "Remove the map, area {{number}}",
+    "map": {
+      "choose": "A choice is",
+      "right": "what is right",
+      "mark": "a mark",
+      "change": "Change",
+      "placeName": "Name, shown with the answer",
+      "full": "Right within (km)",
+      "none": "No points from (km)",
+      "insideOnly": "Only a pin inside the border counts.",
+      "findRight": "What is right?",
+      "findMark": "Mark something on the map (if you like)",
+      "findHint": "Country, region or town",
+      "marked": "Marked. Press to unmark.",
+      "nothing": "Nothing has that name. Press the map instead.",
+      "press": "A press on land chooses",
+      "pressArea": "the country or region",
+      "pressPlace": "the place",
+      "point": "The place on the map",
+      "failed": "The countries and names could not be fetched.",
+      "marks": "Marked on the map",
+      "unmark": "Unmark {{name}}",
+      "marksSay": "Players see what is marked, but no names of it until the answer is shown.",
+      "shows": "The map shows",
+      "orMove": "Or drag and zoom the map yourself.",
+      "draw": "Draw",
+      "seen": "Players see the coasts, and what is chosen here.",
+      "secret": {
+        "country": "Players see the names of countries only when the answer is shown.",
+        "region": "Players see the names of regions only when the answer is shown.",
+        "town": "Players see the names of towns only when the answer is shown."
+      },
+      "part": {
+        "own": "The part you have chosen",
+        "world": "The whole world",
+        "europe": "Europe",
+        "nordic": "The Nordic countries",
+        "africa": "Africa",
+        "asia": "Asia",
+        "north": "North America",
+        "south": "South America",
+        "oceania": "Oceania",
+        "country": "A country"
+      },
+      "layer": {
+        "borders": "Borders",
+        "names": "Names of countries",
+        "regions": "Regions",
+        "regionNames": "Names of regions",
+        "capitals": "Capitals",
+        "towns": "Other towns",
+        "townNames": "Names of towns",
+        "water": "Rivers and lakes",
+        "around": "The countries around"
+      },
+      "country": "Country",
+      "regionIn": "Region in {{name}}",
+      "townIn": "Town in {{name}}",
+      "place": "Place"
     }
   },
   "trial": {
@@ -362,5 +445,10 @@
     "over": "The trial is over.",
     "done": "That was the last question.",
     "noStorage": "This browser does not let the page keep what a trial needs. Allow site data and try again."
+  },
+  "questionType": {
+    "6bb34e90-1363-486d-a292-ede9e9421bfa": {
+      "name": "Pin on the map"
+    }
   }
 }

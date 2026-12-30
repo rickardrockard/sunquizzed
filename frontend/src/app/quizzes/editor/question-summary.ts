@@ -1,6 +1,9 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Target } from '../../map/map';
 import { Timing } from '../../game/game-state';
+import { MapData, countryOf } from '../../map/map-data';
+import type { Shape } from '../../map/shapes';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
 import { OrStored } from '../blocks/or-stored';
@@ -169,7 +172,7 @@ export class QuestionSummary {
     }
     const ask = design.asks[0];
     const all = design.rows.flat().flatMap((area) => area.blocks);
-    // With a pin the answer is a place on the map, not a list of blocks: there is nothing to tick.
+    // With a pin the answer is a place on the map, not a list of blocks.
     const picked = ask.do === 'click';
     return {
       shown: all.filter((block) => !ask.blocks.includes(block.id)),
@@ -177,6 +180,29 @@ export class QuestionSummary {
       right: picked ? ((ask.right ?? []) as string[]) : [],
     };
   });
+
+  /** What is right for a pin. */
+  private readonly target = computed(() => {
+    const ask = this.question().design?.asks[0];
+    return ask?.do === 'pin' ? (ask.right as Target | undefined) : undefined;
+  });
+
+  private readonly maps = inject(MapData);
+  private readonly translate = inject(TranslateService);
+  /** A country or region has only an id in the question: its name is in the map's files. */
+  private readonly area = signal<Shape | undefined>(undefined);
+
+  constructor() {
+    effect(() => {
+      const target = this.target();
+      if (target && 'area' in target) {
+        void this.maps.load(countryOf(target.area) ?? undefined).then(
+          () => this.area.set(this.maps.shape(target.area)),
+          () => undefined,
+        );
+      }
+    });
+  }
 
   protected readonly texts = computed(() => {
     const parts = this.parts();
@@ -211,7 +237,7 @@ export class QuestionSummary {
     const definition = this.definition();
     return definition ? inputBlock(definition) : undefined;
   });
-  protected readonly marked = computed(() => this.inputBlock()?.marks ?? true);
+  protected readonly marked = computed(() => !this.target() && (this.inputBlock()?.marks ?? true));
   protected readonly none = computed(() =>
     this.answers().length ? undefined : this.inputBlock()?.none,
   );
@@ -226,6 +252,10 @@ export class QuestionSummary {
       partner?: string;
     }[] => {
       const parts = this.parts();
+      const target = this.target();
+      if (target) {
+        return [{ id: 'pin', text: this.nameOf(target), correct: true }];
+      }
       if (parts) {
         return parts.chosen.map(({ id, text, file }) => ({
           id,
@@ -245,4 +275,13 @@ export class QuestionSummary {
       return block.describe(definition, block.read(definition, input, known));
     },
   );
+
+  private nameOf(target: Target): string {
+    this.language();
+    if (!('area' in target)) {
+      return target.name ?? '';
+    }
+    const shape = this.area();
+    return shape ? this.maps.name(shape) : this.translate.instant('editor.pinArea');
+  }
 }

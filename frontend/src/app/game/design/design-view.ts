@@ -301,6 +301,9 @@ export class DesignView {
     const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
     afterRenderEffect(() => sized?.observe(this.view().nativeElement.parentElement!));
     inject(DestroyRef).onDestroy(() => sized?.disconnect());
+    // A lower window does not change the box.
+    addEventListener('resize', fit);
+    inject(DestroyRef).onDestroy(() => removeEventListener('resize', fit));
     // A font that arrives later changes what fits.
     void document.fonts?.ready.then(fit);
   }
@@ -343,6 +346,33 @@ export class DesignView {
   }
 
   /**
+   * On a phone, a map above answers to press gives way, so that they are in view. Measured when the
+   * question or the window changes, not after a press: nothing moves under a finger.
+   */
+  private fitMap(view: HTMLElement): void {
+    view.style.removeProperty('--map-room');
+    const map = view.querySelector('.d-map');
+    const last = [...view.querySelectorAll('.d-press')].at(-1);
+    if (!map || !last || !(map.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+      return;
+    }
+    let port = view.parentElement;
+    while (port && !/auto|scroll/.test(getComputedStyle(port).overflowY)) {
+      port = port.parentElement;
+    }
+    if (!port) {
+      return;
+    }
+    // The studio's preview is scaled down.
+    const box = port.getBoundingClientRect();
+    const scale = box.height / port.offsetHeight || 1;
+    const below = (last.closest('.dc')!.getBoundingClientRect().bottom - box.top) / scale;
+    const high = map.getBoundingClientRect().height / scale;
+    const room = port.clientHeight - below - port.scrollTop + high;
+    view.style.setProperty('--map-room', `${Math.floor(room) - 4}px`);
+  }
+
+  /**
    * Shrinks text until all is in its room: first the texts that are not answers, which are there
    * from the start and must not change later, then the answers. What does not fit even then makes
    * the view scroll, and nothing is cut.
@@ -353,6 +383,7 @@ export class DesignView {
     view.style.removeProperty('--k');
     view.style.removeProperty('--a');
     if (this.screen() !== 'stage') {
+      this.fitMap(view);
       return;
     }
     const all = (selector: string) => [...view.querySelectorAll<HTMLElement>(selector)];
