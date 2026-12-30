@@ -11,7 +11,7 @@
          {"id": "r2", "block": "text", "text": "Oslo"}]}]
     ],
     "asks": [
-      {"id": "k1", "do": "drag", "blocks": ["r1", "r2"], "to": ["l1", "l2"], "fit": 1, "right": {"r1": "l2", "r2": "l1"}}
+      {"id": "k1", "do": "drag", "blocks": ["r1", "r2"], "to": ["l1", "l2"], "right": {"r1": "l2", "r2": "l1"}}
     ]
   },
   "answer": {"k1": {"r1": "l2", "r2": "l1"}}

@@ -43,10 +43,8 @@ class Keycloak {
 	static final String CLIENT_ID = "sunquizzed";
 	/** The user that Keycloak keeps for the client's own calls. */
 	private static final String SERVICE_ACCOUNT = "service-account-" + CLIENT_ID;
-	/** The path of the realm, the same for the browser and for the backend. */
-	static final String REALM = "/auth/realms/sunquizzed";
-	/** The admin API of the realm. */
-	private static final String ADMIN = "/auth/admin/realms/sunquizzed";
+	/** The realm, if {@code KEYCLOAK_REALM} names no other. */
+	static final String DEFAULT_REALM = "sunquizzed";
 	/** How many users are asked for at once. */
 	static final int PAGE = 500;
 	/** How long all the calls of one thing done through the admin API may take. */
@@ -55,12 +53,14 @@ class Keycloak {
 	private static final Logger log = LoggerFactory.getLogger(Keycloak.class);
 
 	private final String address;
+	private final String realm;
 	private final String clientSecret;
 	private final RestClient http = RestClient.builder().requestFactory(requestFactory()).build();
 	private final ExecutorService calls = Executors.newVirtualThreadPerTaskExecutor();
 
 	Keycloak(@Value("${sunquizzed.keycloak-url}") String address,
-			ConfigurableEnvironment environment) {
+			@Value("${KEYCLOAK_REALM:}") String realm, ConfigurableEnvironment environment) {
+		this.realm = realmName(realm);
 		// Without a slash at the end: the paths begin with one.
 		this.address = address.strip().replaceAll("/+$", "");
 		this.clientSecret = Secrets.read(environment, "KEYCLOAK_CLIENT_SECRET");
@@ -70,6 +70,35 @@ class Keycloak {
 		return clientSecret;
 	}
 
+	/**
+	 * The name of the realm: {@code sunquizzed} if none is set. Anything but a plain name fails the
+	 * start, as it goes into addresses; and so does {@code master}, Keycloak's own.
+	 */
+	static String realmName(String set) {
+		if (set.isEmpty()) {
+			return DEFAULT_REALM;
+		}
+		if (!set.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,62}") || set.equals("master")) {
+			throw new IllegalStateException("KEYCLOAK_REALM is '" + set + "'. It must be the name of a realm of the"
+					+ " app's own: letters, digits, - and _, and not master.");
+		}
+		return set;
+	}
+
+	String realm() {
+		return realm;
+	}
+
+	/** The path of the realm, the same for the browser and for the backend. */
+	String path() {
+		return "/auth/realms/" + realm;
+	}
+
+	/** The admin API of the realm. */
+	private String adminPath() {
+		return "/auth/admin/realms/" + realm;
+	}
+
 	/** Where the backend reaches Keycloak. */
 	String address() {
 		return address;
@@ -77,7 +106,7 @@ class Keycloak {
 
 	/** An endpoint of the realm's OpenID Connect, such as {@code token}. */
 	String endpoint(String name) {
-		return address + REALM + "/protocol/openid-connect/" + name;
+		return address + path() + "/protocol/openid-connect/" + name;
 	}
 
 	/** Requests to Keycloak do not wait forever. */
@@ -119,7 +148,7 @@ class Keycloak {
 			var users = new ArrayList<User>();
 			for (int first = 0;; first += PAGE) {
 				JsonNode page = http.get()
-						.uri(address + ADMIN + "/users?briefRepresentation=true&first={first}&max={max}", first, PAGE)
+						.uri(address + adminPath() + "/users?briefRepresentation=true&first={first}&max={max}", first, PAGE)
 						.headers(headers -> headers.setBearerAuth(token))
 						.retrieve()
 						.body(JsonNode.class);
@@ -140,7 +169,7 @@ class Keycloak {
 		return admin("read a user", token -> {
 			try {
 				JsonNode user = http.get()
-						.uri(address + ADMIN + "/users/{id}", id)
+						.uri(address + adminPath() + "/users/{id}", id)
 						.headers(headers -> headers.setBearerAuth(token))
 						.retrieve()
 						.body(JsonNode.class);
@@ -155,7 +184,7 @@ class Keycloak {
 	/** Sets a password that the user must replace at the next login. */
 	void setTemporaryPassword(String id, String password) {
 		admin("set a password", token -> http.put()
-				.uri(address + ADMIN + "/users/{id}/reset-password", id)
+				.uri(address + adminPath() + "/users/{id}/reset-password", id)
 				.headers(headers -> headers.setBearerAuth(token))
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(Map.of("type", "password", "value", password, "temporary", true))
@@ -166,7 +195,7 @@ class Keycloak {
 	/** Ends every session of the user. */
 	void logOut(String id) {
 		admin("end the sessions of a user", token -> http.post()
-				.uri(address + ADMIN + "/users/{id}/logout", id)
+				.uri(address + adminPath() + "/users/{id}/logout", id)
 				.headers(headers -> headers.setBearerAuth(token))
 				.retrieve()
 				.toBodilessEntity());
@@ -175,7 +204,7 @@ class Keycloak {
 	/** Whether too many wrong passwords have locked the user out. */
 	boolean isLocked(String id) {
 		return admin("read a lock", token -> http.get()
-				.uri(address + ADMIN + "/attack-detection/brute-force/users/{id}", id)
+				.uri(address + adminPath() + "/attack-detection/brute-force/users/{id}", id)
 				.headers(headers -> headers.setBearerAuth(token))
 				.retrieve()
 				.body(JsonNode.class)
@@ -185,7 +214,7 @@ class Keycloak {
 
 	void unlock(String id) {
 		admin("lift a lock", token -> http.delete()
-				.uri(address + ADMIN + "/attack-detection/brute-force/users/{id}", id)
+				.uri(address + adminPath() + "/attack-detection/brute-force/users/{id}", id)
 				.headers(headers -> headers.setBearerAuth(token))
 				.retrieve()
 				.toBodilessEntity());
@@ -207,7 +236,7 @@ class Keycloak {
 			for (String id : ids) {
 				try {
 					http.delete()
-							.uri(address + ADMIN + "/{kind}/{id}", kind, id)
+							.uri(address + adminPath() + "/{kind}/{id}", kind, id)
 							.headers(headers -> headers.setBearerAuth(token))
 							.retrieve()
 							.toBodilessEntity();
