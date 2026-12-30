@@ -71,6 +71,8 @@ describe('playing parts of a file', () => {
     await player.play(PARTS);
     expect(audio.getAttribute('src')).toBe('/media/one.m4a');
     expect(started).toEqual([62.5]);
+    // What another test left playing is silenced first, and is not counted.
+    paused = 0;
 
     audio.currentTime = 74.9;
     vi.advanceTimersByTime(100);
