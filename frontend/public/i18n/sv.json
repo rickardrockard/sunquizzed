@@ -371,6 +371,9 @@
     },
     "faddf717-1524-4554-9bb6-dc9a24a08fbd": {
       "name": "Skriv svaret"
+    },
+    "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": {
+      "name": "Placera på en skala"
     }
   },
   "join": {
@@ -1026,7 +1029,8 @@
       "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": "Bilden på ena sidan, svaren på andra.",
       "6bb34e90-1363-486d-a292-ede9e9421bfa": "En fråga och en karta, där spelarna pekar ut ett land, en region eller en plats.",
       "597ea1de-b2e1-47f0-8bc0-26ff50c78802": "En karta med något markerat: vad heter det? Ett land, eller så många man hinner.",
-      "faddf717-1524-4554-9bb6-dc9a24a08fbd": "Spelarna skriver en text eller ett tal."
+      "faddf717-1524-4554-9bb6-dc9a24a08fbd": "Spelarna skriver en text eller ett tal.",
+      "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Årtal, priser, storlekar eller vad du vill, längs en linje."
     },
     "back": "Till quizet",
     "startOver": "Börja om",
@@ -1095,7 +1099,13 @@
       "texts": "Skriv 1–20 rätta svar, ett på varje rad.",
       "own": "Skriv 2–500 val i din lista, var och en högst 100 tecken.",
       "items": "Välj ur listan vad som är rätt.",
-      "parts": "Det är fler än 250 delar. Ta bort några."
+      "parts": "Det är fler än 250 delar. Ta bort några.",
+      "things": "Skriv det som ska placeras på skalan: för en ordning minst två saker.",
+      "tooManyThings": "En skala rymmer högst 12 saker.",
+      "words": "Skriv orden i skalans båda ändar.",
+      "ends": "Skriv två tal för skalan, det lägsta först; med växande steg över 0.",
+      "values": "Ge varje sak ett värde på skalan.",
+      "scaleDistances": "Skriv hur nära som är rätt."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1115,7 +1125,9 @@
       "map": "{{count}} karta",
       "maps": "{{count}} kartor",
       "field": "1 skrivruta",
-      "fields": "{{count}} skrivrutor"
+      "fields": "{{count}} skrivrutor",
+      "scale": "skala",
+      "scales": "{{count}} skalor"
     },
     "saved": "Frågan är sparad i ditt quiz",
     "typeNotSaved": "Frågan är sparad. Bara frågetypen blev inte det.",
@@ -1156,7 +1168,8 @@
       "text": "En fråga, en ledtråd eller ett svar",
       "picture": "Att titta på eller välja bland",
       "map": "Världen, en del av den eller ett land",
-      "field": "Spelarna skriver en text, ett tal eller väljer ur en lista"
+      "field": "Spelarna skriver en text, ett tal eller väljer ur en lista",
+      "scale": "En linje att placera saker på"
     },
     "pinHere": "Spelarna svarar på kartan",
     "mapUp": "Flytta upp kartan, område {{number}}",
@@ -1274,7 +1287,31 @@
       "title": "Färdiga frågor",
       "hint": "Som de är, eller ändra dem först. Det blir din egen kopia.",
       "failed": "Den färdiga frågan kunde inte hämtas."
-    }
+    },
+    "addScale": "Skala",
+    "addThing": "Sak",
+    "thingHint": "Sak {{number}}",
+    "thingUp": "Flytta upp sak {{thing}}, område {{number}}",
+    "thingRemove": "Ta bort sak {{thing}}, område {{number}}",
+    "scaleRemove": "Ta bort skalan, område {{number}}",
+    "scale": {
+      "between": "Skalan går mellan",
+      "numbers": "tal",
+      "words": "ord",
+      "min": "Från",
+      "max": "Till",
+      "low": "I ena änden",
+      "high": "I andra änden",
+      "order": "Listan står i rätt ordning: den första är närmast ”{{low}}”.",
+      "more": "Fler val",
+      "growing": "Varje steg är lika många gånger större",
+      "rule": "Rätt är",
+      "nearRule": "nära värdet",
+      "orderRule": "rätt ordning",
+      "value": "Värde",
+      "where": "Var sak {{thing}} hör hemma, område {{number}}"
+    },
+    "scaleUp": "Flytta upp skalan, område {{number}}"
   },
   "trial": {
     "try": "Testa",

@@ -71,6 +71,17 @@
     <path d="M7 10v4" />
   </symbol>
   <symbol
+    id="scale"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M3 15h18M4 12v6M12 12v6M20 12v6M8 4v5M8 9l-2-2M8 9l2-2" />
+  </symbol>
+  <symbol
     id="swap"
     viewBox="0 0 24 24"
     fill="none"
@@ -344,6 +355,7 @@
           <app-studio-preview
             [design]="preview()"
             [right]="solution()"
+            [judging]="judging()"
             [minus]="minus()"
             [todo]="left()"
             [seconds]="timed() ? seconds() : '∞'"

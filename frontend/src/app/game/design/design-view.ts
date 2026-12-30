@@ -566,7 +566,11 @@ export class DesignView {
       return null;
     }
     const blocks = new Map(blocksOf(this.design()).map((each) => [each.id, each]));
-    const things = ask.blocks.flatMap((id) => blocks.get(id) ?? []);
+    // Not those that are still empty, in the studio's preview.
+    const things = ask.blocks.flatMap((id) => {
+      const thing = blocks.get(id);
+      return thing && (thing.hidden || thing.text || thing.file) ? [thing] : [];
+    });
     const values = this.solution()?.[ask.id] as Places | undefined;
     const result = this.result();
     // One thing is one part, whose share is the answer's.

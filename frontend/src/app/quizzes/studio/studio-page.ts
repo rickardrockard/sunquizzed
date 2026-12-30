@@ -55,6 +55,9 @@ import {
   parts,
   previewDesign,
   questionDesign,
+  ruleOf,
+  scaleJudging,
+  scales,
   shape,
   shapeParts,
   solutionOf,
@@ -261,6 +264,19 @@ export class StudioPage {
   protected readonly preview = computed(() => previewDesign(this.design(), this.expand));
   protected readonly solution = computed(() =>
     solutionOf(this.design(), this.points(), this.expand),
+  );
+  /** How what is placed on each scale is judged, by its ask. */
+  protected readonly judging = computed(() =>
+    Object.fromEntries(
+      scales(this.design()).map(({ scale }) => [
+        scale.ask,
+        {
+          rule: ruleOf(scale),
+          growing: scale.growing,
+          ...(scaleJudging(scale, this.points()) ?? { full: 0, none: 0 }),
+        },
+      ]),
+    ),
   );
   /** How many things are judged by themselves. */
   protected readonly partCount = computed(() => parts(this.design(), this.expand));

@@ -269,7 +269,11 @@ export class ScaleLine {
 
   private positionOf(clientY: number): number {
     const { gap, pad, height } = this.layout();
-    return (clientY - this.line().nativeElement.getBoundingClientRect().top - pad) / (height - gap);
+    const line = this.line().nativeElement;
+    const box = line.getBoundingClientRect();
+    // The studio's preview is scaled down.
+    const scale = box.height / line.offsetHeight || 1;
+    return ((clientY - box.top) / scale - pad) / (height - gap);
   }
 
   protected touch(event: PointerEvent): void {

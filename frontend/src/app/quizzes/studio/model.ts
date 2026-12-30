@@ -13,6 +13,8 @@ export const MAX_MARKS = 100;
 export const MAX_PLACE = 100;
 /** Of a place that is right, in km. */
 export const DISTANCE = { full: 5000, none: 20000 };
+export const MAX_THINGS = 12;
+export const MAX_SCALE = { word: 40, unit: 20 };
 /** With fewer points than this a place has one distance: a part of a point does not exist. */
 export const PARTLY_FROM = 5;
 export const WORLD = { west: -180, south: -60, east: 180, north: 80 };
@@ -61,10 +63,27 @@ export interface Field {
   items: string[];
 }
 
+/** A scale that the texts and pictures of its area are placed on. */
+export interface Scale {
+  ask: string;
+  /** Between two words instead of two numbers: then only the order counts. */
+  words: boolean;
+  min: string;
+  max: string;
+  unit: string;
+  low: string;
+  high: string;
+  growing: boolean;
+  rule: 'near' | 'order';
+  /** Left out while the studio's suggestion holds. */
+  full?: string;
+  none?: string;
+}
+
 /** A block as the studio holds it: empty ones too, until the question is saved. */
 export interface Block {
   id: string;
-  block: 'text' | 'media' | 'map' | 'field';
+  block: 'text' | 'media' | 'map' | 'field' | 'scale';
   text: string;
   file: string;
   width?: number;
@@ -72,6 +91,9 @@ export interface Block {
   map?: MapSettings;
   ask?: MapAsk;
   field?: Field;
+  scale?: Scale;
+  /** Where a thing belongs on the scale of its area, as written. */
+  value?: string;
   /** A picture box that came with the suggestion the question was begun from. */
   suggested?: boolean;
 }
@@ -114,13 +136,29 @@ export function newField(ask: string = randomUuid()): Field {
   };
 }
 
+export function newScale(ask: string = randomUuid()): Scale {
+  return {
+    ask,
+    words: false,
+    min: '0',
+    max: '100',
+    unit: '',
+    low: '',
+    high: '',
+    growing: false,
+    rule: 'near',
+  };
+}
+
 export function newBlock(block: Block['block'], text = ''): Block {
   const more =
     block === 'map'
       ? { map: { view: WORLD, layers: ['borders'] }, ask: newMapAsk() }
       : block === 'field'
         ? { field: newField() }
-        : {};
+        : block === 'scale'
+          ? { scale: newScale() }
+          : {};
   return { id: randomUuid(), block, text, file: '', ...more };
 }
 
@@ -143,17 +181,29 @@ const holdsMap = (area: StudioArea) => area.blocks.some((block) => block.block =
 
 const firstMap = (area: StudioArea) => area.blocks.find((block) => block.block === 'map');
 
+export const isThing = (block: { block: string }) =>
+  block.block === 'text' || block.block === 'media';
+export const scaleIn = (area: StudioArea) => area.blocks.find((block) => block.block === 'scale');
+/** The scales, each with what is placed on it. */
+export const scales = (model: Model) =>
+  areas(model).flatMap((area) => {
+    const block = scaleIn(area);
+    return block
+      ? [{ block, scale: block.scale!, things: area.blocks.filter((each) => isThing(each)) }]
+      : [];
+  });
 export const areas = (model: Model) => model.rows.flat();
 export const blocks = (model: Model) => areas(model).flatMap((area) => area.blocks);
 export const full = (block: Block) =>
   block.block === 'map' ||
   block.block === 'field' ||
+  block.block === 'scale' ||
   (block.block === 'text' ? block.text.trim() : block.file) !== '';
 /** Players pick among the blocks of this area. */
-export const picksIn = (area: StudioArea) => area.answers && !holdsMap(area);
+export const picksIn = (area: StudioArea) => area.answers && !holdsMap(area) && !scaleIn(area);
 /** The maps that are answered on: the first of each area where players answer. */
 export const askedMaps = (model: Model) =>
-  areas(model).flatMap((area) => (area.answers ? (firstMap(area) ?? []) : []));
+  areas(model).flatMap((area) => (area.answers && !scaleIn(area) ? (firstMap(area) ?? []) : []));
 export const fields = (model: Model) => blocks(model).filter((block) => block.block === 'field');
 /** The blocks to pick among, in the order of their letters. */
 export const clicks = (model: Model) =>
@@ -179,6 +229,7 @@ export const parts = (model: Model, expand: Expand) =>
     (sum, { map, ask }) => sum + (ask!.do === 'name' ? expand(map!).length : 1),
     0,
   ) +
+  scales(model).reduce((sum, { things }) => sum + things.length, 0) +
   fields(model).length;
 
 /** Blocks that are gone, or no longer picked among, are no longer right. */
@@ -187,7 +238,7 @@ export function removeFrom(model: Model, gone: Block[]): void {
 }
 
 /** The kinds of blocks that the studio can show. */
-const KNOWN = ['text', 'media', 'map', 'field'];
+const KNOWN = ['text', 'media', 'map', 'field', 'scale'];
 
 /** Whether the studio can show everything in the design, so that saving drops nothing unseen. */
 export function canOpen({ rows, asks }: Design): boolean {
@@ -205,10 +256,34 @@ export function canOpen({ rows, asks }: Design): boolean {
   if ([...found.values()].some((block) => block.block === 'field' && !asked.has(block.id))) {
     return false;
   }
+  // Each scale has its things beside it in its area, and nothing else to place or to pin there.
+  const scaled = all.filter((area) => area.blocks.some((block) => block.block === 'scale'));
+  const scaleFits = scaled.every((area) => {
+    const [scale, another] = area.blocks.filter((block) => block.block === 'scale');
+    const ask = asks.find((ask) => ask.do === 'place' && ask.on === scale.id);
+    return (
+      !another &&
+      !!ask &&
+      ask.blocks.length === area.blocks.filter(isThing).length &&
+      area.blocks.filter(isThing).every((block) => ask.blocks.includes(block.id)) &&
+      !asks.some(
+        (other) =>
+          other.do !== 'type' &&
+          other !== ask &&
+          area.blocks.some((block) => other.blocks.includes(block.id)),
+      )
+    );
+  });
+  if (!scaleFits) {
+    return false;
+  }
   return asks.every((ask) => {
     const [first] = ask.blocks;
+    if (ask.do === 'place') {
+      return scaled.some((area) => area.blocks.some((block) => block.id === ask.on));
+    }
     if (ask.do === 'click') {
-      return ask.blocks.every((id) => !['map', 'field'].includes(found.get(id)?.block ?? 'map'));
+      return ask.blocks.every((id) => isThing(found.get(id) ?? { block: 'map' }));
     }
     if (ask.do === 'type') {
       return ask.blocks.length === 1 && found.get(first)?.block === 'field';
@@ -238,13 +313,22 @@ export function fromDesign(
   };
   const askOf = (block: string) => design.asks.find((ask) => ask.blocks.includes(block));
   const askId = (ask: Ask | undefined) => (ask && !copy ? ask.id : randomUuid());
+  const places = design.asks.filter((ask) => ask.do === 'place');
+  const values = (ask: Ask | undefined) =>
+    (ask?.right as { values?: Record<string, number> } | undefined)?.values ?? {};
   const rows = design.rows.map((row) =>
     row.map((area) => ({
       id: id(area.id),
-      // A field is answered wherever it is: it makes no answers of its neighbours.
-      answers: area.blocks.some((block) => askOf(block.id) && askOf(block.id)!.do !== 'type'),
-      blocks: (area.blocks as StoredBlock[]).map((block): Block => {
+      // A field is answered wherever it is: it makes no answers of its neighbours. What is placed
+      // on a scale is no answer to pick.
+      answers: area.blocks.some((block) =>
+        ['click', 'pin', 'name'].includes(askOf(block.id)?.do ?? ''),
+      ),
+      blocks: inStudioOrder(area.blocks as StoredBlock[], places).map((block): Block => {
         const ask = askOf(block.id);
+        const value = ask?.do === 'place' ? values(ask)[block.id] : undefined;
+        const on =
+          block.block === 'scale' ? places.find((each) => each.on === block.id) : undefined;
         return {
           id: id(block.id),
           block: block.block as Block['block'],
@@ -254,6 +338,8 @@ export function fromDesign(
           height: block.height,
           ...(block.block === 'map' ? { map: mapOf(block), ask: mapAskOf(ask, askId(ask)) } : {}),
           ...(block.block === 'field' ? { field: fieldOf(block, ask, askId(ask)) } : {}),
+          ...(block.block === 'scale' ? { scale: scaleOf(block, on, askId(on)) } : {}),
+          ...(value === undefined ? {} : { value: String(value) }),
           ...(copy && block.block === 'media' ? { suggested: true } : {}),
         };
       }),
@@ -273,6 +359,37 @@ export function fromDesign(
       touched: click.pick === 'many' || (!copy && right.length > 0),
       right,
     },
+  };
+}
+
+/** The scale first, and with words its things in the order that is right. */
+function inStudioOrder(list: StoredBlock[], places: Ask[]): StoredBlock[] {
+  const scale = list.find((block) => block.block === 'scale');
+  if (!scale) {
+    return list;
+  }
+  const right = places.find((ask) => ask.on === scale.id)?.right as
+    { values?: Record<string, number> } | undefined;
+  const value = (block: StoredBlock) => right?.values?.[block.id] ?? 0;
+  const rest = list.filter((block) => block !== scale);
+  return [scale, ...(scale.low === undefined ? rest : rest.sort((a, b) => value(a) - value(b)))];
+}
+
+function scaleOf(block: DesignBlock, ask: Ask | undefined, id: string): Scale {
+  const right = (ask?.right ?? {}) as { full?: number; none?: number };
+  const written = (value: number | undefined) => (value === undefined ? undefined : String(value));
+  return {
+    ...newScale(id),
+    words: block.low !== undefined,
+    min: written(block.min) ?? '0',
+    max: written(block.max) ?? '100',
+    unit: block.unit ?? '',
+    low: block.low ?? '',
+    high: block.high ?? '',
+    growing: !!block.growing,
+    rule: ask?.rule ?? 'near',
+    full: written(right.full),
+    none: written(right.none),
   };
 }
 
@@ -379,6 +496,75 @@ export function numberRight(field: Field, points: number): TypedRight | null {
     : null;
 }
 
+/** With words only the order counts. */
+export const ruleOf = ({ words, rule }: Scale) => (words ? 'order' : rule);
+
+/** The ends of a scale of numbers, or null while they cannot be. */
+function ends({ min, max, growing }: Scale): { min: number; max: number } | null {
+  const low = numberOf(min);
+  const high = numberOf(max);
+  return low !== null && high !== null && low < high && (!growing || low > 0)
+    ? { min: low, max: high }
+    : null;
+}
+
+/** A scale's distances as they are shown: the host's, or good ones. */
+export function scaleLimits(scale: Scale, points: number) {
+  const { min, max } = ends(scale) ?? { min: 0, max: 100 };
+  const few = points > 0 && points < PARTLY_FROM;
+  const [full, none] = scale.growing
+    ? [few ? 25 : 10, 100]
+    : [few ? nice((max - min) * 0.04) : 0, nice((max - min) * 0.25)];
+  const shown = scale.full ?? String(full);
+  return { full: shown, none: scale.none ?? String(Math.max(none, (numberOf(shown) ?? 0) * 2)) };
+}
+
+/** How a scale's answers are judged, for those with numbers that can be told. */
+export function scaleJudging(scale: Scale, points: number) {
+  const shown = scaleLimits(scale, points);
+  const full = numberOf(shown.full);
+  const none = points > 0 && points < PARTLY_FROM ? full : numberOf(shown.none);
+  return full !== null && full >= 0 && none !== null && none >= full ? { full, none } : null;
+}
+
+/** Where each thing belongs, as far as it is written; with words by the order of the list. */
+function scaleValues(scale: Scale, things: Block[]): Record<string, number> {
+  return Object.fromEntries(
+    things.filter(full).flatMap((thing, index) => {
+      const value = scale.words ? index + 1 : numberOf(thing.value ?? '');
+      return value === null ? [] : [[thing.id, value]];
+    }),
+  );
+}
+
+function scaleTodo(scale: Scale, things: Block[], points: number): string | null {
+  const filled = things.filter(full);
+  if (filled.length < (ruleOf(scale) === 'order' ? 2 : 1)) {
+    return 'studio.todo.things';
+  }
+  if (filled.length > MAX_THINGS) {
+    return 'studio.todo.tooManyThings';
+  }
+  if (scale.words) {
+    return scale.low.trim() && scale.high.trim() ? null : 'studio.todo.words';
+  }
+  const range = ends(scale);
+  if (!range) {
+    return 'studio.todo.ends';
+  }
+  const values = scaleValues(scale, things);
+  if (
+    filled.some(
+      ({ id }) => values[id] === undefined || values[id] < range.min || values[id] > range.max,
+    )
+  ) {
+    return 'studio.todo.values';
+  }
+  return ruleOf(scale) === 'order' || scaleJudging(scale, points)
+    ? null
+    : 'studio.todo.scaleDistances';
+}
+
 /** What is right in a field, as far as it is written. */
 function typedRight(field: Field, points: number): TypedRight | null {
   if (field.how === 'number') {
@@ -423,7 +609,8 @@ export function todo(model: Model, points: number, expand: Expand): string | nul
   const picks = picking(model);
   const maps = askedMaps(model);
   const typed = fields(model);
-  const asks = (picks ? 1 : 0) + maps.length + typed.length;
+  const placed = scales(model);
+  const asks = (picks ? 1 : 0) + maps.length + typed.length + placed.length;
   if (!asks) {
     return 'studio.todo.area';
   }
@@ -461,6 +648,12 @@ export function todo(model: Model, points: number, expand: Expand): string | nul
       return 'studio.todo.distances';
     }
   }
+  for (const { scale, things } of placed) {
+    const left = scaleTodo(scale, things, points);
+    if (left) {
+      return left;
+    }
+  }
   for (const { field } of typed) {
     const left = fieldTodo(field!, points);
     if (left) {
@@ -496,6 +689,15 @@ function design(
       asks.push({ id: block.ask!.id, do: block.ask!.do, blocks: [block.id] });
     } else if (block.block === 'field') {
       asks.push({ id: block.field!.ask, do: 'type', blocks: [block.id] });
+    } else if (block.block === 'scale') {
+      const { things, scale } = scales(model).find((each) => each.block === block)!;
+      asks.push({
+        id: scale.ask,
+        do: 'place',
+        blocks: things.filter(keep).map((thing) => thing.id),
+        on: block.id,
+        rule: ruleOf(scale),
+      });
     } else if (block.id === picked[0]) {
       asks.push({ id: model.click.id, do: 'click', blocks: picked, pick: model.click.pick });
     }
@@ -528,7 +730,28 @@ function fieldBlock(id: string, { how, list, own, unit }: Field): DesignBlock {
   };
 }
 
-function stored({ id, block, text, file, map, field }: Block): DesignBlock {
+/** A scale as it is saved, or as far as it can be shown while it is being written. */
+function scaleBlock(id: string, scale: Scale): DesignBlock {
+  if (scale.words) {
+    return { id, block: 'scale', low: scale.low.trim(), high: scale.high.trim() };
+  }
+  const min = numberOf(scale.min) ?? 0;
+  const written = numberOf(scale.max);
+  const unit = scale.unit.trim();
+  return {
+    id,
+    block: 'scale',
+    min,
+    max: written !== null && written > min ? written : min + 100,
+    ...(unit ? { unit } : {}),
+    ...(scale.growing && min > 0 ? { growing: true } : {}),
+  };
+}
+
+function stored({ id, block, text, file, map, field, scale }: Block): DesignBlock {
+  if (block === 'scale') {
+    return scaleBlock(id, scale!);
+  }
   if (block === 'map') {
     return { id, block, ...mapBlock(map!) };
   }
@@ -554,6 +777,12 @@ export function solutionOf(model: Model, points: number, expand: Expand): Design
       }
     }
   }
+  for (const { scale, things } of scales(model)) {
+    const values = scaleValues(scale, things);
+    if (Object.keys(values).length) {
+      solution[scale.ask] = values;
+    }
+  }
   for (const { field } of fields(model)) {
     const typed = typedRight(field!, points);
     if (typed) {
@@ -573,7 +802,11 @@ export function questionDesign(
   const made = design(model, full, stored);
   const solution = solutionOf(model, points, expand);
   for (const ask of made.asks) {
-    if (ask.do !== 'name') {
+    if (ask.do === 'place') {
+      const { scale } = scales(model).find((each) => each.scale.ask === ask.id)!;
+      const values = (solution[ask.id] ?? {}) as Record<string, number>;
+      ask.right = ask.rule === 'near' ? { values, ...scaleJudging(scale, points)! } : { values };
+    } else if (ask.do !== 'name') {
       ask.right = solution[ask.id] ?? (ask.do === 'click' ? [] : undefined);
     }
   }
@@ -594,7 +827,7 @@ export function previewDesign(model: Model, expand: Expand): Design {
         const marks = expand(block.map!);
         return stored({ ...block, map: { ...block.map!, marks, set: undefined } });
       }
-      if (block.block === 'field') {
+      if (block.block === 'field' || block.block === 'scale') {
         return stored(block);
       }
       if (block.block === 'text') {
@@ -627,6 +860,9 @@ export function typeDesign(model: Model, ticked: ReadonlySet<string>): Design {
       const { view, country, layers } = mapBlock(block.map!);
       return { id, block: 'map', view, ...(country ? { country } : {}), layers };
     }
+    if (block.block === 'scale') {
+      return scaleBlock(id, block.scale!);
+    }
     if (block.block === 'field') {
       const made = fieldBlock(id, block.field!);
       // An own list may tell what the question is about: only when ticked.
@@ -656,8 +892,10 @@ export function shape({ rows, asks }: Design): string {
                 ? [block.view, block.country, [...(block.layers ?? [])].sort()]
                 : block.block === 'field'
                   ? [block.number, block.unit, block.list]
-                  : null;
-            return JSON.stringify([block.block, ask?.do, ask?.pick, settings]);
+                  : block.block === 'scale'
+                    ? [block.min, block.max, block.unit, block.growing, block.low, block.high]
+                    : null;
+            return JSON.stringify([block.block, ask?.do, ask?.pick, ask?.rule, settings]);
           })
           .filter((kind, i, all) => kind !== all[i - 1]),
       ),
@@ -666,13 +904,16 @@ export function shape({ rows, asks }: Design): string {
 }
 
 export interface ShapePart {
-  key: 'text' | 'picture' | 'map' | 'field' | 'answer' | 'pictureAnswer';
+  key: 'text' | 'picture' | 'map' | 'field' | 'scale' | 'answer' | 'pictureAnswer';
   count: number;
 }
 
 /** What a layout holds, for the name it is suggested to have. */
 export function shapeParts({ rows, asks }: Design): ShapePart[] {
-  const picked = new Set(asks.find((ask) => ask.do === 'click')?.blocks);
+  // What is picked among, or placed on a scale, counts as answers.
+  const picked = new Set(
+    asks.filter((ask) => ask.do === 'click' || ask.do === 'place').flatMap((ask) => ask.blocks),
+  );
   const all = rows.flat().flatMap((area) => area.blocks);
   const chosen = all.filter((block) => picked.has(block.id));
   const shown = all.filter((block) => !picked.has(block.id));
@@ -682,6 +923,7 @@ export function shapeParts({ rows, asks }: Design): ShapePart[] {
     { key: 'picture', count: shown.filter((block) => block.block === 'media').length },
     { key: 'map', count: all.filter((block) => block.block === 'map').length },
     { key: 'field', count: all.filter((block) => block.block === 'field').length },
+    { key: 'scale', count: all.filter((block) => block.block === 'scale').length },
     { key: pictures ? 'pictureAnswer' : 'answer', count: chosen.length },
   ];
   return parts.filter((part) => part.count > 0);

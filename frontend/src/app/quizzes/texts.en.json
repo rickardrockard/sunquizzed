@@ -248,7 +248,8 @@
       "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": "The picture on one side, the answers on the other.",
       "6bb34e90-1363-486d-a292-ede9e9421bfa": "A question and a map, to point out a country, a region or a place.",
       "597ea1de-b2e1-47f0-8bc0-26ff50c78802": "A map with something marked: what is it called? One country, or as many as there is time for.",
-      "faddf717-1524-4554-9bb6-dc9a24a08fbd": "The players write a text or a number."
+      "faddf717-1524-4554-9bb6-dc9a24a08fbd": "The players write a text or a number.",
+      "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Years, prices, sizes or what you like, along a line."
     },
     "back": "Back to the quiz",
     "startOver": "Start over",
@@ -317,7 +318,13 @@
       "texts": "Write 1–20 right answers, one on each line.",
       "own": "Write 2–500 entries in your list, each at most 100 characters.",
       "items": "Choose what is right from the list.",
-      "parts": "There are more than 250 parts. Remove some."
+      "parts": "There are more than 250 parts. Remove some.",
+      "things": "Write what is to be placed on the scale: for an order, at least two things.",
+      "tooManyThings": "A scale holds at most 12 things.",
+      "words": "Write the words at both ends of the scale.",
+      "ends": "Write two numbers for the scale, the lower one first; with growing steps above 0.",
+      "values": "Give every thing a value on the scale.",
+      "scaleDistances": "Write how near is right."
     },
     "share": "Share as a question type",
     "shareHelp": "You and other hosts can then begin from this layout. Pictures and what is right are never shared.",
@@ -337,7 +344,9 @@
       "map": "{{count}} map",
       "maps": "{{count}} maps",
       "field": "1 field",
-      "fields": "{{count}} fields"
+      "fields": "{{count}} fields",
+      "scale": "scale",
+      "scales": "{{count}} scales"
     },
     "saved": "The question is saved in your quiz",
     "typeNotSaved": "The question is saved. Only the question type was not.",
@@ -378,7 +387,8 @@
       "text": "A question, a clue or an answer",
       "picture": "To look at or to choose among",
       "map": "The world, a part of it or a country",
-      "field": "Players type a text, a number or a choice from a list"
+      "field": "Players type a text, a number or a choice from a list",
+      "scale": "A line to place things on"
     },
     "pinHere": "Players answer on the map",
     "mapUp": "Move the map up, area {{number}}",
@@ -496,7 +506,31 @@
       "title": "Ready-made questions",
       "hint": "As they are, or change them first. It becomes your own copy.",
       "failed": "The ready-made question could not be fetched."
-    }
+    },
+    "addScale": "Scale",
+    "addThing": "Thing",
+    "thingHint": "Thing {{number}}",
+    "thingUp": "Move thing {{thing}} up, area {{number}}",
+    "thingRemove": "Remove thing {{thing}}, area {{number}}",
+    "scaleRemove": "Remove the scale, area {{number}}",
+    "scale": {
+      "between": "The scale goes between",
+      "numbers": "numbers",
+      "words": "words",
+      "min": "From",
+      "max": "To",
+      "low": "At one end",
+      "high": "At the other end",
+      "order": "The list is in the right order: the first is nearest “{{low}}”.",
+      "more": "More choices",
+      "growing": "Each step is so many times larger",
+      "rule": "Right is",
+      "nearRule": "near the value",
+      "orderRule": "the right order",
+      "value": "Value",
+      "where": "Where thing {{thing}} belongs, area {{number}}"
+    },
+    "scaleUp": "Move the scale up, area {{number}}"
   },
   "trial": {
     "try": "Try",
@@ -523,6 +557,9 @@
     },
     "faddf717-1524-4554-9bb6-dc9a24a08fbd": {
       "name": "Write the answer"
+    },
+    "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": {
+      "name": "Place on a scale"
     }
   },
   "quizzes": {

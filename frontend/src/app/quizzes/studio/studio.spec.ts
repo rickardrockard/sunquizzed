@@ -1068,3 +1068,87 @@ describe('Typing and naming in the studio', () => {
     expect(page.querySelector<HTMLInputElement>('#points')!.value).toBe('1');
   });
 });
+
+describe('A scale in the studio', () => {
+  const SCALE = '7c2a35f5-2903-402c-aaaa-d74e5609bdaf';
+  const scaleType = {
+    id: SCALE,
+    name: 'Place on a scale',
+    own: false,
+    hidden: false,
+    design: {
+      rows: [
+        [{ id: 'a1', blocks: [{ id: 'b1', block: 'text' }] }],
+        [
+          {
+            id: 'a2',
+            blocks: [
+              { id: 's', block: 'scale', min: 0, max: 100 },
+              { id: 'b2', block: 'text' },
+              { id: 'b3', block: 'text' },
+              { id: 'b4', block: 'text' },
+            ],
+          },
+        ],
+      ],
+      asks: [{ id: 'k1', do: 'place', blocks: ['b2', 'b3', 'b4'], on: 's', rule: 'near' }],
+    },
+  };
+  const where = () => [...page.querySelectorAll<HTMLInputElement>('input.where')];
+  async function type(field: HTMLInputElement, value: string) {
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    await render();
+  }
+
+  it('is among the suggestions, and saves what was written with its values', async () => {
+    await start('new', [scaleType]);
+    await begin(texts.questionType[SCALE].name);
+    await write(0, 'When?');
+    await write(1, 'The first one');
+    expect(todo()).toContain(studio.todo.values);
+    await type(where()[0], '1,000');
+    expect(where()[0].value).toBe('1000');
+    await type(where()[0], '10');
+    expect(todo()).toContain(studio.ready);
+    // The layout is the suggestion's own, so there is nothing to share.
+    expect(share().checked).toBe(false);
+
+    const sent = await sentQuestion();
+    const { rows, asks } = sent.request.body.design;
+    const [scale, thing] = rows[1][0].blocks;
+    expect(rows[1][0].blocks).toHaveLength(2);
+    expect(scale).toEqual({ id: scale.id, block: 'scale', min: 0, max: 100 });
+    expect(asks).toEqual([
+      {
+        id: expect.any(String),
+        do: 'place',
+        blocks: [thing.id],
+        on: scale.id,
+        rule: 'near',
+        right: { values: { [thing.id]: 10 }, full: 0, none: 20 },
+      },
+    ]);
+    await saved(sent);
+  });
+
+  it('is added from the menu with two things to fill in, and only once in an area', async () => {
+    await start();
+    await begin(studio.empty);
+    await add(studio.addScale);
+    expect(where()).toHaveLength(2);
+    expect(page.querySelector('.area .switch')).toBeNull();
+    page.querySelector<HTMLButtonElement>('app-block-menu .add')!.click();
+    await render();
+    const offered = [...page.querySelectorAll('[role=menuitem] strong')].map((each) =>
+      each.textContent!.trim(),
+    );
+    expect(offered).not.toContain(studio.addScale);
+
+    // Between words the list is in the right order, and no values are written.
+    button(studio.scale.words).click();
+    await render();
+    expect(where()).toHaveLength(0);
+    expect(todo()).toContain(studio.todo.things);
+  });
+});
