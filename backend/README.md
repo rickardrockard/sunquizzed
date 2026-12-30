@@ -20,7 +20,7 @@ With Java 25 installed, `./mvnw verify` is enough.
 
 Running games are played in memory and saved to the table `saved_game` as they go, without the answers to an open question ([ADR 0021](../docs/adr/0021-saving-running-games.md)). Never run two backends on one database.
 
-`questiontype` holds the question types, building blocks and designs (`Asks`, one class per `do`), `quiz` the quizzes and questions, `game` the live games, `result` the finished ones, `media` the uploaded files, `map` the files of the studio's map ([made by a script](../scripts/map/README.md)), `account` login and access, also the administrator's, `admin` the administrator's view of users. A new path needs a rule in `account/SecurityConfiguration` (under `/api/admin` in `adminRules`), or it is not found; `AccessTest` lists every path. A new block is a component that implements `ContentBlock`, `InputBlock` or `ScoringBlock`; it is found by its name in a type.
+`questiontype` holds the question types, building blocks and designs (`Asks`, one class per `do`), `quiz` the quizzes and questions, `game` the live games, `result` the finished ones, `media` the uploaded files, `link` what MeTube fetches from a link ([the contract](../docs/contracts/links.md)), `map` the files of the studio's map ([made by a script](../scripts/map/README.md)), `account` login and access, also the administrator's, `admin` the administrator's view of users. A new path needs a rule in `account/SecurityConfiguration` (under `/api/admin` in `adminRules`), or it is not found; `AccessTest` lists every path. A new block is a component that implements `ContentBlock`, `InputBlock` or `ScoringBlock`; it is found by its name in a type.
 
 `ModuleBoundariesTest` keeps the modules apart. A type that another module is to use, and the owner of a new table, are added to the lists at its top.
 
@@ -41,6 +41,7 @@ Running games are played in memory and saved to the table `saved_game` as they g
 | `LOG_FORMAT` | empty, for text; `ecs` for JSON lines |
 | `KEYCLOAK_URL` | `http://keycloak:8080`: Keycloak as the backend reaches it |
 | `KEYCLOAK_CLIENT_SECRET` | empty: the secret of the client `sunquizzed`, needed to log in |
+| `METUBE_ADDRESS` | empty: no fetching from links, see [From a link](../README.md#from-a-link) |
 | `MEDIA_PATH` | `/var/lib/sunquizzed/media`: where uploaded files are written. Set it to run outside the image |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | empty: no administrator ([ADR 0024](../docs/adr/0024-the-administrator.md)); the password needs 15 characters |
 | `MEDIA_IMAGE_MB`, `MEDIA_SOUND_MB`, `MEDIA_VIDEO_MB`, `MEDIA_TOTAL_GB`, `MEDIA_USER_GB` | 5, 5, 15, 100, 10: see [Media files](../README.md#media-files) |

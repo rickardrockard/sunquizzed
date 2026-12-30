@@ -430,6 +430,7 @@ Every setting of the app's image, as lines of `app.env`:
 | `KEYCLOAK_REALM` | no | `sunquizzed` | The app's realm in Keycloak. Another name lets a second installation share the Keycloak ([step 15](#15-try-unfinished-work-beside-it)). Changed on an installation in use, its accounts no longer match |
 | `MEDIA_IMAGE_MB`, `MEDIA_SOUND_MB`, `MEDIA_VIDEO_MB` | no | `5`, `5`, `15` | The largest file of each kind: see [media files](../README.md#media-files) |
 | `MEDIA_TOTAL_GB`, `MEDIA_USER_GB` | no | `100`, `10` | All files together, and of one account |
+| `METUBE_ADDRESS` | no | empty | Your own MeTube, never on the internet: see [from a link](../README.md#from-a-link) |
 | `JAVA_HEAP` | no | a quarter of `--memory`, or `512m` | The Java heap, such as `1g` |
 | `LOG_FORMAT` | no | empty | `ecs` for the app's log as JSON lines |
 | `KEYCLOAK_USER` | no; **yes** with `--user` on Keycloak | `1000:0` | The user that Keycloak runs as. Read by `keycloak-files`, not by the app |
