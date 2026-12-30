@@ -1,6 +1,6 @@
 # 0033: Parts of a sound or video belong to the question, and are played from the whole file
 
-Status: proposed (2026-12-30)
+Status: accepted (user, 2026-12-30)
 
 ## Context
 

@@ -228,6 +228,8 @@ Nothing plays by itself after a reload, or once closed; then all can be played a
 
 **What gives the answer away:** a file's name is random, and titles in it are removed (ADR 0016). `name`, as the host sees it, is never sent to players. With `players`, a phone has the address of the whole file: the app plays only the parts so far, but someone who looks inside the browser can hear the rest, also of coming clues. The studio says so where parts are chosen, and that a file for each part avoids it.
 
+**A video on phones** may be 50 MB, for each of them. Where the quiz plays on phones, the studio says so with the file's size, by the video and by the choice of `players`.
+
 **In the studio,** also on a phone: the file comes from own files, an upload or a [link](links.md). It is played with a line to drag in. "Lägg till en del" gives a part with the buttons "Börja här" and "Sluta här", which take the time being heard; exact times to write as `1:02.5`, with 0.1 s less or more on each side; "Spela delen"; which clue it comes with; and up, down and remove. "Spela allt" plays as in the game. Without parts it says "Hela filen spelas". A fetch that is under way shows in the block; the file lands among the own files if the page is left.
 
 ## Quizzes that come with the app

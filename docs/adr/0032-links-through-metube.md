@@ -1,6 +1,6 @@
 # 0032: Links are fetched by a MeTube beside the app, and only from YouTube
 
-Status: proposed (2026-12-30)
+Status: accepted (user, 2026-12-30)
 
 ## Context
 

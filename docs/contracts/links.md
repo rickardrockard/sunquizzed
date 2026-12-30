@@ -50,7 +50,7 @@ DELETE /api/media/links/{id}  204: stops it, or takes a finished one off the lis
 | | |
 |---|---|
 | `link_unavailable` | private, removed, for adults, live, or refused by YouTube |
-| `link_too_long` | with `"max":157`, the seconds that fit. The studio then offers `from` and `to` |
+| `link_too_long` | with `"max":524`, the seconds that fit. The studio then offers `from` and `to` |
 | `link_timeout` | more than 10 minutes in MeTube |
 | `metube_unavailable` | no answer for a minute, or turned off |
 | `file_too_large`, `unsupported_file`, `own_storage_full`, `storage_full` | as for an upload |
@@ -60,7 +60,7 @@ DELETE /api/media/links/{id}  204: stops it, or takes a finished one off the lis
 | | kbit/s | with the usual limits |
 |---|---|---|
 | Sound, M4A | 135 | 5 min 10 s |
-| Video 720p, 480p, 360p: the best that fits | 2500, 1200, 800 | 50 s, 1 min 44 s, 2 min 37 s |
+| Video 720p, 480p, 360p: the best that fits | 2500, 1200, 800 | 2 min 47 s, 5 min 49 s, 8 min 44 s |
 
 ## How the server uses MeTube
 
@@ -74,6 +74,6 @@ A row in the database from before MeTube is asked until its copy is gone, so a r
 
 An unknown entry after a restart is added again, once. A deleted account's rows stay without an owner until step 5 is done.
 
-Redirects are not followed, connecting may take 5 s, and answers are read to at most 20 MB. MeTube's answers are not trusted: a `filename` with `..`, a leading `/` or a control character is refused.
+Redirects are not followed, connecting may take 5 s, and MeTube's lists are read to at most 20 MB, a file to the limit of its kind. MeTube's answers are not trusted: a `filename` with `..`, a leading `/` or a control character is refused.
 
 **Logged:** the account's id, the fetch's id, the video's id, sound or video, seconds, bytes and how it ended; MeTube's message, cut to 300 characters without line breaks, only when it failed. Titles are not logged. `GET /history` holds what others fetched with the same MeTube: nothing of it is logged or sent on.

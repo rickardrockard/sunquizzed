@@ -8,7 +8,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 - From going online (M9), not planned:
   - the upload speed at home: a 300 kB image to 200 players takes about 5 s at 100 Mbit/s and 24 s at 20 Mbit/s. A smaller copy for phones can be made from the stored image
   - worth a review of their own: attacks from very many addresses; keeping system packages in the images up to date; unusual sound and video files; privacy law, which matters if a school uses the app
-  - `e2e/https-proxy/nginx.conf` says 15m "as README.md says to", which is 20m now
 - Media, if it is asked for: converting video on the server, and a smaller copy of images for phones where the uplink is slow.
 - Two tabs that press Join at the same instant become two players (unlikely; the host can remove one).
 - Two rules work but have no test: a held Enter does not confirm a removal (`player-list.ts`, `once`), and no message about a failed removal for a player who is gone after all (`host-game.ts`, `failure`).
@@ -164,6 +163,15 @@ Sending an invite link by email from the app.
 
 Designed: ADR 0030, 0032 and 0033, `docs/contracts/links.md`, and "Sound and video" in `docs/contracts/studio.md`. The user, 2026-12-30: MeTube in one step with sound and video, not after it; everyone with an account may use it once the administrator turns it on; `METUBE_ADDRESS` is already set in the user's container, do not rename it; a question can play several parts of a file, also as clues, "last play the chorus for the least amount of points". This replaces "No YouTube links". Left out: only the sound of an uploaded video.
 
+**The limit for a video becomes 50 MB,** as the usual value (user, 2026-12-30; it was 15). What follows:
+
+- **Proxies in front** must take 60 MB. Everyone who upgrades has to change theirs, and the release notes say so. Until then such a proxy refuses files over 20 MB.
+- **Space stays** at 10 GB per account, now 200 of the largest videos instead of 680, and 100 GB in all. Lower it with `MEDIA_USER_GB` on a small disk. Backups grow with the files.
+- **The checks** need no more memory or time: the file is copied in pieces of 64 kB, and of a video only its lists are read (seen in the code, not measured).
+- **nginx** stores what is being uploaded in `/tmp` of its container before the login is checked: at 20 at once per address, 1 GB instead of 300 MB. The app's free gigabyte is measured in the media folder, not there.
+- **On the big screen,** the usual, one device plays 2.5 Mbit/s in 720p.
+- **On phones,** 20 players take 50 Mbit/s together in 720p, and up to 1 GB for one video; an uplink of 20 Mbit/s carries about 8, and answers wait behind. Each phone may use 50 MB of its mobile data. So phones still fetch nothing before a press, and the studio says what it costs. A sound is 135 kbit/s: 3 Mbit/s for 20.
+
 **The conversion.** The user has nothing to keep, but others may. The least that is safe is all of ADR 0030, as each short cut costs as much or loses someone's work:
 
 - Leaving out the history saves only the answers of three inputs, and the history page would need games without questions.
@@ -223,7 +231,7 @@ A player does a quiz alone, whenever they like, and the score is registered. Whe
 
 **The user, 2026-12-30:** "They would work great with the pre-made quizzes, you can practice your geography skills by naming countries."
 
-**Proposed by the lead, in two steps:**
+**Decided** (user, 2026-12-30): M14, straight after M13, in two steps:
 
 1. **Practice:** "Öva" beside a ready-made quiz and an own one. Alone, without a PIN or a big screen, the right answers after each question, as often as one likes, with the own best result, and again with only what was wrong or missed.
 2. **Share by a link,** with a scoreboard, as described above.
