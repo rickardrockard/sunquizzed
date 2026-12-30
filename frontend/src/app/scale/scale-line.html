@@ -1,0 +1,219 @@
+@let measure = ruler();
+@let box = layout();
+@if (!closed()) {
+  <!-- Always as high, so that nothing below it moves under a finger. -->
+  <div class="panel">
+    <div class="held">
+      @if (held(); as thing) {
+        @if (!locked()) {
+          <button
+            type="button"
+            class="thing taken"
+            data-thing
+            (click)="click($event, thing.id)"
+            (keydown)="key($event, thing.id)"
+            (pointerdown)="down($event, thing.id)"
+            (pointermove)="move($event)"
+            (pointerup)="up($event)"
+            (pointercancel)="up($event)"
+          >
+            <app-thing-name [thing]="thing" [number]="number(thing)" />
+          </button>
+          @if (left() > 1) {
+            <button
+              type="button"
+              class="button another"
+              (pointerup)="button($event, another)"
+              (click)="button($event, another)"
+            >
+              {{ 'scale.another' | translate }}
+            </button>
+          }
+        }
+      } @else {
+        <p class="soft">{{ 'scale.allPlaced' | translate }}</p>
+      }
+    </div>
+    @let chosen = fine();
+    <div class="fine">
+      @if (!chosen) {
+        @if (held() && !locked()) {
+          <p class="hint">
+            {{ 'scale.press' | translate }}
+            @if (left()) {
+              {{ 'scale.left' | translate: { count: left() } }}
+            }
+          </p>
+        }
+      } @else {
+        <button
+          type="button"
+          class="button step"
+          [attr.aria-disabled]="locked()"
+          [attr.aria-label]="
+            measure.words
+              ? ('scale.toward' | translate: { end: scale().low })
+              : ('scale.lower' | translate)
+          "
+          (pointerup)="button($event, lower)"
+          (click)="button($event, lower)"
+        >
+          <app-icon name="minus" />
+        </button>
+        <p>
+          <strong>{{ chosen.text }}</strong>
+          <span class="of">
+            @if (chosen.thing.text) {
+              {{ chosen.thing.text }}
+            } @else {
+              {{ 'scale.picture' | translate: { number: number(chosen.thing) } }}
+            }
+          </span>
+        </p>
+        <button
+          type="button"
+          class="button step"
+          [attr.aria-disabled]="locked()"
+          [attr.aria-label]="
+            measure.words
+              ? ('scale.toward' | translate: { end: scale().high })
+              : ('scale.higher' | translate)
+          "
+          (pointerup)="button($event, higher)"
+          (click)="button($event, higher)"
+        >
+          <app-icon name="plus" />
+        </button>
+      }
+    </div>
+  </div>
+}
+@if (measure.words) {
+  <p class="end">{{ scale().low }}</p>
+} @else if (scale().unit) {
+  <p class="end soft">{{ scale().unit }}</p>
+}
+<div #area class="area">
+  <!-- A pointer's way to place; the keyboard has the things themselves. -->
+  <div
+    #line
+    class="line"
+    [style.height.px]="box.height"
+    (pointerdown)="touch($event)"
+    (pointerup)="press($event)"
+  >
+    <svg width="100%" [attr.height]="box.height" aria-hidden="true">
+      <line
+        class="axis"
+        [attr.x1]="box.axis"
+        [attr.x2]="box.axis"
+        [attr.y1]="box.pad"
+        [attr.y2]="box.height - box.pad"
+      />
+      @for (tick of box.ticks; track $index) {
+        <line
+          class="tick"
+          [attr.x1]="box.axis - 8"
+          [attr.x2]="box.axis"
+          [attr.y1]="tick.y"
+          [attr.y2]="tick.y"
+        />
+      }
+      @for (mark of marks(); track mark.thing.id) {
+        <path
+          class="lead"
+          [attr.d]="
+            'M' + box.axis + ' ' + mark.anchor + 'L' + (box.axis + 14) + ' ' + mark.label + 'h10'
+          "
+        />
+        @if (mark.yours !== null) {
+          <circle class="dot" [attr.cx]="box.axis" [attr.cy]="mark.yours" r="6" />
+        }
+        @if (mark.right !== null) {
+          <circle class="truth" [attr.cx]="box.axis" [attr.cy]="mark.right" r="8" />
+        }
+      }
+      @if (pickedMark(); as mark) {
+        @if (mark.right !== null && mark.yours !== null) {
+          <line
+            class="between"
+            [attr.x1]="box.axis"
+            [attr.x2]="box.axis"
+            [attr.y1]="mark.yours"
+            [attr.y2]="mark.right"
+          />
+        }
+      }
+    </svg>
+    @for (tick of box.ticks; track $index) {
+      <span
+        class="value"
+        aria-hidden="true"
+        [style.top.px]="tick.y"
+        [style.width.px]="box.axis - 10"
+      >
+        {{ tick.text }}
+      </span>
+    }
+    @for (mark of marks(); track mark.thing.id) {
+      <button
+        type="button"
+        class="thing placed"
+        data-thing
+        [class.taken]="held()?.id === mark.thing.id && !closed()"
+        [class.good]="closed() && mark.good === true"
+        [class.miss]="closed() && mark.good === false"
+        [style.top.px]="mark.label"
+        [style.left.px]="box.axis + 24"
+        [attr.aria-disabled]="locked() && !closed()"
+        (click)="click($event, mark.thing.id)"
+        (keydown)="key($event, mark.thing.id)"
+        (pointerdown)="down($event, mark.thing.id)"
+        (pointermove)="move($event)"
+        (pointerup)="up($event)"
+        (pointercancel)="up($event)"
+      >
+        <app-thing-name [thing]="mark.thing" [number]="mark.number" />
+        @if (!closed()) {
+          <span class="visually-hidden">{{ mark.text }}</span>
+        } @else {
+          <span class="detail">
+            @if (mark.good === true) {
+              <app-icon name="check" />
+            } @else if (mark.good === false) {
+              <app-icon name="cross" />
+            }
+            @if (rule() === 'order') {
+              <span>{{
+                'scale.rank' | translate: { right: mark.rank, count: things().length }
+              }}</span>
+              @if (mark.value !== undefined) {
+                &ngsp;<span>{{ 'scale.yourRank' | translate: { yours: mark.yourRank } }}</span>
+              }
+            }
+            @if (mark.rightText) {
+              &ngsp;<strong>{{ 'scale.right' | translate: { value: mark.rightText } }}</strong>
+            }
+            @if (mark.value === undefined) {
+              &ngsp;<span>{{ 'scale.missed' | translate }}</span>
+            } @else if (rule() !== 'order') {
+              @if (mark.exact) {
+                &ngsp;<span>{{ 'scale.exact' | translate }}</span>
+              } @else {
+                &ngsp;<span>{{ 'scale.yours' | translate: { value: mark.text } }}</span>
+                &ngsp;<span>{{ 'scale.off' | translate: { distance: mark.off } }}</span>
+              }
+            }
+            @if (mark.points !== undefined) {
+              &ngsp;<span>{{ 'scale.points' | translate: { points: mark.points } }}</span>
+            }
+          </span>
+        }
+      </button>
+    }
+  </div>
+</div>
+@if (measure.words) {
+  <p class="end">{{ scale().high }}</p>
+}
+<p class="visually-hidden" aria-live="polite">{{ said() }}</p>

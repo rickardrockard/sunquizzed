@@ -1,0 +1,26 @@
+{
+  "scale": {
+    "picture": "Picture {{number}}",
+    "press": "Press on the line.",
+    "allPlaced": "All are placed.",
+    "another": "Another one",
+    "left": "{{count}} left",
+    "lower": "Lower",
+    "higher": "Higher",
+    "toward": "Towards {{end}}",
+    "share": "{{percent}} % of the way from {{low}} to {{high}}",
+    "said": "{{name}}: {{value}}",
+    "unplaced": "{{name}}, not placed",
+    "line": "Scale from {{low}} to {{high}}",
+    "yours": "You: {{value}}",
+    "right": "Right: {{value}}",
+    "off": "{{distance}} off",
+    "exact": "Exactly right",
+    "missed": "Missed",
+    "points": "+{{points}}",
+    "rank": "Right place: {{right}} of {{count}}",
+    "yourRank": "yours: {{yours}}",
+    "allRight": "{{right}} of {{count}} had it all right",
+    "nobody": "Nobody placed anything."
+  }
+}

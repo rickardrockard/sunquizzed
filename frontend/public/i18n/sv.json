@@ -1139,5 +1139,29 @@
     "away": "Din nål är {{distance}} km bort.",
     "hits": "{{right}} av {{count}} hade rätt",
     "placeFirst": "Sätt nålen på kartan"
+  },
+  "scale": {
+    "picture": "Bild {{number}}",
+    "press": "Tryck på linjen.",
+    "allPlaced": "Alla är placerade.",
+    "another": "En annan",
+    "left": "{{count}} kvar",
+    "lower": "Lägre",
+    "higher": "Högre",
+    "toward": "Mot {{end}}",
+    "share": "{{percent}} % av vägen från {{low}} till {{high}}",
+    "said": "{{name}}: {{value}}",
+    "unplaced": "{{name}}, inte placerad",
+    "line": "Skala från {{low}} till {{high}}",
+    "yours": "Du: {{value}}",
+    "right": "Rätt: {{value}}",
+    "off": "{{distance}} fel",
+    "exact": "Helt rätt",
+    "missed": "Missad",
+    "points": "+{{points}}",
+    "rank": "Rätt plats: {{right}} av {{count}}",
+    "yourRank": "din: {{yours}}",
+    "allRight": "{{right}} av {{count}} hade allt rätt",
+    "nobody": "Ingen placerade något."
   }
 }

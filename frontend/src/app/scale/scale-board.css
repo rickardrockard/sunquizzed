@@ -1,0 +1,147 @@
+:host {
+  display: block;
+  height: 100%;
+  min-height: 18rem;
+  container-type: size;
+}
+.board {
+  --name: 24%;
+  --value: 5em;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6em;
+  height: 100%;
+  font-size: clamp(1rem, min(1.7cqw, 3.4cqh), 2rem);
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pool {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: 0;
+  overflow: hidden;
+}
+.thing {
+  max-width: 30%;
+  padding: 0.35em 0.8em;
+  border: 2px solid var(--color-edge);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.rows {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.row,
+.foot.under {
+  display: grid;
+  grid-template-columns: var(--name) 1fr var(--value);
+  align-items: center;
+  column-gap: 1em;
+}
+.row {
+  flex: 0 1 3em;
+  min-height: 0;
+}
+.name > strong {
+  flex: none;
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  min-width: 0;
+  font-size: 0.85em;
+  line-height: 1.1;
+}
+.strip {
+  position: relative;
+  height: 100%;
+  min-height: 1.6em;
+}
+.strip::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  border-top: 2px solid var(--color-line);
+}
+.dot,
+.truth {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+}
+.dot {
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--color-accent);
+  opacity: 0.55;
+}
+/* A diamond outline, apart from the round filled answers by shape too. */
+.truth {
+  width: 1em;
+  height: 1em;
+  border: 0.18em solid var(--color-correct);
+  rotate: 45deg;
+}
+.is {
+  white-space: nowrap;
+  color: var(--color-correct);
+}
+.foot {
+  flex: none;
+  padding-inline: 1em;
+}
+.foot.under {
+  padding-inline: 0;
+}
+.foot.under .axis {
+  grid-column: 2;
+}
+.axis {
+  position: relative;
+  height: 2.2em;
+  border-top: 0.2em solid var(--color-ink);
+}
+.mark {
+  position: absolute;
+  top: 0.3em;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+.mark::before {
+  content: '';
+  position: absolute;
+  top: -0.3em;
+  left: 50%;
+  height: 0.3em;
+  border-inline-start: 2px solid var(--color-ink);
+}
+.mark.first {
+  translate: none;
+}
+.mark.last {
+  translate: -100% 0;
+}
+.mark.first::before {
+  left: 0;
+}
+.mark.last::before {
+  left: 100%;
+}
+.sum {
+  text-align: center;
+}
