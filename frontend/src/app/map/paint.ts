@@ -383,21 +383,6 @@ export function paint(
     // Its name, whatever the layers, and it comes first.
     write(`✓ ${data.name(rightShape)}`, px(...rightShape.at), 15, 700, 'center', true);
   }
-  // The chosen one and what was not right come first, where there is room for only some.
-  const order: State[] = ['chosen', 'wrong', 'seldom', 'missed', 'named', 'right', 'some', 'often'];
-  const labelled = marks
-    .flatMap((mark) => {
-      const id = markId(mark);
-      const look = scene.looks[id];
-      const spot = 'area' in mark ? data.shape(mark.area)?.at : [mark.lon, mark.lat];
-      return look && spot ? [{ look, text: labelOf(data, id, look), spot }] : [];
-    })
-    .sort((a, b) => order.indexOf(a.look.state) - order.indexOf(b.look.state));
-  for (const { look, text, spot } of labelled) {
-    if (text) {
-      write(text, px(spot[0], spot[1]), 13, 700, 'center', look.state === 'chosen');
-    }
-  }
   const area = (shape: Shape, size: number) => {
     if (shape === rightShape || unnamed.has(shape.id)) {
       return;
@@ -447,10 +432,29 @@ export function paint(
       c.closePath();
       c.fill();
       c.stroke();
-      // A mark that is named has its label from the place's id, in the player's language.
+      // A mark that is named has its label below, from the place's id.
       if (mark.name && !scene.looks[markId(mark)]) {
         write(mark.name, [ax + 14 * u, ay], 13, 700, 'left', true);
       }
+    }
+  }
+  // Over the marks. The chosen one and what was not right come first, where there is room for
+  // only some.
+  const order: State[] = ['chosen', 'wrong', 'seldom', 'missed', 'named', 'right', 'some', 'often'];
+  const labelled = marks
+    .flatMap((mark) => {
+      const id = markId(mark);
+      const look = scene.looks[id];
+      const shape = 'area' in mark ? data.shape(mark.area) : undefined;
+      const spot = 'area' in mark ? shape?.at : [mark.lon, mark.lat];
+      return look && spot ? [{ look, text: labelOf(data, id, look), spot, area: !!shape }] : [];
+    })
+    .sort((a, b) => order.indexOf(a.look.state) - order.indexOf(b.look.state));
+  for (const { look, text, spot, area } of labelled) {
+    if (text) {
+      const [x, y] = px(spot[0], spot[1]);
+      const chosen = look.state === 'chosen';
+      write(text, [area ? x : x + 14 * u, y], 13, 700, area ? 'center' : 'left', chosen);
     }
   }
   if (at && scene.pin) {
