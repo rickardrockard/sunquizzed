@@ -3,6 +3,9 @@ import { FieldTree, FormField } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TIMINGS, Timing } from '../../game/game-state';
 
+/** What a new question is worth: the quiz's timing decides, not the question's own. */
+export const defaultPoints = (quizTiming: Timing) => (quizTiming === 'speed' ? 1000 : 1);
+
 /**
  * How a question is timed, or a whole quiz. Every choice is written out, also the long ones: a
  * list that drops down would cut them off on a phone.

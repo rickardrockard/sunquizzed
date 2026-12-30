@@ -166,6 +166,17 @@ class QuizRepository {
 				.update();
 	}
 
+	Timing timing(UUID id) {
+		return jdbc.sql("SELECT timing FROM quiz WHERE id = ?").param(id).query((row, number) -> timing(row)).single();
+	}
+
+	/** Gives the questions that are worth {@code from} points {@code to} instead. */
+	void repoint(UUID quizId, int from, int to) {
+		jdbc.sql("UPDATE question SET max_points = ? WHERE quiz_id = ? AND max_points = ?")
+				.params(to, quizId, from)
+				.update();
+	}
+
 	/** Deletes the questions too. */
 	void delete(UUID id) {
 		jdbc.sql("DELETE FROM quiz WHERE id = ?").param(id).update();
