@@ -96,8 +96,8 @@ export function fromDesign(
     rows,
     askId: copy ? randomUuid() : ask.id,
     pick: ask.pick ?? 'one',
-    // A stored choice is the host's: marking another answer must not change it.
-    touched: !copy && right.length > 0,
+    // A stored choice is the host's, and so is a type's "several": marking must not change it.
+    touched: ask.pick === 'many' || (!copy && right.length > 0),
     right,
   };
 }

@@ -272,6 +272,51 @@ describe('The studio', () => {
     expect(pressed(studio.pickOne)).toBe('true');
   });
 
+  it('keeps "several" from a type when the first answer is marked', async () => {
+    const design = structuredClone(trueFalse.design);
+    design.asks[0].pick = 'many';
+    await start('new', [{ ...trueFalse, design }]);
+    await begin(en.questionType[TRUE_FALSE].name);
+
+    await markRight('A');
+    expect(button(studio.pickMany).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('is not ready after a failed upload, until the box is removed', async () => {
+    await start();
+    await begin(en.questionType[TRUE_FALSE].name);
+    await markRight('A');
+    page.querySelector<HTMLButtonElement>('.pic')!.click();
+    await render();
+    await answer('GET', '/api/media', listed());
+    await chooseFile(
+      page.querySelector<HTMLInputElement>('app-file-picker input[type=file]')!,
+      new File(['x'], 'b.png', { type: 'image/png' }),
+    );
+    uploadOf('b.png').flush({ code: 'storage_full' }, { status: 409, statusText: 'Conflict' });
+    await render();
+
+    expect(todo()).toContain(studio.todo.uploadFailed);
+    await press(studio.save);
+    // Nothing is sent: `close` checks that no request is left.
+    await press(filled(studio.pictureRemove, { number: 2 }));
+    expect(todo()).toContain(studio.ready);
+  });
+
+  it('asks before another question drops what was typed during a save', async () => {
+    await start('new');
+    await begin(en.questionType[TRUE_FALSE].name);
+    await markRight('A');
+    const sent = await sentQuestion();
+    await write(0, 'Typed meanwhile');
+    await saved(sent);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    await press(studio.another);
+    expect(confirm).toHaveBeenCalled();
+    expect(textareas()[0].value).toBe('Typed meanwhile');
+  });
+
   it('builds areas under and beside each other, moves them, and undoes a removal', async () => {
     await start('new');
     await begin(en.questionType[TRUE_FALSE].name);

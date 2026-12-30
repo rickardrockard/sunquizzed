@@ -108,6 +108,8 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - Not reached by hand: the backend's own limit of 10 uploads at once, and the limit of 200 login pages.
 - Backend memory crept 5-10 MB a run over 40 runs of four games with pictures, and answers in the last four runs took up to 420 ms instead of about 100. Run longer if a server with much traffic grows.
 
+- From the review of M11-04, all rare: a list of types that failed to load while a saved question opened goes unsaid, and sharing may then show a type that the administrator hid (`studio-page.ts`); an old choice question switched to another type cannot be switched back without discarding (`quiz-editor.ts`, `selectable`); an "Other type" chosen for a quiz that then failed to load opens in the next quiz visited (`new-question.ts`); a faulty time is sent, hidden, if the quiz has no time limit. A question at the limits of length is too small to read on the big screen: the studio could warn.
+
 ## A design studio for question types
 
 **The user's vision for the end product** (2026-12-30, this description confirmed), to be split into milestones. What M6 built works, but is not this.

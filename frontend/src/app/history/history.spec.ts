@@ -375,6 +375,7 @@ describe('One game that was played', () => {
       `B The right ${en.result.wrong} ${en.answer.yours}`,
     ]);
     expect(outcomes()[0]).toContain(en.result.wrong);
+    expect(page.querySelector('li h2')!.textContent!.trim()).toBe('Which flag?');
   });
 
   it('shows each question with what was picked and what was right', async () => {

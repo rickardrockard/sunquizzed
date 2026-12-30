@@ -55,7 +55,6 @@
       <header class="top">
         <a class="button quiet" [routerLink]="['/quizzes', quizId()]">
           <app-icon name="back" /><span class="back-label">{{ 'studio.back' | translate }}</span>
-          <span class="visually-hidden narrow-only">{{ 'studio.back' | translate }}</span>
         </a>
         <app-language-choice class="push-end" />
         @if (!target()) {
@@ -345,7 +344,7 @@
           <a class="button primary" data-first-focus [routerLink]="['/quizzes', quizId()]">
             {{ 'studio.back' | translate }}
           </a>
-          <button type="button" class="button" (click)="another()">
+          <button type="button" class="button" (click)="startOver()">
             {{ 'studio.another' | translate }}
           </button>
           <button type="button" class="button" (click)="dialog.close()">

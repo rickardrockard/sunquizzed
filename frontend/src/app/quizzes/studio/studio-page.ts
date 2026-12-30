@@ -210,9 +210,16 @@ export class StudioPage {
     return !!error && toProblem(error).code === 'login_required';
   });
   private readonly busy = computed(() => [...this.uploads().values()].some((up) => up.busy()));
-  protected readonly left = computed(() =>
-    this.busy() ? 'studio.todo.upload' : todo(this.design()),
+  /** A box whose upload failed would be saved empty, or with its old picture. */
+  private readonly failedUpload = computed(() =>
+    blocks(this.design()).some(({ id }) => this.uploads().get(id)?.state()?.phase === 'failed'),
   );
+  protected readonly left = computed(() => {
+    if (this.busy()) {
+      return 'studio.todo.upload';
+    }
+    return this.failedUpload() ? 'studio.todo.uploadFailed' : todo(this.design());
+  });
   protected readonly preview = computed(() => previewDesign(this.design()));
   protected readonly solution = computed(() => right(this.design()));
   protected readonly quizTiming = computed(() =>

@@ -293,7 +293,8 @@
       "pictures": "Add at least two answers or pictures to choose from.",
       "right": "Mark what is right.",
       "tooMany": "Remove answers until there are at most 12.",
-      "upload": "Wait until the picture is uploaded."
+      "upload": "Wait until the picture is uploaded.",
+      "uploadFailed": "A picture could not be uploaded. Choose it again, or remove its box."
     },
     "share": "Share as a question type",
     "shareHelp": "You and other hosts can then begin from this layout. Pictures and what is right are never shared.",

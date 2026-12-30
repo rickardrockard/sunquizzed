@@ -1054,7 +1054,8 @@
       "pictures": "Lägg till minst två svar eller bilder att välja mellan.",
       "right": "Markera vad som är rätt.",
       "tooMany": "Ta bort svar tills det är högst 12.",
-      "upload": "Vänta tills bilden är uppladdad."
+      "upload": "Vänta tills bilden är uppladdad.",
+      "uploadFailed": "En bild kunde inte laddas upp. Välj den igen, eller ta bort rutan."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
