@@ -175,7 +175,7 @@ A question has a topic and several clues, shown one at a time. A player locks in
 - Time per clue, and moving on by hand or automatically. Today a question has one time limit and one maximum.
 - Possibly a number of clues that varies between questions. Today the type fixes the number of content blocks.
 
-**To settle with the user:** is a wrong answer final, or may the player try again after the next clue?
+**Settled with the user (2026-12-30), in M12:** clues work with every kind of question, everyone gets them at the same time, and the first answer is final. The example: point out a country on a map, first from a vague clue, then from more and more, for fewer and fewer points.
 
 ## Map answers
 
