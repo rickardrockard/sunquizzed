@@ -32,6 +32,9 @@
       </button>
     </span>
   </div>
+  <p class="small soft choose-say">
+    {{ (choosing() === 'right' ? 'studio.map.rightSay' : 'studio.map.markSay') | translate }}
+  </p>
   @if (ask.right; as right) {
     <div class="answer">
       <app-icon name="check" />

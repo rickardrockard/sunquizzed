@@ -706,6 +706,16 @@ async function tryPin(lat: number, lon: number) {
 }
 
 describe('A map in the studio', () => {
+  it('says when players see what is chosen, for both ways of choosing', async () => {
+    await start('new', [pinType]);
+    await begin(texts.questionType[PIN].name);
+    await sendsFacts();
+    const say = () => page.querySelector('.choose-say')!.textContent!.trim();
+    expect(say()).toBe(studio.map.rightSay);
+    await press(studio.map.mark);
+    expect(say()).toBe(studio.map.markSay);
+  });
+
   it('asks where Burkina Faso is, with a sentence and a search', async () => {
     await startMap();
     await begin(texts.questionType[PIN].name);
