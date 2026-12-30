@@ -24,7 +24,7 @@ class BlockValuesTest {
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private final QuestionTypes types = new QuestionTypes(null, JSON, List.of(new TextBlock()),
-			List.of(new ChoiceBlock()), List.of(new ChoiceMatchBlock()));
+			List.of(new ChoiceBlock()), List.of(new ChoiceMatchBlock()), List.of());
 
 	private static final QuestionType MULTIPLE = type("""
 			[{"block":"text"}]""", """

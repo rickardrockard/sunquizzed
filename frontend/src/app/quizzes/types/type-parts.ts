@@ -42,6 +42,10 @@ export class TypeParts {
 
   protected readonly parts = computed<Part[]>(() => {
     const { content, input } = this.type();
+    // A type with a design has no parts to name yet.
+    if (!content) {
+      return [];
+    }
     const texts = content.filter(({ block }) => block === 'text').length;
     const files = content.filter(({ block }) => block === 'media').length;
     const unknown = texts + files < content.length;
@@ -71,6 +75,6 @@ export class TypeParts {
   });
 
   protected readonly fixed = computed(
-    () => (this.type().input['options'] as { id: string; text: string }[] | undefined) ?? [],
+    () => (this.type().input?.['options'] as { id: string; text: string }[] | undefined) ?? [],
   );
 }

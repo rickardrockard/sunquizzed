@@ -34,7 +34,9 @@ export function plainText(value: unknown): string | null {
 
 /** Whether every value of the type can be edited, so that saving replaces none unseen. */
 export function canEdit(type: QuestionType): boolean {
+  // A type with a design is for the studio (ADR 0028): it has no blocks to edit.
   return (
+    !!type.content &&
     type.content.every(({ block }) => !!contentBlock(block)) &&
     inputBlock(type)?.scoring === type.scoring.block
   );

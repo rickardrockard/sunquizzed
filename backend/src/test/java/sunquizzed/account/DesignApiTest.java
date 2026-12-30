@@ -1,0 +1,265 @@
+package sunquizzed.account;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static sunquizzed.account.Player.host;
+import static sunquizzed.account.Player.join;
+import static sunquizzed.account.Quizzes.json;
+import static sunquizzed.error.ProblemAssertions.assertProblem;
+import static sunquizzed.media.Samples.resource;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import sunquizzed.game.LiveClient;
+import sunquizzed.media.Samples;
+import tools.jackson.databind.JsonNode;
+
+/** Questions and types with a design over the API, see {@code docs/contracts/studio.md}. */
+class DesignApiTest extends AccountTest {
+
+	private static final Path FOLDER;
+	static {
+		try {
+			FOLDER = Files.createTempDirectory("media");
+		}
+		catch (IOException failure) {
+			throw new UncheckedIOException(failure);
+		}
+	}
+
+	@DynamicPropertySource
+	static void folder(DynamicPropertyRegistry registry) {
+		registry.add("sunquizzed.media.folder", FOLDER::toString);
+		registry.add("sunquizzed.media.min-free-bytes", () -> 0);
+	}
+
+	private static final String TRUE_OR_FALSE = "7c1e5a90-3b64-4d2f-9e18-a05d6f2b8c31";
+
+	/** A text, a picture if one is given, and two texts of which the first is right. */
+	private static String design(String file) {
+		String picture = file == null ? ""
+				: "[{\"id\":\"a2\",\"blocks\":[{\"id\":\"p\",\"block\":\"media\",\"file\":\"%s\"}]}],".formatted(file);
+		return """
+				{"rows":[[{"id":"a1","blocks":[{"id":"q","block":"text","text":"Which?"}]}],%s
+				  [{"id":"a3","blocks":[{"id":"b1","block":"text","text":"Yes"},{"id":"b2","block":"text","text":"No"}]}]],
+				 "asks":[{"id":"k1","do":"click","blocks":["b1","b2"],"pick":"one","right":["b1"]}]}""".formatted(picture);
+	}
+
+	private static String question(String id, String design) {
+		return """
+				{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1000,"design":%s}"""
+				.formatted(id, design);
+	}
+
+	private Browser anna;
+
+	@BeforeEach
+	void start() {
+		jdbc.sql("DELETE FROM media_use").update();
+		jdbc.sql("DELETE FROM media").update();
+		jdbc.sql("DELETE FROM question_type WHERE NOT built_in").update();
+		clock.advance(Duration.ofDays(6));
+		keycloak.now = clock.instant();
+		anna = loggedIn("anna");
+	}
+
+	private Browser loggedIn(String name) {
+		var browser = browser();
+		browser.logIn(name + "-" + UUID.randomUUID());
+		return browser;
+	}
+
+	private static String upload(Browser browser, byte[] bytes) {
+		try {
+			var response = HttpClient.newHttpClient()
+					.send(browser.upload("/api/media", HttpRequest.BodyPublishers.ofByteArray(bytes)),
+							HttpResponse.BodyHandlers.ofString());
+			return json(response, 201).path("file").asString();
+		}
+		catch (IOException | InterruptedException failure) {
+			throw new IllegalStateException(failure);
+		}
+	}
+
+	private static String quiz(Browser browser) {
+		return json(browser.change("POST", "/api/quizzes", "{\"title\":\"Designed\"}"), 201).path("id").asString();
+	}
+
+	private static HttpResponse<String> add(Browser browser, String quiz, int version, String body) {
+		return browser.change("POST", "/api/quizzes/" + quiz + "/questions?version=" + version, body);
+	}
+
+	private static void assertFault(HttpResponse<String> response, String pointer, String code) {
+		var problem = json(response, 400);
+		assertThat(problem.at("/errors/0/pointer").asString()).as(response.body()).isEqualTo(pointer);
+		assertThat(problem.at("/errors/0/code").asString()).isEqualTo(code);
+		assertThat(problem.path("errors")).hasSize(1);
+	}
+
+	@Test
+	void aQuestionHasADesignOrTheValuesOfATypeAndMayChangeBetweenThem() {
+		String quiz = quiz(anna);
+		String id = UUID.randomUUID().toString();
+		assertFault(add(anna, quiz, 1, question(id, design(null)).replace("\"design\"",
+				"\"typeId\":\"" + TRUE_OR_FALSE + "\",\"design\"")), "/design", "invalid");
+		assertFault(add(anna, quiz, 1, question(id, "null")), "/design", "invalid");
+		assertFault(add(anna, quiz, 1, question(id, design(null).replace("\"Yes\"", "\"\""))),
+				"/design/rows/1/0/blocks/0/text", "required");
+
+		var added = json(add(anna, quiz, 1, question(id, design(null))), 201).at("/questions/0");
+		assertThat(added.has("typeId") || added.has("content") || added.has("input") || added.has("scoring"))
+				.isFalse();
+		assertThat(added.at("/design/asks/0/right/0").asString()).isEqualTo("b1");
+
+		String path = "/api/quizzes/" + quiz + "/questions/" + id;
+		var old = json(anna.change("PUT", path + "?version=2", Quizzes.question(id)), 200).at("/questions/0");
+		assertThat(old.has("design")).isFalse();
+		assertThat(old.has("typeId")).isTrue();
+		var again = json(anna.change("PUT", path + "?version=3", question(id, design(null))), 200);
+		assertThat(again.at("/questions/0").has("typeId")).isFalse();
+	}
+
+	@Test
+	void aFileInADesignIsAnOwnPictureThatStaysAsLongAsTheQuiz() {
+		String picture = upload(anna, Samples.photo());
+		String bos = upload(loggedIn("bo"), Samples.photo());
+		String sound = upload(anna, resource("sound.mp3"));
+		String quiz = quiz(anna);
+		String pointer = "/design/rows/1/0/blocks/0/file";
+		assertFault(add(anna, quiz, 1, question(UUID.randomUUID().toString(), design(bos))), pointer, "unknown");
+		assertFault(add(anna, quiz, 1, question(UUID.randomUUID().toString(), design(sound))), pointer, "invalid");
+
+		var added = json(add(anna, quiz, 1, question(UUID.randomUUID().toString(), design(picture))), 201);
+
+		assertThat(added.at("/questions/0" + "/design/rows/1/0/blocks/0/width").asInt()).isPositive();
+		var files = json(anna.get("/api/media"), 200).path("files");
+		var file = files.valueStream().filter(f -> f.path("file").asString().equals(picture)).findFirst().orElseThrow();
+		assertThat(file.path("inUse").asBoolean()).isTrue();
+		assertThat(file.at("/quizzes/0/id").asString()).isEqualTo(quiz);
+		assertProblem(anna.change("DELETE", "/api/media/" + picture, null), 409, "Conflict", "media_in_use");
+
+		assertThat(anna.change("DELETE", "/api/quizzes/" + quiz + "?version=2", null).statusCode()).isEqualTo(204);
+		assertThat(jdbc.sql("SELECT count(*) FROM media_use").query(Integer.class).single()).isZero();
+		assertThat(jdbc.sql("SELECT doomed FROM media WHERE name = ?").param(picture).query(Boolean.class)
+				.optional()).isNotEqualTo(java.util.Optional.of(false));
+	}
+
+	private static HttpResponse<String> make(Browser browser, String name, String design) {
+		return browser.change("POST", "/api/question-types", "{\"name\":\"%s\",\"design\":%s}".formatted(name, design));
+	}
+
+	/** A layout of one row of {@code count} texts to pick among, the first of them {@code text}. */
+	private static String layout(String text, int count) {
+		var blocks = IntStream.range(0, count)
+				.mapToObj(i -> i == 0 ? "{\"id\":\"c0\",\"block\":\"text\",\"text\":\"%s\"}".formatted(text)
+						: "{\"id\":\"c%d\",\"block\":\"text\"}".formatted(i))
+				.toList();
+		var ids = IntStream.range(0, count).mapToObj(i -> "\"c" + i + "\"").toList();
+		return """
+				{"rows":[[{"id":"a","blocks":%s}]],"asks":[{"id":"k","do":"click","blocks":%s,"pick":"many"}]}"""
+				.formatted(blocks, ids);
+	}
+
+	@Test
+	void equalLayoutsAreOneTypeAlsoWhenMadeAtOnce() throws Exception {
+		var bo = loggedIn("bo");
+		List<HttpResponse<String>> answers;
+		try (var threads = Executors.newFixedThreadPool(8)) {
+			var tasks = IntStream.range(0, 8)
+					.mapToObj(i -> threads.submit(() -> make(i % 2 == 0 ? anna : bo, "Mine", layout("", 3))))
+					.toList();
+			answers = tasks.stream().map(task -> {
+				try {
+					return task.get();
+				}
+				catch (Exception failure) {
+					throw new IllegalStateException(failure);
+				}
+			}).toList();
+		}
+		assertThat(answers).extracting(HttpResponse::statusCode).containsOnlyOnce(201).containsOnly(200, 201);
+		assertThat(answers).extracting(a -> tools.jackson.databind.json.JsonMapper.builder().build()
+				.readTree(a.body()).path("id").asString()).containsOnly(json(answers.getFirst(),
+						answers.getFirst().statusCode()).path("id").asString());
+
+		var more = json(make(anna, "More", layout("", 5)), 200);
+		assertThat(more.at("/design/rows/0/0/blocks")).hasSize(3);
+		assertThat(more.has("content") || more.has("input") || more.has("scoring")).isFalse();
+		json(make(anna, "With a text", layout("None of them", 3)), 201);
+		assertFault(make(anna, "Right", layout("", 3).replace("\"pick\"", "\"right\":[\"c0\"],\"pick\"")),
+				"/design/asks/0/right", "invalid");
+		assertFault(anna.change("POST", "/api/question-types",
+				"{\"name\":\"Both\",\"content\":[],\"design\":" + layout("", 2) + "}"), "/design", "invalid");
+		// A design type is none for a question of values.
+		assertFault(add(anna, quiz(anna), 1, Quizzes.question(UUID.randomUUID().toString())
+				.replace("0d7835a3-52f2-4291-9a76-09498e903d3f", TRUE_OR_FALSE)), "/typeId", "unknown");
+	}
+
+	@Test
+	void theBuiltInLayoutsAreFoundAgainAndCanBeListedRenamedByNoHost() {
+		var types = json(anna.get("/api/question-types"), 200).path("questionTypes").valueStream()
+				.filter(type -> type.has("design"))
+				.toList();
+
+		assertThat(types).extracting(type -> type.path("name").asString()).containsExactly("True or false",
+				"Pick the right answer", "Pick the right picture", "Picture beside the answers");
+		assertThat(types.getFirst().path("id").asString()).isEqualTo(TRUE_OR_FALSE);
+		for (JsonNode type : types) {
+			var found = json(make(anna, "Again", type.path("design").toString()), 200);
+			assertThat(found.path("id")).isEqualTo(type.path("id"));
+			assertThat(found.path("design")).isEqualTo(type.path("design"));
+		}
+	}
+
+	@Test
+	void aDesignIsPlayedAndIsInTheHistory() throws Exception {
+		String quiz = quiz(anna);
+		json(add(anna, quiz, 1, question(UUID.randomUUID().toString(), design(null))
+				.replace("\"readingTimeSeconds\":3", "\"readingTimeSeconds\":0")), 201);
+		var game = host(anna, quiz);
+		var bo = loggedIn("bo");
+		String token = join(bo, game, "Bo");
+		game.advance("LOBBY", 0);
+
+		try (var live = LiveClient.subscribed(port(), token)) {
+			assertThat(live.state().at("/question/design").toString()).contains("Yes").doesNotContain("right");
+		}
+		var answered = bo.change("POST", "/api/games/" + game.pin() + "/answers", "{}");
+		assertThat(answered.statusCode()).isNotEqualTo(204);
+		assertThat(bo.send("POST", "/api/games/" + game.pin() + "/answers",
+				"{\"questionNumber\":1,\"answer\":{\"k1\":[\"b1\"]}}", "Game-Token", token, "X-XSRF-TOKEN",
+				bo.cookie("XSRF-TOKEN")).statusCode()).isEqualTo(204);
+		game.finish();
+
+		long until = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+		JsonNode games;
+		do {
+			assertThat(System.nanoTime()).isLessThan(until);
+			Thread.sleep(20);
+			games = json(bo.get("/api/results/played"), 200).path("games");
+		}
+		while (games.isEmpty());
+		var played = json(bo.get("/api/results/played/" + games.get(0).path("gameId").asString()), 200)
+				.at("/questions/0");
+		assertThat(played.path("design").toString()).contains("Which?").doesNotContain("right");
+		assertThat(played.path("solution").toString()).isEqualTo("{\"k1\":[\"b1\"]}");
+		assertThat(played.path("answer").toString()).isEqualTo("{\"k1\":[\"b1\"]}");
+		assertThat(played.path("points").asInt()).isPositive();
+		assertThat(played.has("content") || played.has("input")).isFalse();
+	}
+}

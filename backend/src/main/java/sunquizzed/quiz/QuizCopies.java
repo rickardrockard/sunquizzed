@@ -44,11 +44,20 @@ public class QuizCopies {
 		var known = new HashMap<UUID, QuestionType>();
 		var questions = new ArrayList<QuizCopy.Question>();
 		for (Question question : quiz.questions()) {
+			Timing timing = question.timing() == null ? quiz.timing() : question.timing();
+			if (question.design() != null) {
+				// Checked again, as a newer version may have stored what this one does not know.
+				if (types.asks().check(question.design(), new ArrayList<>()) == null) {
+					throw new ApiException(ErrorCode.QUIZ_NOT_PLAYABLE);
+				}
+				questions.add(new QuizCopy.Question(null, timing, question.timeLimitSeconds(),
+						question.readingTimeSeconds(), question.maxPoints(), null, question.design()));
+				continue;
+			}
 			QuestionType type = known.computeIfAbsent(question.typeId(), id -> types.findUsable(id).orElse(null));
 			if (type == null) {
 				throw new ApiException(ErrorCode.QUIZ_NOT_PLAYABLE);
 			}
-			Timing timing = question.timing() == null ? quiz.timing() : question.timing();
 			questions.add(new QuizCopy.Question(type, timing, question.timeLimitSeconds(),
 					question.readingTimeSeconds(), question.maxPoints(),
 					new QuestionValues(question.content(), question.input(), question.scoring())));
