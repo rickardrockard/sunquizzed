@@ -1,6 +1,8 @@
+import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Subscription, timer } from 'rxjs';
 import { Problem, toProblem } from '../api/problem';
+import type { Drafts } from '../game/design/drafts';
 import { GameApi } from '../game/game-api';
 import { GameState } from '../game/game-state';
 import { GameSession } from '../game/game-session';
@@ -37,8 +39,11 @@ const draftKey = (pin: string) => `sunquizzed.draft.${pin}`;
 export class AnswerSender {
   private readonly api = inject(GameApi);
   private readonly session = inject(GameSession);
+  private readonly http = inject(HttpClient);
 
   private pin = '';
+  /** For a question with several parts; fetched when there is something to keep. */
+  private drafts: Promise<Drafts> | null = null;
   private readonly draft = signal<{ question: number; answer: unknown } | null>(null);
   private readonly attempt = signal<Attempt | null>(null);
   private request: Subscription | null = null;
@@ -90,7 +95,10 @@ export class AnswerSender {
       return current.answer;
     }
     const draft = this.draft();
-    return draft?.question === this.question() ? draft.answer : null;
+    // After a reload in another tab only the server has what was filled in.
+    return draft?.question === this.question()
+      ? draft.answer
+      : (this.session.state()?.draft ?? null);
   });
   /** An answer was sent for the question, which has closed without it. */
   readonly missed = computed(
@@ -114,6 +122,7 @@ export class AnswerSender {
       this.request?.unsubscribe();
       this.retry?.unsubscribe();
       this.pause?.unsubscribe();
+      void this.drafts?.then((drafts) => drafts.stop());
     });
     effect(() => {
       if (this.session.status() === 'lost') {
@@ -151,13 +160,23 @@ export class AnswerSender {
     this.pin = pin;
   }
 
-  /** Keeps a draft for the question that the press was made on. */
-  choose(question: number, answer: unknown): void {
+  /**
+   * Keeps a draft for the question that the press was made on: here, and with `server` there too.
+   */
+  choose(question: number, answer: unknown, server = false): void {
     if (this.takes(question)) {
       this.draft.set({ question, answer });
       const token = this.session.token();
       if (token) {
         store(draftKey(this.pin), { token, question, answer });
+      }
+      if (token && server && this.open()) {
+        this.drafts ??= import('../game/design/drafts').then(
+          (module) => new module.Drafts(this.http),
+        );
+        void this.drafts.then((drafts) =>
+          drafts.keep({ pin: this.pin, token, questionNumber: question, answer }),
+        );
       }
     }
   }
@@ -171,6 +190,7 @@ export class AnswerSender {
       return;
     }
     this.draft.set({ question, answer });
+    void this.drafts?.then((drafts) => drafts.cancel());
     this.deliver(question, answer);
   }
 

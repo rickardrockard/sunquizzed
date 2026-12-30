@@ -3,6 +3,7 @@ import { Service, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { Area, Found, Pin } from './map';
+import { ListItem } from './suggest';
 import { Shape, Topology, areaShapes, inside, isletRings, lines } from './shapes';
 
 /** The files are large, and a phone may be slow. */
@@ -17,6 +18,7 @@ export interface Place {
   /** Thousands of people. */
   people: number;
   capital: boolean;
+  id: string;
 }
 
 export interface Water {
@@ -24,7 +26,9 @@ export interface Water {
   lakes: Float32Array[];
 }
 
-type PlaceRow = [string, string, string, number, number, number, number];
+type PlaceRow = [string, string, string, number, number, number, number, string?];
+/** Of the facts about countries, what typing needs. */
+type Facts = Record<string, { also?: string[] }>;
 type RegionName = [id: string, sv: string, en: string];
 
 /** A region's country is what is before the dash of its id; null for a country. */
@@ -52,6 +56,8 @@ export class MapData {
   private names: RegionName[] = [];
   /** The countries that have a file of regions. */
   private divided = new Set<string>();
+  private facts: Facts = {};
+  private readonly placesById = new Map<string, Place>();
 
   /** The countries, and with `country` its regions. */
   async load(country?: string): Promise<void> {
@@ -71,7 +77,7 @@ export class MapData {
 
   loadPlaces(): Promise<void> {
     return this.once('places.json', (rows: PlaceRow[]) => {
-      this.placeList = rows.map(([sv, en, country, lon, lat, people, capital]) => ({
+      this.placeList = rows.map(([sv, en, country, lon, lat, people, capital, id]) => ({
         sv,
         en,
         country,
@@ -79,7 +85,11 @@ export class MapData {
         lat,
         people,
         capital: !!capital,
+        id: id ?? '',
       }));
+      for (const place of this.placeList) {
+        this.placesById.set(place.id, place);
+      }
     });
   }
 
@@ -94,6 +104,69 @@ export class MapData {
       this.divided = new Set(names.map(([id]) => countryOf(id)!));
       this.names = names.filter(([, sv, en]) => sv && en);
     });
+  }
+
+  /** Other names of the countries. Without them, their names in both languages still do. */
+  loadFacts(): Promise<void> {
+    return this.once(
+      'facts.json',
+      (facts: Facts) => {
+        this.facts = facts;
+      },
+      () => Promise.resolve(true),
+    );
+  }
+
+  /**
+   * The entries of the lists named: `countries`, `places` or `regions/<country id>`, once loaded.
+   */
+  async items(lists: string[]): Promise<ListItem[]> {
+    const found = await Promise.all(
+      lists.map(async (list): Promise<ListItem[]> => {
+        if (list === 'countries') {
+          await Promise.all([this.load(), this.loadFacts()]);
+          return this.countryShapes.map((shape) => this.item(shape, this.facts[shape.id]?.also));
+        }
+        if (list === 'places') {
+          await Promise.all([this.load(), this.loadPlaces()]);
+          return this.placeList.map((place) => {
+            const country = this.shape(place.country);
+            return { ...this.item(place), where: country && this.name(country) };
+          });
+        }
+        await this.loadRegionNames();
+        const country = list.slice('regions/'.length);
+        return this.names
+          .filter(([id]) => countryOf(id) === country)
+          .map(([id, sv, en]) => this.item({ id, sv, en }));
+      }),
+    );
+    return found.flat();
+  }
+
+  /** The name of a country, a region or a place, of those loaded. */
+  nameOf(id: string): string {
+    const named = this.shape(id) ?? this.placesById.get(id);
+    return named ? this.name(named) : '';
+  }
+
+  /** Where a country, a region or a place is, of those loaded. */
+  position(id: string): Pin | null {
+    const shape = this.shape(id);
+    if (shape) {
+      return { lon: shape.at[0], lat: shape.at[1] };
+    }
+    const place = this.placesById.get(id);
+    return place ? { lon: place.lon, lat: place.lat } : null;
+  }
+
+  private item(
+    { id, sv, en }: { id: string; sv: string; en: string },
+    also: string[] = [],
+  ): ListItem {
+    const name = this.name({ sv, en });
+    const other = name === sv ? en : sv;
+    return { id, name, also: other && other !== name ? [other, ...also] : also };
   }
 
   countries(): Shape[] {

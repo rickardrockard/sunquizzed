@@ -1,29 +1,46 @@
-import type { Pin } from '../../map/map';
-import { Ask, DesignAnswer } from './design';
+import { AnswerValue, Ask, DesignAnswer } from './design';
 
 /**
- * How each `block` is shown: as words in the answer's button, as a picture beside it, or as a map,
- * which is answered on itself.
+ * How each `block` is shown: as words in the answer's button, as a picture beside it, as a map,
+ * which is answered on itself, or as a field to type in.
  */
-export const BLOCKS: Record<string, 'words' | 'picture' | 'map'> = {
+export const BLOCKS: Record<string, 'words' | 'picture' | 'map' | 'field'> = {
   text: 'words',
   media: 'picture',
   map: 'map',
+  field: 'field',
 };
 
-/** By `do`: the whole answer as it is after a press on a block of the ask, or on its map. */
+/** The whole answer with one ask's value; null takes it out. */
+function set(ask: Ask, answer: DesignAnswer | null, value: AnswerValue | null): DesignAnswer {
+  const next = { ...answer };
+  if (value === null) {
+    delete next[ask.id];
+  } else {
+    next[ask.id] = value;
+  }
+  return next;
+}
+
+/** By `do`: the whole answer as it is after a press on a block of the ask, or a value typed. */
 export const ACTS: Record<
   string,
-  (ask: Ask, answer: DesignAnswer | null, value: string | Pin) => DesignAnswer
+  (ask: Ask, answer: DesignAnswer | null, value: AnswerValue | null) => DesignAnswer
 > = {
   click: (ask, answer, value) => {
     const block = value as string;
     const picked = (answer?.[ask.id] ?? []) as string[];
     if (ask.pick !== 'many') {
-      return { [ask.id]: [block] };
+      return set(ask, answer, [block]);
     }
     const next = picked.includes(block) ? picked.filter((id) => id !== block) : [...picked, block];
-    return { [ask.id]: ask.blocks.filter((id) => next.includes(id)) };
+    return set(
+      ask,
+      answer,
+      ask.blocks.filter((id) => next.includes(id)),
+    );
   },
-  pin: (ask, _answer, pin) => ({ [ask.id]: pin as Pin }),
+  pin: set,
+  type: set,
+  name: set,
 };

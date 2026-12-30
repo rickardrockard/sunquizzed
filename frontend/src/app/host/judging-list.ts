@@ -22,6 +22,7 @@ import { AnswerGroup, Ruling } from '../game/game-state';
 import { SETTLE } from '../game/settle';
 import { Dialog } from '../ui/dialog';
 import { Icon } from '../ui/icon';
+import { useDesignTexts } from '../game/design/texts';
 import { useHostTexts } from './texts';
 
 /** A ruling that was pressed here and that the game's state does not show yet. */
@@ -32,7 +33,10 @@ interface Pressed {
 }
 
 /** An answer in the list; `gone` once no player in the game has given it. */
-type Row = AnswerGroup & { gone?: boolean };
+type Row = AnswerGroup & { id: string; gone?: boolean };
+
+/** In a design with several fields, the same words may answer two of them. */
+const idOf = ({ ask, key }: { ask?: string; key: string }) => `${ask ?? ''}/${key}`;
 
 /**
  * The distinct free text answers to the current question, for the host to rule on, wherever it is
@@ -45,10 +49,15 @@ type Row = AnswerGroup & { gone?: boolean };
     <div class="list" #list>
       <ng-content />
       <ul class="stack tight">
-        @for (row of rows(); track row.key) {
+        @for (row of rows(); track row.id) {
           @let ruling = shown(row);
           <li [class.waiting]="ruling === undefined">
-            <span class="answer verbatim">{{ row.text }}</span>
+            <span class="answer">
+              <span class="verbatim">{{ row.text }}</span>
+              @if (field(row); as number) {
+                <span class="soft small">{{ 'parts.field' | translate: { number } }}</span>
+              }
+            </span>
             <span class="count number">
               <span aria-hidden="true">×{{ row.gone ? 0 : row.count }}</span>
               <span class="visually-hidden">{{
@@ -115,7 +124,7 @@ type Row = AnswerGroup & { gone?: boolean };
           {{ 'judging.restTitle' | translate }}
         </h2>
         <ul class="stack tight">
-          @for (row of asked.rows; track row.key) {
+          @for (row of asked.rows; track row.id) {
             <li class="strong verbatim">{{ row.text }}</li>
           }
         </ul>
@@ -237,14 +246,21 @@ export class JudgingList {
     }),
     computation: ({ question, groups }, previous) => {
       const before = previous?.source.question === question ? previous.value : [];
-      const now = new Map(groups.map((group) => [group.key, group]));
-      const kept = before.map((row) => now.get(row.key) ?? { ...row, gone: true });
-      const known = new Set(before.map((row) => row.key));
-      return [...kept, ...groups.filter((group) => !known.has(group.key))];
+      const all = groups.map((group) => ({ ...group, id: idOf(group) }));
+      const now = new Map(all.map((row) => [row.id, row]));
+      const kept = before.map((row) => now.get(row.id) ?? { ...row, gone: true });
+      const known = new Set(before.map((row) => row.id));
+      return [...kept, ...all.filter((row) => !known.has(row.id))];
     },
   });
 
   private readonly pressed = signal<ReadonlyMap<string, Pressed>>(new Map());
+  /** Which field the answer is in, when the question has several. */
+  protected field(row: Row): number {
+    const typed = this.session.state()?.question?.design?.asks.filter((ask) => ask.do === 'type');
+    return typed && typed.length > 1 ? typed.findIndex((ask) => ask.id === row.ask) + 1 : 0;
+  }
+
   /** Keys with a ruling on its way, and what to send after it, if the host has changed it. */
   private readonly sending = new Map<string, boolean | null>();
   protected readonly waiting = computed(() =>
@@ -257,6 +273,7 @@ export class JudgingList {
 
   constructor() {
     useHostTexts();
+    useDesignTexts();
     let last: number | null = null;
     effect(() => {
       const question = this.question();
@@ -279,8 +296,8 @@ export class JudgingList {
       untracked(() => {
         const pressed = new Map(this.pressed());
         for (const row of rows) {
-          if (pressed.has(row.key) && pressed.get(row.key)!.before !== row.correct) {
-            pressed.delete(row.key);
+          if (pressed.has(row.id) && pressed.get(row.id)!.before !== row.correct) {
+            pressed.delete(row.id);
           }
         }
         if (pressed.size !== this.pressed().size) {
@@ -293,7 +310,7 @@ export class JudgingList {
 
   /** The ruling that the row shows: what was just pressed, or what the server says. */
   protected shown(row: Row): boolean | undefined {
-    const pressed = this.pressed().get(row.key);
+    const pressed = this.pressed().get(row.id);
     return pressed && pressed.before === row.correct ? pressed.wanted : row.correct;
   }
 
@@ -316,8 +333,8 @@ export class JudgingList {
     if (!asked || asked.question !== this.question()) {
       return;
     }
-    const still = new Set(this.waiting().map((row) => row.key));
-    const rows = asked.rows.filter((row) => still.has(row.key));
+    const still = new Set(this.waiting().map((row) => row.id));
+    const rows = asked.rows.filter((row) => still.has(row.id));
     if (rows.length) {
       this.send(asked.question, rows, false);
     }
@@ -336,18 +353,18 @@ export class JudgingList {
     this.pressed.update((pressed) => {
       const next = new Map(pressed);
       for (const row of rows) {
-        next.set(row.key, { wanted: correct, before: row.correct });
+        next.set(row.id, { wanted: correct, before: row.correct });
       }
       return next;
     });
     const rulings: Ruling[] = [];
-    for (const { key } of rows) {
+    for (const { id, key, ask } of rows) {
       // One at a time for each answer, so that the last press is also the last to arrive.
-      if (this.sending.has(key)) {
-        this.sending.set(key, correct);
+      if (this.sending.has(id)) {
+        this.sending.set(id, correct);
       } else {
-        this.sending.set(key, null);
-        rulings.push({ key, correct });
+        this.sending.set(id, null);
+        rulings.push({ key, ask, correct });
       }
     }
     this.post(question, rulings);
@@ -368,13 +385,14 @@ export class JudgingList {
             return;
           }
           const later: Ruling[] = [];
-          for (const { key, correct } of rulings) {
-            const next = this.sending.get(key);
-            if (next === null || next === undefined || next === correct) {
-              this.sending.delete(key);
+          for (const ruling of rulings) {
+            const id = idOf(ruling);
+            const next = this.sending.get(id);
+            if (next === null || next === undefined || next === ruling.correct) {
+              this.sending.delete(id);
             } else {
-              this.sending.set(key, null);
-              later.push({ key, correct: next });
+              this.sending.set(id, null);
+              later.push({ ...ruling, correct: next });
             }
           }
           this.post(question, later);
@@ -393,9 +411,9 @@ export class JudgingList {
     }
     this.pressed.update((pressed) => {
       const next = new Map(pressed);
-      for (const { key } of rulings) {
-        this.sending.delete(key);
-        next.delete(key);
+      for (const ruling of rulings) {
+        this.sending.delete(idOf(ruling));
+        next.delete(idOf(ruling));
       }
       return next;
     });

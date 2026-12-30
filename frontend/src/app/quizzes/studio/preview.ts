@@ -13,7 +13,7 @@ import {
   untracked,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Design, DesignAnswer, DesignCounts } from '../../game/design/design';
+import { Design, DesignAnswer, DesignCounts, DesignSolution } from '../../game/design/design';
 import { DesignView } from '../../game/design/design-view';
 import { Icon } from '../../ui/icon';
 
@@ -78,7 +78,7 @@ export class StudioPreview {
   /** A press before the question is finished says what is missing. */
   protected readonly pressed = linkedSignal({ source: this.version, computation: () => false });
   protected readonly picked = computed(() => (this.answer()?.[this.ask().id] ?? []) as string[]);
-  protected readonly solution = computed((): DesignAnswer | undefined =>
+  protected readonly solution = computed((): DesignSolution | undefined =>
     this.shown() ? { [this.ask().id]: this.right() } : undefined,
   );
   protected readonly counts = computed((): DesignCounts | undefined =>
