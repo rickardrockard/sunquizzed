@@ -8,7 +8,12 @@ import sunquizzed.error.FieldError;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/** What a player does with some blocks of a design: one for each {@code do}. */
+/**
+ * What a player does with some blocks of a design: one for each {@code do}. An ask has one or more
+ * {@link Part parts}, each judged by itself.
+ *
+ * <p>{@code blocks} is every block of the design by its id, in the order of the design.
+ */
 interface AskKind {
 
 	String name();
@@ -17,40 +22,56 @@ interface AskKind {
 	Set<String> fields();
 
 	/**
-	 * @param blocks of the whole design: the name of each, by its id
+	 * @param blocks as sent, also where they have faults
 	 * @param type whether it is the layout of a type, which holds no right answer
 	 */
-	void check(ObjectNode ask, String pointer, Map<String, String> blocks, boolean type, List<FieldError> errors);
+	void check(ObjectNode ask, String pointer, Map<String, JsonNode> blocks, boolean type, List<FieldError> errors);
 
 	/** Adds what the layout of a type keeps of the ask, besides {@code blocks}. */
 	default void layout(JsonNode ask, ObjectNode layout) {
 	}
 
 	/**
-	 * @param value what the player sent for this ask, or null
-	 * @param order the ids of the design's blocks, in its order
-	 * @return the value to keep, or null if it has faults
+	 * @param value what the player sent for this ask; null if nothing was sent, which the kind of an
+	 * ask with one part refuses. Where a question has several parts, such an ask is not given here.
+	 * @return the value to keep; null if it has faults, or, without adding one, if no part of it is
+	 * filled in
 	 */
-	JsonNode checkAnswer(JsonNode ask, JsonNode value, String pointer, List<String> order, List<FieldError> errors);
+	JsonNode checkAnswer(JsonNode ask, Map<String, JsonNode> blocks, JsonNode value, String pointer,
+			List<FieldError> errors);
+
+	/** How many parts the ask has, at least 1, whatever is answered. */
+	default int partCount(JsonNode ask, Map<String, JsonNode> blocks) {
+		return 1;
+	}
 
 	/**
-	 * @param answer from {@link #checkAnswer}
-	 * @return how right it is, from 0 to 1
+	 * Every part of the ask, {@link #partCount} of them, as an answer did.
+	 *
+	 * @param answer from {@link #checkAnswer}, or null if the ask was left out
+	 * @param ruling the host's on the answer, or null; only where {@link #ruledByHost}
 	 */
-	double share(JsonNode ask, JsonNode answer);
+	List<Part> parts(JsonNode ask, Map<String, JsonNode> blocks, JsonNode answer, Boolean ruling);
 
-	JsonNode solution(JsonNode ask, List<String> order);
+	/** Whether the answer is a text that the host rules on if it is not listed (ADR 0015). */
+	default boolean ruledByHost(JsonNode ask, Map<String, JsonNode> blocks) {
+		return false;
+	}
+
+	JsonNode solution(JsonNode ask, Map<String, JsonNode> blocks);
 
 	/**
 	 * How many answered in each way, or null where answers cannot be counted: the host then sees each
 	 * one as it was given.
+	 *
+	 * @param answers of those who filled in the ask
 	 */
-	default Map<String, Integer> counts(JsonNode ask, List<JsonNode> answers, List<String> order) {
+	default Map<String, Integer> counts(JsonNode ask, Map<String, JsonNode> blocks, List<JsonNode> answers) {
 		return null;
 	}
 
 	/** The layers of maps that would name what is right, see {@link ContentBlock#conceal}. */
-	default Set<String> telling(JsonNode ask) {
+	default Set<String> telling(JsonNode ask, Map<String, JsonNode> blocks) {
 		return Set.of();
 	}
 }

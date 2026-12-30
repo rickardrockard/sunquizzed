@@ -1,0 +1,65 @@
+{
+ "title": {
+  "sv": "Nordamerikas länder",
+  "en": "Countries of North America"
+ },
+ "questions": [
+  {
+   "timeLimitSeconds": 300,
+   "readingTimeSeconds": 5,
+   "maxPoints": 1,
+   "design": {
+    "rows": [
+     [
+      {
+       "id": "a1",
+       "blocks": [
+        {
+         "id": "b1",
+         "block": "text",
+         "text": {
+          "sv": "Sätt namn på Nordamerikas länder.",
+          "en": "Name the countries of North America."
+         }
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "id": "a2",
+       "blocks": [
+        {
+         "id": "m1",
+         "block": "map",
+         "view": {
+          "west": -170,
+          "south": 7,
+          "east": -50,
+          "north": 75
+         },
+         "layers": [
+          "borders"
+         ],
+         "set": {
+          "what": "countries",
+          "of": "north-america"
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "asks": [
+     {
+      "id": "k1",
+      "do": "name",
+      "blocks": [
+       "m1"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

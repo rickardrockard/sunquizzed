@@ -277,6 +277,20 @@ public class QuestionTypes {
 		return Math.toIntExact(share == 1 ? Math.round(points) : (long) Math.floor(points + 1e-9));
 	}
 
+	/**
+	 * The points for a judged answer to a question with several parts (ADR 0029): for each right
+	 * part, less what the wrong and missed ones cost, never below 0, and without a speed bonus.
+	 *
+	 * @param minus of the design: {@code wrong} and {@code missed}, each 0 if left out
+	 */
+	public int points(int maxPoints, Tally tally, JsonNode minus) {
+		// The little added keeps what is whole but for the last bits of a double.
+		long points = (long) Math.floor(tally.sum() * maxPoints + 1e-9)
+				- (long) tally.wrong() * minus.path("wrong").asInt(0)
+				- (long) tally.missed() * minus.path("missed").asInt(0);
+		return Math.toIntExact(Math.max(0, points));
+	}
+
 	private static <T> T block(Map<String, T> blocks, JsonNode value) {
 		T block = blocks.get(name(value));
 		if (block == null) {

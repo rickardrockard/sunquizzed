@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -43,9 +44,9 @@ class PinTest {
 
 	private double share(String right, double lat, double lon) {
 		var errors = new ArrayList<FieldError>();
-		JsonNode answer = pins.checkAnswer(null, json("{\"lat\":%s,\"lon\":%s}".formatted(lat, lon)), "/answer/k1", List.of(), errors);
+		JsonNode answer = pins.checkAnswer(null, Map.of(), json("{\"lat\":%s,\"lon\":%s}".formatted(lat, lon)), "/answer/k1", errors);
 		assertThat(errors).isEmpty();
-		return pins.share(json("{\"right\":%s}".formatted(right)), answer);
+		return pins.parts(json("{\"right\":%s}".formatted(right)), Map.of(), answer, null).getFirst().share();
 	}
 
 	@ParameterizedTest(name = "{0}: {4}")
@@ -146,7 +147,7 @@ class PinTest {
 	void whatIsNoPositionIsAFaultInTheAnswer(String answer, String pointer, String code) {
 		var errors = new ArrayList<FieldError>();
 
-		assertThat(pins.checkAnswer(null, json(answer), "/answer/k1", List.of(), errors)).isNull();
+		assertThat(pins.checkAnswer(null, Map.of(), json(answer), "/answer/k1", errors)).isNull();
 
 		assertThat(errors).extracting(FieldError::pointer, FieldError::code).containsExactly(tuple(pointer, code));
 	}
@@ -155,8 +156,8 @@ class PinTest {
 	void theEdgesOfTheGlobeArePositionsAndFourDecimalsAreKept() {
 		var errors = new ArrayList<FieldError>();
 
-		assertThat(pins.checkAnswer(null, json("{\"lat\":-90,\"lon\":180}"), "/a", List.of(), errors)).isNotNull();
-		assertThat(pins.checkAnswer(null, json("{\"lat\":42.123456,\"lon\":23.99996}"), "/a", List.of(), errors))
+		assertThat(pins.checkAnswer(null, Map.of(), json("{\"lat\":-90,\"lon\":180}"), "/a", errors)).isNotNull();
+		assertThat(pins.checkAnswer(null, Map.of(), json("{\"lat\":42.123456,\"lon\":23.99996}"), "/a", errors))
 				.isEqualTo(json("{\"lat\":42.1235,\"lon\":24.0}"));
 		assertThat(errors).isEmpty();
 	}

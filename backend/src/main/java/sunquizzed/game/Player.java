@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import sunquizzed.questiontype.Tally;
+
 import tools.jackson.databind.JsonNode;
 
 class Player extends Participant {
@@ -21,8 +23,20 @@ class Player extends Participant {
 	record Submitted(JsonNode value, Duration elapsed, String key) {
 	}
 
-	/** What the closed question gave. */
-	record Result(double share, int points) {
+	/**
+	 * What the closed question gave.
+	 *
+	 * @param tally of a question with several parts, otherwise null
+	 */
+	record Result(double share, int points, Tally tally) {
+
+		Result(double share, int points) {
+			this(share, points, null);
+		}
+	}
+
+	/** What is filled in of the answer to a question with several parts, but not yet sent. */
+	record Draft(int question, JsonNode value, Duration elapsed) {
 	}
 
 	/** What the host knows the player by. */
@@ -33,6 +47,8 @@ class Player extends Participant {
 	/** By question number. Those to earlier questions are kept, so that they can be sent again. */
 	final Map<Integer, Submitted> answers = new HashMap<>();
 	int points;
+	/** The latest, which may be to an earlier question. Not saved. */
+	Draft draft;
 	/** For the current question, once it has closed and if the player took part in it. */
 	Result result;
 	/**

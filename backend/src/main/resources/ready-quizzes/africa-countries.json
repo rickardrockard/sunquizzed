@@ -1,0 +1,65 @@
+{
+ "title": {
+  "sv": "Afrikas länder",
+  "en": "Countries of Africa"
+ },
+ "questions": [
+  {
+   "timeLimitSeconds": 600,
+   "readingTimeSeconds": 5,
+   "maxPoints": 1,
+   "design": {
+    "rows": [
+     [
+      {
+       "id": "a1",
+       "blocks": [
+        {
+         "id": "b1",
+         "block": "text",
+         "text": {
+          "sv": "Sätt namn på Afrikas länder.",
+          "en": "Name the countries of Africa."
+         }
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "id": "a2",
+       "blocks": [
+        {
+         "id": "m1",
+         "block": "map",
+         "view": {
+          "west": -20,
+          "south": -36,
+          "east": 53,
+          "north": 38
+         },
+         "layers": [
+          "borders"
+         ],
+         "set": {
+          "what": "countries",
+          "of": "africa"
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "asks": [
+     {
+      "id": "k1",
+      "do": "name",
+      "blocks": [
+       "m1"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

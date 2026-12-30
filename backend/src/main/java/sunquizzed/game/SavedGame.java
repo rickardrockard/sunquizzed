@@ -59,7 +59,7 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 			Set<String> typed = newPlayers.stream()
 					.map(player -> player.answers().get(questionNumber))
 					.filter(sent -> sent != null && sent.key() != null)
-					.map(Player.Submitted::key)
+					.flatMap(sent -> LiveQuestion.keys(sent.key()))
 					.collect(Collectors.toSet());
 			var newRulings = new HashMap<>(rulings);
 			newRulings.keySet().retainAll(typed);
@@ -148,7 +148,8 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 				.map(player -> player.answers.get(game.questionNumber))
 				.filter(sent -> sent != null && sent.key() != null)
 				.sorted(Comparator.comparing(Player.Submitted::elapsed))
-				.forEach(sent -> game.distinctAnswers.putIfAbsent(sent.key(), sent.value()));
+				.forEach(sent -> LiveQuestion.keys(sent.key())
+						.forEach(key -> game.distinctAnswers.putIfAbsent(key, sent.value())));
 		return game;
 	}
 
