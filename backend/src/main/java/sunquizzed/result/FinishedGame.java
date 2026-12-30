@@ -58,13 +58,14 @@ public record FinishedGame(UUID id, UUID quizId, int version, String title, List
 	 * @param share how correct, from 0 to 1, or null while it waits for the host
 	 * @param tally of a question with several parts, otherwise null
 	 * @param shares of such a question too: how right each filled part is, by ask
+	 * @param maxPoints what the answer could give when it was sent, or null without one and in older games
 	 */
 	public record Answered(int number, JsonNode answer, Double share, Integer points, Tally tally,
-			JsonNode shares) {
+			JsonNode shares, Integer maxPoints) {
 
 		/** To a question with one part. */
 		public Answered(int number, JsonNode answer, Double share, Integer points) {
-			this(number, answer, share, points, null, null);
+			this(number, answer, share, points, null, null, null);
 		}
 
 		public Answered {

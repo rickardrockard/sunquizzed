@@ -89,6 +89,7 @@ points = max(0, floor(sum of shares × maxPoints) - wrong × minus.wrong - misse
 - Speed gives nothing: the state's `timing` is `limit` where the quiz has `speed`.
 - An answer may leave out asks and parts, but not all.
 - `result` has `right`, `wrong` and `missed` beside `share` (the sum by the number of parts) and `points`.
+- `result.maxPoints` is what the answer could give at the clue where it was sent, without an answer the current clue's. In the history the question's `maxPoints` is the same, without an answer and in older games the question's own.
 - `result` and the history have `shares`, by ask: `{"k1":{"b2":1,"b3":0.5},"k2":1}`, the share of each part by what the answer calls it (block or mark), or of an ask that is one value. A missed one is left out. The player's own only, once closed.
 - `timeLimitSeconds` is 5-600 for a question with a design.
 

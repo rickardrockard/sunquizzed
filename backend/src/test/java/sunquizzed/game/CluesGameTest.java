@@ -127,6 +127,10 @@ class CluesGameTest {
 		assertThat(view(player("Bo")).at("/result/points").asInt()).isEqualTo(600);
 		assertThat(view(player("Cleo")).at("/result/points").asInt()).isEqualTo(200);
 		assertThat(view(player("Dag")).at("/result/points").asInt()).isZero();
+		// What each could have had where they answered, and without an answer what is shown.
+		assertThat(List.of("Anna", "Bo", "Cleo", "Dag").stream()
+				.map(nickname -> view(player(nickname)).at("/result/maxPoints").asInt()))
+				.containsExactly(1000, 600, 200, 200);
 	}
 
 	@Test
@@ -170,6 +174,8 @@ class CluesGameTest {
 		assertThat(view(anna).at("/result/points").asInt()).isEqualTo(40);
 		assertThat(view(player("Bo")).at("/result/points").asInt()).isEqualTo(40);
 		assertThat(view(player("Bo")).at("/result/wrong").asInt()).isEqualTo(1);
+		assertThat(view(anna).at("/result/maxPoints").asInt()).isEqualTo(40);
+		assertThat(view(player("Bo")).at("/result/maxPoints").asInt()).isEqualTo(40);
 		// By mark, without those that were not named.
 		assertThat(view(player("Bo")).at("/result/shares"))
 				.isEqualTo(Games.json("{\"k1\":{\"BR\":1.0,\"PE\":0.0}}"));

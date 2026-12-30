@@ -322,6 +322,7 @@ class SavedGameTest extends PostgresTest {
 		assertThat(third.game(game.pin).players.values().iterator().next().points).isEqualTo(60);
 		third.games.finish(game.pin, game.host.token);
 		assertThat(results.saved.getFirst().players().getFirst().points()).isEqualTo(60);
+		assertThat(results.saved.getFirst().players().getFirst().answers().getFirst().maxPoints()).isEqualTo(60);
 	}
 
 	private String shown(Game game, Participant participant) {

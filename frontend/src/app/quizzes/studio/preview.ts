@@ -151,6 +151,11 @@ export class StudioPreview {
   protected readonly now = computed(() =>
     this.step() > 1 ? (this.design().stepPoints?.[this.step() - 2] ?? 0) : this.points(),
   );
+  /** What a right part gave the answer: it stays, whatever clue is brought after it was sent. */
+  protected readonly worth = linkedSignal<{ sent: boolean; now: number }, number>({
+    source: () => ({ sent: this.sent(), now: this.now() }),
+    computation: ({ sent, now }, before) => (sent && before ? before.value : now),
+  });
   /** A press before the question is finished says what is missing. */
   protected readonly pressed = linkedSignal({ source: this.version, computation: () => false });
   /** Several may be picked, which a button sends. */
@@ -323,10 +328,10 @@ export class StudioPreview {
       const cost = this.minus();
       return Math.max(
         0,
-        Math.floor(this.share() * this.now()) - wrong * cost.wrong - missed * cost.missed,
+        Math.floor(this.share() * this.worth()) - wrong * cost.wrong - missed * cost.missed,
       );
     }
-    const full = this.now() * (this.bonus() ? 0.86 : 1);
+    const full = this.worth() * (this.bonus() ? 0.86 : 1);
     return this.share() === 1 ? Math.round(full) : Math.floor(full * this.share());
   });
   protected readonly one = computed(() => this.awarded() === 1);

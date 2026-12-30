@@ -110,7 +110,7 @@ class FreeTextGameTest {
 
 		answer(3, "Bergen");
 		assertThat(game.phase).isEqualTo(GameState.Phase.QUESTION_CLOSED);
-		assertThat(view(0).result()).isEqualTo(new GameState.Result(1, 1000));
+		assertThat(view(0).result()).isEqualTo(new GameState.Result(1, 1000, 1000));
 		assertThat(view(1).result()).isNull();
 		assertThat(view(1).me().points()).isZero();
 		assertThat(view(1).solution().path("accepted")).isEqualTo(Games.json("[\"Oslo\"]"));
@@ -143,8 +143,8 @@ class FreeTextGameTest {
 				}
 				int expected = timing == Timing.SPEED ? 750 : 1000;
 				assertThat(players.get(0).points).as("%s, early %s", timing, early).isEqualTo(expected);
-				assertThat(view(0).result()).isEqualTo(new GameState.Result(1, expected));
-				assertThat(view(1).result()).isEqualTo(new GameState.Result(0, 0));
+				assertThat(view(0).result()).isEqualTo(new GameState.Result(1, expected, 1000));
+				assertThat(view(1).result()).isEqualTo(new GameState.Result(0, 0, 1000));
 			}
 		}
 	}
@@ -319,9 +319,9 @@ class FreeTextGameTest {
 
 		assertThat(saved).singleElement().satisfies(result -> {
 			assertThat(result.players().get(0).answers())
-					.containsExactly(new FinishedGame.Answered(1, Games.json("{\"text\":\"Bergen\"}"), null, null));
+					.containsExactly(new FinishedGame.Answered(1, Games.json("{\"text\":\"Bergen\"}"), null, null, null, null, 1000));
 			assertThat(result.players().get(1).answers())
-					.containsExactly(new FinishedGame.Answered(1, Games.json("{\"text\":\"oslo\"}"), 0.0, 0));
+					.containsExactly(new FinishedGame.Answered(1, Games.json("{\"text\":\"oslo\"}"), 0.0, 0, null, null, 1000));
 			// The quiz's list, not the rulings of this game.
 			assertThat(result.questions().get(0).scoring().path("accepted")).isEqualTo(Games.json("[\"Oslo\"]"));
 		});

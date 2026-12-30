@@ -68,7 +68,8 @@ class ResultController {
 			var own = row.answers().stream().filter(each -> each.number() == number).findFirst().orElse(null);
 			boolean designed = question.design() != null;
 			var tally = own == null ? null : own.tally();
-			answered.add(new Results.PlayedQuestion(number, question.maxPoints(),
+			answered.add(new Results.PlayedQuestion(number,
+					own == null || own.maxPoints() == null ? question.maxPoints() : own.maxPoints(),
 					designed ? null : question.content(), designed ? null : question.input(),
 					designed ? types.asks().shown(question.design(), false, true, 1) : null,
 					designed ? types.asks().solution(question.design()) : question.scoring(), own == null ? null : own.answer(),

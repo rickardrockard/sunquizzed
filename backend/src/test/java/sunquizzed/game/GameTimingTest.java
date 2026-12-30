@@ -227,7 +227,7 @@ class GameTimingTest {
 
 		assertThat(game.phase).isEqualTo(QUESTION_CLOSED);
 		assertThat(bo.points).isEqualTo(1000);
-		assertThat(view(game, cy).result()).isEqualTo(new GameState.Result(0, 0));
+		assertThat(view(game, cy).result()).isEqualTo(new GameState.Result(0, 0, 1000));
 	}
 
 	@Test

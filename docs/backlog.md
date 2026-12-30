@@ -118,7 +118,7 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 A host designs a question type in a studio:
 
 1. **Areas:** the host adds as many as the question needs. They have no set role: no "question area" or "answer area". For example: one area with a title; one more with the question, an image or both; one more with the options true and false. Or a single area with a map, as on openguessr.com, where nobody needs a title or a question to see that they are to point out where they are.
-2. **Building blocks,** added to any area from a toolbar or menu: text, images, video, sound, a map (OpenStreetMap). No YouTube links (user, 2026-12-30).
+2. **Building blocks,** added to any area from a toolbar or menu: text, images, video, sound, a map (OpenStreetMap). Links: see "Video or sound from a link".
 3. **What the player does:** click, drag or swipe, type, place a pin on a map.
 4. **How it is scored:** the host says what is right: a click on a certain block, a block dragged to a certain place, a pin inside a country's border, a typed text that matches.
 
@@ -159,6 +159,18 @@ From a tester. Ask the user after they have played.
 ## Admin page
 
 Sending an invite link by email from the app.
+
+## Video or sound from a link
+
+**Decided** (user, 2026-12-30): first upload in the studio, with "sound only" (the video plays unseen, so nothing is converted) and a start and an end; soon after it an optional connection to the host's own MeTube, off by default. This replaces "No YouTube links". Sunquizzed itself downloads nothing from YouTube: its terms forbid that without permission.
+
+MeTube 2026.12.25, read in its code:
+
+- `POST /add` with `url`, `download_type` (`video`, `audio`), `codec`, `format`, `quality`, and `clip_start` and `clip_end` in seconds; it answers before the download is done.
+- `GET /history` lists `queue`, `pending` and `done`; the file is then under `/download/` or `/audio_download/`; `POST /delete` with `ids`, `where: "done"` and `delete_files` removes it.
+- It has no login: only the server of Sunquizzed calls it, at an address from the settings. The administrator turns it on, and then everyone with an account may use it (user, 2026-12-30).
+- **The setting is `METUBE_ADDRESS`**, as `192.168.1.10:8081`: the app adds `http://` and the paths itself, but takes a whole address with `https://` too. The user has set it already: do not rename it. Not set: no trace of it in the app.
+- To be decided: which links are allowed, and the limits of size and length.
 
 ## Help in the app, and a manual
 

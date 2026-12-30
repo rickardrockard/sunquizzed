@@ -219,11 +219,14 @@ class GameViews {
 					draft = player.draft.value();
 				}
 				if (closed && player.result != null) {
+					// What the answer could give at the step where it was sent, and without one what is shown.
+					int maxPoints = sent == null ? question.maxPoints()
+							: game.question().maxPoints(Objects.requireNonNullElse(sent.step(), 1));
 					Tally tally = player.result.tally();
 					result = new GameState.Result(player.result.share(), player.result.points(),
 							tally == null ? null : tally.right(), tally == null ? null : tally.wrong(),
 							tally == null ? null : tally.missed(),
-							player.result.shares());
+							player.result.shares(), maxPoints);
 				}
 			}
 		}

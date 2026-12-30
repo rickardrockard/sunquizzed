@@ -246,7 +246,7 @@ class GameFlowTest {
 		assertThat(publisher.to(bo.player()).getLast()).satisfies(state -> {
 			assertThat(state.state()).isEqualTo(QUESTION_CLOSED);
 			assertThat(state.question().timeLeftMillis()).isNull();
-			assertThat(state.result()).isEqualTo(new GameState.Result(0, 0));
+			assertThat(state.result()).isEqualTo(new GameState.Result(0, 0, 1000));
 		});
 	}
 
@@ -585,7 +585,7 @@ class GameFlowTest {
 		for (int i = 0; i < 12; i++) {
 			answer(game, seats.get(i), 1, i == 2 ? WRONG : RIGHT);
 		}
-		assertThat(view(game, seats.get(0)).result()).isEqualTo(new GameState.Result(1, 1000));
+		assertThat(view(game, seats.get(0)).result()).isEqualTo(new GameState.Result(1, 1000, 1000));
 		assertThat(view(game, seats.get(0)).leaderboard()).isNull();
 		advance(game);
 		advance(game);
