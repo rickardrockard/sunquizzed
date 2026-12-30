@@ -31,6 +31,7 @@ import {
   clicks,
   Dragging,
   drags,
+  fitsGroups,
   goalOf,
   Place,
   full,
@@ -41,6 +42,7 @@ import {
   removeFrom,
   right,
   scaleIn,
+  switchDrag,
 } from './model';
 import { canComeLater, stepsOfBlocks } from './clues';
 import { StepSelect } from './step-select';
@@ -65,7 +67,7 @@ type What = 'answer' | 'text' | 'picture' | 'map' | 'field' | 'scale' | 'thing';
     StepSelect,
   ],
   templateUrl: './areas.html',
-  styleUrls: ['./areas.css', './seg.css', './switch.css'],
+  styleUrls: ['./areas.css', './seg.css', './switch.css', './modes.css'],
 })
 export class StudioAreas {
   readonly design = model.required<Model>();
@@ -96,9 +98,9 @@ export class StudioAreas {
   }
   protected readonly goalOf = goalOf;
   protected readonly modes = [
-    { kind: 'pick', label: 'studio.drag.pick' },
-    { kind: 'pairs', label: 'studio.drag.pairs' },
-    { kind: 'sort', label: 'studio.drag.sort' },
+    { kind: 'pick', label: 'studio.drag.pick', say: 'studio.drag.sayPick' },
+    { kind: 'pairs', label: 'studio.drag.pairs', say: 'studio.drag.sayPairs' },
+    { kind: 'sort', label: 'studio.drag.sort', say: 'studio.drag.saySort' },
   ] as const;
   private readonly translate = inject(TranslateService);
   private readonly language = this.translate.currentLang;
@@ -125,9 +127,20 @@ export class StudioAreas {
 
   /** What players do with a list; the other side is made if it is missing. */
   protected setMode(area: StudioArea, mode: 'pick' | 'pairs' | 'sort'): void {
+    if (area.drag?.kind === mode || (mode === 'sort' && this.tooManyGroups(area))) {
+      return;
+    }
     this.change((design) => {
       const found = areas(design).find((other) => other.id === area.id)!;
       found.answers = true;
+      if (found.drag && mode !== 'pick') {
+        // Something to make the new places of: otherwise they are made empty, below.
+        const made = drags(design).find((each) => each.area.id === area.id)!;
+        if (made.goals.length) {
+          switchDrag(design, area.id, mode);
+          return;
+        }
+      }
       if (mode === 'pick') {
         delete found.drag;
         return;
@@ -151,6 +164,12 @@ export class StudioAreas {
       }
     });
     this.focus(`[data-area="${area.id}"] .mode-${mode}`);
+  }
+
+  /** More is paired with than there can be groups: switching would lose some of it. */
+  protected tooManyGroups(area: StudioArea): boolean {
+    const dragging = drags(this.design()).find((each) => each.area.id === area.id);
+    return dragging?.drag.kind === 'pairs' && !fitsGroups(dragging);
   }
 
   protected readonly fullAreas = computed(() => this.all().length >= MAX.areas);

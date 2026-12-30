@@ -10,6 +10,7 @@ import {
   newBlock,
   questionDesign,
   todo,
+  switchDrag,
   typeDesign,
 } from './model';
 import { canComeLater, turnOn } from './clues';
@@ -77,6 +78,37 @@ describe('Pairs and sorting as the studio saves them', () => {
     dragging.things[1].to = goals[0];
     expect(own()).toEqual(['', goals[0], goals[2]]);
     expect(left(model)).toBe('studio.todo.belongs');
+  });
+
+  it('turns pairs into groups and back with nothing left over, unnamed or lost', () => {
+    const model = fromDesign(pairs);
+    fill(model);
+    const area = drags(model)[0].area.id;
+    const names = () => drags(model)[0].goals.map((goal) => goal.blocks[0].text);
+    const belongs = () => {
+      const [dragging] = drags(model);
+      return dragging.things.map(
+        (thing) =>
+          dragging.goals.find((goal) => goal.id === goalOf(dragging, thing))?.blocks[0].text,
+      );
+    };
+    const before = { names: names(), belongs: belongs() };
+    const blocks = () => model.rows.flat().flatMap((each) => each.blocks).length;
+    const count = blocks();
+
+    switchDrag(model, area, 'sort');
+    expect(left(model)).toBeNull();
+    expect({ names: names(), belongs: belongs() }).toEqual(before);
+    expect(blocks()).toBe(count);
+
+    // Two things in one group: as pairs the second needs a partner of its own, to be written.
+    const [dragging] = drags(model);
+    dragging.things[1].to = dragging.goals[0].id;
+    switchDrag(model, area, 'pairs');
+    expect(names()).toEqual([...before.names, '']);
+    expect(left(model)).toBe('studio.todo.partner');
+    drags(model)[0].goals[3].blocks[0].text = 'Another';
+    expect(left(model)).toBeNull();
   });
 
   it('asks which group each thing goes in, and keeps it when the question is opened', () => {

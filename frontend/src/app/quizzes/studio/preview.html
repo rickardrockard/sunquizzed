@@ -30,13 +30,7 @@
   <h2 id="mob-heading">
     <b>{{ 'studio.preview.phone' | translate }}</b>
     <span class="soft small" role="status">
-      @if (todo(); as left) {
-        @if (pressed()) {
-          {{ 'studio.preview.first' | translate }} {{ left | translate }}
-        } @else {
-          {{ 'studio.preview.later' | translate }}
-        }
-      } @else if (!sent()) {
+      @if (!sent()) {
         {{ 'studio.preview.try' | translate }}
       }
     </span>
@@ -63,6 +57,14 @@
         />
       </div>
       <div class="bottom">
+        <!-- There from the start: a press must not take room from a map under the finger. -->
+        @if (todo(); as left) {
+          <p class="banner" role="status">
+            <app-icon name="alert" /><span
+              >{{ 'studio.preview.first' | translate }} {{ left | translate }}</span
+            >
+          </p>
+        }
         @if (steps() > 1 && !shown()) {
           <app-clue-status [step]="step()" [count]="steps()" [points]="now()" />
           @if (step() < steps()) {

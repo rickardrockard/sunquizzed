@@ -1,0 +1,48 @@
+/* What players do with a list: each choice with what it means. */
+.modes {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 100%;
+  gap: var(--space-2);
+}
+.modes button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--space-2);
+  align-items: center;
+  min-height: var(--size-target);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.modes button > .small {
+  grid-column: 2;
+}
+/* A filled dot and a thicker frame, so that colour is not all that says which is chosen. */
+.dot {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: var(--border-width-strong) solid var(--color-edge);
+  border-radius: var(--radius-pill);
+}
+.modes button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  outline: 1px solid var(--color-accent);
+  outline-offset: -3px;
+}
+.modes button[aria-pressed='true'] .dot {
+  border: 0.35rem solid var(--color-accent);
+}
+.modes button[aria-disabled='true'] {
+  border-style: dashed;
+  cursor: default;
+}
+.modes button:focus-visible {
+  outline: var(--border-width-strong) solid var(--color-focus);
+  outline-offset: 2px;
+}
