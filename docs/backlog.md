@@ -162,7 +162,7 @@ Sending an invite link by email from the app.
 
 ## Video or sound from a link
 
-**Decided** (user, 2026-12-30): first upload in the studio, with "sound only" (the video plays unseen, so nothing is converted) and a start and an end; soon after it an optional connection to the host's own MeTube, off by default. This replaces "No YouTube links". Sunquizzed itself downloads nothing from YouTube: its terms forbid that without permission.
+**Decided** (user, 2026-12-30): in one step with sound and video in the studio, not after it. A block of sound or video takes a file from the host's own files, an upload, or a link that the host's own MeTube fetches, as video or sound only, with a start and an end. Left out, as MeTube does it: "sound only" and cutting for uploaded files. Sunquizzed itself downloads nothing from YouTube: its terms forbid that without permission. This replaces "No YouTube links".
 
 MeTube 2026.12.25, read in its code:
 
