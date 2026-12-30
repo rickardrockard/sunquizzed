@@ -47,7 +47,15 @@ public class Invites {
 	private static final Logger log = LoggerFactory.getLogger(Invites.class);
 
 	/** An invite that a token opens. */
-	record Invite(UUID id, String email) {
+	record Invite(UUID id, String email, UUID maker) {
+	}
+
+	/** A user's own invite, as it is listed. */
+	record Own(UUID id, Instant expiresAt) {
+	}
+
+	/** What a user has: how many more they can make, and those that work. */
+	record Owned(int left, List<Own> invites) {
 	}
 
 	/** A new link: the token is in no other place than this. */
@@ -55,6 +63,7 @@ public class Invites {
 	}
 
 	private final InviteRepository repository;
+	private final Accounts accounts;
 	private final TransactionTemplate transaction;
 	private final Clock clock;
 	private final Duration cleanUp;
@@ -63,9 +72,10 @@ public class Invites {
 	private final ScheduledExecutorService worker = Executors
 			.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("invites").daemon().factory());
 
-	Invites(InviteRepository repository, TransactionTemplate transaction, Clock clock,
+	Invites(InviteRepository repository, Accounts accounts, TransactionTemplate transaction, Clock clock,
 			@Value("${sunquizzed.invite-cleanup}") Duration cleanUp) {
 		this.repository = repository;
+		this.accounts = accounts;
 		this.transaction = transaction;
 		this.clock = clock;
 		this.cleanUp = cleanUp;
@@ -152,13 +162,79 @@ public class Invites {
 		return link;
 	}
 
+	/** @throws ApiException {@code login_required} if the account is gone */
+	Owned owned(UUID account) {
+		Instant now = clock.instant();
+		int left = repository.left(account, now).orElseThrow(() -> new ApiException(ErrorCode.LOGIN_REQUIRED));
+		return new Owned(left, repository.listOf(account, now));
+	}
+
+	/**
+	 * A user's new invite, which takes 1 from what is left.
+	 *
+	 * @throws ApiException {@code no_invites_left}
+	 */
+	Link createOwn(UUID account) {
+		var link = new Link(UUID.randomUUID(), token(), expiry());
+		transaction.executeWithoutResult(status -> {
+			accounts.hold(account);
+			// One at a time for a user, so that the count holds until the invite is in.
+			repository.lockAccount(account);
+			if (repository.left(account, clock.instant()).orElse(0) == 0) {
+				throw new ApiException(ErrorCode.NO_INVITES_LEFT);
+			}
+			repository.insertOwn(link.id(), account, hash(link.token()), link.expiresAt());
+		});
+		log.info("A user made the invite {}", link.id());
+		return link;
+	}
+
+	/**
+	 * Cancels one of the user's own, which gives it back.
+	 *
+	 * @throws ApiException {@code invite_not_found}, also for one that is someone else's
+	 */
+	void cancel(UUID account, UUID id) {
+		transaction.executeWithoutResult(status -> {
+			accounts.hold(account);
+			if (!repository.cancel(id, account, clock.instant())) {
+				throw new ApiException(ErrorCode.INVITE_NOT_FOUND);
+			}
+		});
+		log.info("A user cancelled the invite {}", id);
+	}
+
+	/** How many more the user can make from now on. False if there is no such account. */
+	boolean setLeft(UUID account, int left) {
+		return transaction.execute(status -> {
+			if (!repository.lockAccount(account)) {
+				return false;
+			}
+			repository.setLeft(account, left, clock.instant());
+			return true;
+		});
+	}
+
 	List<InviteRepository.Row> list() {
 		return repository.list(clock.instant());
 	}
 
-	/** Refuses requests and cancels invites. It passes over ids that there are none of. */
+	/**
+	 * Refuses requests and cancels invites. It passes over ids that there are none of. A user does not
+	 * get back one that is cancelled here.
+	 */
 	void remove(Collection<UUID> ids) {
-		List<UUID> removed = repository.delete(ids);
+		List<UUID> removed = transaction.execute(status -> {
+			repository.lockMakers(ids);
+			// Read with the accounts locked, as in take.
+			Instant now = clock.instant();
+			List<InviteRepository.Deleted> deleted = repository.delete(ids);
+			// One that has run out is back with its user already.
+			deleted.stream()
+					.filter(invite -> invite.account() != null && invite.expiresAt().isAfter(now))
+					.forEach(invite -> repository.useUp(invite.account()));
+			return deleted.stream().map(InviteRepository.Deleted::id).toList();
+		});
 		if (!removed.isEmpty()) {
 			log.info("The administrator removed the invites {}", removed);
 		}
@@ -171,7 +247,15 @@ public class Invites {
 
 	/** As {@link #find}, and uses the invite up, in the transaction of the caller. */
 	Optional<Invite> take(String token) {
-		return isToken(token) ? repository.take(hash(token), clock.instant()) : Optional.empty();
+		if (!isToken(token)) {
+			return Optional.empty();
+		}
+		byte[] hash = hash(token);
+		repository.lockMaker(hash);
+		// The time only now: who counted the maker's invites before has not seen a later one.
+		Optional<Invite> taken = repository.take(hash, clock.instant());
+		taken.map(Invite::maker).ifPresent(repository::useUp);
+		return taken;
 	}
 
 	private Instant expiry() {

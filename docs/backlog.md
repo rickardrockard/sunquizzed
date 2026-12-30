@@ -188,7 +188,7 @@ From a tester. Ask the user after they have played.
 
 **Planned in M9.** Decided by the user (2026-12-30): `/admin` may be reached from the internet. As assumed, without objection: per user, quizzes, files and space, where the administrator can delete a quiz or file; hiding any question type, and renaming those of hosts.
 
-**Later, for invites:** sending the link by email from the app; and registered users who hand out invites to friends, also while registration is closed. How they get them is open: perhaps the administrator gives out a number (user, 2026-12-30).
+**Later, for invites:** sending the link by email from the app.
 
 **For the design:** no usable default password, so that without the variables there is no administrator. Lock after wrong passwords, as for others. The security review must cover it.
 

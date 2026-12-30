@@ -60,7 +60,7 @@ Keycloak is checked in the background, and nothing waits for it (`KeycloakCheck`
 | `GET /api/info` | `{"message": "..."}` |
 | `/api/login/keycloak`, `/api/account`, `/api/logout` | Accounts, see [the contract](../docs/contracts/accounts.md#accounts) |
 | `/api/quizzes`, `/api/question-types` | Quiz authoring, see [the contract](../docs/contracts/authoring.md#quizzes) |
-| `/api/registration`, `/api/invite`, `/api/invite-requests`, `/api/admin/...` | Registration, invites and the administrator, see [the contract](../docs/contracts/admin.md) |
+| `/api/registration`, `/api/invite`, `/api/invites`, `/api/invite-requests`, `/api/admin/...` | Registration, invites and the administrator, see [the contract](../docs/contracts/admin.md) |
 | `/api/games`, WebSocket `/api/live` | Live games, see [the contract](../docs/contracts/live-game.md) |
 | `GET /api/results/...` | History of finished games, see [the contract](../docs/contracts/accounts.md#history) |
 | `GET /api/openapi` | The OpenAPI document of `/api`, generated from the code |

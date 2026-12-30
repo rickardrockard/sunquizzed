@@ -88,7 +88,7 @@ PATCH  /api/admin/question-types/{id}   name, hidden or both; 200 with the type
 - `username` and `registeredAt` are missing if Keycloak no longer has the user; only deleting works then.
 - One user also has `locked`, and as lists `quizzes` (`id`, `title`, `questions`, `updatedAt`) and `files` (as in `/api/media`).
 - `mode` is `open`, `approval` or `closed`.
-- `invitesLeft` is how many more invites the user can make, in the list too. `PUT .../invites` sets it, 0-100. A user without an account cannot have any: 404 `user_not_found`.
+- `invitesLeft` is how many more invites the user can make, 0 without an account, in the list too. `PUT .../invites` sets it, 0-100. A user without an account cannot have any: 404 `user_not_found`.
 - An unknown user is 404 `user_not_found`.
 - `password` is temporary: the user must replace it at the next login. It is not shown again.
 - What deleting a user removes: ADR 0010, 0017.
