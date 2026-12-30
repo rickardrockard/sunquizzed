@@ -28,11 +28,11 @@ import { groupTypes } from '../types/type-groups';
                         <span class="a">
                           @for (block of area.blocks; track block.id) {
                             <span
-                              [class]="block.block === 'media' ? 'box' : 'line'"
+                              [class]="block.block === 'text' ? 'line' : 'box'"
                               [class.picked]="type.design!.asks[0].blocks.includes(block.id)"
                             >
-                              @if (block.block === 'media') {
-                                <app-icon name="image" />
+                              @if (block.block !== 'text') {
+                                <app-icon [name]="block.block === 'map' ? 'map' : 'image'" />
                               }
                             </span>
                           }

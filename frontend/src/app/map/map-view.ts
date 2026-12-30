@@ -37,63 +37,66 @@ const FLIGHT = 380;
   selector: 'app-map',
   imports: [Icon, TranslatePipe],
   template: `
-    <canvas
-      #canvas
-      [class.still]="use() === 'still'"
-      [class.looked]="use() === 'look'"
-      [class.aimed]="use() === 'pin' || use() === 'press' || use() === 'name'"
-      [attr.role]="use() === 'still' ? 'img' : 'application'"
-      [attr.tabindex]="use() === 'still' ? null : 0"
-      [attr.aria-label]="label() | translate"
-      (pointerdown)="down($event)"
-      (pointermove)="move($event)"
-      (pointerup)="up($event)"
-      (pointercancel)="up($event)"
-      (wheel)="wheel($event)"
-      (keydown)="key($event)"
-    ></canvas>
-    @if (use() === 'press' || use() === 'name') {
-      <span class="cross" aria-hidden="true"></span>
-    }
-    @if (failed()) {
-      <div class="state">
-        <p class="banner error" role="alert">
-          <app-icon name="alert" /><span>{{ 'map.failed' | translate }}</span>
-        </p>
-        <button type="button" class="button" (click)="fetch()">
-          {{ 'media.retry' | translate }}
-        </button>
-      </div>
-    } @else if (!ready()) {
-      <p class="state soft" role="status">{{ 'map.loading' | translate }}</p>
-    } @else if (use() !== 'still') {
-      <span class="zooms">
-        <button
-          type="button"
-          class="button square"
-          [attr.aria-label]="'map.closer' | translate"
-          (click)="zoom(2)"
-        >
-          +
-        </button>
-        <button
-          type="button"
-          class="button square"
-          [attr.aria-label]="'map.farther' | translate"
-          (click)="zoom(0.5)"
-        >
-          −
-        </button>
-        <button
-          type="button"
-          class="button square"
-          [attr.aria-label]="'map.all' | translate"
-          (click)="showAll()"
-        >
-          <app-icon name="globe" />
-        </button>
-      </span>
-    }
+    <div class="view">
+      <canvas
+        #canvas
+        [class.still]="use() === 'still'"
+        [class.looked]="use() === 'look'"
+        [class.aimed]="use() === 'pin' || use() === 'press' || use() === 'name'"
+        [attr.role]="use() === 'still' ? 'img' : 'application'"
+        [attr.tabindex]="use() === 'still' ? null : 0"
+        [attr.aria-label]="label() | translate"
+        (pointerdown)="down($event)"
+        (pointermove)="move($event)"
+        (pointerup)="up($event)"
+        (pointercancel)="up($event)"
+        (wheel)="wheel($event)"
+        (keydown)="key($event)"
+      ></canvas>
+      @if (use() === 'press' || use() === 'name') {
+        <span class="cross" aria-hidden="true"></span>
+      }
+      @if (failed()) {
+        <div class="state">
+          <p class="banner error" role="alert">
+            <app-icon name="alert" /><span>{{ 'map.failed' | translate }}</span>
+          </p>
+          <button type="button" class="button" (click)="fetch()">
+            {{ 'media.retry' | translate }}
+          </button>
+        </div>
+      } @else if (!ready()) {
+        <p class="state soft" role="status">{{ 'map.loading' | translate }}</p>
+      } @else if (use() !== 'still') {
+        <span class="zooms">
+          <button
+            type="button"
+            class="button square"
+            [attr.aria-label]="'map.closer' | translate"
+            (click)="zoom(2)"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            class="button square"
+            [attr.aria-label]="'map.farther' | translate"
+            (click)="zoom(0.5)"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            class="button square"
+            [attr.aria-label]="'map.all' | translate"
+            (click)="showAll()"
+          >
+            <app-icon name="globe" />
+          </button>
+        </span>
+      }
+    </div>
+    <!-- Under the map, not over it: it tells about what is marked there. -->
     @if (ready() && (answer() || others().length)) {
       <p class="caption" [class.small]="use() !== 'still'" role="status">
         @if (answer(); as answer) {
@@ -138,15 +141,20 @@ const FLIGHT = 380;
       --map-named-line: var(--color-accent);
       --map-wrong: color-mix(in srgb, var(--color-wrong) 35%, var(--color-surface));
       --map-wrong-line: var(--color-wrong);
-      container-type: size;
-      display: block;
-      position: relative;
+      display: flex;
+      flex-direction: column;
       width: 100%;
       height: 100%;
       overflow: hidden;
       border-radius: var(--radius-medium);
       background: var(--map-sea);
       text-align: center;
+    }
+    .view {
+      container-type: size;
+      position: relative;
+      flex: 1;
+      min-height: 0;
     }
     canvas {
       display: block;
@@ -198,10 +206,10 @@ const FLIGHT = 380;
       box-shadow: var(--shadow-card);
       font-size: var(--text-large);
     }
-    /* No room for them above a keyboard: fingers and keys still zoom. */
-    @container (max-height: 12rem) {
+    /* In a low map the three buttons lie side by side, so that none is cut off. */
+    @container (max-height: 11rem) {
       .zooms {
-        display: none;
+        flex-direction: row;
       }
     }
     .state {
@@ -216,21 +224,16 @@ const FLIGHT = 380;
       padding: var(--space-3);
     }
     .caption {
-      position: absolute;
-      bottom: var(--space-2);
-      left: var(--space-2);
-      right: var(--space-2);
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       column-gap: var(--space-3);
       width: fit-content;
-      margin: 0 auto;
+      margin: var(--space-2) auto;
       padding: var(--space-1) var(--space-3);
       border-radius: var(--radius-medium);
       background: var(--color-surface);
       box-shadow: var(--shadow-card);
-      pointer-events: none;
     }
   `,
 })
@@ -378,7 +381,7 @@ export class MapView {
     });
     const sized =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.size());
-    afterRenderEffect(() => sized?.observe(this.host.nativeElement));
+    afterRenderEffect(() => sized?.observe(this.canvas().nativeElement));
     const dark =
       typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-color-scheme: dark)');
     const recolour = () => {
