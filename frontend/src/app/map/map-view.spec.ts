@@ -7,7 +7,7 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { provideTranslations } from '../i18n/provide-translations';
-import { COUNTRIES, useFakeCanvas } from '../testing/map';
+import { COUNTRIES, square, topology, useFakeCanvas } from '../testing/map';
 import { Pin, View } from './map';
 import { MapData } from './map-data';
 import { MapView } from './map-view';
@@ -173,5 +173,28 @@ describe('the map’s data', () => {
       ['Large', null],
       ['Larnaca', 'Large'],
     ]);
+  });
+});
+
+describe('a group of tiny islands', () => {
+  it('is the country anywhere inside its line, also between the islands', async () => {
+    const data = TestBed.inject(MapData);
+    const loaded = data.load();
+    const file = topology(square('AA', 'Large', -20, -20, 40), square('MV', 'Maldives', 70, 0, 6));
+    file.objects['areas'].geometries[1].properties!.group = true;
+    file.arcs.push([
+      [72, 2],
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ]);
+    file.objects['islets'] = { geometries: [{ type: 'Polygon', id: 'MV', arcs: [[2]] }] };
+    (await fetched('/api/info')).flush({ mapVersion: 'v1' });
+    (await fetched('/api/map/v1/countries.json')).flush(file);
+    await loaded;
+    expect(data.areaAt({ lat: 5, lon: 75 })?.id).toBe('MV');
+    expect(data.areas().map(({ id }) => id)).toEqual(['AA', 'MV']);
+    expect(data.islets()).toHaveLength(1);
   });
 });

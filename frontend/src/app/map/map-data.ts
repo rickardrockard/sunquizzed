@@ -3,7 +3,7 @@ import { Service, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { Area, Found, Pin } from './map';
-import { Shape, Topology, areaShapes, inside, lines } from './shapes';
+import { Shape, Topology, areaShapes, inside, isletRings, lines } from './shapes';
 
 /** The files are large, and a phone may be slow. */
 const TIMEOUT = 30_000;
@@ -45,6 +45,7 @@ export class MapData {
   private readonly translate = inject(TranslateService);
   private readonly fetches = new Map<string, Promise<unknown>>();
   private countryShapes: Shape[] = [];
+  private isletList: Float32Array[] = [];
   private readonly regionShapes = new Map<string, Shape[]>();
   private placeList: Place[] = [];
   private waterLines: Water | null = null;
@@ -55,6 +56,7 @@ export class MapData {
     await Promise.all([
       this.once('countries.json', (file: Topology) => {
         this.countryShapes = areaShapes(file);
+        this.isletList = isletRings(file);
       }),
       country &&
         this.once(
@@ -94,6 +96,11 @@ export class MapData {
 
   countries(): Shape[] {
     return this.countryShapes;
+  }
+
+  /** The islands of the countries that are drawn as a line around them. */
+  islets(): Float32Array[] {
+    return this.isletList;
   }
 
   regions(country: string): Shape[] {

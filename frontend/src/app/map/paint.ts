@@ -96,6 +96,21 @@ function outline(shape: Shape, tolerance: number): Path2D {
   return path;
 }
 
+const isletPaths = new WeakMap<Float32Array[], Path2D>();
+
+function islets(rings: Float32Array[]): Path2D {
+  let path = isletPaths.get(rings);
+  if (!path) {
+    path = new Path2D();
+    for (const ring of rings) {
+      trace(path, ring, 0);
+      path.closePath();
+    }
+    isletPaths.set(rings, path);
+  }
+  return path;
+}
+
 const water = new WeakMap<object, { rivers: Path2D; lakes: Path2D }>();
 
 export function paint(
@@ -153,7 +168,9 @@ export function paint(
   c.fillRect(0, 0, width, height);
   toMap();
   c.lineJoin = 'round';
-  const land = countries.map((shape) => outline(shape, tolerance));
+  // A group of tiny islands is a thin line on the sea, with its islands as land.
+  const solid = countries.filter((shape) => !shape.group);
+  const land = solid.map((shape) => outline(shape, tolerance));
   if (!layers.has('borders')) {
     // The coasts alone: what is inside the land is covered by the land.
     c.strokeStyle = colour.coast;
@@ -168,6 +185,12 @@ export function paint(
       c.stroke(path);
     }
   }
+  const groups = countries.filter((shape) => shape.group);
+  if (groups.length) {
+    c.strokeStyle = colour.border;
+    line(1);
+    groups.forEach((shape) => c.stroke(outline(shape, tolerance)));
+  }
   for (const shape of marked) {
     c.fillStyle = colour.mark;
     c.fill(outline(shape, tolerance), 'evenodd');
@@ -175,6 +198,15 @@ export function paint(
   if (rightShape) {
     c.fillStyle = colour.right;
     c.fill(outline(rightShape, tolerance), 'evenodd');
+  }
+  if (groups.length) {
+    // The islands of all groups in one path: they are few and small.
+    const shown = islets(data.islets());
+    c.fillStyle = colour.land;
+    c.strokeStyle = colour.coast;
+    line(1);
+    c.fill(shown);
+    c.stroke(shown);
   }
   const lakes = layers.has('water') ? data.water() : null;
   if (lakes) {

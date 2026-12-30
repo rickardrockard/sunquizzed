@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import { Topology } from '../map/shapes';
 
 /** A square with the corners given, in degrees, as the map's files hold an area. */
-function square(id: string, name: string | null, west: number, south: number, side: number) {
+export function square(id: string, name: string | null, west: number, south: number, side: number) {
   return {
     ring: [
       [west, south],
