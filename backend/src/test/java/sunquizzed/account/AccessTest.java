@@ -18,6 +18,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 
 import sunquizzed.account.Browser.User;
 import sunquizzed.game.LiveClient;
+import sunquizzed.map.MapFiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -40,6 +41,8 @@ class AccessTest extends AdminTest {
 	private static final Map<String, Needs> PATHS = new LinkedHashMap<>();
 	static {
 		PATHS.put("GET /api/info", Needs.NOTHING);
+		PATHS.put("GET /api/map/{version}/{name}", Needs.NOTHING);
+		PATHS.put("GET /api/map/{version}/regions/{country}", Needs.NOTHING);
 		PATHS.put("GET /api/openapi", Needs.NOTHING);
 		PATHS.put("GET /api/account", Needs.NOTHING);
 		PATHS.put("GET /api/login/keycloak", Needs.NOTHING);
@@ -110,6 +113,9 @@ class AccessTest extends AdminTest {
 	@Qualifier("requestMappingHandlerMapping")
 	private RequestMappingHandlerMapping mappings;
 
+	@Autowired
+	private MapFiles map;
+
 	@Test
 	void theListHereHasEveryEndpoint() {
 		var endpoints = new TreeSet<>(FILTERS);
@@ -173,14 +179,17 @@ class AccessTest extends AdminTest {
 		assertProblem(browser.get("/api/admin/overview"), 401, "Unauthorized", "admin_login_required");
 	}
 
-	private static HttpResponse<String> call(Browser browser, String path) {
+	private HttpResponse<String> call(Browser browser, String path) {
 		String[] request = path.split(" ");
 		String address = address(request[1]);
 		return request[0].equals("GET") ? browser.get(address) : browser.change(request[0], address, "{}");
 	}
 
-	private static String address(String pattern) {
+	private String address(String pattern) {
 		return pattern.replace("{pin}", "000000")
+				.replace("{version}", map.version())
+				.replace("{name}", "water.json")
+				.replace("{country}", "SE.json")
 				.replaceAll("\\{(quizId|questionId|playerId|gameId|file|id)}", ID);
 	}
 
