@@ -14,6 +14,12 @@ The base: Debian, nginx and Eclipse Temurin
 - Eclipse Temurin, the Java runtime. Its notices and licenses are in /opt/java/openjdk/NOTICE and
   /opt/java/openjdk/legal. Source: https://adoptium.net/temurin/releases
 
+The map
+-------
+
+The outlines and names in the application, made from Natural Earth (https://www.naturalearthdata.com),
+which is in the public domain.
+
 The pages of the app
 --------------------
 
