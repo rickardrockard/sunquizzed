@@ -24,9 +24,9 @@ clean_up() {
             docker logs "$name-$each" 2>&1 | tail -n 200 || true
         done
     fi
-    docker rm --force --volumes "$name-app" "$name-keycloak" "$name-proxy" "$name-postgres" "$name-tests" \
+    docker rm --force --volumes "$name-second" "$name-app" "$name-keycloak" "$name-proxy" "$name-postgres" "$name-tests" \
         "$name-once" > /dev/null 2>&1 || true
-    docker volume rm "$name-media" > /dev/null 2>&1 || true
+    docker volume rm "$name-media" "$name-media-second" > /dev/null 2>&1 || true
     docker network rm "$name" > /dev/null 2>&1 || true
     # Keycloak's files belong to its user.
     docker run --rm --user 0 -v "$state:/state" --entrypoint rm "$app" -rf /state/keycloak \
@@ -219,11 +219,118 @@ log=$(docker logs "$name-app" 2>&1)
 grep -q '"GET /api/logged-in HTTP' <<< "$log" && grep -q 'Started SunquizzedApplication' <<< "$log" ||
     fail "the log of nginx or the backend is not the container's"
 
-echo "== Back up and restore without Compose, and no other database is touched"
-# Someone else's database on the same server.
+# The databases of PostgreSQL, as its administrator.
 database() {
     docker exec -i "$name-postgres" psql -U postgres -qtA -v ON_ERROR_STOP=1 "$@"
 }
+# Keycloak's admin command line, as its administrator.
+kc() {
+    docker exec "$name-keycloak" /opt/keycloak/bin/kcadm.sh "$@" --no-config --server http://127.0.0.1:8080/auth \
+        --realm master --user admin --password hosting-test-keycloak
+}
+# The users of another realm, or ours.
+users() {
+    kc get users -r "$1" --fields username --format csv --noquotes | sort | tr '\n' ' '
+}
+
+echo "== A second installation in the same PostgreSQL and Keycloak, with a realm of its own"
+second=$name-second
+secret2=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+refuses 'ERROR: KEYCLOAK_REALM' -e KEYCLOAK_REALM=master "$app"
+# A test version takes neither the ordinary database nor the ordinary realm.
+for ordinary in KEYCLOAK_REALM=second DB_NAME=second; do
+    refuses 'ERROR: this is a test version' -e SUNQUIZZED_VERSION='test version, commit 0000000' -e "$ordinary" "$app"
+done
+database -c "CREATE ROLE second LOGIN PASSWORD 'hosting-test-second'" -c 'CREATE DATABASE second OWNER second'
+# Without a proxy, over plain http, as a test version on a local network.
+docker run --detach --name "$second" --network "$name" --network-alias second-door --memory 1g \
+    -v "$name-media-second:$media" -e PUBLIC_URL=http://second-door:8080 \
+    -e DB_HOST=postgres -e DB_NAME=second -e DB_USER=second -e DB_PASSWORD=hosting-test-second \
+    -e KEYCLOAK_REALM=second -e KEYCLOAK_CLIENT_SECRET="$secret2" \
+    -e ADMIN_USERNAME="$admin_name" -e ADMIN_PASSWORD="$admin_password-second" "$app" > /dev/null
+# The realm, created while Keycloak runs, from what the app's container prints.
+docker exec "$second" sunquizzed-start keycloak-realm > "$state/second-realm.json"
+docker exec -i "$name-keycloak" /opt/keycloak/bin/kcadm.sh create realms -f - --no-config \
+    --server http://127.0.0.1:8080/auth --realm master --user admin --password hosting-test-keycloak \
+    < "$state/second-realm.json"
+healthy() {
+    local tries=0
+    until [ "$(docker inspect --format '{{.State.Health.Status}}' "$1")" = healthy ]; do
+        tries=$((tries + 1))
+        [ "$tries" -lt 180 ] || fail "$1 is not healthy"
+        sleep 1
+    done
+}
+healthy "$second"
+
+# Registers a user through an app's own pages, at $2: the browser's requests, with curl.
+register() {
+    docker exec "$1" bash -euc '
+        jar=$(mktemp)
+        page() { curl -fsSL -c "$jar" -b "$jar" "$@"; }
+        link() { grep -o "$1=\"[^\"]*login-actions/registration[^\"]*" | head -n 1 | cut -d \" -f 2 | sed "s/&amp;/\&/g"; }
+        full() { case $1 in /*) echo "$0$1" ;; *) echo "$1" ;; esac; }
+        form=$(page "$(full "$(page "$0/api/login/keycloak" | link href)")")
+        page -o /dev/null --data username="$1" --data password=Hosting-test-password \
+            --data password-confirm=Hosting-test-password "$(full "$(link action <<< "$form")")"
+        page "$0/api/account"' "$2" "$3"
+}
+before=$(users sunquizzed)
+[ "$(register "$second" http://second-door:8080 second-person)" = '{"username":"second-person"}' ] ||
+    fail "cannot register over plain http"
+[ "$(users second)" = 'second-person ' ] || fail "not in its own realm: $(users second)"
+[ "$(users sunquizzed)" = "$before" ] || fail "the ordinary realm has changed"
+
+# Its own address serves its own realm's pages only.
+status=$(docker exec "$second" curl -s -o /dev/null -w '%{http_code}' \
+    "http://second-door:8080/auth/realms/sunquizzed/protocol/openid-connect/auth")
+[ "$status" = 404 ] || fail "the second address serves the ordinary realm: $status"
+
+# Neither client gets anywhere in the other's realm. $1 and $2: the realm and secret of the client,
+# $3 the other realm.
+kept_out() {
+    docker exec "$second" bash -euc '
+        base=http://keycloak:8080/auth
+        ask() { curl -s -o /dev/null -w "%{http_code}" "$@"; }
+        own() {
+            curl -s --data grant_type=client_credentials --data scope=kc-admin-api \
+                --data client_id=sunquizzed --data "client_secret=$2" "$base/realms/$1/protocol/openid-connect/token"
+        }
+        token=$(own "$0" "$1" | sed -n "s/.*\"access_token\":\"\([^\"]*\)\".*/\1/p")
+        [ -n "$token" ]
+        authorized=(-H "Authorization: Bearer $token")
+        [ "$(ask "${authorized[@]}" "$base/admin/realms/$0/users")" = 200 ]
+        id=00000000-0000-0000-0000-000000000000
+        for status in "$(ask "${authorized[@]}" "$base/admin/realms/$2/users")" \
+            "$(ask -X DELETE "${authorized[@]}" "$base/admin/realms/$2/users/$id")" \
+            "$(ask --data grant_type=client_credentials --data client_id=sunquizzed --data "client_secret=$1" \
+                "$base/realms/$2/protocol/openid-connect/token")"; do
+            echo "$0 against $2: $status"
+            case $status in 401 | 403) ;; *) exit 1 ;; esac
+        done' "$@" || fail "the client of $1 is not kept out of $3"
+}
+kept_out second "$secret2" sunquizzed
+kept_out sunquizzed "$secret" second
+
+# Its restore, beside the ordinary realm, takes only its own.
+containers_second=(--app "$second" --keycloak "$name-keycloak" --postgres "$name-postgres")
+saved=$(hosting/backup.sh "${containers_second[@]}" "$state/second" < /dev/null) && saved=${saved#Saved } ||
+    fail "no backup of the second"
+kc delete "users/$(kc get users -r second --fields id --format csv --noquotes)" -r second
+hosting/restore.sh "${containers_second[@]}" --yes "$saved" < /dev/null > "$state/restored" 2>&1 ||
+    { cat "$state/restored" && fail "the second is not restored"; }
+grep -qF "In Keycloak it replaces only the realm 'second'" "$state/restored" ||
+    fail "it does not say what it replaces"
+[ "$(users second)" = 'second-person ' ] || fail "its user is not back"
+[ "$(users sunquizzed)" = "$before" ] || fail "the ordinary realm has changed"
+ready
+# Away again, so that the ordinary one is alone, as before.
+docker rm --force --volumes "$second" > /dev/null
+kc delete realms/second
+database -c 'DROP DATABASE second WITH (FORCE)' -c 'DROP ROLE second'
+
+echo "== Back up and restore without Compose, and no other database is touched"
+# Someone else's database on the same server.
 database -c 'CREATE ROLE otherapp' -c 'CREATE DATABASE otherapp OWNER otherapp'
 database -d otherapp -c 'CREATE TABLE precious AS SELECT 1 AS kept'
 # One definition of the app's file names, in the three scripts that delete or read them.
@@ -300,15 +407,6 @@ step backup restored
 [ "$(database -d otherapp -c 'SELECT kept FROM precious')" = 1 ] || fail "the other database was touched"
 
 echo "== A restore beside another app's realm leaves that realm alone"
-# Keycloak's admin command line, as its administrator.
-kc() {
-    docker exec "$name-keycloak" /opt/keycloak/bin/kcadm.sh "$@" --no-config --server http://127.0.0.1:8080/auth \
-        --realm master --user admin --password hosting-test-keycloak
-}
-# The users of another realm, or ours.
-users() {
-    kc get users -r "$1" --fields username --format csv --noquotes | sort | tr '\n' ' '
-}
 delete_user() {
     local id
     id=$(kc get users -r "$1" -q "username=$2" -q exact=true --fields id --format csv --noquotes)
