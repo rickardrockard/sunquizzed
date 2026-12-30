@@ -1,0 +1,78 @@
+import { Component, computed, input, model, output } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { stepPointsOf, turnOn } from './clues';
+import { Model } from './model';
+
+/** Turns clues on, and says what each step gives. */
+@Component({
+  selector: 'app-studio-clues',
+  imports: [TranslatePipe],
+  template: `
+    <label class="check">
+      <input type="checkbox" role="switch" [checked]="!!design().clues" (change)="toggle()" />
+      <span class="strong">{{ 'studio.clues.switch' | translate }}</span>
+    </label>
+    @if (design().clues) {
+      <p class="small soft">{{ 'studio.clues.say' | translate }}</p>
+      @if (count() > 1) {
+        <div class="steps">
+          @for (value of values(); track $index) {
+            <div class="field">
+              <label [for]="'clue-points-' + $index">{{
+                'studio.clues.points' | translate: { number: $index + 1 }
+              }}</label>
+              <input
+                class="input"
+                inputmode="numeric"
+                [id]="'clue-points-' + $index"
+                [value]="value"
+                (input)="write($index + 1, $event)"
+              />
+            </div>
+          }
+        </div>
+      }
+    }
+  `,
+  styles: `
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+      align-items: end;
+      gap: var(--space-3);
+    }
+    .input {
+      width: 100%;
+    }
+  `,
+  host: { class: 'card stack tight' },
+})
+export class StudioClues {
+  readonly design = model.required<Model>();
+  /** How many steps the question has. */
+  readonly count = input.required<number>();
+  /** What the first step gives, which is the question's points. */
+  readonly points = input.required<string>();
+  readonly pointsChange = output<Event>();
+
+  protected readonly values = computed(() => {
+    const own = this.design().cluePoints ?? {};
+    const suggested = stepPointsOf(this.design(), Number(this.points()) || 0, this.count());
+    return [this.points(), ...suggested.map((value, index) => own[index + 2] ?? String(value))];
+  });
+
+  protected toggle(): void {
+    const next = structuredClone(this.design());
+    turnOn(next);
+    this.design.set(next);
+  }
+
+  protected write(step: number, event: Event): void {
+    if (step === 1) {
+      this.pointsChange.emit(event);
+      return;
+    }
+    const { value } = event.target as HTMLInputElement;
+    this.design.update((now) => ({ ...now, cluePoints: { ...now.cluePoints, [step]: value } }));
+  }
+}

@@ -263,6 +263,11 @@
       @let on = settings().layers.includes(layer.id);
       <button type="button" class="chip" [attr.aria-pressed]="on" (click)="toggle(layer.id)">
         <span class="box"><app-icon name="check" /></span>{{ layer.name | translate }}
+        @if (design().clues && on && (settings().layerSteps?.[layer.id] ?? 1) > 1) {
+          <strong>{{
+            'studio.clues.at' | translate: { number: settings().layerSteps![layer.id] }
+          }}</strong>
+        }
       </button>
     }
   </div>

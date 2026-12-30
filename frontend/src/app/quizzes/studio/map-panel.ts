@@ -20,6 +20,7 @@ import {
   mapBlock,
   pinRight,
 } from './model';
+import { nextLayerStep, stepsOfBlocks } from './clues';
 import { CONTINENTS, Sets } from './sets';
 
 const box = (west: number, south: number, east: number, north: number): View => ({
@@ -531,10 +532,27 @@ export class StudioMap {
     );
   }
 
+  /** With clues, a press on a layer makes it come later, and then takes it away. */
   protected toggle(layer: string): void {
+    const count = this.design().clues ? stepsOfBlocks(this.design()) : 1;
     this.change((map) => {
-      if (map.layers.includes(layer)) {
+      const on = map.layers.includes(layer);
+      const step = this.design().clues
+        ? nextLayerStep(on, map.layerSteps?.[layer] ?? 1, count)
+        : on
+          ? null
+          : 1;
+      const later = { ...map.layerSteps };
+      delete later[layer];
+      if (step && step > 1) {
+        later[layer] = step;
+      }
+      map.layerSteps = later;
+      if (!step) {
         map.layers = map.layers.filter((other) => other !== layer);
+        return;
+      }
+      if (on) {
         return;
       }
       const needs =

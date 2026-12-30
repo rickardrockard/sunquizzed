@@ -249,7 +249,8 @@
       "6bb34e90-1363-486d-a292-ede9e9421bfa": "A question and a map, to point out a country, a region or a place.",
       "597ea1de-b2e1-47f0-8bc0-26ff50c78802": "A map with something marked: what is it called? One country, or as many as there is time for.",
       "faddf717-1524-4554-9bb6-dc9a24a08fbd": "The players write a text or a number.",
-      "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Years, prices, sizes or what you like, along a line."
+      "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Years, prices, sizes or what you like, along a line.",
+      "84a175a1-edf5-4947-80e9-331dd3987e9d": "More and more clues, for fewer and fewer points."
     },
     "back": "Back to the quiz",
     "startOver": "Start over",
@@ -324,7 +325,10 @@
       "words": "Write the words at both ends of the scale.",
       "ends": "Write two numbers for the scale, the lower one first; with growing steps above 0.",
       "values": "Give every thing a value on the scale.",
-      "scaleDistances": "Write how near is right."
+      "scaleDistances": "Write how near is right.",
+      "clues": "Write at least two clues, and choose which come later.",
+      "clueGap": "Every number up to the last clue must show something new.",
+      "cluePoints": "A later clue cannot give more points than the one before."
     },
     "share": "Share as a question type",
     "shareHelp": "You and other hosts can then begin from this layout. Pictures and what is right are never shared.",
@@ -530,7 +534,19 @@
       "value": "Value",
       "where": "Where thing {{thing}} belongs, area {{number}}"
     },
-    "scaleUp": "Move the scale up, area {{number}}"
+    "scaleUp": "Move the scale up, area {{number}}",
+    "clues": {
+      "switch": "Clues that come one after another",
+      "say": "Choose at each text and picture when it comes. Press something that is drawn on a map several times, and it comes later. All get the clues at the same time, and the first answer is final.",
+      "points": "Points at clue {{number}}",
+      "when": "Comes",
+      "start": "from the start",
+      "at": "at clue {{number}}",
+      "add": "Clue",
+      "next": "Next clue (the host presses)",
+      "time": "Seconds per clue",
+      "seconds": "{{seconds}} seconds per clue"
+    }
   },
   "trial": {
     "try": "Try",
@@ -560,6 +576,9 @@
     },
     "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": {
       "name": "Place on a scale"
+    },
+    "84a175a1-edf5-4947-80e9-331dd3987e9d": {
+      "name": "Clues"
     }
   },
   "quizzes": {

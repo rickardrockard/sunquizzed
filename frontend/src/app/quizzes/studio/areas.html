@@ -183,6 +183,13 @@
                   }
                 </button>
               }
+              @if (design().clues && later(area, block)) {
+                <app-step-select
+                  [value]="block.step ?? 1"
+                  [count]="steps()"
+                  (changed)="setStep(block.id, $event)"
+                />
+              }
             </div>
             @if (scale && !scale.scale!.words && isThing(block)) {
               @let where = 'studio.scale.where' | translate: params;
@@ -229,6 +236,16 @@
               <app-icon name="plus" />{{
                 (scale ? 'studio.addThing' : 'studio.addAnswer') | translate
               }}
+            </button>
+          }
+          @if (design().clues && !area.answers && !scale) {
+            <button
+              type="button"
+              class="button clue"
+              [attr.aria-disabled]="noMoreAnswers(area)"
+              (click)="addClue(area)"
+            >
+              <app-icon name="plus" />{{ 'studio.clues.add' | translate }}
             </button>
           }
           <app-block-menu

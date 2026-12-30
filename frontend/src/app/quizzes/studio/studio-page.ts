@@ -29,6 +29,8 @@ import { Timing } from '../../game/game-state';
 import { Dialog } from '../../ui/dialog';
 import { Icon } from '../../ui/icon';
 import { LanguageChoice } from '../../ui/language-choice';
+import { stepsOf } from './clues';
+import { StudioClues } from './clues-card';
 import { randomUuid } from '../../uuid';
 import { FieldErrors } from '../blocks/field-errors';
 import { numberFaults, wholeNumber } from '../blocks/validators';
@@ -171,6 +173,7 @@ function bodyOf(
     LoginPrompt,
     RouterLink,
     StudioAreas,
+    StudioClues,
     StudioPreview,
     StudioStarts,
     TimingChoice,
@@ -269,7 +272,7 @@ export class StudioPage {
       : todo(this.design(), this.points(), this.expand, this.read());
   });
   protected readonly preview = computed(() =>
-    previewDesign(this.design(), this.expand, this.read()),
+    previewDesign(this.design(), this.points(), this.expand, this.read()),
   );
   protected readonly solution = computed(() =>
     solutionOf(this.design(), this.points(), this.expand, this.read()),
@@ -294,9 +297,12 @@ export class StudioPage {
     wrong: Number(this.settings().minusWrong) || 0,
     missed: Number(this.settings().minusMissed) || 0,
   }));
-  private readonly suggestedPoints = computed(() =>
-    perRight(defaultPoints(this.quizTiming()), this.partCount()),
-  );
+  protected readonly steps = computed(() => stepsOf(this.preview()));
+  private readonly suggestedPoints = computed(() => {
+    const points = defaultPoints(this.quizTiming());
+    // Fewer for each clue needs more than one point to begin with.
+    return points === 1 && this.steps() > 1 ? this.steps() : perRight(points, this.partCount());
+  });
   private readonly suggestedTime = computed(() =>
     timeFor(
       askedMaps(this.design())

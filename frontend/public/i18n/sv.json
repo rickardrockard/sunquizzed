@@ -374,6 +374,9 @@
     },
     "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": {
       "name": "Placera på en skala"
+    },
+    "84a175a1-edf5-4947-80e9-331dd3987e9d": {
+      "name": "Ledtrådar"
     }
   },
   "join": {
@@ -1031,7 +1034,8 @@
       "6bb34e90-1363-486d-a292-ede9e9421bfa": "En fråga och en karta, där spelarna pekar ut ett land, en region eller en plats.",
       "597ea1de-b2e1-47f0-8bc0-26ff50c78802": "En karta med något markerat: vad heter det? Ett land, eller så många man hinner.",
       "faddf717-1524-4554-9bb6-dc9a24a08fbd": "Spelarna skriver en text eller ett tal.",
-      "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Årtal, priser, storlekar eller vad du vill, längs en linje."
+      "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Årtal, priser, storlekar eller vad du vill, längs en linje.",
+      "84a175a1-edf5-4947-80e9-331dd3987e9d": "Fler och fler ledtrådar, för färre och färre poäng."
     },
     "back": "Till quizet",
     "startOver": "Börja om",
@@ -1106,7 +1110,10 @@
       "words": "Skriv orden i skalans båda ändar.",
       "ends": "Skriv två tal för skalan, det lägsta först; med växande steg över 0.",
       "values": "Ge varje sak ett värde på skalan.",
-      "scaleDistances": "Skriv hur nära som är rätt."
+      "scaleDistances": "Skriv hur nära som är rätt.",
+      "clues": "Skriv minst två ledtrådar, och välj vilka som ska komma senare.",
+      "clueGap": "Varje nummer fram till den sista ledtråden måste visa något nytt.",
+      "cluePoints": "En senare ledtråd kan inte ge fler poäng än den före."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1312,7 +1319,19 @@
       "value": "Värde",
       "where": "Var sak {{thing}} hör hemma, område {{number}}"
     },
-    "scaleUp": "Flytta upp skalan, område {{number}}"
+    "scaleUp": "Flytta upp skalan, område {{number}}",
+    "clues": {
+      "switch": "Ledtrådar som kommer efter hand",
+      "say": "Välj vid varje text och bild när den visas. Klicka flera gånger på något som ritas ut på en karta, så kommer det senare. Alla får ledtrådarna samtidigt, och det första svaret gäller.",
+      "points": "Poäng vid ledtråd {{number}}",
+      "when": "Visas",
+      "start": "från början",
+      "at": "vid ledtråd {{number}}",
+      "add": "Ledtråd",
+      "next": "Nästa ledtråd (värden trycker)",
+      "time": "Sekunder per ledtråd",
+      "seconds": "{{seconds}} sekunder per ledtråd"
+    }
   },
   "trial": {
     "try": "Testa",
