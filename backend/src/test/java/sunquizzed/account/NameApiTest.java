@@ -66,7 +66,8 @@ class NameApiTest extends AccountTest {
 		assertThat(stored.path("title").asString()).isEqualTo("Europas länder");
 		assertThat(stored.path("timing").asString()).isEqualTo("limit");
 		var map = stored.at("/questions/0/design/rows/1/0/blocks/0");
-		assertThat(map.path("set").toString()).isEqualTo("{\"what\":\"countries\",\"of\":\"europe\"}");
+		assertThat(map.path("set").path("what").asString()).isEqualTo("countries");
+		assertThat(map.path("set").path("of").asString()).isEqualTo("europe");
 		assertThat(map.has("marks")).isFalse();
 		assertThat(stored.at("/questions/0/design/rows/0/0/blocks/0/text").asString())
 				.isEqualTo("Sätt namn på Europas länder.");

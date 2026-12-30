@@ -82,7 +82,7 @@ class RequestChecksTest {
 
 	private static List<FieldError> faults(Integer timeLimit, Integer readingTime, Integer points) {
 		var errors = new ArrayList<FieldError>();
-		RequestChecks.timeAndPoints(new QuestionRequest(null, null, null, timeLimit, readingTime, points, null, null, null, null), errors);
+		RequestChecks.timeAndPoints(new QuestionRequest(null, null, null, timeLimit, readingTime, points, null, null, null, null), false, errors);
 		return errors;
 	}
 }
