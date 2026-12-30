@@ -22,6 +22,10 @@ export interface DesignBlock {
   list?: string | string[];
   /** Not shown yet: the block has no text, file or map, but keeps its room. */
   hidden?: boolean;
+  /** A clue: the step it comes at, from 2. */
+  step?: number;
+  /** A map: the layers that are clues, each with its step. */
+  layerSteps?: Record<string, number>;
 }
 
 export interface Area {
@@ -49,6 +53,8 @@ export interface Design {
   asks: Ask[];
   /** With several parts: the points that a wrong and a missed one cost. */
   minus?: { wrong?: number; missed?: number };
+  /** With clues: the points from step 2 on. */
+  stepPoints?: number[];
 }
 
 /** What is right in a field. */

@@ -164,3 +164,15 @@ app-map {
 .d-sheet.d-low app-map ::ng-deep .zooms {
   display: none;
 }
+/*
+ * A clue keeps its room before it comes: a picture all of it, a text the room of a short one, so
+ * that nothing under it moves.
+ */
+.dp .di.d-clue {
+  min-height: 3.5em;
+}
+.dp .di.d-clue-picture {
+  display: grid;
+  align-content: center;
+  height: 12rem;
+}

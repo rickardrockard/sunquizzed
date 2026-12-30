@@ -15,6 +15,7 @@ import { AnswersComing } from '../game/answers-coming';
 import { mediaKind, mediaOf } from '../game/blocks/media';
 import { QuestionHeading } from '../game/blocks/question-heading';
 import { QuestionMedia } from '../game/blocks/question-media';
+import { ClueStatus } from '../game/clue-status';
 import { choiceSubmit } from '../game/blocks/choice-answer';
 import { LiveInput, liveInput } from '../game/blocks/registry';
 import { ConnectionStatus } from '../game/connection-status';
@@ -42,6 +43,7 @@ import { LanguageChoice } from '../ui/language-choice';
   selector: 'app-player-answering',
   imports: [
     AnswersComing,
+    ClueStatus,
     LanguageChoice,
     ConnectionStatus,
     DesignSlot,
@@ -88,6 +90,15 @@ import { LanguageChoice } from '../ui/language-choice';
           <!-- There from the start of the question: nothing moves when the options appear. -->
           @if (question.timing === 'limit') {
             <p class="small soft bonus">{{ 'game.noSpeedBonus' | translate }}</p>
+          }
+          <!-- From the start too: only its numbers change. -->
+          @if (question.stepCount) {
+            <app-clue-status
+              class="clue"
+              [step]="question.step!"
+              [count]="question.stepCount"
+              [points]="question.maxPoints"
+            />
           }
         </div>
         @if (question.design; as design) {
@@ -219,6 +230,9 @@ import { LanguageChoice } from '../ui/language-choice';
       }
       .top > .row {
         flex: 1 1 auto;
+      }
+      .clue {
+        flex-basis: 100%;
       }
       /* "Question 1 of 8" says the same. */
       app-steps {
@@ -369,6 +383,8 @@ export class PlayerAnswering {
   private shownAt: number | null = null;
   /** Whether the press now being made began too early; null between presses. */
   private early: boolean | null = null;
+  /** The clue that was last shown. */
+  private step: number | undefined;
   /** When the latest press that began too early did so. */
   private ignoredAt = -Infinity;
   private readonly choose = (answer: unknown) => {
@@ -415,9 +431,16 @@ export class PlayerAnswering {
     // A font that arrives later changes what fits.
     void document.fonts?.ready.then(fit);
     afterRenderEffect(() => {
-      if (this.session.state()?.state !== 'QUESTION_READING') {
+      const state = this.session.state();
+      if (state?.state !== 'QUESTION_READING') {
         this.shownAt ??= performance.now();
       }
+      // A clue that arrives may move an answer: a press just then was not meant for it.
+      const step = state?.question?.step;
+      if (this.step !== undefined && step !== this.step) {
+        this.shownAt = performance.now();
+      }
+      this.step = step;
     });
   }
 

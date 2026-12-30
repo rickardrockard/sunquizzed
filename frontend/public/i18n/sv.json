@@ -523,7 +523,8 @@
       "finished": "Slutresultat"
     },
     "waiting": "Frågan är öppen tills alla har svarat, eller tills du avslutar den.",
-    "waitingShort": "Väntar på svar"
+    "waitingShort": "Väntar på svar",
+    "nextClue": "Nästa ledtråd"
   },
   "answer": {
     "selectAll": "Välj alla som stämmer.",
@@ -1336,5 +1337,10 @@
     "knew": "{{count}} av {{total}} visste att det är {{name}}",
     "hardest": "Svårast (rätt av {{total}}):",
     "field": "Fält {{number}}"
+  },
+  "clue": {
+    "status": "Ledtråd {{step}} av {{count}}, {{points}} poäng",
+    "statusOne": "Ledtråd {{step}} av {{count}}, 1 poäng",
+    "soon": "Ledtråd {{step}}"
   }
 }

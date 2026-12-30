@@ -28,6 +28,9 @@ export interface LiveQuestion {
   readingTimeMillis?: number;
   readingTimeLeftMillis?: number;
   maxPoints: number;
+  /** With clues: the step that is shown, from 1, and how many there are. */
+  step?: number;
+  stepCount?: number;
   /** Where sound and video play: on the host's screen, or on each player's phone. */
   playback?: 'host' | 'players';
   content?: Block[];

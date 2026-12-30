@@ -30,5 +30,10 @@
     "knew": "{{count}} of {{total}} knew that it is {{name}}",
     "hardest": "Hardest (right of {{total}}):",
     "field": "Field {{number}}"
+  },
+  "clue": {
+    "status": "Clue {{step}} of {{count}}, {{points}} points",
+    "statusOne": "Clue {{step}} of {{count}}, 1 point",
+    "soon": "Clue {{step}}"
   }
 }
