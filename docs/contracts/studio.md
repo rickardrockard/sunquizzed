@@ -52,7 +52,7 @@ Clients leave out empty blocks, and areas without blocks, before they send.
 
 A question can thus mark something on the map and ask for it in any way: a map with `marks`, and answers to click on.
 
-**Right.** An area: the pin is inside its outline, with no margin (user, 2026-12-30): what is drawn is what is judged, in the same files. A place: share 1 within `full`, 0 from `none`, evenly between.
+**Right.** An area: the pin is inside its outline, with no margin (user, 2026-12-30): what is drawn is what is judged, in the same files. A country of tiny scattered islands has a thin line around each group, and all inside it counts. A place: share 1 within `full`, 0 from `none`, evenly between.
 
 **Partly right is rounded down:** points are `round(max × speed)` with the share 1, and otherwise `floor(max × share × speed)`. So with 1 point only a fully right answer counts.
 
@@ -151,7 +151,7 @@ Members are countries with `"state":true` whose `continents` holds `of`. Those w
 - `blocks`: 1-12 texts or pictures, for `order` at least 2. A scale is in exactly one ask.
 - `values`: one for each block, for numbers within the scale. Words only have `order`; their values may be any.
 - **`near`:** the distance is `|a - b|`, or with `growing` in percent, `100 × (max(a/b, b/a) - 1)`: share 1 within `full`, 0 from `none`, evenly between.
-- **`order`:** *open, waits for the user:* what need not be moved, the longest run in the right order, is right (recommended); or only what has its exact place. Equal values may stand either way.
+- **`order`:** what need not be moved, the longest run in the right order, is right. Equal values may stand either way.
 - **`answer`**: `{"k1":{"b1":1967,"b2":1991}}`; with words from 0 to 1. **`solution`**: `{"k1":{"b1":1969,"b2":1989}}`. **Once closed** the host has `given`.
 
 ## Dragging
