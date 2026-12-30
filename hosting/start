@@ -3,22 +3,22 @@
 set -u
 
 version=${SUNQUIZZED_VERSION:-unknown}
+realm=${KEYCLOAK_REALM:-sunquizzed}
 
 fail() {
     echo "ERROR: $*" >&2
     exit 1
 }
 
-# "keycloak-files": writes what an own, unchanged Keycloak needs to /out: the realm, for its import
-# folder, and our look and extension, for its folder "providers".
-keycloak_files() {
-    local overwrite='' secret=${KEYCLOAK_CLIENT_SECRET-} owner=${KEYCLOAK_USER:-1000:0}
-    local realm=/out/import/sunquizzed.json jar=/out/providers/sunquizzed-keycloak.jar template file
-    case "$#:${1-}" in
-        0:) ;;
-        1:--overwrite) overwrite=true ;;
-        *) fail "usage: keycloak-files [--overwrite]" ;;
-    esac
+check_realm_name() {
+    [[ $realm =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$ && $realm != master ]] ||
+        fail "KEYCLOAK_REALM is '$realm'. It must be the name of a realm of the app's own: letters," \
+            "digits, - and _, and not master."
+}
+
+# The secret and the realm that go into the realm file.
+check_realm() {
+    local secret=${KEYCLOAK_CLIENT_SECRET-}
     # Not a placeholder for Keycloak to fill in: left unset, it gives a client with an empty secret.
     # A few different characters are no secret, however many there are.
     if ! [[ $secret =~ ^[A-Za-z0-9]{32,}$ ]] ||
@@ -26,6 +26,41 @@ keycloak_files() {
         fail "KEYCLOAK_CLIENT_SECRET must be 32 or more random letters and digits, such as from:" \
             "openssl rand -hex 24"
     fi
+}
+
+# The realm file: realm.mjs made it, with the two places to fill in.
+realm_file() {
+    local template
+    template=$(< /keycloak/realm.json)
+    template=${template//@REALM@/$realm}
+    printf '%s\n' "${template//@SECRET@/$KEYCLOAK_CLIENT_SECRET}"
+}
+
+# "keycloak-realm": prints the realm alone, to create it in a Keycloak that runs already: in its
+# administration, "Create realm". With the realm's "Frontend URL", which one that has KC_HOSTNAME
+# needs.
+keycloak_realm() {
+    [ $# = 0 ] || fail "usage: keycloak-realm"
+    check_realm
+    local url=${PUBLIC_URL-} file
+    url=${url%/}
+    [[ $url =~ ^https?://([A-Za-z0-9._-]+|\[[0-9A-Fa-f:.]+\])(:[0-9]{1,5})?$ ]] ||
+        fail "PUBLIC_URL must be the address that players use, such as http://192.168.1.20:8091"
+    file=$(realm_file)
+    printf '%s\n' "${file/'{'/'{'$'\n'"  \"attributes\": { \"frontendUrl\": \"$url/auth\" },"}"
+}
+
+# "keycloak-files": writes what an own, unchanged Keycloak needs to /out: the realm, for its import
+# folder, and our look and extension, for its folder "providers".
+keycloak_files() {
+    local overwrite='' owner=${KEYCLOAK_USER:-1000:0}
+    local json=/out/import/$realm.json jar=/out/providers/sunquizzed-keycloak.jar file
+    case "$#:${1-}" in
+        0:) ;;
+        1:--overwrite) overwrite=true ;;
+        *) fail "usage: keycloak-files [--overwrite]" ;;
+    esac
+    check_realm
     [[ $owner =~ ^[0-9]+:[0-9]+$ ]] ||
         fail "KEYCLOAK_USER is '$owner'. It must be the ids that Keycloak runs as, such as 1000:0."
     grep -q ' /out ' /proc/self/mountinfo ||
@@ -35,7 +70,7 @@ keycloak_files() {
         fail "run this as root (--user 0), so that the files can be given to Keycloak's user" \
             "$owner (KEYCLOAK_USER), or run it as that user."
     fi
-    for file in "$realm" "$jar"; do
+    for file in "$json" "$jar"; do
         [ ! -e "$file" ] || [ -n "$overwrite" ] ||
             fail "${file#/out/} is there already. Nothing was changed. To replace both files, add" \
                 "--overwrite; Keycloak imports the realm only once, so a new secret does not reach" \
@@ -44,27 +79,33 @@ keycloak_files() {
 
     umask 077
     mkdir -p /out/import /out/providers || fail "cannot write to /out as user $(id -u):$(id -g)"
-    template=$(< /keycloak/realm.json)
     # Moved into place when whole. Keycloak imports files named *.json only.
-    printf '%s\n' "${template//@SECRET@/$secret}" > "$realm.new" &&
-        chmod 400 "$realm.new" &&
+    realm_file > "$json.new" &&
+        chmod 400 "$json.new" &&
         cp /keycloak/sunquizzed-keycloak.jar "$jar.new" &&
         chmod 644 "$jar.new" || fail "cannot write to /out as user $(id -u):$(id -g)"
     if [ "$(id -u)" = 0 ]; then
-        chown "$owner" /out/import /out/providers "$realm.new" "$jar.new" || fail "cannot change the owner"
+        chown "$owner" /out/import /out/providers "$json.new" "$jar.new" || fail "cannot change the owner"
     fi
     # The jar is no secret.
     chmod 700 /out/import && chmod 755 /out/providers &&
-        mv -f "$realm.new" "$realm" && mv -f "$jar.new" "$jar" || fail "cannot write to /out"
+        mv -f "$json.new" "$json" && mv -f "$jar.new" "$jar" || fail "cannot write to /out"
     echo "Written by Sunquizzed $version, for Keycloak running as $owner:"
-    echo "  import/sunquizzed.json, mount the folder at /opt/keycloak/data/import (holds the secret)"
+    echo "  import/$realm.json, mount the folder at /opt/keycloak/data/import (holds the secret)"
     echo "  providers/sunquizzed-keycloak.jar, mount the folder at /opt/keycloak/providers"
 }
 
 case "${1-}" in
     "") ;;
+    keycloak-realm)
+        shift
+        check_realm_name
+        keycloak_realm "$@"
+        exit
+        ;;
     keycloak-files)
         shift
+        check_realm_name
         keycloak_files "$@"
         exit
         ;;
@@ -72,10 +113,18 @@ case "${1-}" in
         echo "$version"
         exit
         ;;
-    *) fail "unknown command '$1'. The commands are: keycloak-files, version; none starts the app." ;;
+    *) fail "unknown command '$1'. The commands are: keycloak-files, keycloak-realm, version; none starts the app." ;;
 esac
 
 echo "Sunquizzed $version"
+check_realm_name
+# A test version is unfinished: with the ordinary database or realm it could not be undone, and
+# deleting a user in it would delete the user of the ordinary installation.
+if [[ $version == "test version"* ]] &&
+    { [ "${DB_NAME:-sunquizzed}" = sunquizzed ] || [ "$realm" = sunquizzed ]; }; then
+    fail "this is a test version: set DB_NAME and KEYCLOAK_REALM to others than 'sunquizzed', which" \
+        "are those of an ordinary installation (docs/going-online.md, step 15)."
+fi
 
 # Behind a proxy the app is meant to be online, and only an https PUBLIC_URL, read as the backend reads
 # it, closes registration to start with.

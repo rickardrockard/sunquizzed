@@ -257,7 +257,7 @@ class SecurityConfiguration {
 						.authorizedClientRepository(new NoTokens())
 						.authorizationEndpoint(endpoint -> endpoint
 								.authorizationRequestRepository(requests)
-								.authorizationRequestResolver(new LoginResolver(registrations)))
+								.authorizationRequestResolver(new LoginResolver(registrations, keycloak.path())))
 						.redirectionEndpoint(endpoint -> endpoint.baseUri(CALLBACK))
 						.tokenEndpoint(endpoint -> endpoint.accessTokenResponseClient(notingResets(tokenClient(), resets)))
 						.userInfoEndpoint(endpoint -> endpoint.oidcUserService(userService(accounts, clock)))
