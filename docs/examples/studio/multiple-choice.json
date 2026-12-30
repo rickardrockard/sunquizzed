@@ -1,0 +1,16 @@
+{
+  "design": {
+    "rows": [
+      [{"id": "a1", "blocks": [
+         {"id": "q", "block": "text", "text": "Which are capitals?"}]}],
+      [{"id": "a2", "blocks": [
+         {"id": "b1", "block": "text", "text": "Oslo"},
+         {"id": "b2", "block": "text", "text": "Bergen"},
+         {"id": "b3", "block": "text", "text": "Riga"}]}]
+    ],
+    "asks": [
+      {"id": "k1", "do": "click", "blocks": ["b1", "b2", "b3"], "pick": "many", "right": ["b1", "b3"]}
+    ]
+  },
+  "answer": {"k1": ["b1", "b3"]}
+}

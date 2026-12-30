@@ -1,0 +1,13 @@
+{
+  "design": {
+    "rows": [
+      [{"id": "a1", "blocks": [
+         {"id": "p", "block": "media", "file": "91cd.jpg", "width": 1600, "height": 900},
+         {"id": "m", "block": "map"}]}]
+    ],
+    "asks": [
+      {"id": "k1", "do": "pin", "in": "m", "right": {"near": [59.9139, 10.7522], "fullKm": 25, "zeroKm": 2000}}
+    ]
+  },
+  "answer": {"k1": [59.3, 11.1]}
+}

@@ -1,0 +1,18 @@
+{
+  "design": {
+    "rows": [
+      [{"id": "a1", "blocks": [
+         {"id": "q", "block": "text", "text": "Match country and capital."}]}],
+      [{"id": "a2", "blocks": [
+         {"id": "l1", "block": "text", "text": "Norway"},
+         {"id": "l2", "block": "text", "text": "Latvia"}]},
+       {"id": "a3", "blocks": [
+         {"id": "r1", "block": "text", "text": "Riga"},
+         {"id": "r2", "block": "text", "text": "Oslo"}]}]
+    ],
+    "asks": [
+      {"id": "k1", "do": "drag", "blocks": ["r1", "r2"], "to": ["l1", "l2"], "fit": 1, "right": {"r1": "l2", "r2": "l1"}}
+    ]
+  },
+  "answer": {"k1": {"r1": "l2", "r2": "l1"}}
+}

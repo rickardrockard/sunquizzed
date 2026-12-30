@@ -89,6 +89,7 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - Still to do, after M11 (user, 2026-12-30): login with Google, and a Keycloak with an address of its own. See ADR 0026.
 - `hosting/backup.sh` and `restore.sh` (all rare): neither compares `--postgres` with the app's `DB_HOST`, so a wrong name goes unnoticed if that server has the same databases; a nightly backup that runs during a restore can save a half restored database as a good one; and a restore drops a database before its dump is restored, so that after a failure only the backup is left.
 - From a review: with Compose, a restarted backend can give about 3 s of extra 502, on hosts whose DNS is slow to say no to unknown names (the one image is not affected); and if a later Keycloak leaves `bruteForceProtected` out of its answer, the log would wrongly say that the lock is off (`KeycloakDiagnosis.checkClient`).
+- From M10-13, not tried: restoring only our realm with the project's own Keycloak image (`--optimized`) or a Keycloak on several networks, and mounting the two files into a Keycloak that has other apps.
 - **Try a quiz** (asked for by the user, 2026-12-30): the host opens a preview of a quiz that they made and plays it as a player would, alone, without a PIN and with nothing saved. Seeing the host's screen beside the player's may be part of it. Playing alone, below, needs much of the same.
 - Licenses and icon, before images are published:
   - `scripts/ci/image_licenses.py` passes a jar under the EPL if its header is written `EPL-2.0` in capitals or is missing, and an AGPL jar that also holds an MIT text. It does not look at the packages in the browser bundle.
@@ -127,14 +128,14 @@ A host designs a question type in a studio:
 **Milestones** (order agreed with the user, 2026-12-30; the first is M11, with "Try a quiz" above; the design and a prototype are shown to the user before building). The studio comes first, small but whole; each later one adds parts that work together with all the others:
 
 1. **The studio** with areas, text and images, clicking, and the rule "these blocks are right". Preview for phone and big screen.
-2. **Dragging** blocks to other blocks or areas, and typing, with their rules.
+2. **Dragging** blocks to other blocks or areas, and typing, with their rules. From here on, building blocks are chosen in one menu instead of a button each (user, 2026-12-30).
 3. **Maps** and pins: see "Map answers".
 4. **Sound and video,** and content that changes over time: see "Clue questions with falling points".
 
 **To settle with the user:**
 
 - Settled (2026-12-30): the host chooses the areas, their order and which stand side by side, and the app fits them to each screen.
-- Settled (2026-12-30): the map comes with the app, unless that has a big downside. To find out first: the size of the map data at the detail that a question needs, and whether it can be an extra that a server downloads once.
+- Settled (2026-12-30): the map comes with the app, unless that has a big downside. Measured: see "Map answers".
 
 ## Cluster (was M8)
 
@@ -155,22 +156,7 @@ From a tester. Ask the user after they have played.
 
 ## Admin page
 
-**Asked for by the user** (2026-12-29). An administrator, whose user name and password are set by environment variables, manages the app in the browser:
-
-- **Users:** delete, reset a password, and unlock an account that five wrong passwords have locked.
-- **Saved data:** see it and clean it up. The user expects more to come up.
-
-**What already fits:** Keycloak keeps the accounts, and the backend has a service account there that may manage users (ADR 0009). Deleting an account with its data exists for one's own. Today a forgotten password takes the README's `reset-password` command.
-
-**Ideas from the lead, not decided:** space used per user, and deleting anyone's files, since a full server stops uploads for all; renaming or hiding question types without a maker, which nobody can do today (ADR 0018); running games; and closing registration.
-
-**Decided by the user** (2026-12-29): the administrator can read other people's quizzes, and is a separate account that does not host or play.
-
-**Planned in M9.** Decided by the user (2026-12-30): `/admin` may be reached from the internet. As assumed, without objection: per user, quizzes, files and space, where the administrator can delete a quiz or file; hiding any question type, and renaming those of hosts.
-
-**Later, for invites:** sending the link by email from the app.
-
-**For the design:** no usable default password, so that without the variables there is no administrator. Lock after wrong passwords, as for others. The security review must cover it.
+Sending an invite link by email from the app.
 
 ## Clue questions with falling points
 
@@ -203,7 +189,20 @@ The player answers by placing a pin on a map: as close as possible to a monument
 
 **What is missing:** the map itself, on phones and in the host's editor; country outlines for the area rule; and a view of everyone's pins after the question. Pictures come in M5.
 
-**To settle with the user:** absolute points by distance, or ranking between players? Should speed count too? Should the map come from an outside service or be bundled with the app? The first shows more detail, but is an outside dependency that sees players' network addresses.
+**The map's size** (measured 2026-12-30 with `pmtiles extract --maxzoom`, the world from [Protomaps](https://docs.protomaps.com/basemaps/downloads), built from OpenStreetMap):
+
+| Up to zoom | 4 | 5 | 6 | 7 | 8 | 10 |
+|---|---|---|---|---|---|---|
+| Size | 6 MB | 15 MB | 45 MB | 191 MB | 567 MB | 3.9 GB |
+
+- **Zoom 6 is enough** for countries, regions and towns, with names in Swedish: drawn with [MapLibre](https://maplibre.org/) in Chromium, zoomed in to 9. It shows no streets, and coasts are coarse from there on.
+- **It can come in the image** (167 MB to download today, then about 212). No downside seen, so no download of its own. A larger map can be one file that a server's owner adds; such a file can also be downloaded once.
+- **Country borders** for judging: [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), public domain, 0.2-0.9 MB compressed ([world-atlas](https://github.com/topojson/world-atlas)).
+- **In the browser** MapLibre is about 415 kB compressed, against a first download of 495: fetch it while players wait in the lobby.
+- **To check when building:** MapLibre's worker under our `Content-Security-Policy`, letters for names (served by us, not measured), WebGL on old phones, and the text "© OpenStreetMap", which the license demands. Protomaps discourages linking to its files, so we publish a copy.
+- **Street views** as on openguessr.com are another service's pictures and cannot come with the app. The host uses own photos.
+
+**To settle with the user:** absolute points by distance, or ranking between players? Should speed count too?
 
 ## Quizzes to do on your own ("async")
 

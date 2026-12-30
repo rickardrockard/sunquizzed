@@ -1,0 +1,13 @@
+{
+  "design": {
+    "rows": [
+      [{"id": "a1", "blocks": [
+         {"id": "q", "block": "text", "text": "What is the capital of Norway?"},
+         {"id": "f", "block": "field"}]}]
+    ],
+    "asks": [
+      {"id": "k1", "do": "type", "in": "f", "right": {"texts": ["Oslo"]}}
+    ]
+  },
+  "answer": {"k1": "oslo"}
+}
