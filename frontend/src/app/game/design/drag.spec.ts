@@ -115,6 +115,26 @@ describe('dragging in a game', () => {
     expect(words()).toContain('Missed');
   });
 
+  it('gives each thing the points of the clue at which it was answered', async () => {
+    await playing({
+      state: 'QUESTION_CLOSED',
+      answer: { k1: { b1: 'a2' } },
+      solution: { k1: { b1: 'a2', b2: 'a3' } },
+      result: {
+        share: 0.5,
+        points: 250,
+        right: 1,
+        wrong: 0,
+        missed: 1,
+        maxPoints: 250,
+        shares: { k1: { b1: 1 } },
+      },
+    });
+
+    expect(words()).toContain('+250');
+    expect(words()).not.toContain('+100');
+  });
+
   it('takes what is dragged while clues still come', async () => {
     const clued: Design = {
       ...design,

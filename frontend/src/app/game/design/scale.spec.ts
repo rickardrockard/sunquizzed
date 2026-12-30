@@ -100,6 +100,27 @@ describe('a scale in a game', () => {
     expect(words()).toContain('Right: 1989 Missed');
   });
 
+  it('gives each thing the points of the clue at which it was answered', async () => {
+    // As after a reload: all of it comes from the server, whose question is at its last clue.
+    await playing({
+      state: 'QUESTION_CLOSED',
+      answer: { k1: { b1: 1967 } },
+      solution: { k1: { b1: 1969, b2: 1989 } },
+      result: {
+        share: 0.45,
+        points: 225,
+        right: 1,
+        wrong: 0,
+        missed: 1,
+        maxPoints: 250,
+        shares: { k1: { b1: 0.9 } },
+      },
+    });
+    await until(() => expect(page.querySelector('app-scale-line')).not.toBeNull());
+
+    expect(words()).toContain('2 off +225');
+  });
+
   it('leaves the points out while the server does not say them', async () => {
     await playing({
       state: 'QUESTION_CLOSED',
