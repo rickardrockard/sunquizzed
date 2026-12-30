@@ -387,6 +387,9 @@
     },
     "84a175a1-edf5-4947-80e9-331dd3987e9d": {
       "name": "Ledtrådar"
+    },
+    "82d5acdf-f82c-44ff-b99f-14a6cc9a1ab5": {
+      "name": "Lyssna och svara"
     }
   },
   "join": {
@@ -1051,7 +1054,8 @@
       "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Årtal, priser, storlekar eller vad du vill, längs en linje.",
       "d82a8edc-3885-496b-83fa-496eb8167181": "Två listor, där var sak har sin partner.",
       "ce04529c-84e7-40cf-80e6-fc73316a634a": "Spelarna lägger varje sak i rätt grupp.",
-      "84a175a1-edf5-4947-80e9-331dd3987e9d": "Fler och fler ledtrådar, för färre och färre poäng."
+      "84a175a1-edf5-4947-80e9-331dd3987e9d": "Fler och fler ledtrådar, för färre och färre poäng.",
+      "82d5acdf-f82c-44ff-b99f-14a6cc9a1ab5": "Spelarna lyssnar och skriver sitt svar."
     },
     "back": "Till quizet",
     "startOver": "Börja om",

@@ -12,7 +12,9 @@ export function videosOf(questions: readonly Question[]): string[] {
     ),
   );
   return [
-    ...new Set(files.filter((file) => typeof file === 'string' && file && kindOf(file) === 'video')),
+    ...new Set(
+      files.filter((file) => typeof file === 'string' && file && kindOf(file) === 'video'),
+    ),
   ] as string[];
 }
 

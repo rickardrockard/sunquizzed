@@ -36,7 +36,13 @@ import { groupTypes } from '../types/type-groups';
                             >
                               @if (block.block !== 'text') {
                                 <app-icon
-                                  [name]="block.block === 'media' ? 'image' : block.block"
+                                  [name]="
+                                    block.block !== 'media'
+                                      ? block.block
+                                      : block.kind
+                                        ? 'note'
+                                        : 'image'
+                                  "
                                 />
                               }
                             </span>

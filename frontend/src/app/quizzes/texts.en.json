@@ -253,7 +253,8 @@
       "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Years, prices, sizes or what you like, along a line.",
       "d82a8edc-3885-496b-83fa-496eb8167181": "Two lists, where each thing has its partner.",
       "ce04529c-84e7-40cf-80e6-fc73316a634a": "Players put each thing in the right group.",
-      "84a175a1-edf5-4947-80e9-331dd3987e9d": "More and more clues, for fewer and fewer points."
+      "84a175a1-edf5-4947-80e9-331dd3987e9d": "More and more clues, for fewer and fewer points.",
+      "82d5acdf-f82c-44ff-b99f-14a6cc9a1ab5": "Players listen and write their answer."
     },
     "back": "Back to the quiz",
     "startOver": "Start over",
@@ -647,6 +648,9 @@
     },
     "84a175a1-edf5-4947-80e9-331dd3987e9d": {
       "name": "Clues"
+    },
+    "82d5acdf-f82c-44ff-b99f-14a6cc9a1ab5": {
+      "name": "Listen and answer"
     }
   },
   "quizzes": {
