@@ -1,5 +1,7 @@
 /** The state of a live game as the server sends it, see "State" in docs/contracts/live-game.md. */
 
+import type { Design, DesignAnswer, DesignCounts } from './design/design';
+
 export type Role = 'host' | 'player';
 
 export type Phase =
@@ -14,8 +16,10 @@ export interface Block {
   [parameter: string]: unknown;
 }
 
+/** A question has either `design`, or `typeId`, `content` and `input`. */
 export interface LiveQuestion {
-  typeId: string;
+  design?: Design;
+  typeId?: string;
   timing: Timing;
   /** Missing without a time limit, and so is `timeLeftMillis`: then there is no clock. */
   timeLimitMillis?: number;
@@ -26,7 +30,7 @@ export interface LiveQuestion {
   maxPoints: number;
   /** Where sound and video play: on the host's screen, or on each player's phone. */
   playback?: 'host' | 'players';
-  content: Block[];
+  content?: Block[];
   /** Missing while the question is shown alone. */
   input?: Block;
 }
@@ -68,7 +72,7 @@ export interface GameState {
   questionCount: number;
   playerCount: number;
   question?: LiveQuestion;
-  solution?: Block;
+  solution?: Block | DesignAnswer;
   me?: { nickname: string; points: number; rank: number };
   playing?: boolean;
   answer?: unknown;
@@ -76,7 +80,7 @@ export interface GameState {
   answers?: {
     received: number;
     expected: number;
-    counts?: Record<string, number>;
+    counts?: Record<string, number> | DesignCounts;
     /** For free text: each distinct answer, in the order that they first arrived. */
     groups?: AnswerGroup[];
   };

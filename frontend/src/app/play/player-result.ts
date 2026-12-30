@@ -2,6 +2,8 @@ import { NgComponentOutlet } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { liveInput } from '../game/blocks/registry';
+import { DesignAnswer } from '../game/design/design';
+import { DesignSlot } from '../game/design/design-slot';
 import { Points } from '../game/format';
 import { GameSession } from '../game/game-session';
 import { Standings } from '../game/standings';
@@ -20,7 +22,7 @@ const ICONS = {
 /** What a closed question gave this player. It stays while the leaderboard shows. */
 @Component({
   selector: 'app-player-result',
-  imports: [Icon, NgComponentOutlet, Points, Standings, Steps, TranslatePipe],
+  imports: [DesignSlot, Icon, NgComponentOutlet, Points, Standings, Steps, TranslatePipe],
   template: `
     @let state = session.state()!;
     <div class="stack tight">
@@ -78,6 +80,15 @@ const ICONS = {
           <dd class="number">{{ me.points | points }}</dd>
         </div>
       </dl>
+    }
+    @if (state.question?.design; as design) {
+      <app-design-slot
+        [design]="design"
+        [answer]="answered()"
+        [solution]="solution()"
+        [locked]="true"
+        [sent]="true"
+      />
     }
     @if (correct(); as component) {
       <ng-container *ngComponentOutlet="component; inputs: inputs()" />
@@ -139,6 +150,13 @@ const ICONS = {
 export class PlayerResult {
   protected readonly session = inject(GameSession);
   protected readonly sender = inject(AnswerSender);
+
+  protected readonly answered = computed(
+    () => (this.session.state()!.answer ?? null) as DesignAnswer | null,
+  );
+  protected readonly solution = computed(
+    () => this.session.state()!.solution as DesignAnswer | undefined,
+  );
 
   /** `pending` while the host has not judged the answer. */
   protected readonly verdict = computed(() => {
