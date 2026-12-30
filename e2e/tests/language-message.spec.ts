@@ -75,6 +75,7 @@ for (const [width, height] of [
     request,
   }) => {
     const created = await request.post('/api/games', { data: { quizId } });
+    expect(created.status()).toBe(201);
     const { pin, token } = await created.json();
     const open = async () => {
       const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });
