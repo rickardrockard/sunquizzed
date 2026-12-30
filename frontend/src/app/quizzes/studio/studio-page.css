@@ -109,8 +109,8 @@ fieldset {
 }
 @media (max-width: 56rem) {
   .top {
-    gap: var(--space-2);
-    padding-inline: var(--space-3);
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
   }
   /* One row also at 320 px: the language's name is still said. */
   .top .button {
