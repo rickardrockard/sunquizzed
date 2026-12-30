@@ -236,84 +236,16 @@
     }
   },
   "host": {
-    "connecting": {
-      "title": "Opening the game…",
-      "text": "PIN {{pin}}"
-    },
-    "notHost": {
-      "title": "This browser is not the host",
-      "text": "The game with PIN {{pin}} is hosted from another browser or device, or it is over. Start a game from your quizzes."
-    },
-    "gone": {
-      "title": "This game has ended",
-      "text": "The game with PIN {{pin}} is no longer there. Start a new one from your quizzes."
-    },
-    "lobbyTitle": "Waiting for players",
-    "goTo": "Go to",
-    "enterPin": "and enter the PIN",
-    "scan": "or scan the code",
     "qr": "QR code that opens the game with the PIN filled in",
-    "oneJoined": "1 player has joined",
-    "joined": "{{count}} players have joined",
-    "players": "Players",
-    "notConnected": "not connected",
-    "remove": "Remove {{name}}",
-    "empty": "No one has joined yet.",
-    "emptyHint": "Names appear here as players join.",
-    "unreachable": "Phones cannot reach this address.",
-    "unreachableHint": "“{{host}}” means this computer. Open this page with the computer’s network address instead, for example 192.168.1.20:{{port}}.",
-    "unreachableConfigured": "“{{host}}” means this computer. Change PUBLIC_URL to an address that phones can reach.",
-    "start": "Start the game",
-    "starting": "Starting…",
-    "end": "End the game",
-    "endConfirm": {
-      "title": "End the game now?",
-      "text": "The game ends for everyone and cannot be started again. A question that is open then gives no points.",
-      "keep": "Keep playing",
-      "yes": "Yes, end the game"
-    },
-    "help": {
-      "open": "Phone won’t connect?",
-      "title": "Phone won’t connect?",
-      "intro": "This applies when you play on the same network.",
-      "sameNetwork": "Check that the phone is on the same Wi-Fi as this computer, not on mobile data.",
-      "permission": "If the phone asks whether the page may reach devices on the local network, say yes.",
-      "otherBrowser": "If the browser says it cannot connect, try another one, for example Chrome.",
-      "address": "Type the address exactly as it is: {{url}}",
-      "close": "Close",
-      "addressLocal": "Open this page with the computer’s network address first: a phone cannot use the address it has now."
-    },
-    "removed": "removed",
-    "removeHint": "A removed player loses their points, but can join again.",
-    "removeAsk": "Remove?",
-    "confirmRemove": "Confirm: remove {{name}}",
-    "removeFailed": "{{name}} was not removed.",
-    "removedName": "{{name}} is removed",
-    "scrollForAll": "Scroll to see everyone.",
-    "lostDetail": "The game is still there. Players’ answers count while the question is open.",
-    "closeNow": "End question now",
-    "toLeaderboard": "Show the leaderboard",
-    "toFinal": "Show the final result",
-    "nextQuestion": "Next question",
-    "answeredOf": "{{received}} of {{expected}}",
-    "haveAnswered": "have answered",
     "answerWord": "answer",
     "answersWord": "answers",
     "latest": "latest question",
     "onePlayer": "1 player",
     "playerCount": "{{count}} players",
-    "congratulations": "Congratulations, {{names}}!",
-    "result": "Result",
-    "noPoints": "No one scored any points.",
     "noPlayers": "The game ended without players.",
-    "screen": {
-      "question": "Question {{number}}",
-      "closed": "The question is closed",
-      "leaderboard": "Leaderboard",
-      "finished": "Final result"
-    },
-    "waiting": "The question stays open until everyone has answered, or you end it.",
-    "waitingShort": "Waiting for answers"
+    "help": {
+      "close": "Close"
+    }
   },
   "answer": {
     "selectAll": "Select all that apply.",

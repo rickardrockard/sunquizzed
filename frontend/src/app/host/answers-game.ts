@@ -43,7 +43,7 @@ type View = 'notHost' | 'gone' | 'connecting' | 'judge' | 'nothing' | 'over';
             }}</span>
             <app-language-choice class="push-end" />
           </div>
-          <app-question-heading [content]="state.question!.content" />
+          <app-question-heading [content]="state.question!.content!" />
         </app-judging-list>
       </main>
     } @else {

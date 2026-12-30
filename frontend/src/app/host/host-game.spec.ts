@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { TranslateService } from '@ngx-translate/core';
 import en from '../../../public/i18n/en.json';
+import hostTexts from './texts.en.json';
 import sv from '../../../public/i18n/sv.json';
 import { GameState } from '../game/game-state';
 import { SETTLE } from '../game/settle';
@@ -90,10 +91,10 @@ describe('The host during a game', () => {
     await hosting();
 
     expect(heading()).toBe('Capitals?');
-    expect(text()).toContain(filled(en.host.answeredOf, { received: 3, expected: 8 }));
+    expect(text()).toContain(filled(hostTexts.host.answeredOf, { received: 3, expected: 8 }));
     expect(page.querySelector('[role=timer]')).not.toBeNull();
     expect(text()).toContain('482 913');
-    expect(button(en.host.closeNow)).toBeTruthy();
+    expect(button(hostTexts.host.closeNow)).toBeTruthy();
   });
 
   it('shows the right answer and how many picked each once it is closed', async () => {
@@ -110,26 +111,26 @@ describe('The host during a game', () => {
     ]);
     // Unseen, with its room kept.
     expect(page.querySelector('[role=timer]')!.closest('.unseen')).not.toBeNull();
-    expect(button(en.host.toLeaderboard)).toBeTruthy();
+    expect(button(hostTexts.host.toLeaderboard)).toBeTruthy();
   });
 
   it('goes on from the screen it shows, and takes no second press for the next one', async () => {
     await hosting();
 
-    await press(en.host.closeNow);
+    await press(hostTexts.host.closeNow);
     const sent = request('POST', ADVANCE);
     expect(sent.request.body).toEqual({ state: 'QUESTION_OPEN', questionNumber: 1 });
-    await press(en.host.closeNow);
+    await press(hostTexts.host.closeNow);
     sent.flush(null, { status: 204, statusText: 'No Content' });
     await state(closed);
 
-    const next = button(en.host.toLeaderboard);
+    const next = button(hostTexts.host.toLeaderboard);
     expect(next.getAttribute('aria-disabled')).toBe('true');
     // Nothing is sent: close() checks that.
-    await press(en.host.toLeaderboard);
+    await press(hostTexts.host.toLeaderboard);
     await settle();
     expect(next.getAttribute('aria-disabled')).toBe('false');
-    await press(en.host.toLeaderboard);
+    await press(hostTexts.host.toLeaderboard);
     await answer('POST', ADVANCE, { code: 'game_moved_on' }, 409);
     expect(page.querySelector('[role=alert]')).toBeNull();
   });
@@ -137,23 +138,23 @@ describe('The host during a game', () => {
   it('can go on at once when the state arrived though the response did not', async () => {
     await hosting();
 
-    await press(en.host.closeNow);
+    await press(hostTexts.host.closeNow);
     await state(closed);
     await loseConnection('POST', ADVANCE);
     await settle();
 
     expect(page.querySelector('[role=alert]')).toBeNull();
-    expect(button(en.host.toLeaderboard).getAttribute('aria-disabled')).toBe('false');
+    expect(button(hostTexts.host.toLeaderboard).getAttribute('aria-disabled')).toBe('false');
   });
 
   it('says that a step failed, and offers it again', async () => {
     await hosting();
 
-    await press(en.host.closeNow);
+    await press(hostTexts.host.closeNow);
     await loseConnection('POST', ADVANCE);
 
     expect(page.querySelector('[role=alert]')!.textContent).toContain(en.errors.noAnswer);
-    expect(button(en.host.closeNow).getAttribute('aria-disabled')).toBe('false');
+    expect(button(hostTexts.host.closeNow).getAttribute('aria-disabled')).toBe('false');
   });
 
   it('takes a held key as one press', async () => {
@@ -163,8 +164,8 @@ describe('The host during a game', () => {
     const first = key(false);
     const held = key(true);
 
-    button(en.host.closeNow).dispatchEvent(first);
-    button(en.host.closeNow).dispatchEvent(held);
+    button(hostTexts.host.closeNow).dispatchEvent(first);
+    button(hostTexts.host.closeNow).dispatchEvent(held);
 
     expect(first.defaultPrevented).toBe(false);
     expect(held.defaultPrevented).toBe(true);
@@ -183,7 +184,7 @@ describe('The host during a game', () => {
 
   it('stops saying that the server did not answer once it is back', async () => {
     await hosting();
-    await press(en.host.closeNow);
+    await press(hostTexts.host.closeNow);
     await loseConnection('POST', ADVANCE);
     const before = socket();
 
@@ -199,7 +200,7 @@ describe('The host during a game', () => {
 
   it('keeps a refusal that it knows of after the connection is back', async () => {
     await hosting();
-    await press(en.host.closeNow);
+    await press(hostTexts.host.closeNow);
     await answer('POST', ADVANCE, { code: 'not_allowed' }, 403);
     const before = socket();
 
@@ -214,7 +215,7 @@ describe('The host during a game', () => {
   it('leads from the last question to the final result', async () => {
     await hosting({ ...closed, questionNumber: 2 });
 
-    expect(button(en.host.toFinal)).toBeTruthy();
+    expect(button(hostTexts.host.toFinal)).toBeTruthy();
   });
 
   it('shows everyone on the leaderboard, with the latest points', async () => {
@@ -226,7 +227,7 @@ describe('The host during a game', () => {
     // Everyone fits, as far as this screen can tell: nothing says that there are more.
     expect(text()).not.toContain(filled(en.game.scrollForAll, { count: standings.length }));
     expect(page.querySelector('app-standings [tabindex]')).toBeNull();
-    expect(button(en.host.nextQuestion)).toBeTruthy();
+    expect(button(hostTexts.host.nextQuestion)).toBeTruthy();
   });
 
   it('says that there are more in a list that does not fit, which keys can reach', async () => {
@@ -271,7 +272,7 @@ describe('The host during a game', () => {
     await render();
 
     // Too many winners to name.
-    expect(heading()).toBe(en.host.result);
+    expect(heading()).toBe(hostTexts.host.result);
     expect(page.querySelectorAll('app-standings li app-medal').length).toBe(200);
     // What did not fit is out of sight and out of reach.
     expect(page.querySelector('main .podium')!.closest('[inert]')).not.toBeNull();
@@ -281,7 +282,7 @@ describe('The host during a game', () => {
   it('names the winners, and keeps the result when the game is removed', async () => {
     const tied = [standings[0], { ...standings[0], nickname: 'B' }, { ...standings[2] }];
     await hosting({ state: 'FINISHED', question: undefined, leaderboard: tied });
-    const title = filled(en.host.congratulations, { names: 'A and B' });
+    const title = filled(hostTexts.host.congratulations, { names: 'A and B' });
     expect(heading()).toBe(title);
     expect(page.querySelector('a[href="/quizzes"]')).not.toBeNull();
 
@@ -293,7 +294,7 @@ describe('The host during a game', () => {
   });
 
   it.each([
-    [[{ rank: 1, nickname: 'A', points: 0, gained: 0 }], en.host.noPoints],
+    [[{ rank: 1, nickname: 'A', points: 0, gained: 0 }], hostTexts.host.noPoints],
     [[], en.host.noPlayers],
   ])('congratulates no one without points (%j)', async (leaderboard, says) => {
     await hosting({ state: 'FINISHED', question: undefined, leaderboard });
@@ -366,7 +367,7 @@ describe('The host during a game', () => {
     };
     await hosting();
 
-    await press(en.host.end);
+    await press(hostTexts.host.end);
     await state(closed);
 
     expect(page.querySelector('dialog')).not.toBeNull();
@@ -433,7 +434,7 @@ describe('The lobby', () => {
   ])('keeps a removed row on a touch screen (%s)', async (touch, stays) => {
     device({ touch });
     await hosting(lobby);
-    await press(filled(en.host.remove, { name: 'Anna' }));
+    await press(filled(hostTexts.host.remove, { name: 'Anna' }));
     vi.useFakeTimers();
     try {
       request('DELETE', `/api/games/${PIN}/players/1`).flush(null, {
@@ -520,10 +521,10 @@ describe('The host while the question is read', () => {
     expect(page.querySelector('app-choice-board')).toBeNull();
     // How many have answered has its room, unseen: there is nothing to answer yet.
     expect(page.querySelector('.side p')!.classList).toContain('unseen');
-    expect(() => button(en.host.closeNow)).toThrow();
+    expect(() => button(hostTexts.host.closeNow)).toThrow();
     expect(page.querySelector('footer a')).toBeNull();
     expect(page.querySelector('[role=timer]')!.closest('.unseen')).not.toBeNull();
-    expect(button(en.host.end)).toBeTruthy();
+    expect(button(hostTexts.host.end)).toBeTruthy();
     expect(page.querySelector('main app-language-choice')!.classList).toContain('unseen');
   });
 
@@ -532,11 +533,11 @@ describe('The host while the question is read', () => {
     await state({});
 
     // Nothing is sent: close() checks that.
-    expect(button(en.host.closeNow).getAttribute('aria-disabled')).toBe('true');
-    await press(en.host.closeNow);
+    expect(button(hostTexts.host.closeNow).getAttribute('aria-disabled')).toBe('true');
+    await press(hostTexts.host.closeNow);
 
     await settle();
-    await press(en.host.closeNow);
+    await press(hostTexts.host.closeNow);
     const sent = request('POST', ADVANCE);
     expect(sent.request.body).toEqual({ state: 'QUESTION_OPEN', questionNumber: 1 });
     sent.flush(null, { status: 204, statusText: 'No Content' });
@@ -582,22 +583,22 @@ describe('The host while the question is read', () => {
     await state({ questionNumber: 2 });
 
     expect(page.querySelector('h1')).toBe(shown);
-    expect(button(en.host.closeNow).getAttribute('aria-disabled')).toBe('true');
+    expect(button(hostTexts.host.closeNow).getAttribute('aria-disabled')).toBe('true');
     await settle();
   });
 });
 
 describe('The host by the timing of a question', () => {
   const waiting = () =>
-    [...page.querySelectorAll('p')].find((p) => p.textContent!.includes(en.host.waiting));
+    [...page.querySelectorAll('p')].find((p) => p.textContent!.includes(hostTexts.host.waiting));
 
   it('has no clock without a time limit, and says that the game waits', async () => {
     await hosting({ question: untimed() });
 
     expect(page.querySelector('[role=timer]')).toBeNull();
     expect(waiting()!.closest('.unseen')).toBeNull();
-    expect(text()).toContain(filled(en.host.answeredOf, { received: 3, expected: 8 }));
-    expect(button(en.host.closeNow)).toBeTruthy();
+    expect(text()).toContain(filled(hostTexts.host.answeredOf, { received: 3, expected: 8 }));
+    expect(button(hostTexts.host.closeNow)).toBeTruthy();
 
     await state({ ...closed, question: untimed() });
     expect(waiting()!.closest('.unseen')).not.toBeNull();

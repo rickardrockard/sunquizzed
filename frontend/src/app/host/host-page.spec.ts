@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import jsQR from 'jsqr';
 import en from '../../../public/i18n/en.json';
+import hostTexts from './texts.en.json';
 import editorTexts from '../quizzes/texts.en.json';
 import {
   answer,
@@ -95,34 +96,36 @@ describe('Host lobby', () => {
     expect(page.textContent).toContain('quiz.example.com');
     expect(page.textContent).toContain('482 913');
     expect(page.querySelector('svg[role=img]')?.getAttribute('aria-label')).toBe(en.host.qr);
-    expect(page.textContent).toContain(filled(en.host.joined, { count: 2 }));
+    expect(page.textContent).toContain(filled(hostTexts.host.joined, { count: 2 }));
     expect(names()).toEqual(['Anna', 'Bo']);
-    expect(page.querySelector('[data-player=p2]')?.textContent).toContain(en.host.notConnected);
-    expect(page.textContent).not.toContain(en.host.unreachable);
+    expect(page.querySelector('[data-player=p2]')?.textContent).toContain(
+      hostTexts.host.notConnected,
+    );
+    expect(page.textContent).not.toContain(hostTexts.host.unreachable);
   });
 
   it('warns when other devices cannot reach the address', async () => {
     // The tests are served from localhost.
     await lobby([anna], null);
 
-    expect(page.querySelector('[role=alert]')?.textContent).toContain(en.host.unreachable);
+    expect(page.querySelector('[role=alert]')?.textContent).toContain(hostTexts.host.unreachable);
   });
 
   it('cannot start without players, and says why', async () => {
     await lobby([]);
-    const start = button(en.host.start);
+    const start = button(hostTexts.host.start);
 
     expect(start.getAttribute('aria-disabled')).toBe('true');
     const reason = page.querySelector(`#${start.getAttribute('aria-describedby')}`);
     expect(reason?.textContent).toContain(en.errors.no_players);
-    await press(en.host.start);
+    await press(hostTexts.host.start);
     // And nothing is sent: close() checks that no request is left over.
   });
 
   it('starts the game and moves on when the state says so', async () => {
     await lobby();
 
-    await press(en.host.start);
+    await press(hostTexts.host.start);
     const sent = request('POST', ADVANCE);
     expect(sent.request.body).toEqual({ state: 'LOBBY', questionNumber: 0 });
     expect(sent.request.headers.get('Game-Token')).toBe('host-token');
@@ -145,7 +148,7 @@ describe('Host lobby', () => {
   ])('shows the refusal %s', async (code, status, text) => {
     await lobby();
 
-    await press(en.host.start);
+    await press(hostTexts.host.start);
     await answer('POST', ADVANCE, { code }, status);
 
     expect(page.querySelector('[role=alert]')?.textContent).toContain(text);
@@ -154,7 +157,7 @@ describe('Host lobby', () => {
   it('says nothing when the game has already moved on', async () => {
     await lobby();
 
-    await press(en.host.start);
+    await press(hostTexts.host.start);
     await answer('POST', ADVANCE, { code: 'game_moved_on' }, 409);
 
     expect(page.querySelector('[role=alert]')).toBeNull();
@@ -175,8 +178,8 @@ describe('Host lobby', () => {
   it('says once that no one has joined', async () => {
     await lobby([]);
 
-    expect(page.querySelector('h2')?.textContent?.trim()).toBe(en.host.empty);
-    expect(page.textContent?.split(en.host.empty).length).toBe(2);
+    expect(page.querySelector('h2')?.textContent?.trim()).toBe(hostTexts.host.empty);
+    expect(page.textContent?.split(hostTexts.host.empty).length).toBe(2);
   });
 
   it('keeps the row of a removed player for a moment, so that no other moves up', async () => {
@@ -184,7 +187,7 @@ describe('Host lobby', () => {
     await lobby([anna, bo, cy]);
     const rows = () =>
       [...page.querySelectorAll('[data-player]')].map((row) => row.getAttribute('data-player'));
-    const remove = filled(en.host.remove, { name: 'Bo' });
+    const remove = filled(hostTexts.host.remove, { name: 'Bo' });
     button(remove).focus();
     await press(remove);
     vi.useFakeTimers();
@@ -195,9 +198,9 @@ describe('Host lobby', () => {
     await send({ revision: 2, role: 'host', players: [anna, cy], publicUrl: PUBLIC });
 
     expect(rows()).toEqual(['p1', 'p2', 'p3']);
-    expect(page.querySelector('[data-player=p2]')?.textContent).toContain(en.host.removed);
-    expect(page.textContent).toContain(filled(en.host.joined, { count: 2 }));
-    const again = button(filled(en.host.removedName, { name: 'Bo' }));
+    expect(page.querySelector('[data-player=p2]')?.textContent).toContain(hostTexts.host.removed);
+    expect(page.textContent).toContain(filled(hostTexts.host.joined, { count: 2 }));
+    const again = button(filled(hostTexts.host.removedName, { name: 'Bo' }));
     expect(again.getAttribute('aria-disabled')).toBe('true');
     // A second press does nothing: close() checks that nothing more was sent.
     again.click();
@@ -206,7 +209,7 @@ describe('Host lobby', () => {
 
   it('drops a removed row later, and moves the focus on in the list', async () => {
     await lobby();
-    const remove = filled(en.host.remove, { name: 'Bo' });
+    const remove = filled(hostTexts.host.remove, { name: 'Bo' });
     button(remove).focus();
     await press(remove);
     vi.useFakeTimers();
@@ -228,7 +231,7 @@ describe('Host lobby', () => {
     await lobby();
     const roll = page.querySelector('.roll')!;
     roll.dispatchEvent(new Event('pointermove'));
-    await press(filled(en.host.remove, { name: 'Bo' }));
+    await press(filled(hostTexts.host.remove, { name: 'Bo' }));
     vi.useFakeTimers();
     request('DELETE', `/api/games/${PIN}/players/p2`).flush(null, {
       status: 204,
@@ -246,7 +249,7 @@ describe('Host lobby', () => {
 
   it('gives the row back when the removal fails', async () => {
     await lobby();
-    const remove = filled(en.host.remove, { name: 'Bo' });
+    const remove = filled(hostTexts.host.remove, { name: 'Bo' });
 
     await press(remove);
     await answer('DELETE', `/api/games/${PIN}/players/p2`, { code: 'internal_error' }, 500);
@@ -258,20 +261,20 @@ describe('Host lobby', () => {
   it('forgets a game that a command finds to be gone', async () => {
     await lobby();
 
-    await press(en.host.start);
+    await press(hostTexts.host.start);
     await answer('POST', ADVANCE, { code: 'game_not_found' }, 404);
 
-    expect(heading()).toBe(en.host.gone.title);
+    expect(heading()).toBe(hostTexts.host.gone.title);
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
   });
 
   it('does not tell anyone to type an address that only this computer has', async () => {
     await lobby([anna], null);
 
-    await press(en.host.help.open);
+    await press(hostTexts.host.help.open);
 
     const dialog = page.querySelector('dialog')!;
-    expect(dialog.textContent).toContain(en.host.help.addressLocal);
+    expect(dialog.textContent).toContain(hostTexts.host.help.addressLocal);
     expect(dialog.textContent).not.toContain(location.origin);
     await press(en.host.help.close);
   });
@@ -279,11 +282,11 @@ describe('Host lobby', () => {
   it('shows the help for phones, with the whole address', async () => {
     await lobby();
 
-    await press(en.host.help.open);
+    await press(hostTexts.host.help.open);
 
     const dialog = page.querySelector('dialog')!;
     expect(dialog.open).toBe(true);
-    expect(dialog.textContent).toContain(filled(en.host.help.address, { url: PUBLIC }));
+    expect(dialog.textContent).toContain(filled(hostTexts.host.help.address, { url: PUBLIC }));
     await press(en.host.help.close);
     expect(page.querySelector('dialog')).toBeNull();
   });
@@ -291,10 +294,10 @@ describe('Host lobby', () => {
   it('asks before it ends the game', async () => {
     await lobby();
 
-    await press(en.host.end);
-    await press(en.host.endConfirm.keep);
-    await press(en.host.end);
-    await press(en.host.endConfirm.yes);
+    await press(hostTexts.host.end);
+    await press(hostTexts.host.endConfirm.keep);
+    await press(hostTexts.host.end);
+    await press(hostTexts.host.endConfirm.yes);
     await answer('POST', `/api/games/${PIN}/finish`, null, 204);
     await send({ revision: 2, role: 'host', state: 'FINISHED', players: [anna] });
 
@@ -317,14 +320,14 @@ describe('Host lobby', () => {
 
     await refuse('game_not_found');
 
-    expect(heading()).toBe(en.host.gone.title);
+    expect(heading()).toBe(hostTexts.host.gone.title);
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
   });
 
   it('tells a browser that does not host the game', async () => {
     await open(`/host/${PIN}`);
 
-    expect(heading()).toBe(en.host.notHost.title);
+    expect(heading()).toBe(hostTexts.host.notHost.title);
   });
 });
 

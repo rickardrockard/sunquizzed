@@ -66,7 +66,7 @@ Make a file beside `calm.css` that sets the variables under `:root[data-theme='<
 | Who is logged in, and logging out                                                                                                                        | `Accounts`, `src/app/account/accounts.ts`; a link to the login is `<a appLogin>`, `login-link.ts`; in place of what needs a login, `app-login-prompt` |
 | Page with a top bar, the content and a bottom bar with the status                                                                                        | `app-shell`, `src/app/ui/shell.ts`; put a status in `shellStatus`, never in a region of your own                                                      |
 | Icon                                                                                                                                                     | `app-icon`, `src/app/ui/icon.ts`                                                                                                                      |
-| Answer letter A to F                                                                                                                                     | `app-answer-mark`, `src/app/ui/answer-mark.ts`                                                                                                        |
+| Answer letter A to L                                                                                                                                     | `app-answer-mark`, `src/app/ui/answer-mark.ts`                                                                                                        |
 | Could not be fetched, with "Try again"                                                                                                                   | `app-load-error`, `src/app/api/load-error.ts`                                                                                                         |
 | `.button` (`.primary`, `.quiet`, `.wide`, `.square`, `.big`), `.field`, `.input` (`.code`), `.check`, `.field-error`                                     | `src/styles.css`                                                                                                                                      |
 | `.card`, `.banner` (`.error`, `.good`), `.verdict` (`.right`, `.wrong`, `.calm`), `.number`, `.skeleton`, `.hero`, `.stack` (`.tight`, `.loose`), `.row` | `src/styles.css`                                                                                                                                      |
@@ -90,7 +90,7 @@ The login is Keycloak's, so a link to it loads a page. Where something is being 
 
 ## First download
 
-A player's phone waits for it, so the build fails above the limit in `angular.json`. What players do not need goes in a lazy page. Lazy pages are fetched ahead of time, but not on the start and player pages (`src/app/preload.ts`): nothing a player sees during a game may be lazy.
+A player's phone waits for it, so the build fails above the limit in `angular.json`. What players do not need goes in a lazy page. Lazy pages are fetched ahead of time, but not on the start and player pages (`src/app/preload.ts`): nothing a player sees during a game may be lazy. The one exception is `DesignView`, too large for the limit: the player's page fetches it as soon as it opens (`game/design/design-slot.ts`).
 
 ## Live game
 
@@ -107,6 +107,8 @@ On play screens, what appears by itself must not move what is about to be presse
 How a question is shown and answered is chosen by the block names in it, in `src/app/game/blocks/registry.ts`, which says what a new block needs.
 
 A file of a question is not in its heading: `app-question-media` shows them under it. For a single file there are `app-media-image` (`file`, `width`, `height`) and `app-media-player` (sound or video by the extension; nothing is fetched before it is played), both as high as `--media-height` at most, a picture also no larger than its own pixels where `--media-enlarge` is `0px`, in `game/blocks/`. Several files share that height side by side, sounds below; the page that fills the free height also sets `--media-fill: 1`, and `--media-floor`, the least they get. Of sound and video only the first starts by itself.
+
+A question with a `design` is shown by `app-design-view` (`src/app/game/design/`) on every screen; `registry.ts` there lists each `block` and `do`. It takes its size from its box: give the big screen's one a height.
 
 ## Question editors
 

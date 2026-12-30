@@ -344,6 +344,39 @@ describe('One game that was played', () => {
     await answer('GET', '/api/results/played/g22', body);
   }
 
+  it('shows a question with a design as it was played', async () => {
+    const design = {
+      rows: [
+        [
+          { id: 'a1', blocks: [{ id: 'q', block: 'text', text: 'Which flag?' }] },
+          {
+            id: 'a2',
+            blocks: [
+              { id: 'b1', block: 'text', text: 'The left' },
+              { id: 'b2', block: 'text', text: 'The right' },
+            ],
+          },
+        ],
+      ],
+      asks: [{ id: 'k1', do: 'click', blocks: ['b1', 'b2'], pick: 'one' }],
+    };
+    const answered = { answer: { k1: ['b2'] }, solution: { k1: ['b1'] }, share: 0, points: 0 };
+    await opened(detail({ questions: [{ number: 1, maxPoints: 1000, design, ...answered }] }));
+
+    await answerTypes();
+    await render();
+
+    const cards = [...page.querySelectorAll('.dc')].map((card) =>
+      card.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(page.textContent).toContain('Which flag?');
+    expect(cards).toEqual([
+      `A The left ${en.result.correctOne}`,
+      `B The right ${en.result.wrong} ${en.answer.yours}`,
+    ]);
+    expect(outcomes()[0]).toContain(en.result.wrong);
+  });
+
   it('shows each question with what was picked and what was right', async () => {
     await opened();
     await answer('GET', '/api/question-types', { questionTypes: [] });

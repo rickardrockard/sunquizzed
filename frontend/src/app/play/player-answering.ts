@@ -14,8 +14,11 @@ import { AnswersComing } from '../game/answers-coming';
 import { mediaKind, mediaOf } from '../game/blocks/media';
 import { QuestionHeading } from '../game/blocks/question-heading';
 import { QuestionMedia } from '../game/blocks/question-media';
-import { liveInput } from '../game/blocks/registry';
+import { choiceSubmit } from '../game/blocks/choice-answer';
+import { LiveInput, liveInput } from '../game/blocks/registry';
 import { ConnectionStatus } from '../game/connection-status';
+import { DesignAnswer } from '../game/design/design';
+import { DesignSlot } from '../game/design/design-slot';
 import { Points } from '../game/format';
 import { GameSession } from '../game/game-session';
 import { GLANCE } from '../game/settle';
@@ -38,6 +41,7 @@ import { LanguageChoice } from '../ui/language-choice';
     AnswersComing,
     LanguageChoice,
     ConnectionStatus,
+    DesignSlot,
     Icon,
     NgComponentOutlet,
     Points,
@@ -83,19 +87,45 @@ import { LanguageChoice } from '../ui/language-choice';
             <p class="small soft bonus">{{ 'game.noSpeedBonus' | translate }}</p>
           }
         </div>
-        <app-question-heading class="question" [content]="question.content" />
-        <app-question-media [content]="question.content" />
-        <div class="answers">
+        @if (question.design; as design) {
+          <h1 class="visually-hidden" tabindex="-1">
+            {{
+              'game.questionOf'
+                | translate: { number: state.questionNumber, count: state.questionCount }
+            }}
+          </h1>
+          @if (many()) {
+            <p class="strong" id="choice-how">{{ 'answer.selectAll' | translate }}</p>
+          }
+          <app-design-slot
+            [design]="design"
+            [answer]="chosen()"
+            [locked]="locked()"
+            [sent]="sender.sent()"
+            (choose)="pick($event)"
+          />
           @if (reading) {
             <app-answers-coming [time]="question.readingTimeMillis!" />
-          } @else if (block(); as block) {
-            <ng-container *ngComponentOutlet="block.answer; inputs: inputs()" />
-          } @else {
-            <p class="banner">
-              <app-icon name="alert" /><span>{{ 'answer.cannot' | translate }}</span>
+          } @else if (!sender.sent()) {
+            <p class="center soft small" id="choice-final">
+              {{ (submit()?.ready === false ? 'answer.pickFirst' : 'answer.final') | translate }}
             </p>
           }
-        </div>
+        } @else {
+          <app-question-heading class="question" [content]="question.content!" />
+          <app-question-media [content]="question.content!" />
+          <div class="answers">
+            @if (reading) {
+              <app-answers-coming [time]="question.readingTimeMillis!" />
+            } @else if (block(); as block) {
+              <ng-container *ngComponentOutlet="block.answer; inputs: inputs()" />
+            } @else {
+              <p class="banner">
+                <app-icon name="alert" /><span>{{ 'answer.cannot' | translate }}</span>
+              </p>
+            }
+          </div>
+        }
         <!--
           Last, under the options: it takes no room from them and moves nothing. Not before they are
           there: they would push it away.
@@ -285,21 +315,35 @@ export class PlayerAnswering {
   /** Missing while the question is shown alone. */
   private readonly definition = computed(() => this.session.state()!.question!.input);
   protected readonly block = computed(() => liveInput(this.definition()?.block ?? ''));
-  protected readonly submit = computed(
-    () => this.block()?.submit(this.definition()!, this.sender.answer()) ?? null,
-  );
+  protected readonly chosen = computed(() => this.sender.answer() as DesignAnswer | null);
+  private readonly ask = computed(() => this.session.state()!.question!.design?.asks[0]);
+  protected readonly many = computed(() => this.ask()?.pick === 'many');
+  protected readonly submit = computed<ReturnType<LiveInput['submit']>>(() => {
+    const ask = this.ask();
+    if (!ask) {
+      return this.block()?.submit(this.definition()!, this.sender.answer()) ?? null;
+    }
+    // The same button as for choices, once the answers are there.
+    return this.many() && this.session.state()!.state !== 'QUESTION_READING'
+      ? choiceSubmit(
+          { block: 'choice', multiple: true },
+          { selected: this.chosen()?.[ask.id] ?? [] },
+        )
+      : null;
+  });
   protected readonly locked = computed(() => this.sender.locked() || this.sender.paused());
   /** A picture or a video is on this screen: known from the start of the question. */
-  protected readonly pictured = computed(() =>
-    this.session.state()!.question!.content.some((block) => {
-      const kind = block.block === 'media' ? mediaKind(mediaOf(block)?.file ?? '') : null;
-      return kind === 'image' || kind === 'video';
-    }),
+  protected readonly pictured = computed(
+    () =>
+      !!this.session.state()!.question!.content?.some((block) => {
+        const kind = block.block === 'media' ? mediaKind(mediaOf(block)?.file ?? '') : null;
+        return kind === 'image' || kind === 'video';
+      }),
   );
   /** What decides how high all but the picture is. Not what has been chosen or sent. */
   private readonly asked = computed(() => {
     const question = this.session.state()!.question!;
-    return JSON.stringify([question.content, question.input]);
+    return JSON.stringify([question.content, question.input, question.design]);
   });
   /** When the options came onto the screen, by `performance.now()`. */
   private shownAt: number | null = null;
@@ -374,6 +418,10 @@ export class PlayerAnswering {
       parseFloat(getComputedStyle(scroll).paddingBottom);
     const room = scroll.clientHeight - used + media.offsetHeight;
     media.style.setProperty('--media-room', `${Math.floor(room)}px`);
+  }
+
+  protected pick(answer: DesignAnswer): void {
+    (this.many() ? this.choose : this.answerWith)(answer);
   }
 
   protected send(): void {

@@ -14,7 +14,7 @@ function withFile(
   from: LiveQuestion = question(),
 ): LiveQuestion {
   const media = file.endsWith('.jpg') ? { file, width: 1600, height: 800 } : { file };
-  return { ...from, playback, content: [...from.content, { block: 'media', ...media }] };
+  return { ...from, playback, content: [...from.content!, { block: 'media', ...media }] };
 }
 
 let revision = 0;
