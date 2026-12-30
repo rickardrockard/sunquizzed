@@ -41,7 +41,7 @@ import { QuestionDraft, canonical } from './question-draft';
 import { QuestionForm } from './question-form';
 import { PlaybackChoice } from './playback-choice';
 import { QuestionSummary } from './question-summary';
-import { TimingChoice } from './timing-choice';
+import { TimingChoice, defaultPoints } from './timing-choice';
 import { MadeType, TypeForm } from '../types/type-form';
 
 const MAX_QUESTIONS = 100;
@@ -173,6 +173,24 @@ export class QuizEditor {
   /** The change told of in the bottom bar may have been made although it failed. */
   private readonly unsure = signal(false);
 
+  /** What saving the chosen timing does to the points of the questions, if anything. */
+  protected readonly pointsChange = computed(() => {
+    const quiz = this.quiz.hasValue() ? this.quiz.value() : null;
+    if (!quiz) {
+      return null;
+    }
+    const from = defaultPoints(quiz.timing);
+    const to = defaultPoints(this.newTiming());
+    const count = quiz.questions.filter((question) => question.maxPoints === from).length;
+    if (from === to || !count) {
+      return null;
+    }
+    const language = this.translate.currentLang() ?? 'en';
+    return {
+      key: `editor.pointsChange.${to === 1 ? 'toOne' : 'toMany'}${count === 1 ? 'One' : ''}`,
+      params: { count, points: (to === 1 ? from : to).toLocaleString(language) },
+    };
+  });
   protected readonly quizTiming = computed(() =>
     this.quiz.hasValue() ? this.quiz.value().timing : 'speed',
   );

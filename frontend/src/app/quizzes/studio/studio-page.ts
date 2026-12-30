@@ -32,7 +32,7 @@ import { LanguageChoice } from '../../ui/language-choice';
 import { randomUuid } from '../../uuid';
 import { FieldErrors } from '../blocks/field-errors';
 import { numberFaults, wholeNumber } from '../blocks/validators';
-import { TimingChoice } from '../editor/timing-choice';
+import { TimingChoice, defaultPoints } from '../editor/timing-choice';
 import { FilePicker } from '../media/file-picker';
 import { MediaFile } from '../media/media-api';
 import { Upload } from '../media/upload';
@@ -61,7 +61,7 @@ import { StudioStarts } from './starts';
 
 const TIME = { min: 5, max: 120, suggested: 20 };
 const READING = { min: 0, max: 60, suggested: 3, withMedia: 5 };
-const POINTS = { min: 0, max: 2000, suggested: 1000 };
+const POINTS = { min: 0, max: 2000 };
 /** How long a removal can be undone, as in the prototype. */
 export const UNDO_FOR = 8000;
 
@@ -82,12 +82,12 @@ const hasPictures = (model: Model) => blocks(model).some((block) => block.block 
 const suggestedReading = (model: Model) =>
   String(hasPictures(model) ? READING.withMedia : READING.suggested);
 
-function newSettings(model: Model): Settings {
+function newSettings(model: Model, quizTiming: Timing): Settings {
   return {
     timing: 'quiz',
     timeLimitSeconds: String(TIME.suggested),
     readingTimeSeconds: suggestedReading(model),
-    maxPoints: String(POINTS.suggested),
+    maxPoints: String(defaultPoints(quizTiming)),
   };
 }
 
@@ -170,7 +170,7 @@ export class StudioPage {
   protected readonly view = signal<'loading' | 'start' | 'build' | 'missing'>('loading');
   protected readonly tab = signal<'build' | 'tv' | 'mob'>('build');
   protected readonly design = signal<Model>(emptyModel());
-  private readonly settings = signal<Settings>(newSettings(this.design()));
+  private readonly settings = signal<Settings>(newSettings(this.design(), 'speed'));
   protected readonly settingsForm = form(this.settings, (path) => {
     for (const time of [path.timeLimitSeconds, path.readingTimeSeconds]) {
       hidden(time, { when: ({ valueOf }) => this.effective(valueOf(path.timing)) === 'none' });
@@ -226,6 +226,7 @@ export class StudioPage {
     this.quiz.hasValue() ? this.quiz.value().timing : 'speed',
   );
   protected readonly timed = computed(() => this.effective(this.settings().timing) !== 'none');
+  protected readonly bonus = computed(() => this.effective(this.settings().timing) === 'speed');
   protected readonly seconds = computed(() => this.settings().timeLimitSeconds);
   protected readonly points = computed(() => Number(this.settings().maxPoints) || 0);
   protected readonly number = computed(() => {
@@ -316,7 +317,7 @@ export class StudioPage {
     this.open(fromDesign(question.design), settingsOf(question));
   }
 
-  private open(model: Model, settings = newSettings(model)): void {
+  private open(model: Model, settings = newSettings(model, this.quizTiming())): void {
     this.design.set(model);
     this.settings.set(settings);
     this.base.set(JSON.stringify(bodyOf(model, settings)));

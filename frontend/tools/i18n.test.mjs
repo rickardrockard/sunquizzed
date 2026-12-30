@@ -129,6 +129,10 @@ const composed = [
     each('editor.timing.', quoted(part('game/game-state.ts', /const TIMINGS = \[([^\]]*)\]/))),
   ],
   [
+    '`editor.pointsChange.${',
+    ['toOne', 'toOneOne', 'toMany', 'toManyOne'].map((way) => `editor.pointsChange.${way}`),
+  ],
+  [
     "'result.' + this.verdict()",
     each(
       'result.',

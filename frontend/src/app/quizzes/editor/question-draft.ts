@@ -9,6 +9,7 @@ import {
 } from '@angular/forms/signals';
 import { FieldError } from '../../api/problem';
 import { Timing } from '../../game/game-state';
+import { defaultPoints } from './timing-choice';
 import { InputBlock, Refused } from '../blocks/block';
 import { contentBlock, inputBlock } from '../blocks/registry';
 import { numberFaults, wholeNumber } from '../blocks/validators';
@@ -17,7 +18,7 @@ import { Question, QuestionBody, QuestionType } from '../quiz-api';
 const TIME = { min: 5, max: 120, suggested: 20 };
 /** A picture, sound or video takes longer to take in than a line of text. */
 const READING = { min: 0, max: 60, suggested: 3, withMedia: 5 };
-const POINTS = { min: 0, max: 2000, suggested: 1000 };
+const POINTS = { min: 0, max: 2000 };
 
 export interface DraftModel {
   /**
@@ -123,7 +124,8 @@ export class QuestionDraft {
     handlers: Handlers,
     injector: Injector,
   ): QuestionDraft {
-    return new QuestionDraft(definition, emptyModel(definition), origin, handlers, injector);
+    const model = emptyModel(definition, handlers.quizTiming());
+    return new QuestionDraft(definition, model, origin, handlers, injector);
   }
 
   static of(
@@ -192,7 +194,10 @@ export class QuestionDraft {
   dirty(): boolean {
     return (
       JSON.stringify(this.body()) !==
-      (this.base ?? JSON.stringify(toBody(this.definition, emptyModel(this.definition))))
+      (this.base ??
+        JSON.stringify(
+          toBody(this.definition, emptyModel(this.definition, this.handlers.quizTiming())),
+        ))
     );
   }
 
@@ -310,13 +315,13 @@ export class QuestionDraft {
   }
 }
 
-function emptyModel(definition: QuestionType): DraftModel {
+function emptyModel(definition: QuestionType, quizTiming: Timing): DraftModel {
   return {
     content: { ...definition.content.map(({ block }) => contentBlock(block)!.empty()) },
     timing: 'quiz',
     timeLimitSeconds: String(TIME.suggested),
     readingTimeSeconds: suggestedReading(definition),
-    maxPoints: String(POINTS.suggested),
+    maxPoints: String(defaultPoints(quizTiming)),
     answer: inputBlock(definition)!.empty(definition),
   };
 }
