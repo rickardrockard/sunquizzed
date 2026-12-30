@@ -210,6 +210,18 @@ The player answers by placing a pin on a map: as close as possible to a monument
 
 **To settle with the user:** absolute points by distance, or ranking between players? Should speed count too?
 
+## Map quizzes that come with the app, and questions with several parts
+
+The user, 2026-12-30:
+
+> A nice extra feature could be predefined map quizzes that you can play as they are, or include as part of your own quiz. Like the one I suggested, name each country in Europe/Asia/Africa. With options to not include small island countries.
+
+> I agree with your suggestions for questions with several parts, except it should also be settable if wrong answers (picking the wrong name of a country) and missed answers (you didn't select one of the countries in Europe at all) should cost points.
+
+**Decided by the user:** a question never gives less than 0 points. No speed bonus with several parts, and what is filled in is sent when time runs out. Countries on more than one continent are listed with a switch each where the host chooses a continent, and nothing is fixed in the app; Russia and Turkey are on from the start in both Europe and Asia.
+
+**In the prototype** (`docs/examples/studio/prototype.html`): Cyprus starts on in Europe only; Kazakhstan, Georgia, Azerbaijan and Armenia in Asia only; Egypt in Africa only; Indonesia in Asia only. "Small island country" is one without a land border and under 6,000 km². Countries are the members of the UN, Vatican City, Kosovo, Palestine and Taiwan.
+
 ## Quizzes to do on your own ("async")
 
 Raised by the user on 2026-12-27.
