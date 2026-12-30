@@ -172,6 +172,7 @@ class SecurityConfiguration {
 				admin(POST, "/api/admin/users/{id}/password"),
 				admin(POST, "/api/admin/users/{id}/unlock"),
 				admin(PUT, "/api/admin/users/{id}/invites"),
+				admin(PUT, "/api/admin/users/{id}/administrator"),
 				admin(GET, "/api/admin/quizzes/{id}"),
 				admin(DELETE, "/api/admin/quizzes/{id}"),
 				admin(DELETE, "/api/admin/media/{file}"),
@@ -180,19 +181,22 @@ class SecurityConfiguration {
 	}
 
 	/**
-	 * Everything under {@code /api/admin}. It never reads the session of a user, and the other chains
-	 * never read the administrator's.
+	 * Everything under {@code /api/admin}. It only reads the session of a user, for one with the
+	 * administrator's mark (ADR 0031), and the other chains never read the administrator's.
 	 */
 	@Bean
 	@Order(1)
-	SecurityFilterChain adminChain(HttpSecurity http, Administrator administrator,
+	SecurityFilterChain adminChain(HttpSecurity http, Administrator administrator, AccountRepository accounts,
+			DeletedAccounts deleted, ResetUsers resets, Clock clock,
+			@Value("${sunquizzed.session-limit}") Duration sessionLimit,
 			@Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) throws Exception {
 		var csrfTokens = csrfTokens();
 		return http.securityMatcher("/api/admin/**")
 				.securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
 				.sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				// Without an administrator nothing is here, whatever the request brings.
-				.addFilterBefore(new AdminFilter(administrator, errors), CsrfFilter.class)
+				.addFilterBefore(new AdminFilter(administrator,
+						new SessionLimitFilter(clock, sessionLimit, deleted, resets), accounts, errors), CsrfFilter.class)
 				// After the token: every answer then brings the cookie that the next change needs.
 				.addFilterAfter(new AccessRulesFilter(adminRules(), errors), CsrfFilter.class)
 				.csrf(csrf -> csrf.csrfTokenRepository(csrfTokens)
@@ -483,15 +487,21 @@ class SecurityConfiguration {
 	}
 
 	/** Who the app's session is a login of, or null. */
-	private static AccountUser loggedInUser(HttpServletRequest request) {
+	static AccountUser loggedInUser(HttpServletRequest request) {
 		HttpSession session = request.getSession(false);
-		return session != null
-				&& session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY) instanceof
-						SecurityContext context
-				&& context.getAuthentication() != null
-				&& context.getAuthentication().getPrincipal() instanceof AccountUser user
-						? user
-						: null;
+		try {
+			return session != null
+					&& session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY) instanceof
+							SecurityContext context
+					&& context.getAuthentication() != null
+					&& context.getAuthentication().getPrincipal() instanceof AccountUser user
+							? user
+							: null;
+		}
+		catch (IllegalStateException ended) {
+			// By another request at the same moment.
+			return null;
+		}
 	}
 
 	/** The message may hold what the request said, which must not look like lines of the log. */

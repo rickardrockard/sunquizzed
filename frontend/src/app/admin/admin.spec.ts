@@ -1035,3 +1035,30 @@ describe('The space used', () => {
     expect(text()).toContain(filled(quizFiles.used, { used: '5 MB', max: '100 GB' }));
   });
 });
+
+describe('Users who are administrators', () => {
+  it('are made and removed in the dialog, and the list says which they are', async () => {
+    await managing();
+
+    await press(t.user.makeAdministrator);
+    const made = request('PUT', '/api/admin/users/3/administrator');
+    expect(made.request.body).toEqual({ administrator: true });
+    made.flush(null, { status: 204, statusText: 'OK' });
+    await render();
+
+    expect(dialogText()).toContain(t.users.administrator);
+    expect(document.querySelector('[data-user="3"]')!.textContent).toContain(t.users.administrator);
+    await press(t.user.removeAdministrator);
+    await answer('PUT', '/api/admin/users/3/administrator', null, 204);
+    expect(dialogText()).toContain(t.user.makeAdministrator);
+    expect(document.querySelector('[data-user="3"]')!.textContent).not.toContain(
+      t.users.administrator,
+    );
+  });
+
+  it('are offered no logout here when in by their own login', async () => {
+    await loggedIn(USERS, [], { ownLogin: true });
+
+    expect(document.body.textContent).not.toContain(t.logOut);
+  });
+});

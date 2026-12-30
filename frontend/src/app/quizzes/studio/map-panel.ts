@@ -1,4 +1,17 @@
-import { Component, computed, effect, inject, input, model, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  model,
+  signal,
+  untracked,
+} from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MapView } from '../../map/map-view';
 import { markId } from '../../map/map';
@@ -101,6 +114,8 @@ export class StudioMap {
   readonly points = input.required<number>();
 
   private readonly data = inject(MapData);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   private readonly sets = inject(Sets);
   private readonly translate = inject(TranslateService);
   private readonly language = this.translate.currentLang;
@@ -157,11 +172,42 @@ export class StudioMap {
           : marked.has(id),
     }));
   });
-  /** On the map of the pin: whether a press and a search choose what is right, or mark. */
-  protected readonly choosing = signal<'right' | 'mark'>('right');
+  /**
+   * On the map of the pin: what a press and a search are for now. It begins with what is right,
+   * unless that is chosen already.
+   */
+  protected readonly choosing = linkedSignal<string | null, 'right' | 'mark' | null>({
+    source: () => this.mode(),
+    computation: () => untracked(() => (this.ask()?.right ? null : 'right')),
+  });
   protected readonly marking = computed(() => !this.ask() || this.choosing() === 'mark');
+  /** Nothing is being chosen: a press on the map does nothing. */
+  protected readonly idle = computed(() => !!this.ask() && !this.choosing());
   /** What a press on land chooses. */
   protected readonly press = signal<'area' | 'place'>('area');
+  protected readonly regions = computed(
+    () => !!this.shown().country && this.shown().layers.includes('regions'),
+  );
+  /** Where only what has a name can be marked, a place takes towns that are drawn. */
+  protected readonly pressMatters = computed(
+    () =>
+      !this.idle() &&
+      (this.mode() !== 'name' ||
+        this.shown().layers.some((layer) => layer === 'towns' || layer === 'capitals')),
+  );
+  /** What a press does now. */
+  protected readonly line = computed(() => {
+    if (this.idle()) {
+      return 'studio.map.lineIdle';
+    }
+    if (this.marking()) {
+      return 'studio.map.lineMark';
+    }
+    if (this.press() === 'place') {
+      return 'studio.map.linePlace';
+    }
+    return this.regions() ? 'studio.map.lineRegion' : 'studio.map.lineCountry';
+  });
 
   /** `loading` until the countries are there, and `failed` if they cannot be had. */
   protected readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
@@ -236,6 +282,24 @@ export class StudioMap {
     });
   }
 
+  /** Chooses for one of the two from now on, and shows where it is done. */
+  protected start(what: 'right' | 'mark', event?: Event): void {
+    this.choosing.set(what);
+    this.written.set('');
+    this.found.set(null);
+    const keyboard = (event as MouseEvent | undefined)?.detail === 0;
+    afterNextRender(
+      () => {
+        const chooser = this.host.querySelector<HTMLElement>('.chooser')!;
+        chooser.scrollIntoView?.({ block: 'nearest' });
+        if (keyboard) {
+          chooser.querySelector<HTMLInputElement>('.find')?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
   protected retry(): void {
     this.state.set('loading');
     this.attempt.update((attempt) => attempt + 1);
@@ -281,7 +345,6 @@ export class StudioMap {
   }
 
   protected setMode(mode: 'pin' | 'name'): void {
-    this.choosing.set('right');
     this.change((_, ask) => (ask!.do = mode));
   }
 
@@ -346,6 +409,9 @@ export class StudioMap {
   }
 
   protected pressed(pin: Pin): void {
+    if (this.idle()) {
+      return;
+    }
     const view = this.settings().view;
     if (this.marking()) {
       const near = (view.east - view.west) * 0.03;
@@ -469,8 +535,9 @@ export class StudioMap {
     this.change((map) => this.remove(map, mark));
   }
 
-  protected clear(): void {
+  protected clear(event: Event): void {
     this.change((_, ask) => (ask!.right = null));
+    this.start('right', event);
   }
 
   protected rename(event: Event): void {

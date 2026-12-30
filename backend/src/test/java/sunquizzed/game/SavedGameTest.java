@@ -29,6 +29,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import sunquizzed.Logged;
 import sunquizzed.PostgresTest;
 import sunquizzed.account.Accounts;
 import sunquizzed.error.ApiException;
@@ -660,7 +661,7 @@ class SavedGameTest extends PostgresTest {
 		instance.saver.save();
 
 		assertThat(instance.restarted(new Kept()).game(table.pin()).players).hasSize(2);
-		assertThat(output.getAll()).containsOnlyOnce("Could not save running games")
+		assertThat(Logged.here(output)).containsOnlyOnce("Could not save running games")
 				.contains("Running games are saved again")
 				.doesNotContain(table.anna());
 	}

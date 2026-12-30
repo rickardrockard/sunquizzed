@@ -24,7 +24,7 @@ A browser (Angular) reaches the backend (Spring Boot, `/api`) and Keycloak (`/au
 
 Feature modules (`backend/README.md`) use each other's public services only.
 
-A Keycloak user may lack an account (ADR 0025). The administrator is none (ADR 0024).
+A Keycloak user may lack an account (ADR 0025). The administrator is none (ADR 0024, 0031).
 
 `account` publishes `AccountLoggedIn` and `AccountDeleted` as events in its transaction; writes for an account first call `Accounts.hold`.
 
