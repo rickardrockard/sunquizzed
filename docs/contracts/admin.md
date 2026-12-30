@@ -23,6 +23,20 @@ A login that creates an account uses up the invite in the cookie, also when regi
 
 A login or registration can end at `/?login=uninvited` (a user without an account, and no valid invite) or `/?login=closed` (no registering without an invite). After `uninvited`, `GET /api/account` says `lapsed`.
 
+## Invites from users
+
+The administrator gives a user a number of invites. The user makes the links. Needs login.
+
+```
+GET    /api/invites        200 {"left":3,"publicUrl":"https://quiz.example.com","invites":[{"id":"6d29...","expiresAt":"2027-01-13T06:02:09Z"}]}
+POST   /api/invites        201 {"id":"...","token":"...","expiresAt":"..."}, 409 no_invites_left
+DELETE /api/invites/{id}   204, or 404 invite_not_found
+```
+
+- `invites` are the user's own that still work, soonest to run out first. `publicUrl` and `token` are as for the administrator.
+- Making one takes 1 from `left`. One that its user cancels, or that runs out unused, gives it back; one that the administrator cancels does not.
+- Deleting the user's account cancels their unused invites.
+
 ## Administrator
 
 Every path here needs the administrator's session, except login. Without one: 401 `admin_login_required`. If no administrator is set up, all are 404 `not_found`. Changes, login too, need `X-XSRF-TOKEN`, whose cookie any answer sets, so `GET` something first.
@@ -42,6 +56,7 @@ GET    /api/admin/users      200 {"users":[...]}
 GET    /api/admin/users/{id}
 POST   /api/admin/users/{id}/password   200 {"password":"..."}
 POST   /api/admin/users/{id}/unlock     204
+PUT    /api/admin/users/{id}/invites    {"left":5}  204
 DELETE /api/admin/users/{id}            204
 
 GET    /api/admin/quizzes/{id}          200 as GET /api/quizzes/{id}
@@ -60,6 +75,7 @@ PATCH  /api/admin/question-types/{id}   name, hidden or both; 200 with the type
 - `token` is not shown again. The frontend makes the link of it and `publicUrl` in the overview, which is missing if `PUBLIC_URL` is not set; then the address that the page is open on.
 - `invite_exists`: the address has a row already; use that one.
 - `remove` takes 1-100 ids: it refuses requests and cancels invites, and passes over unknown ids.
+- `from` is the `id` of the user who made it, and is missing for the others. `/link` does not work for these: 404.
 - An invite that has run out is not listed or counted, and is deleted within an hour.
 - The log names the `id`, never the address or the token.
 
@@ -72,6 +88,7 @@ PATCH  /api/admin/question-types/{id}   name, hidden or both; 200 with the type
 - `username` and `registeredAt` are missing if Keycloak no longer has the user; only deleting works then.
 - One user also has `locked`, and as lists `quizzes` (`id`, `title`, `questions`, `updatedAt`) and `files` (as in `/api/media`).
 - `mode` is `open`, `approval` or `closed`.
+- `invitesLeft` is how many more invites the user can make, in the list too. `PUT .../invites` sets it, 0-100. A user without an account cannot have any: 404 `user_not_found`.
 - An unknown user is 404 `user_not_found`.
 - `password` is temporary: the user must replace it at the next login. It is not shown again.
 - What deleting a user removes: ADR 0010, 0017.
