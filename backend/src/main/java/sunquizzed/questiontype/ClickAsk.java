@@ -3,6 +3,7 @@ package sunquizzed.questiontype;
 import static sunquizzed.questiontype.Json.array;
 import static sunquizzed.questiontype.Json.string;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,8 +40,12 @@ class ClickAsk implements AskKind {
 	}
 
 	@Override
-	public void check(ObjectNode ask, String pointer, Map<String, String> blocks, boolean type, List<FieldError> errors) {
+	public void check(ObjectNode ask, String pointer, Map<String, JsonNode> blocks, boolean type, List<FieldError> errors) {
 		Set<String> asked = ids(array(ask.get("blocks")), pointer + "/blocks", MIN_BLOCKS, blocks.keySet(), errors);
+		if (asked != null && asked.stream().anyMatch(id -> blocks.containsKey(id)
+				&& blocks.get(id).path("block").asString("").equals("field"))) {
+			errors.add(FieldError.invalid(pointer + "/blocks"));
+		}
 		String pick = string(ask.get("pick"));
 		if (TextChecks.isBlank(pick)) {
 			errors.add(FieldError.required(pointer + "/pick"));
@@ -98,7 +103,7 @@ class ClickAsk implements AskKind {
 	}
 
 	@Override
-	public JsonNode checkAnswer(JsonNode ask, JsonNode value, String pointer, List<String> order,
+	public JsonNode checkAnswer(JsonNode ask, Map<String, JsonNode> blocks, JsonNode value, String pointer,
 			List<FieldError> errors) {
 		ArrayNode sent = array(value);
 		int max = ask.path("pick").asString().equals("one") ? 1 : ask.path("blocks").size();
@@ -116,28 +121,32 @@ class ClickAsk implements AskKind {
 		}
 		int faults = errors.size();
 		Set<String> picked = ids(sent, pointer, 1, strings(ask.path("blocks")), errors);
-		return errors.size() > faults ? null : inOrder(picked, order);
+		return errors.size() > faults ? null : inOrder(picked, blocks.keySet());
 	}
 
+	/** One part, all or nothing. */
 	@Override
-	public double share(JsonNode ask, JsonNode answer) {
+	public List<Part> parts(JsonNode ask, Map<String, JsonNode> blocks, JsonNode answer, Boolean ruling) {
+		if (answer == null || answer.isMissingNode()) {
+			return List.of(Part.MISSED);
+		}
 		Set<String> right = strings(ask.path("right"));
 		Set<String> picked = strings(answer);
 		boolean correct = ask.path("pick").asString().equals("one") ? !picked.isEmpty() && right.containsAll(picked)
 				: right.equals(picked);
-		return correct ? 1 : 0;
+		return List.of(Part.of(correct ? 1 : 0));
 	}
 
 	@Override
-	public JsonNode solution(JsonNode ask, List<String> order) {
-		return inOrder(strings(ask.path("right")), order);
+	public JsonNode solution(JsonNode ask, Map<String, JsonNode> blocks) {
+		return inOrder(strings(ask.path("right")), blocks.keySet());
 	}
 
 	@Override
-	public Map<String, Integer> counts(JsonNode ask, List<JsonNode> answers, List<String> order) {
+	public Map<String, Integer> counts(JsonNode ask, Map<String, JsonNode> blocks, List<JsonNode> answers) {
 		var counts = new LinkedHashMap<String, Integer>();
 		Set<String> asked = strings(ask.path("blocks"));
-		order.stream().filter(asked::contains).forEach(id -> counts.put(id, 0));
+		blocks.keySet().stream().filter(asked::contains).forEach(id -> counts.put(id, 0));
 		answers.forEach(answer -> answer.forEach(id -> counts.computeIfPresent(id.asString(), (key, n) -> n + 1)));
 		return counts;
 	}
@@ -146,7 +155,7 @@ class ClickAsk implements AskKind {
 		return list.valueStream().map(JsonNode::asString).collect(Collectors.toSet());
 	}
 
-	private static ArrayNode inOrder(Set<String> ids, List<String> order) {
+	private static ArrayNode inOrder(Set<String> ids, Collection<String> order) {
 		ArrayNode list = JSON.createArrayNode();
 		order.stream().filter(ids::contains).forEach(list::add);
 		return list;

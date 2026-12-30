@@ -38,6 +38,11 @@ interface ContentBlock {
 	 */
 	void checkDesign(ObjectNode block, String pointer, boolean type, ValueReader reader, List<FieldError> errors);
 
+	/** Whether such a block is in exactly one ask. */
+	default boolean mustBeAsked() {
+		return false;
+	}
+
 	/** Adds what the layout of a type keeps of the block. A block that adds nothing is empty. */
 	default void layout(JsonNode block, ObjectNode layout) {
 	}

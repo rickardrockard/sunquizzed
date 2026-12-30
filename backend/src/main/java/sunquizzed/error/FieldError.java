@@ -26,6 +26,10 @@ public record FieldError(String pointer, String code,
 		return new FieldError(pointer, "out_of_range", Map.of("min", min, "max", max));
 	}
 
+	public static FieldError outOfRange(String pointer, long min, long max) {
+		return new FieldError(pointer, "out_of_range", Map.of("min", min, "max", max));
+	}
+
 	public static FieldError tooFew(String pointer, int min) {
 		return new FieldError(pointer, "too_few", Map.of("min", min));
 	}

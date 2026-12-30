@@ -7,8 +7,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -57,6 +59,7 @@ class Outlines {
 	}
 
 	private final Function<String, InputStream> open;
+	private volatile Set<String> places;
 	private final Map<String, Map<String, Area>> files = new ConcurrentHashMap<>();
 
 	/** The files of the app. */
@@ -89,6 +92,33 @@ class Outlines {
 	/** Whether there is a country or region with this id, whatever the text. */
 	boolean has(String id) {
 		return find(id) != null;
+	}
+
+	/** Whether there is a place with this id in {@code places.json}. */
+	boolean hasPlace(String id) {
+		Set<String> ids = places;
+		if (ids == null) {
+			// Read more than once if several ask at once, which does no harm.
+			places = ids = readPlaces();
+		}
+		return ids.contains(id);
+	}
+
+	/** The id of a place is the last of its values, a text. */
+	private Set<String> readPlaces() {
+		try (InputStream in = open.apply("places.json")) {
+			if (in == null) {
+				return Set.of();
+			}
+			return JSON.readTree(in).valueStream()
+					.map(place -> place.path(place.size() - 1))
+					.filter(JsonNode::isString)
+					.map(JsonNode::asString)
+					.collect(Collectors.toUnmodifiableSet());
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	/** Whether there is such a country, and it has regions. */
