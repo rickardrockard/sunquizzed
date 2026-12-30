@@ -170,6 +170,9 @@ class CluesGameTest {
 		assertThat(view(anna).at("/result/points").asInt()).isEqualTo(40);
 		assertThat(view(player("Bo")).at("/result/points").asInt()).isEqualTo(40);
 		assertThat(view(player("Bo")).at("/result/wrong").asInt()).isEqualTo(1);
+		// By mark, without those that were not named.
+		assertThat(view(player("Bo")).at("/result/shares"))
+				.isEqualTo(Games.json("{\"k1\":{\"BR\":1.0,\"PE\":0.0}}"));
 	}
 
 	@Test

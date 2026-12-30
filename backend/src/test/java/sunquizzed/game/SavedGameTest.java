@@ -286,6 +286,8 @@ class SavedGameTest extends PostgresTest {
 
 		assertThat(results.saved.getFirst().questions().getFirst().design()).isEqualTo(design);
 		assertThat(results.saved.getFirst().players().getFirst().answers().getFirst().tally()).isEqualTo(player.result.tally());
+		assertThat(results.saved.getFirst().players().getFirst().answers().getFirst().shares())
+				.isEqualTo(Games.json("{\"k1\":1.0,\"k3\":1.0}"));
 	}
 
 	@Test

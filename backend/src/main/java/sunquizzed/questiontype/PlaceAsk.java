@@ -173,6 +173,11 @@ class PlaceAsk implements AskKind {
 	}
 
 	@Override
+	public List<String> partIds(JsonNode ask, Map<String, JsonNode> blocks) {
+		return ask.path("blocks").valueStream().map(JsonNode::asString).toList();
+	}
+
+	@Override
 	public int partCount(JsonNode ask, Map<String, JsonNode> blocks) {
 		return ask.path("blocks").size();
 	}

@@ -73,6 +73,14 @@ interface AskKind {
 	}
 
 	/**
+	 * What the answer calls each of the {@link #parts}, in their order, or null for an ask whose
+	 * answer is one value, which is one part.
+	 */
+	default List<String> partIds(JsonNode ask, Map<String, JsonNode> blocks) {
+		return null;
+	}
+
+	/**
 	 * Every part of the ask, {@link #partCount} of them, as an answer did.
 	 *
 	 * @param answer from {@link #checkAnswer}, or null if the ask was left out

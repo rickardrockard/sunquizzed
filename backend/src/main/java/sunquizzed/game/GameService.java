@@ -39,6 +39,7 @@ import sunquizzed.quiz.QuizCopy;
 import sunquizzed.result.FinishedGame;
 import sunquizzed.result.GameResults;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 /**
  * Runs the live games. Each change of a game, and the sending of what it changed, happens while
@@ -791,7 +792,9 @@ class GameService implements MediaHolders {
 		}).toList(), game.rulings);
 		var judged = new HashMap<Player, Player.Result>();
 		int parts = question.several(types) ? types.asks().parts(question.design()) : 0;
-		var nothing = new Player.Result(0, 0, parts == 0 ? null : new Tally(0, 0, parts, 0));
+		var nothing = parts == 0 ? new Player.Result(0, 0)
+				: new Player.Result(0, 0, new Tally(0, 0, parts, 0), types.asks().shares(question.design(),
+						JsonNodeFactory.instance.objectNode(), game.rulings));
 		// What was given stands for one whose answers are not here: those of an account that was
 		// deleted before a restart.
 		playing.forEach(player -> judged.put(player, player.results.getOrDefault(game.questionNumber, nothing)));
@@ -802,7 +805,8 @@ class GameService implements MediaHolders {
 					: new Player.Result(verdict.share(),
 							question.points(types, verdict, player.answers.get(game.questionNumber).elapsed(),
 									Objects.requireNonNullElse(player.answers.get(game.questionNumber).step(), 1)),
-							verdict.tally()));
+							verdict.tally(), verdict.tally() == null ? null : types.asks().shares(question.design(),
+									player.answers.get(game.questionNumber).value(), game.rulings)));
 		}
 		return judged;
 	}
@@ -880,7 +884,8 @@ class GameService implements MediaHolders {
 					Player.Result result = entry.getValue();
 					return new FinishedGame.Answered(entry.getKey(), sent == null ? null : sent.value(),
 							result == null ? null : result.share(), result == null ? null : result.points(),
-							result == null ? null : result.tally());
+							result == null ? null : result.tally(),
+							result == null ? null : result.shares());
 				})
 				.toList();
 	}

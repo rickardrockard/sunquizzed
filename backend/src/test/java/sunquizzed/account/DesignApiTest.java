@@ -353,6 +353,7 @@ class DesignApiTest extends AccountTest {
 		assertThat(List.of(played.path("right").asInt(), played.path("wrong").asInt(), played.path("missed").asInt()))
 				.containsExactly(1, 0, 1);
 		assertThat(played.path("answer").toString()).isEqualTo("{\"k1\":\"Oslo\"}");
+		assertThat(played.path("shares").toString()).isEqualTo("{\"k1\":1.0}");
 		assertThat(played.path("design").path("minus").path("missed").asInt()).isEqualTo(5);
 	}
 

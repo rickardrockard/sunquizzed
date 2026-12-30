@@ -222,7 +222,8 @@ class GameViews {
 					Tally tally = player.result.tally();
 					result = new GameState.Result(player.result.share(), player.result.points(),
 							tally == null ? null : tally.right(), tally == null ? null : tally.wrong(),
-							tally == null ? null : tally.missed());
+							tally == null ? null : tally.missed(),
+							player.result.shares());
 				}
 			}
 		}

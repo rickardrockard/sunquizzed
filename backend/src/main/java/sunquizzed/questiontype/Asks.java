@@ -338,6 +338,34 @@ public final class Asks {
 				: parts.stream().mapToDouble(Part::share).sum() / parts.size();
 	}
 
+	/**
+	 * How right each filled part of a judged answer is, by ask: for an ask whose answer is one value
+	 * its share, and otherwise by {@link AskKind#partIds}. What was not filled in is left out.
+	 */
+	public JsonNode shares(JsonNode design, JsonNode answer, Map<String, Boolean> rulings) {
+		Map<String, JsonNode> content = content(design);
+		ObjectNode shares = json.createObjectNode();
+		for (JsonNode ask : design.path("asks")) {
+			String id = ask.path("id").asString();
+			if (!answer.has(id)) {
+				continue;
+			}
+			List<Part> parts = partsOf(ask, content, answer, rulings);
+			List<String> ids = kind(ask).partIds(ask, content);
+			if (ids == null) {
+				shares.put(id, parts.getFirst().share());
+				continue;
+			}
+			ObjectNode each = shares.putObject(id);
+			for (int i = 0; i < ids.size(); i++) {
+				if (parts.get(i).filled()) {
+					each.put(ids.get(i), parts.get(i).share());
+				}
+			}
+		}
+		return shares;
+	}
+
 	/** Whether the host rules on texts that are typed in this design. */
 	public boolean ruledByHost(JsonNode design) {
 		Map<String, JsonNode> content = content(design);

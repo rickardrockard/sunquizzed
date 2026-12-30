@@ -74,7 +74,7 @@ class ResultController {
 					designed ? types.asks().solution(question.design()) : question.scoring(), own == null ? null : own.answer(),
 					own == null ? null : own.share(), own == null ? null : own.points(),
 					tally == null ? null : tally.right(), tally == null ? null : tally.wrong(),
-					tally == null ? null : tally.missed()));
+					tally == null ? null : tally.missed(), own == null ? null : own.shares()));
 		}
 		return new Results.PlayedDetail(row.gameId(), row.finishedAt(), row.quizTitle(), row.place(), row.points(),
 				row.playerCount(), correct(row.answers()), row.questionsPlayed(), row.questionCount(), answered);

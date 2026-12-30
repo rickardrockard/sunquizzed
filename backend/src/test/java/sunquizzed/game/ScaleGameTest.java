@@ -67,7 +67,10 @@ class ScaleGameTest {
 		JsonNode closed = view(game, anna);
 		assertThat(blocks(closed)).containsExactly("s", "t3", "t1", "t2");
 		assertThat(closed.path("result"))
-				.isEqualTo(Games.json("{\"share\":0.6666666666666666,\"points\":200,\"right\":2,\"wrong\":1,\"missed\":0}"));
+				.isEqualTo(Games.json("{\"share\":0.6666666666666666,\"points\":200,\"right\":2,\"wrong\":1,\"missed\":0,"
+						+ "\"shares\":{\"k1\":{\"t3\":0.0,\"t1\":1.0,\"t2\":1.0}}}"));
 		assertThat(view(game, game.host).at("/answers/given/k1/0/nickname").asString()).isEqualTo("Anna");
+		// Only the player's own.
+		assertThat(view(game, game.host).toString()).doesNotContain("shares");
 	}
 }

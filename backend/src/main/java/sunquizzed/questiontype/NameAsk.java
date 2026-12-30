@@ -72,6 +72,11 @@ class NameAsk implements AskKind {
 	}
 
 	@Override
+	public List<String> partIds(JsonNode ask, Map<String, JsonNode> blocks) {
+		return marks(ask, blocks).stream().map(MapBlock::markId).toList();
+	}
+
+	@Override
 	public int partCount(JsonNode ask, Map<String, JsonNode> blocks) {
 		return marks(ask, blocks).size();
 	}

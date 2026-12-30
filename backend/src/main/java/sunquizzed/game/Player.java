@@ -32,8 +32,20 @@ class Player extends Participant {
 	 * What the closed question gave.
 	 *
 	 * @param tally of a question with several parts, otherwise null
+	 * @param shares of such a question too: how right each filled part is, by ask
 	 */
-	record Result(double share, int points, Tally tally) {
+	record Result(double share, int points, Tally tally, JsonNode shares) {
+
+		Result {
+			// What is read back without them holds JSON's null.
+			if (shares != null && shares.isNull()) {
+				shares = null;
+			}
+		}
+
+		Result(double share, int points, Tally tally) {
+			this(share, points, tally, null);
+		}
 
 		Result(double share, int points) {
 			this(share, points, null);
