@@ -100,7 +100,7 @@ Decided by the user (2026-12-30). At the same time, turn on "Private vulnerabili
 - Easy to host (M10; decided by the user, 2026-12-30):
   - It is published for others to host, under the MIT license. The official guide says what the app needs of any reverse proxy and assumes no product; pages about one product are examples.
   - It runs from finished images without Docker Compose. An own PostgreSQL and Keycloak, named by environment variables, are the default. Compose stays as the quick way to get everything.
-  - Still to do: publishing images from a version tag; login with Google; a Keycloak with an address of its own. See ADR 0026.
+  - Still to do: login with Google; a Keycloak with an address of its own. See ADR 0026.
 - `hosting/backup.sh` and `restore.sh` (all rare): neither compares `--postgres` with the app's `DB_HOST`, so a wrong name goes unnoticed if that server has the same databases; a nightly backup that runs during a restore can save a half restored database as a good one; and a restore drops a database before its dump is restored, so that after a failure only the backup is left.
 - From a review: with Compose, a restarted backend can give about 3 s of extra 502, on hosts whose DNS is slow to say no to unknown names (the one image is not affected); and if a later Keycloak leaves `bruteForceProtected` out of its answer, the log would wrongly say that the lock is off (`KeycloakDiagnosis.checkClient`).
 - **Try a quiz** (asked for by the user, 2026-12-30): the host opens a preview of a quiz that they made and plays it as a player would, alone, without a PIN and with nothing saved. Seeing the host's screen beside the player's may be part of it. Playing alone, below, needs much of the same.
