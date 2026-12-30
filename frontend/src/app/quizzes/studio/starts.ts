@@ -68,8 +68,11 @@ import { OwnType } from './own-type';
                 @if (described !== about) {
                   <span class="soft">{{ described }}</span>
                 }
-                @if (type.hidden) {
-                  <span class="tag"><app-icon name="alert" />{{ 'types.hidden' | translate }}</span>
+                <!-- Its room is kept, so that "Hide" stays where it was pressed. -->
+                @if (type.own) {
+                  <span class="tag" [class.unseen]="!type.hidden"
+                    ><app-icon name="alert" />{{ 'types.hidden' | translate }}</span
+                  >
                 }
               </button>
               @if (group.label === 'studio.yours') {

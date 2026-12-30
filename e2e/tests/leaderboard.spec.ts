@@ -240,7 +240,7 @@ test('a change of ruling leaves a scrolled list where the player has it', async 
     expect(done.status()).toBe(204);
   };
   const rule = (correct: boolean) =>
-    host('rulings', { questionNumber: 1, rulings: [{ key: 'k1:bergen', correct }] });
+    host('rulings', { questionNumber: 1, rulings: [{ ask: 'k1', key: 'bergen', correct }] });
   await host('advance', { state: 'LOBBY', questionNumber: 0 });
   // The first ten to join: when they are wrong, they drop below the thirty others.
   for (const [i, player] of players.entries()) {

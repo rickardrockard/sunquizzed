@@ -17,7 +17,7 @@ import { QrCode } from './qr-code';
     @let state = session.state()!;
     @let question = state.question!;
     @let reading = state.state === 'QUESTION_READING';
-    <div class="play">
+    <div class="play" [class.typed]="typed()">
       <div class="asked">
         <!-- The design shows the words: this is where the focus goes with a new screen. -->
         <h1 class="visually-hidden" tabindex="-1">
@@ -119,6 +119,10 @@ import { QrCode } from './qr-code';
       flex: 1 0 auto;
       gap: 3vh 3vw;
     }
+    /* Where something is typed, the code to judge with stands under the count, beside its text. */
+    .typed {
+      grid-template-columns: minmax(0, 1fr) min(24vw, 22rem);
+    }
     .asked {
       grid-area: asked;
       display: flex;
@@ -162,7 +166,7 @@ import { QrCode } from './qr-code';
       font-size: 0.8em;
     }
     .judge app-qr-code {
-      width: clamp(6rem, 18vh, 10rem);
+      width: 6rem;
     }
     .how {
       flex: 1 1 10rem;
@@ -218,6 +222,10 @@ export class HostQuestion {
       (!!state.trial || moment(state) !== this.session.found)
     );
   });
+  /** Known from the question's start, so that the columns stay as they are. */
+  protected readonly typed = computed(() =>
+    this.question().design.asks.some((ask) => ask.do === 'type'),
+  );
   protected readonly judgeUrl = computed(
     () => `${this.judgeAt().origin}/host/${this.pin()}/answers`,
   );
