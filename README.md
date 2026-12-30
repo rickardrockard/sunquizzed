@@ -80,7 +80,7 @@ The limits of [media files](#media-files) are settings too. None is needed to st
 
 A new `KEYCLOAK_ADMIN_PASSWORD` applies at the next `docker compose up` if the old one was the default. Otherwise set `KEYCLOAK_OLD_ADMIN_PASSWORD` to the old one for that start. If neither is right, Keycloak stops with an error in its log, and the app runs without login.
 
-With an `https` `PUBLIC_URL` the app is taken to be online. It then **does not start** while any of the four is at its development default: `docker compose up` and `docker compose logs settings-check` name those to set. Nor does it serve the description of its API, `/api/openapi`.
+With an `https` `PUBLIC_URL` the app is taken to be online. It then **does not start** while any of the four is at its development default: `docker compose up` fails, and `docker compose logs settings-check` names those to set. Some versions of Compose also name them in the output of `up`. Nor does it serve the description of its API, `/api/openapi`.
 
 #### Change the passwords
 

@@ -412,6 +412,9 @@ test.describe('a message is where the user is looking', () => {
   test('a button that cannot be used says why where it is pressed', async ({ page }) => {
     await openQuiz(page);
     await page.getByRole('button', { name: 'Edit question 1' }).click();
+    // The form takes the focus once it is in the page. Until then the page is still moving, and a
+    // forced click, which does not wait, can miss.
+    await expect(page.locator('.draft form :is(input, textarea, select)').first()).toBeFocused();
 
     // Playwright takes aria-disabled for disabled and would wait; a user just presses.
     await page.getByRole('button', { name: 'Delete question 6' }).click({ force: true });
