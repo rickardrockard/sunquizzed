@@ -198,3 +198,76 @@ describe('a group of tiny islands', () => {
     expect(data.islets()).toHaveLength(1);
   });
 });
+
+describe('a map in a box of another size', () => {
+  it('keeps what has been zoomed to, as when the phone is turned', async () => {
+    let resized: () => void = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    await shown({ use: 'press' });
+    const perDegree = async () => {
+      await tap(100, 150);
+      await tap(200, 150);
+      return pins.at(-1)!.lon - pins.at(-2)!.lon;
+    };
+    zoomButton('Closer')!.click();
+    zoomButton('Closer')!.click();
+    const zoomed = await perDegree();
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(640);
+    resized();
+    expect(await perDegree()).toBeCloseTo(zoomed, 5);
+  });
+});
+
+describe('a file of regions that is not there', () => {
+  const missing = { status: 404, statusText: 'Not Found' };
+  const AA = topology(square('AA-X', 'North', -20, 0, 20), square('AA-Y', 'South', -20, -20, 20));
+
+  async function load(): Promise<{ data: MapData; loaded: Promise<void> }> {
+    const data = TestBed.inject(MapData);
+    const loaded = data.load('AA');
+    await send();
+    (await fetched('/api/map/v1/regions/AA.json')).flush('', missing);
+    return { data, loaded };
+  }
+
+  it('is fetched from the new version, after an upgrade', async () => {
+    const { data, loaded } = await load();
+    (await fetched('/api/info')).flush({ mapVersion: 'v2' });
+    (await fetched('/api/map/v2/regions/AA.json')).flush(AA);
+    await loaded;
+    expect(data.regions('AA')).toHaveLength(2);
+  });
+
+  it('fails, and can be fetched again, when the country has regions', async () => {
+    const { data, loaded } = await load();
+    const failed = expect(loaded).rejects.toBeTruthy();
+    (await fetched('/api/info')).flush({ mapVersion: 'v1' });
+    (await fetched('/api/map/v1/regions.json')).flush([
+      ['AA-X', 'Norr', 'North'],
+      ['AA-Y', 'Syd', 'South'],
+    ]);
+    await failed;
+    const again = data.load('AA');
+    (await fetched('/api/info')).flush({ mapVersion: 'v1' });
+    (await fetched('/api/map/v1/regions/AA.json')).flush(AA);
+    await again;
+    expect(data.regions('AA')).toHaveLength(2);
+  });
+
+  it('means no regions, for a country without them', async () => {
+    const { data, loaded } = await load();
+    (await fetched('/api/info')).flush({ mapVersion: 'v1' });
+    (await fetched('/api/map/v1/regions.json')).flush([]);
+    await loaded;
+    expect(data.regions('AA')).toEqual([]);
+  });
+});

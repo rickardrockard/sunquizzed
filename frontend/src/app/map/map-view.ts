@@ -316,6 +316,8 @@ export class MapView {
   private still: { picture: HTMLCanvasElement; camera: Camera; at: number } | null = null;
   private readonly pointers = new Map<number, [number, number]>();
   private tap: [number, number] | null = null;
+  /** Whether the player has moved the camera: a box of another size then keeps it. */
+  private own = false;
 
   constructor() {
     useMapTexts();
@@ -403,6 +405,7 @@ export class MapView {
     if (frame !== this.framed) {
       const first = !this.framed;
       this.framed = frame;
+      this.own = false;
       const to = this.home();
       if (first || !this.camera) {
         this.camera = to;
@@ -411,7 +414,8 @@ export class MapView {
         return;
       }
     } else if (resized) {
-      this.camera = this.home();
+      // As when the phone is turned: what the player has zoomed to stays.
+      this.camera = this.own && this.camera ? this.limit(this.camera) : this.home();
     }
     this.draw();
   }
@@ -656,6 +660,7 @@ export class MapView {
       return;
     }
     this.tap = null;
+    this.own = true;
     const camera = this.camera!;
     const pan = (dx: number, dy: number) =>
       this.limit({
@@ -694,6 +699,7 @@ export class MapView {
     }
     event.preventDefault();
     cancelAnimationFrame(this.flight);
+    this.own = true;
     this.camera = this.about(...this.at(event), Math.exp(-event.deltaY * 0.0022));
     this.report();
     this.glide();
@@ -704,6 +710,7 @@ export class MapView {
     if (this.use() !== 'pin' && this.use() !== 'press') {
       return;
     }
+    this.own = true;
     const pin = this.geo(x, y);
     this.pressed.emit(pin);
     if (this.use() !== 'pin') {
@@ -731,6 +738,7 @@ export class MapView {
     const pin = this.pin();
     const at = pin && this.px(pin);
     const shown = at && at[0] > 0 && at[1] > 0 && at[0] < this.width && at[1] < this.height;
+    this.own = true;
     this.fly(this.about(...(shown && factor > 1 ? at : this.middle()), factor));
     this.report();
   }
@@ -741,6 +749,7 @@ export class MapView {
 
   protected showAll(): void {
     if (this.camera) {
+      this.own = false;
       this.fly(this.home());
       this.report();
     }
@@ -778,6 +787,7 @@ export class MapView {
       }
       this.pressed.emit(to);
     } else if (arrow) {
+      this.own = true;
       this.camera = this.limit({
         x: this.camera.x + (arrow[0] * 40) / this.camera.s,
         y: this.camera.y + (arrow[1] * 40) / this.camera.s,
