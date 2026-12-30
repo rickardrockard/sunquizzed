@@ -1,6 +1,6 @@
 # Studio
 
-Questions with a `design` (ADR 0027, 0028), beside those in [authoring](authoring.md) and [live game](live-game.md), which hold where nothing is said here. **Being built: all from "Map" to "Clues", in the order of the tasks.**
+Every question has a `design` (ADR 0027, 0030). [Authoring](authoring.md) and [live game](live-game.md) hold the rest. **Being built: all from "Map" to "Clues", in the order of the tasks.**
 
 ## A design
 
@@ -91,7 +91,7 @@ points = max(0, floor(sum of shares × maxPoints) - wrong × minus.wrong - misse
 - `result` has `right`, `wrong` and `missed` beside `share` (the sum by the number of parts) and `points`.
 - `result.maxPoints` is what the answer could give at the clue where it was sent, without an answer the current clue's. In the history the question's `maxPoints` is the same, without an answer and in older games the question's own.
 - `result` and the history have `shares`, by ask: `{"k1":{"b2":1,"b3":0.5},"k2":1}`, the share of each part by what the answer calls it (block or mark), or of an ask that is one value. A missed one is left out. The player's own only, once closed.
-- `timeLimitSeconds` is 5-600 for a question with a design.
+- `timeLimitSeconds` is 5-600.
 
 **What is filled in is kept.** `PUT G/draft {"questionNumber":2,"answer":{...}}` gives 204, for players, with an answer as above; the last one counts. A client sends it at most once a second, and at once when it is about to be hidden. The state has it as `draft`, for that player only, so that a reload loses nothing. When the question closes in any way, a draft is the answer of a player who sent none. With one part, or before or after the question: `question_closed`; after an answer: `already_answered`. A draft counts neither as `received` nor for closing early, and is lost in a restart as other open answers are.
 
@@ -245,11 +245,9 @@ They need login. An unknown one is `quiz_not_found`. `smallIslands` is optional,
 
 ## In a quiz
 
-A question has either `design`, or `typeId`, `content`, `input` and `scoring`; the other is left out, also in answers. Both, or neither, is `invalid` at `/design`. A `PUT` may change one kind into the other. Paths, timing and points are the same. Files in a design count as used.
+A question holds its `design`. Files in it count as used.
 
 ## Types
-
-A type has either `design`, or `content`, `input` and `scoring`. All of `GET`, `POST` and `PATCH /api/question-types`, and the administrator's list, have both kinds.
 
 `POST {"name":"...","design":{...}}` stores a layout: 201, or 200 with the equal type that exists.
 
@@ -279,7 +277,7 @@ Clients translate `questionType.<id>.name` and `questionType.<id>.texts.<block i
 
 ## Live state
 
-`question` has `design` in place of `typeId`, `content` and `input`, without any `right`.
+`question` has `design`, without any `right`.
 
 - **While reading,** `design` is there, and each block named in `asks` (not in `to` or `on`) is `{"id":"b3","block":"text","hidden":true}`, with `width` and `height` for a picture. If that hides all blocks, reading is skipped.
 - **`answer`** in `POST G/answers` and in the state, for `click` `{"k1":["b3"]}`: ids each once, only one with `pick` `one`; stored in the order of the design.

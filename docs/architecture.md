@@ -35,16 +35,11 @@ Never edit a merged migration.
 
 ## Question types
 
-A type has `content` blocks, an `input` and a `scoring` block with settings (ADR 0006); a question holds values. Types never change.
+A question is a `design`: rows of areas of blocks, and asks of what the player does with them (ADR 0027, 0030; `docs/contracts/studio.md`). A type is a design without what is right, to start from; types never change. Hosts make types (ADR 0018), shared with everyone, and some are built in.
 
-- **`content`**, 1-10 blocks: `text` holds `text`; `media` holds `file`, for an image with `width` and `height`.
-- **`input`**: `choice` has `multiple` (several may be picked) and `options` of `{id, text}`, in the type if fixed. Clients choose each `id`. `free-text` has neither settings nor values (`{}`). `pairing` (ADR 0019) has no settings, and holds `left` and `right`, lists of `{id, text}`. Their ids are random, as players see them, and `right` is stored sorted by id.
-- **`scoring`**: `choice-match` holds `correct`, the option ids that an answer must match exactly. `text-match` holds `accepted`, texts that are right at once; the host rules on other answers. `pair-match` holds `pairs`, `{"<left id>":"<right id>"}` with every item once, which an answer must equal.
-- **Built-in types** exist with and without `media` last.
-- **Hosts make types** (ADR 0018), shared with everyone: one `text`, 0-3 `media`, and an input, which decides the scoring.
-- **Translation:** the frontend looks up `questionType.<id>.name` and `questionType.<id>.options.<option id>`, or shows the stored text.
+- **Translation:** the frontend looks up `questionType.<id>.name` and `questionType.<id>.texts.<block id>`, or shows the stored text.
 - **Unknown block or type:** clients show what they can and say that a part is missing.
-- **Points** (ADR 0007, 0014): `round(max × share × speed)`. `share` is 1 or 0; `speed` is `0.5 + 0.5 × timeLeft / timeLimit` with the timing `speed`, otherwise 1.
+- **Points** (ADR 0007, 0014), for a question with one part: `round(max × share × speed)`. `share` is 1 or 0; `speed` is `0.5 + 0.5 × timeLeft / timeLimit` with the timing `speed`, otherwise 1. Several parts: `docs/contracts/studio.md`.
 
 ## Frontend
 
@@ -52,7 +47,7 @@ Players' pages are for the phone first (user). A registry picks components by bl
 
 ## Requests
 
-`GET /api/openapi` gives paths, bodies and codes, except login's, but not a path's errors or what `content`, `input` and `scoring` hold. Unknown fields are dropped.
+`GET /api/openapi` gives paths, bodies and codes, except login's, but not a path's errors or what `design`, `answer` and `solution` hold. Unknown fields are dropped.
 
 ### Errors
 
@@ -60,7 +55,7 @@ Always `application/problem+json`; without `code`, not from the backend.
 
 ```json
 {"status":400,"code":"validation_failed","errors":[
- {"pointer":"/content/0/text","code":"too_long","params":{"max":300}}]}
+ {"pointer":"/design/rows/0/0/blocks/0/text","code":"too_long","params":{"max":300}}]}
 ```
 
 - 400 `validation_failed`, `malformed_request` (bad JSON, wrong type)

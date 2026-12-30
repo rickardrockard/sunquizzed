@@ -30,7 +30,7 @@ ADR 0010. Games are saved when they end, if a question has closed and anyone in 
 
 `GET /api/results/played` and `/api/results/hosted` give `{"games":[...],"next":"01a9..."}`: 20, latest first; `next`, missing on the last page, is the following `?before=`.
 
-- `played/{gameId}` adds `questions`, the closed ones: blocks as in the live state, `solution`, `answer`, `share` and `points`. Both of the last are missing if the player was not in it; an `answer` without them was never ruled on.
+- `played/{gameId}` adds `questions`, the closed ones: `design` as in the live state, `solution`, `answer`, `share` and `points`. Both of the last are missing if the player was not in it; an `answer` without them was never ruled on.
 - `hosted/{gameId}` adds `players` by place.
 - `correct` counts shares of 1.
 - A file in a question may be gone.

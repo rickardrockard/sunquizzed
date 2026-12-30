@@ -33,7 +33,7 @@ class SoundGameTest {
 	private Player anna;
 
 	private void started(QuizCopy.Playback playback, int readingSeconds) {
-		var question = new QuizCopy.Question(null, Timing.LIMIT, 10, readingSeconds, 1000, null, Games.json(DESIGN));
+		var question = new QuizCopy.Question(Timing.LIMIT, 10, readingSeconds, 1000, Games.json(DESIGN));
 		game = games.create(new QuizCopy(UUID.randomUUID(), 1, "Songs", playback, List.of(question)));
 		games.connect("host", game.host.token);
 		anna = games.join(game.pin, UUID.randomUUID(), "Anna", "a", null);

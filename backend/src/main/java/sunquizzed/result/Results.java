@@ -30,7 +30,7 @@ final class Results {
 
 	/** Without {@code share} and {@code points}, the player was not in the question. */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record PlayedQuestion(int number, int maxPoints, List<JsonNode> content, JsonNode input, JsonNode design,
+	record PlayedQuestion(int number, int maxPoints, JsonNode design,
 			JsonNode solution, JsonNode answer, Double share, Integer points, Integer right, Integer wrong,
 			Integer missed, JsonNode shares) {
 	}

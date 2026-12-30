@@ -60,7 +60,7 @@ class GameTimingTest {
 	}
 
 	private void answer(Game game, Player player, String option) {
-		games.answer(game.pin, player.token, game.questionNumber, Games.json("{\"selected\":[\"" + option + "\"]}"));
+		games.answer(game.pin, player.token, game.questionNumber, Games.json("{\"k1\":[\"" + option + "\"]}"));
 	}
 
 	private void tickAfter(Duration time) {
@@ -109,7 +109,7 @@ class GameTimingTest {
 
 	@Test
 	void withoutALimitTheOptionsAreShownAtOnceWhateverTheReadingTime() {
-		String scoring = "{\"correct\":[\"a\"]}";
+		String scoring = "[\"a\"]";
 		var quiz = new QuizCopy(UUID.randomUUID(), 1, "q", QuizCopy.Playback.HOST,
 				List.of(Games.question(Timing.NONE, 10, scoring), Games.question(Timing.LIMIT, 10, scoring),
 						Games.question(Timing.NONE, 60, scoring)));
@@ -123,7 +123,7 @@ class GameTimingTest {
 		assertThat(game.phase).isEqualTo(QUESTION_OPEN);
 		for (Participant who : List.of(bo, game.host)) {
 			var open = view(game, who).question();
-			assertThat(open.input().path("options")).hasSize(3);
+			assertThat(open.design().at("/rows/1/0/blocks")).hasSize(3);
 			assertThat(open.readingTimeMillis()).isNull();
 			assertThat(open.readingTimeLeftMillis()).isNull();
 		}
@@ -339,7 +339,7 @@ class GameTimingTest {
 		try (var threads = Executors.newFixedThreadPool(32)) {
 			var sent = players.stream().<Future<?>>map(player -> threads.submit(() -> {
 				start.await();
-				games.answer(game.pin, player.token, 1, Games.json("{\"selected\":[\"a\"]}"));
+				games.answer(game.pin, player.token, 1, Games.json("{\"k1\":[\"a\"]}"));
 				return null;
 			})).toList();
 			start.countDown();

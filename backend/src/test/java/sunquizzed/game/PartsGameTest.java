@@ -36,7 +36,7 @@ class PartsGameTest {
 			clock, types, finished -> { });
 
 	private Game started(String design) {
-		var question = new QuizCopy.Question(null, Timing.LIMIT, 20, 0, 100, null, Games.json(design));
+		var question = new QuizCopy.Question(Timing.LIMIT, 20, 0, 100, Games.json(design));
 		Game game = games.create(new QuizCopy(UUID.randomUUID(), 1, "Parts", QuizCopy.Playback.HOST, List.of(question)));
 		return game;
 	}

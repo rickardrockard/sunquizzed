@@ -28,19 +28,19 @@ class RequestChecksTest {
 	}
 
 	@Test
-	void theTimeLimitIs5To120Seconds() {
+	void theTimeLimitIs5To600Seconds() {
 		assertThat(faults(5, 1000)).isEmpty();
-		assertThat(faults(120, 1000)).isEmpty();
-		assertThat(faults(4, 1000)).containsExactly(FieldError.outOfRange("/timeLimitSeconds", 5, 120));
-		assertThat(faults(121, 1000)).containsExactly(FieldError.outOfRange("/timeLimitSeconds", 5, 120));
+		assertThat(faults(600, 1000)).isEmpty();
+		assertThat(faults(4, 1000)).containsExactly(FieldError.outOfRange("/timeLimitSeconds", 5, 600));
+		assertThat(faults(601, 1000)).containsExactly(FieldError.outOfRange("/timeLimitSeconds", 5, 600));
 	}
 
 	@Test
-	void theReadingTimeIs0To60Seconds() {
+	void theReadingTimeIs0To300Seconds() {
 		assertThat(faults(20, 0, 1000)).isEmpty();
-		assertThat(faults(20, 60, 1000)).isEmpty();
-		assertThat(faults(20, -1, 1000)).containsExactly(FieldError.outOfRange("/readingTimeSeconds", 0, 60));
-		assertThat(faults(20, 61, 1000)).containsExactly(FieldError.outOfRange("/readingTimeSeconds", 0, 60));
+		assertThat(faults(20, 300, 1000)).isEmpty();
+		assertThat(faults(20, -1, 1000)).containsExactly(FieldError.outOfRange("/readingTimeSeconds", 0, 300));
+		assertThat(faults(20, 301, 1000)).containsExactly(FieldError.outOfRange("/readingTimeSeconds", 0, 300));
 		assertThat(faults(20, null, 1000)).containsExactly(FieldError.required("/readingTimeSeconds"));
 	}
 
@@ -82,7 +82,7 @@ class RequestChecksTest {
 
 	private static List<FieldError> faults(Integer timeLimit, Integer readingTime, Integer points) {
 		var errors = new ArrayList<FieldError>();
-		RequestChecks.timeAndPoints(new QuestionRequest(null, null, null, timeLimit, readingTime, points, null, null, null, null), errors);
+		RequestChecks.timeAndPoints(new QuestionRequest(null, null, timeLimit, readingTime, points, null), errors);
 		return errors;
 	}
 }

@@ -1,15 +1,15 @@
 # Live game
 
-ADR 0008. Blocks, points and errors: [architecture](../architecture.md). `G` is `/api/games/{pin}`.
+ADR 0008. Designs and answers: [studio](studio.md). Points and errors: [architecture](../architecture.md). `G` is `/api/games/{pin}`.
 
 ## Commands
 
 ```
 POST   /api/games {"quizId":"01a2..."}   201 {"pin":"482913","token":"..."}
 POST   G/players {"joinId":"5f0c...","nickname":"Åsa","asAccount":true}   201 {"token":"..."}
-POST   G/answers {"questionNumber":2,"answer":{"selected":["a"]}}   204 player
+POST   G/answers {"questionNumber":2,"answer":{"k1":["a"]}}   204 player
 POST   G/advance {"state":"QUESTION_OPEN","questionNumber":2}       204 host
-POST   G/rulings {"questionNumber":2,"rulings":[{"key":"oslo","correct":true}]}   204 host
+POST   G/rulings {"questionNumber":2,"rulings":[{"ask":"k1","key":"oslo","correct":true}]}   204 host
 POST   G/finish                          204 host
 DELETE G/players/{playerId}              204 host, also if already gone
 ```
@@ -29,13 +29,11 @@ Example with all fields:
 ```json
 {"revision":41,"role":"player","state":"QUESTION_CLOSED","quizTitle":"Huvudstäder",
  "questionNumber":2,"questionCount":10,"playerCount":15,
- "question":{"typeId":"0d78...","timing":"speed","timeLimitMillis":20000,"timeLeftMillis":14250,"maxPoints":1000,"playback":"host",
-  "content":[{"block":"text","text":"Capitals?"}],
-  "input":{"block":"choice","multiple":true,"options":[{"id":"a","text":"Oslo"},{"id":"b","text":"Bergen"}]}},
- "solution":{"block":"choice-match","correct":["a"]},
+ "question":{"timing":"speed","timeLimitMillis":20000,"timeLeftMillis":14250,"maxPoints":1000,"playback":"host","design":{...}},
+ "solution":{"k1":["a"]},
  "me":{"nickname":"Åsa","points":1730,"rank":3},
- "playing":true,"answer":{"selected":["a"]},"result":{"share":1,"points":856},
- "answers":{"received":12,"expected":15,"counts":{"a":11,"b":3}},
+ "playing":true,"answer":{"k1":["a"]},"result":{"share":1,"points":856},
+ "answers":{"received":12,"expected":15,"counts":{"k1":{"a":11,"b":3}}},
  "players":[{"id":"01a5...","nickname":"Åsa","connected":true}],
  "publicUrl":"https://quiz.example.com",
  "leaderboard":[{"rank":1,"nickname":"Bo","points":1900,"gained":930}]}
@@ -46,12 +44,12 @@ It comes on subscribing and on changes, always whole; ignore a lower `revision`.
 - `question`: all, until the next opens or the game finishes. In it:
   - `playback`: always, also without media; the quiz's setting
   - `timeLimitMillis`: unless the timing is `none`; `timeLeftMillis` then only while open
-  - while reading: no `input`, but `readingTimeMillis` and `readingTimeLeftMillis`
+  - while reading: what is asked about is hidden, and there are `readingTimeMillis` and `readingTimeLeftMillis`
 - `solution`: all, once closed
 - `me`: players, always; counts a question once closed
 - `playing`, `answer`: players, with `question`; `answer` once sent
 - `result`: players who are `playing`, once closed; 0 points without an answer; missing until the host has judged
-- `answers`: host, with `question`; `counts` once closed, 0 included: for `choice` how many picked each option, for `pairing` how many paired each left id rightly; `groups` at once, for `free-text`, by first arrival: `[{"key":"oslo","text":"Oslo","count":3,"correct":true}]`, without `correct` while it waits
+- `answers`: host, with `question`; `counts` once closed, 0 included, by ask ([studio](studio.md)); `groups` at once, for a plain field, by first arrival: `[{"ask":"k1","key":"oslo","text":"Oslo","count":3,"correct":true}]`, without `correct` while it waits
 - `playerCount`: all, always; `players` and any `publicUrl`: host, always
 - `leaderboard`: all, in `LEADERBOARD` and `FINISHED`: every player, by points; ties share a rank (1, 1, 3); `gained` is the points from the latest question, 0 without any
 
@@ -63,11 +61,11 @@ It comes on subscribing and on changes, always whole; ignore a lower `revision`.
 
 **Closing.** A question closes when the host advances, 1 s after any time limit, or when `received` equals `expected`, not 0. Only players still in the game count. `expected` counts `playing` players who are connected or have answered, but with `none` all `playing`, as phones sleep. Players count as connected for 10 s after joining and after losing their last connection.
 
-**Rulings** (ADR 0015) are taken for the current question from `QUESTION_OPEN` to `LEADERBOARD`, 1-200 at a time, otherwise `game_moved_on`. The last one for a `key` counts, also against `accepted`, and changes points at once. Unknown keys are ignored. `advance` from `QUESTION_CLOSED` gives `answers_waiting` while a group lacks `correct`; `finish` works. `accepted` in `solution` follows the rulings.
+**Rulings** (ADR 0015) are taken for the current question from `QUESTION_OPEN` to `LEADERBOARD`, 1-200 at a time, otherwise `game_moved_on`. The last one for a `key` counts, also against `texts` of the field, and changes points at once. Unknown keys are ignored. `advance` from `QUESTION_CLOSED` gives `answers_waiting` while a group lacks `correct`; `finish` works. The `texts` in `solution` follow the rulings.
 
 ## Answers
 
-They are final, and timed on arrival, also if judged later. A `choice` answer is `selected`: one or more option ids, each once, only one unless `multiple`. A `free-text` answer is `text`, 1-100 characters, trimmed, NFC, runs of spaces made one, not all invisible. A `pairing` answer is `pairs`, `{"3f0a...":"9c1e..."}`: every left id, each with a right id of its own. Checks run in this order:
+They are final, and timed on arrival, also if judged later. What an `answer` holds for each ask: [studio](studio.md). A typed text is 1-100 characters, trimmed, NFC, runs of spaces made one, not all invisible. Checks run in this order:
 
 1. The same answer, for text also in another case, is stored for that question: 204 in any state, for retries
 2. Another one is stored: `already_answered`

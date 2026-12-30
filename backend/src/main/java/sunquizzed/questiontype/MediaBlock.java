@@ -23,33 +23,6 @@ class MediaBlock implements ContentBlock {
 	}
 
 	@Override
-	public BlockValue read(JsonNode value, String pointer, ValueReader reader) {
-		Media media = reader.read(value, Media.class);
-		return new BlockValue() {
-			@Override
-			public void check(List<FieldError> errors) {
-				if (media == null) {
-					errors.add(FieldError.required(pointer));
-				}
-				else if (TextChecks.isBlank(media.file())) {
-					errors.add(FieldError.required(pointer + "/file"));
-				}
-			}
-
-			@Override
-			public Object stored() {
-				return media;
-			}
-		};
-	}
-
-	@Override
-	public String file(JsonNode value) {
-		String file = value == null ? "" : value.path("file").asString("");
-		return TextChecks.isBlank(file) ? null : file;
-	}
-
-	@Override
 	public boolean canBeLater() {
 		return true;
 	}
@@ -83,7 +56,9 @@ class MediaBlock implements ContentBlock {
 		// What the server sets for a question, and a type may say of an empty place.
 		String kind = Json.string(block.get("kind"));
 		if (!type) {
-			read(block, pointer, reader).check(errors);
+			if (TextChecks.isBlank(reader.read(block, Media.class).file())) {
+				errors.add(FieldError.required(pointer + "/file"));
+			}
 			if (block.hasNonNull("parts")) {
 				if (file != null && kindOf(file) != null) {
 					MediaParts.check(block, pointer, errors);

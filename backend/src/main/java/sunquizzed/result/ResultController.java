@@ -66,13 +66,11 @@ class ResultController {
 			int number = i + 1;
 			var question = questions.get(i);
 			var own = row.answers().stream().filter(each -> each.number() == number).findFirst().orElse(null);
-			boolean designed = question.design() != null;
 			var tally = own == null ? null : own.tally();
 			answered.add(new Results.PlayedQuestion(number,
 					own == null || own.maxPoints() == null ? question.maxPoints() : own.maxPoints(),
-					designed ? null : question.content(), designed ? null : question.input(),
-					designed ? types.asks().shown(question.design(), false, true, 1) : null,
-					designed ? types.asks().solution(question.design()) : question.scoring(), own == null ? null : own.answer(),
+					types.asks().shown(question.design(), false, true, 1), types.asks().solution(question.design()),
+					own == null ? null : own.answer(),
 					own == null ? null : own.share(), own == null ? null : own.points(),
 					tally == null ? null : tally.right(), tally == null ? null : tally.wrong(),
 					tally == null ? null : tally.missed(), own == null ? null : own.shares()));
