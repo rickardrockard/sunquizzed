@@ -62,6 +62,14 @@
                 }}
               </p>
               @if (question.design; as design) {
+                <!-- The design shows the text: this is for finding the question. -->
+                <h2 class="visually-hidden">
+                  {{
+                    firstText(design) ??
+                      ('game.questionOf'
+                        | translate: { number: question.number, count: game.questionCount })
+                  }}
+                </h2>
                 <app-design-view
                   screen="phone"
                   [design]="design"

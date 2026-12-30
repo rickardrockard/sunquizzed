@@ -53,7 +53,7 @@ interface Trial {
     <main>
       <header>
         <a class="button quiet" [routerLink]="['/quizzes', quizId()]">
-          <app-icon name="back" />{{ 'trial.back' | translate }}
+          <app-icon name="back" /><span class="back-label">{{ 'trial.back' | translate }}</span>
         </a>
         <h1 tabindex="-1" [class.visually-hidden]="narrow()">
           {{
@@ -169,6 +169,26 @@ interface Trial {
       flex-wrap: wrap;
       align-items: center;
       gap: var(--space-2);
+    }
+    /* One row also at 320 px, as in the studio: what has only its icon is still said. */
+    @media (max-width: 56rem) {
+      header {
+        gap: var(--space-1);
+      }
+      header .button {
+        min-width: var(--size-target);
+        padding-inline: var(--space-2);
+        font-size: var(--text-small);
+      }
+      .back-label,
+      header ::ng-deep app-language-choice .name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
     }
     h1 {
       flex: 1 1 8rem;

@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FieldTree, FormField, FormRoot, applyEach, form, validate } from '@angular/forms/signals';
+import { FieldTree, FormField, FormRoot, form, validate } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LoginLink } from '../../account/login-link';
 import { FieldError, Problem, asksForReload, fieldErrorKey, toProblem } from '../../api/problem';
@@ -20,11 +20,6 @@ import { textFaults } from '../blocks/validators';
 import { BlockDefinition, NewQuestionType, QuestionType, QuizApi } from '../quiz-api';
 
 export const MAX_TYPE_NAME = 60;
-const MAX_OPTION = 100;
-const MIN_OPTIONS = 2;
-const MAX_OPTIONS = 6;
-const IDS = 'abcdefghijklmnopqrstuvwxyz';
-
 export interface MadeType {
   type: QuestionType;
   /** It was not made now: an equal one was there already. */
@@ -37,10 +32,6 @@ interface TypeModel {
   files: string;
   /** The input block: one of `WAYS`. */
   way: string;
-  multiple: boolean;
-  /** `same`: every question of the type has the options written here. */
-  options: 'own' | 'same';
-  fixed: { key: number; text: string }[];
 }
 
 /**
@@ -51,20 +42,8 @@ const WAYS: {
   block: string;
   label: string;
   help: string;
-  input: (model: TypeModel) => BlockDefinition;
+  input: () => BlockDefinition;
 }[] = [
-  {
-    block: 'choice',
-    label: 'types.form.choice',
-    help: 'types.form.choiceHelp',
-    input: ({ multiple, options, fixed }) => ({
-      block: 'choice',
-      multiple,
-      ...(options === 'same'
-        ? { options: fixed.map(({ text }, i) => ({ id: IDS[i], text: text.trim() })) }
-        : {}),
-    }),
-  },
   {
     block: 'free-text',
     label: 'types.form.freeText',
@@ -136,80 +115,6 @@ const WAYS: {
         }
       </fieldset>
 
-      @if (form.way().value() === 'choice') {
-        <div>
-          <label class="check">
-            <input
-              type="checkbox"
-              [formField]="form.multiple"
-              aria-describedby="type-multiple-help"
-            />
-            {{ 'types.form.multiple' | translate }}
-          </label>
-          <p class="soft small help" id="type-multiple-help">
-            {{ 'types.form.multipleHelp' | translate }}
-          </p>
-        </div>
-
-        <fieldset>
-          <legend class="label">{{ 'types.form.options' | translate }}</legend>
-          <label class="check">
-            <input type="radio" value="own" [formField]="form.options" />
-            {{ 'types.form.ownOptions' | translate }}
-          </label>
-          <label class="check">
-            <input type="radio" value="same" [formField]="form.options" />
-            {{ 'types.form.sameOptions' | translate }}
-          </label>
-          @if (form.options().value() === 'same') {
-            <div class="stack tight fixed">
-              <p class="soft small">{{ 'types.form.sameOptionsHelp' | translate }}</p>
-              <!-- Over the values: the field of a removed option must not be read. -->
-              @for (value of form.fixed().value(); track value.key; let i = $index) {
-                @let text = form.fixed[i].text;
-                @let id = 'type-option-' + value.key;
-                <div>
-                  <div class="row nowrap">
-                    <label class="visually-hidden" [for]="id">{{
-                      'types.form.option' | translate: { number: i + 1 }
-                    }}</label>
-                    <input
-                      class="input"
-                      type="text"
-                      autocomplete="off"
-                      aria-required="true"
-                      [id]="id"
-                      [placeholder]="'types.form.option' | translate: { number: i + 1 }"
-                      [formField]="text"
-                      [attr.aria-invalid]="errors(text).length > 0"
-                      [attr.aria-describedby]="errors(text).length ? id + '-error' : null"
-                    />
-                    @if (form.fixed().value().length > min) {
-                      <button
-                        type="button"
-                        class="button quiet square"
-                        [attr.aria-label]="'types.form.removeOption' | translate: { number: i + 1 }"
-                        (click)="remove(value.key)"
-                      >
-                        <app-icon name="trash" />
-                      </button>
-                    }
-                  </div>
-                  <app-field-errors [errors]="errors(text)" [errorId]="id + '-error'" />
-                </div>
-              }
-              @if (form.fixed().value().length < max) {
-                <button type="button" class="button add" (click)="add()">
-                  <app-icon name="plus" />{{ 'types.form.addOption' | translate }}
-                </button>
-              } @else {
-                <p class="soft small">{{ 'types.form.optionsFull' | translate: { max } }}</p>
-              }
-            </div>
-          }
-        </fieldset>
-      }
-
       @if (problem(); as problem) {
         <div class="banner error" role="alert">
           <app-icon name="alert" />
@@ -266,16 +171,6 @@ const WAYS: {
     .help {
       margin-inline-start: calc(1.5rem + var(--space-2));
     }
-    .nowrap {
-      flex-wrap: nowrap;
-      gap: var(--space-2);
-    }
-    .fixed {
-      margin-top: var(--space-2);
-    }
-    .add {
-      align-self: flex-start;
-    }
   `,
 })
 export class TypeForm {
@@ -289,32 +184,21 @@ export class TypeForm {
 
   protected readonly ways = WAYS;
   protected readonly fileCounts = ['0', '1', '2', '3'];
-  protected readonly min = MIN_OPTIONS;
-  protected readonly max = MAX_OPTIONS;
   protected readonly pending = signal(false);
   protected readonly problem = signal<Problem | null>(null);
   protected readonly otherFaults = signal<FieldError[]>([]);
-  /** A fixed answer is a field of the form, though its faults are told at the end. */
   protected readonly reload = computed(() => {
     const problem = this.problem();
-    const unmatched = this.otherFaults().filter(
-      ({ pointer }) => !/^\/input\/options\/\d+\/text$/.test(pointer),
-    );
-    const allFields = this.otherFaults().length > 0 && !unmatched.length;
-    return !!problem && !allFields && asksForReload(problem, unmatched);
+    return !!problem && asksForReload(problem, this.otherFaults());
   });
   /** The name that the server refused, and why. */
   private readonly refusedName = signal<{ name: string; fault: FieldError } | null>(null);
   private readonly submitted = signal(false);
-  private keys = 0;
 
   private readonly model = signal<TypeModel>({
     name: '',
     files: '0',
     way: WAYS[0].block,
-    multiple: false,
-    options: 'own',
-    fixed: [this.row(), this.row()],
   });
 
   protected readonly form = form(
@@ -327,13 +211,6 @@ export class TypeForm {
           (refused?.name === value()
             ? { ...refused.fault.params, kind: refused.fault.kind }
             : undefined)
-        );
-      });
-      applyEach(path.fixed, (option) => {
-        validate(option.text, ({ value, valueOf }) =>
-          valueOf(path.options) === 'same' && valueOf(path.way) === 'choice'
-            ? textFaults(value(), MAX_OPTION)
-            : undefined,
         );
       });
     },
@@ -355,29 +232,10 @@ export class TypeForm {
 
   protected faultKey = fieldErrorKey;
 
-  protected add(): void {
-    this.form.fixed().value.update((fixed) => [...fixed, this.row()]);
-    setTimeout(() => this.optionInputs().at(-1)?.focus());
-  }
-
-  protected remove(key: number): void {
-    this.form.fixed().value.update((fixed) => fixed.filter((option) => option.key !== key));
-    // The pressed button disappears with its option.
-    setTimeout(() => this.optionInputs()[0]?.focus());
-  }
-
   protected keepFocus(event: Event): void {
     if ((event.target as Element).closest('button')) {
       event.preventDefault();
     }
-  }
-
-  private row() {
-    return { key: ++this.keys, text: '' };
-  }
-
-  private optionInputs(): HTMLInputElement[] {
-    return [...this.host.querySelectorAll<HTMLInputElement>('.fixed input')];
   }
 
   /** It is at the end of the form, which may be longer than the screen. */
@@ -406,7 +264,7 @@ export class TypeForm {
         { block: 'text' },
         ...Array.from({ length: Number(model.files) }, () => ({ block: 'media' })),
       ],
-      input: WAYS.find(({ block }) => block === model.way)!.input(model),
+      input: WAYS.find(({ block }) => block === model.way)!.input(),
     };
     this.pending.set(true);
     this.problem.set(null);

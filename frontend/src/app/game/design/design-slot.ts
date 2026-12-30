@@ -1,6 +1,7 @@
 import {
   Component,
   ComponentRef,
+  InjectionToken,
   PendingTasks,
   ViewContainerRef,
   effect,
@@ -18,7 +19,9 @@ import type { DesignView } from './design-view';
  * `DesignView` is too large for the first download. A player's page fetches it as soon as it is
  * there, so that no question waits for it.
  */
-export const fetchDesignView = () => import('./design-view').then((module) => module.DesignView);
+export const FETCH_DESIGN_VIEW = new InjectionToken('fetch DesignView', {
+  factory: () => () => import('./design-view').then((module) => module.DesignView),
+});
 
 /** `app-design-view` on a phone, once it is here. Not `@defer`, which weighs more than this. */
 @Component({
@@ -33,6 +36,8 @@ export const fetchDesignView = () => import('./design-view').then((module) => mo
       <button type="button" class="button wide" (click)="reload()">
         {{ 'media.retry' | translate }}
       </button>
+    } @else if (!view()) {
+      <p class="soft center" role="status">{{ 'start.loading' | translate }}</p>
     }
   `,
   styles: `
@@ -50,12 +55,13 @@ export class DesignSlot {
   readonly choose = output<DesignAnswer>();
 
   protected readonly failed = signal(false);
-  private readonly view = signal<ComponentRef<DesignView> | null>(null);
+  protected readonly view = signal<ComponentRef<DesignView> | null>(null);
 
   constructor() {
     const container = inject(ViewContainerRef);
+    const fetch = inject(FETCH_DESIGN_VIEW);
     void inject(PendingTasks).run(() =>
-      fetchDesignView().then(
+      fetch().then(
         (component) => {
           const view = container.createComponent(component);
           view.setInput('screen', 'phone');

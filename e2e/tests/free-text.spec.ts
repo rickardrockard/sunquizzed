@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
+import { addOldQuestion } from '../studio';
 
 const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true };
 const QUESTION = 'Capital of Norway?';
@@ -42,8 +43,7 @@ test('a free text question is judged on the host’s phone', async ({
 }) => {
   await test.step('the host writes the question', async () => {
     await host.goto(`/quizzes/${quiz.id}`);
-    await host.getByRole('button', { name: 'Add question' }).click();
-    await host.getByLabel('Question type').selectOption({ label: 'Free text' });
+    await addOldQuestion(host, 'Free text');
     await expect(host.getByText('You judge all other answers during the game.')).toBeVisible();
     await host.locator('#question-text').fill(QUESTION);
     await host.getByRole('textbox', { name: 'Accepted answer 1' }).fill('Oslo');
@@ -86,7 +86,10 @@ test('a free text question is judged on the host’s phone', async ({
     await field(anna).focus();
     // There is no real keyboard here: what it leaves of the window is said to be 300 px.
     await anna.evaluate(() => {
-      Object.defineProperty(visualViewport!, 'height', { configurable: true, value: 300 });
+      Object.defineProperty(visualViewport!, 'height', {
+        configurable: true,
+        value: 300,
+      });
       visualViewport!.dispatchEvent(new Event('resize'));
     });
     await expect(anna.getByRole('button', { name: 'Send answer' })).toBeInViewport({ ratio: 1 });

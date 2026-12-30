@@ -15,6 +15,7 @@
     "admin": "Administration",
     "invite": "Inbjudan",
     "requestInvite": "Begär en inbjudan",
+    "studio": "Frågestudion",
     "trial": "Test"
   },
   "language": {
@@ -142,8 +143,8 @@
   },
   "editor": {
     "add": "Lägg till fråga",
+    "designed": "Gjord i studion",
     "loadingTypes": "Laddar frågetyperna…",
-    "noTypes": "Det går inte att lägga till frågor: servern har ingen frågetyp som går att ändra här.",
     "full": "Quizet har {{max}} frågor och kan inte få fler.",
     "newQuestion": "Ny fråga",
     "question": "Fråga {{number}}",
@@ -330,6 +331,22 @@
     },
     "b84d1f07-2a6c-4e93-8c5a-91d7e0a4f23b": {
       "name": "Para ihop med media"
+    },
+    "7c1e5a90-3b64-4d2f-9e18-a05d6f2b8c31": {
+      "name": "Sant eller falskt",
+      "texts": {
+        "b3": "Sant",
+        "b4": "Falskt"
+      }
+    },
+    "d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62": {
+      "name": "Välj rätt svar"
+    },
+    "4b96e3d8-0f52-47ac-a6c1-e83b7d15f9a0": {
+      "name": "Välj rätt bild"
+    },
+    "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": {
+      "name": "Bild bredvid svaren"
     }
   },
   "join": {
@@ -731,20 +748,8 @@
       "filesHelp": "De visas tillsammans med frågetexten. Filerna lägger du till när du skriver frågan.",
       "noFiles": "Ingen",
       "way": "Hur svarar spelarna?",
-      "choice": "De väljer bland alternativ",
-      "choiceHelp": "Du anger vilka alternativ som är rätt.",
       "freeText": "De skriver svaret",
       "freeTextHelp": "Du bedömer svaren under spelet.",
-      "multiple": "Flera alternativ kan vara rätt",
-      "multipleHelp": "Då kan spelarna välja mer än ett.",
-      "options": "Alternativen",
-      "ownOptions": "Skrivs för varje fråga",
-      "sameOptions": "Samma i varje fråga",
-      "sameOptionsHelp": "Till exempel ”Ja” och ”Nej”. Då markerar du bara vilket som är rätt.",
-      "option": "Alternativ {{number}}",
-      "removeOption": "Ta bort alternativ {{number}}",
-      "addOption": "Lägg till alternativ",
-      "optionsFull": "Högst {{max}} alternativ.",
       "create": "Skapa typen",
       "pairing": "De parar ihop två listor",
       "pairingHelp": "Du skriver vad som hör ihop. Alla par måste vara rätt för att ge poäng."
@@ -981,6 +986,121 @@
     "ended": "Fungerar inte längre",
     "gone": "Inbjudan fungerar inte längre: den har använts, gått ut eller tagits bort.",
     "unknownOutcome": "Det kan ändå ha blivit gjort. Listan visar vad som gäller nu."
+  },
+  "studio": {
+    "startWith": "Vad vill du börja med?",
+    "startHint": "Det här är bara förslag. Du kan ändra, flytta, lägga till och ta bort allt.",
+    "yours": "Dina egna frågetyper",
+    "suggestions": "Förslag",
+    "otherTypes": "Andra typer",
+    "empty": "Tom fråga",
+    "emptyAbout": "Bygg den precis som du vill.",
+    "about": {
+      "7c1e5a90-3b64-4d2f-9e18-a05d6f2b8c31": "En fråga, en bild om du vill, och två svar.",
+      "d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62": "En fråga och fyra svar.",
+      "4b96e3d8-0f52-47ac-a6c1-e83b7d15f9a0": "En fråga, och bilder att klicka på.",
+      "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": "Bilden på ena sidan, svaren på andra."
+    },
+    "back": "Till quizet",
+    "startOver": "Börja om",
+    "startOverAsk": "Börja om? Det du har gjort i den här frågan försvinner.",
+    "save": "Spara frågan",
+    "missing": "Frågan finns inte i quizet, eller går inte att öppna här.",
+    "area": "Område {{number}}",
+    "beside": "Ställ bredvid",
+    "ownRow": "Egen rad",
+    "swap": "Byt plats i sidled",
+    "swapNamed": "Byt plats i sidled, område {{number}}",
+    "areaUp": "Flytta upp område {{number}}",
+    "areaDown": "Flytta ned område {{number}}",
+    "removeArea": "Ta bort område {{number}}",
+    "emptyArea": "Tomt. Lägg till en text eller en bild.",
+    "textHint": "Skriv din fråga eller en text",
+    "answerHint": "Svar {{number}}",
+    "choosePicture": "Välj en bild",
+    "changePicture": "Byt bild",
+    "fromDevice": "Från din enhet…",
+    "orOwn": "Eller ta en av dina filer:",
+    "right": "Rätt",
+    "rightNamed": "Rätt: svar {{letter}}",
+    "answerUp": "Flytta upp svar {{letter}}",
+    "answerRemove": "Ta bort svar {{letter}}",
+    "textUp": "Flytta upp texten, område {{number}}",
+    "textRemove": "Ta bort texten, område {{number}}",
+    "pictureUp": "Flytta upp bilden, område {{number}}",
+    "pictureRemove": "Ta bort bilden, område {{number}}",
+    "addText": "Text",
+    "addAnswer": "Svar",
+    "addPicture": "Bild",
+    "answerHere": "Spelarna svarar här",
+    "pick": "Spelarna väljer",
+    "pickOne": "ett svar",
+    "pickMany": "flera svar",
+    "sayOne": "Ett klick, så är svaret skickat.",
+    "sayAny": "Det räcker att hitta ett av de rätta.",
+    "sayMany": "Alla rätta ska väljas, och inga andra.",
+    "areaUnder": "Nytt område under",
+    "areaBeside": "Nytt område bredvid",
+    "removed": "Borttaget.",
+    "areaRemoved": "Området är borttaget.",
+    "undo": "Ångra",
+    "timeAndPoints": "Tid och poäng",
+    "later": "Senare i studion: ljud, film, karta och skrivrutor, och att spelarna drar saker på plats.",
+    "leftToDo": "Kvar att göra:",
+    "ready": "Frågan är klar.",
+    "readyHint": "Prova att svara på mobilen, eller spara.",
+    "todo": {
+      "area": "Slå på ”Spelarna svarar här” i det område där svaren finns.",
+      "answers": "Skriv minst två svar att välja mellan.",
+      "pictures": "Lägg till minst två svar eller bilder att välja mellan.",
+      "right": "Markera vad som är rätt.",
+      "tooMany": "Ta bort svar tills det är högst 12.",
+      "upload": "Vänta tills bilden är uppladdad.",
+      "uploadFailed": "En bild kunde inte laddas upp. Välj den igen, eller ta bort rutan."
+    },
+    "share": "Dela som frågetyp",
+    "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
+    "shareExists": "Det finns redan en frågetyp med den här uppställningen: ”{{name}}”.",
+    "typeName": "Namn på frågetypen",
+    "keepTexts": "Vilka texter ska följa med varje gång?",
+    "keepHelp": "Resten blir tomma rutor att fylla i.",
+    "shape": {
+      "text": "text",
+      "texts": "{{count}} texter",
+      "picture": "bild",
+      "pictures": "{{count}} bilder",
+      "answer": "1 svar",
+      "answers": "{{count}} svar",
+      "pictureAnswer": "1 bild att välja",
+      "pictureAnswers": "{{count}} bilder att välja"
+    },
+    "saved": "Frågan är sparad i ditt quiz",
+    "typeNotSaved": "Frågan är sparad. Bara frågetypen blev inte det.",
+    "another": "Gör en fråga till",
+    "keepChanging": "Fortsätt ändra",
+    "show": "Visa",
+    "tab": {
+      "build": "Bygg",
+      "tv": "Storskärm",
+      "mob": "Mobil"
+    },
+    "preview": {
+      "stage": "Storskärmen",
+      "phone": "Mobilen",
+      "number": "Fråga {{number}} av {{total}}",
+      "answered": "{{count}} av 1 har svarat",
+      "player": "Åsa",
+      "first": "Först:",
+      "later": "När frågan är klar kan du svara på mobilen här.",
+      "try": "Prova: svara på mobilen.",
+      "right": "Rätt!",
+      "award": "+{{points}} poäng",
+      "wrong": "Fel den här gången. Rätt svar är markerat.",
+      "again": "Prova igen",
+      "sent": "Svaret är framme.",
+      "send": "Skicka svaret",
+      "press": "Klicka på ett svar"
+    }
   },
   "trial": {
     "try": "Testa",

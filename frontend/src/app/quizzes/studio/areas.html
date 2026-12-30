@@ -1,0 +1,213 @@
+@for (row of design().rows; track row[0].id; let ri = $index) {
+  <div class="rowline">
+    @for (area of row; track area.id; let ai = $index) {
+      @let n = areaNumber(area);
+      <section
+        class="card area"
+        [class.click]="area.click"
+        [attr.data-area]="area.id"
+        [attr.aria-label]="'studio.area' | translate: { number: n }"
+      >
+        <div class="ahead">
+          <span class="name">{{ 'studio.area' | translate: { number: n } }}</span>
+          @if (row.length === 1 && ri > 0 && design().rows[ri - 1].length < max.beside) {
+            <button type="button" class="tool beside" (click)="move(area, 'beside')">
+              <app-icon name="beside" />{{ 'studio.beside' | translate }}
+            </button>
+          }
+          @if (row.length > 1) {
+            <button type="button" class="tool own" (click)="move(area, 'own')">
+              <app-icon name="rows" />{{ 'studio.ownRow' | translate }}
+            </button>
+            <button
+              type="button"
+              class="tool swap"
+              [title]="'studio.swap' | translate"
+              [attr.aria-label]="'studio.swapNamed' | translate: { number: n }"
+              (click)="move(area, 'swap')"
+            >
+              <app-icon name="swap" />
+            </button>
+          }
+          @if (design().rows.length > 1 && ai === 0) {
+            <button
+              type="button"
+              class="tool up"
+              [attr.aria-label]="'studio.areaUp' | translate: { number: n }"
+              [attr.aria-disabled]="ri === 0"
+              (click)="move(area, 'up')"
+            >
+              <app-icon name="up" />
+            </button>
+            <button
+              type="button"
+              class="tool down"
+              [attr.aria-label]="'studio.areaDown' | translate: { number: n }"
+              [attr.aria-disabled]="ri === design().rows.length - 1"
+              (click)="move(area, 'down')"
+            >
+              <app-icon name="down" />
+            </button>
+          }
+          @if (all().length > 1) {
+            <button
+              type="button"
+              class="tool remove"
+              [attr.aria-label]="'studio.removeArea' | translate: { number: n }"
+              (click)="removeArea(area)"
+            >
+              <app-icon name="trash" />
+            </button>
+          }
+        </div>
+
+        @for (block of area.blocks; track block.id; let i = $index) {
+          @let k = area.click ? letter(block) : -1;
+          @let params = { letter: 'ABCDEFGHIJKL'.charAt(k), number: n };
+          @let what = area.click ? 'answer' : block.block === 'text' ? 'text' : 'picture';
+          <div class="block" [class.answer]="area.click" [attr.data-block]="block.id">
+            @if (area.click) {
+              <app-answer-mark [index]="k" />
+            }
+            <div class="main">
+              @if (block.block === 'text') {
+                @let hint = area.click ? 'studio.answerHint' : 'studio.textHint';
+                <textarea
+                  class="input"
+                  rows="1"
+                  [maxLength]="max.text"
+                  [value]="block.text"
+                  [placeholder]="hint | translate: { number: i + 1 }"
+                  [attr.aria-label]="hint | translate: { number: i + 1 }"
+                  (input)="write(block.id, $any($event.target).value)"
+                  (keydown.enter)="next($event, area, block)"
+                ></textarea>
+              } @else {
+                @let upload = uploads().get(block.id);
+                @let state = upload?.state();
+                <button
+                  type="button"
+                  class="pic"
+                  [class.has]="block.file && !state"
+                  (click)="picture.emit(block.id)"
+                  (dragover)="allowed($event)"
+                  (dragleave)="allowed($event)"
+                  (drop)="drop($event, block)"
+                >
+                  @if (state?.phase === 'failed') {
+                    <app-icon name="alert" />
+                    <span>{{ state!.fault!.key | translate: { size: '', limit: '' } }}</span>
+                  } @else if (state) {
+                    <span role="status">{{ 'editor.media.uploading' | translate }}</span>
+                  } @else if (block.file) {
+                    <img [src]="url(block.file)" [alt]="'studio.changePicture' | translate" />
+                  } @else {
+                    <app-icon name="image" />{{ 'studio.choosePicture' | translate }}
+                  }
+                </button>
+              }
+            </div>
+            @if (area.click) {
+              <button
+                type="button"
+                class="rightb"
+                [class.nudge]="nudge() && !design().right.includes(block.id)"
+                [attr.aria-pressed]="design().right.includes(block.id)"
+                [attr.aria-label]="'studio.rightNamed' | translate: params"
+                (click)="mark(block.id)"
+              >
+                <span class="ring"><app-icon name="check" /></span>{{ 'studio.right' | translate }}
+              </button>
+            }
+            <span class="acts">
+              @if (area.blocks.length > 1) {
+                <button
+                  type="button"
+                  class="tool up"
+                  [attr.aria-label]="'studio.' + what + 'Up' | translate: params"
+                  [attr.aria-disabled]="i === 0"
+                  (click)="blockUp(block)"
+                >
+                  <app-icon name="up" />
+                </button>
+              }
+              <button
+                type="button"
+                class="tool remove"
+                [attr.aria-label]="'studio.' + what + 'Remove' | translate: params"
+                (click)="removeBlock(area, block)"
+              >
+                <app-icon name="cross" />
+              </button>
+            </span>
+          </div>
+        } @empty {
+          <p class="soft">{{ 'studio.emptyArea' | translate }}</p>
+        }
+
+        <div class="afoot">
+          <button
+            type="button"
+            class="button add-text"
+            [attr.aria-disabled]="noMoreAnswers(area)"
+            (click)="add(area, 'text')"
+          >
+            <app-icon name="plus" />{{
+              (area.click ? 'studio.addAnswer' : 'studio.addText') | translate
+            }}
+          </button>
+          <button
+            type="button"
+            class="button add-picture"
+            [attr.aria-disabled]="noMoreAnswers(area)"
+            (click)="add(area, 'media')"
+          >
+            <app-icon name="plus" />{{ 'studio.addPicture' | translate }}
+          </button>
+          <label class="switch">
+            <input type="checkbox" role="switch" [checked]="area.click" (change)="toggle(area)" />
+            {{ 'studio.answerHere' | translate }}
+          </label>
+        </div>
+
+        @if (area.id === lastClick()) {
+          <div class="pick" role="group" [attr.aria-label]="'studio.pick' | translate">
+            <span class="strong">{{ 'studio.pick' | translate }}</span>
+            <span class="seg">
+              <button
+                type="button"
+                [attr.aria-pressed]="design().pick === 'one'"
+                (click)="setPick('one')"
+              >
+                {{ 'studio.pickOne' | translate }}
+              </button>
+              <button
+                type="button"
+                [attr.aria-pressed]="design().pick === 'many'"
+                (click)="setPick('many')"
+              >
+                {{ 'studio.pickMany' | translate }}
+              </button>
+            </span>
+            <span class="small">{{
+              (design().pick === 'many'
+                ? 'studio.sayMany'
+                : rightCount() > 1
+                  ? 'studio.sayAny'
+                  : 'studio.sayOne'
+              ) | translate
+            }}</span>
+          </div>
+        }
+      </section>
+    }
+  </div>
+}
+<div class="more">
+  <button type="button" class="button" [attr.aria-disabled]="fullAreas()" (click)="newArea(false)">
+    <app-icon name="plus" />{{ 'studio.areaUnder' | translate }}
+  </button>
+  <button type="button" class="button" [attr.aria-disabled]="fullAreas()" (click)="newArea(true)">
+    <app-icon name="plus" />{{ 'studio.areaBeside' | translate }}
+  </button>
+</div>

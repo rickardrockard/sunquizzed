@@ -59,8 +59,8 @@ test.afterEach(async ({ request }) => {
 
 test('a host tries a whole quiz alone, and nothing of it stays', async ({ page, request }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto('/quizzes');
-  await page.getByRole('button', { name: `Try: “${quiz.title}”` }).click();
+  await page.goto(`/quizzes/${quiz.id}`);
+  await page.getByRole('button', { name: 'Try', exact: true }).click();
 
   const phone = page.frameLocator('iframe.phone');
   const screen = page.frameLocator('iframe.screen');
@@ -89,4 +89,16 @@ test('a host tries a whole quiz alone, and nothing of it stays', async ({ page, 
   await expect(phone.getByRole('button', { name: /True/ })).toBeVisible();
   await page.getByRole('link', { name: 'Back to the quiz' }).click();
   await expect(page).toHaveURL(`${new URL(page.url()).origin}/quizzes/${quiz.id}`);
+  await expect(page.getByRole('heading', { level: 1, name: quiz.title })).toBeVisible();
+
+  // On a phone the bar is one row.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.getByRole('button', { name: 'Try', exact: true }).click();
+  await expect(phone.getByRole('button', { name: /True/ })).toBeVisible();
+  const tops = await page
+    .locator('app-trial header .button:visible')
+    .evaluateAll((buttons) =>
+      buttons.map((button) => Math.round(button.getBoundingClientRect().top)),
+    );
+  expect(new Set(tops).size).toBe(1);
 });

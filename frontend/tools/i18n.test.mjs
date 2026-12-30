@@ -147,12 +147,31 @@ const composed = [
     "'myGames.' + game.role",
     each('myGames.', quoted(part('game/game-state.ts', /type Role =([^;]*);/))),
   ],
+  [
+    "'studio.' + what + ",
+    each('studio.', quoted(part('quizzes/studio/areas.html', /@let what = area\.click \? (.*);/)), [
+      'Up',
+      'Remove',
+    ]),
+  ],
+  [
+    '`studio.shape.${',
+    each('studio.shape.', quoted(part('quizzes/studio/model.ts', /key: ('text' [^;]*);/)), [
+      '',
+      's',
+    ]),
+  ],
+  [
+    "'studio.tab.' + ",
+    each('studio.tab.', quoted(part('quizzes/studio/studio-page.html', /name of \[([^\]]*)\]/))),
+  ],
 ];
 
 /** Keys with a part that the data or the language decides. */
 const open = [
   ["'questionType.' + ", /^questionType\./],
   ['`ordinal.${', /^ordinal\./],
+  ["'studio.about.' + ", /^studio\.about\./],
 ];
 
 const namespaces = [...new Set([...english.keys()].map((key) => key.split('.')[0]))];

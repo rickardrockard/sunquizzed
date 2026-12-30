@@ -1,0 +1,398 @@
+<!-- Here and not in public/icons.svg, which is part of the first download. -->
+<svg class="visually-hidden" aria-hidden="true">
+  <symbol
+    id="image"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <circle cx="8.5" cy="10" r="1.5" />
+    <path d="M4 18l5.5-5 3.5 3 3-2.5 5 4" />
+  </symbol>
+  <symbol
+    id="beside"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <rect x="3" y="5" width="7.5" height="14" rx="1.5" />
+    <rect x="13.5" y="5" width="7.5" height="14" rx="1.5" />
+  </symbol>
+  <symbol
+    id="rows"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <rect x="4" y="4" width="16" height="6.5" rx="1.5" />
+    <rect x="4" y="13.5" width="16" height="6.5" rx="1.5" />
+  </symbol>
+  <symbol
+    id="swap"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M4 9h15M15 5l4 4-4 4M20 16H5M9 12l-4 4 4 4" />
+  </symbol>
+</svg>
+<app-account-guard [unsaved]="unsaved()" (back)="recover()" (unsure)="quiz.reload()">
+  @if (view() === 'build') {
+    <div class="app" [attr.data-tab]="tab()">
+      <header class="top">
+        <a class="button quiet" [routerLink]="['/quizzes', quizId()]">
+          <app-icon name="back" /><span class="back-label">{{ 'studio.back' | translate }}</span>
+        </a>
+        <app-language-choice class="push-end" />
+        @if (!target()) {
+          <button type="button" class="button quiet" (click)="startOver()">
+            {{ 'studio.startOver' | translate }}
+          </button>
+        }
+        <button
+          type="button"
+          class="button primary save"
+          [attr.aria-disabled]="pending() || left() !== null"
+          (click)="save()"
+        >
+          {{ 'studio.save' | translate }}
+        </button>
+      </header>
+      <main class="studio">
+        <div class="build">
+          <h1 tabindex="-1">
+            @if (target()) {
+              {{ 'editor.question' | translate: { number: number() } }}
+            } @else {
+              {{ 'editor.newQuestion' | translate }}
+            }
+          </h1>
+          <app-studio-areas
+            [design]="design()"
+            (designChange)="changed($event)"
+            [uploads]="uploads()"
+            (picture)="picturing.set($event)"
+            (dropped)="upload($event.block, $event.file)"
+            (removed)="removed($event)"
+          />
+
+          <details class="card">
+            <summary>
+              <app-icon name="clock" />{{ 'studio.timeAndPoints' | translate }}
+              <span class="soft small">
+                @if (timed()) {
+                  {{ 'editor.seconds' | translate: { seconds: seconds() } }},
+                } @else {
+                  {{ 'editor.noLimit' | translate }},
+                }
+                {{
+                  'editor.pointsOf'
+                    | translate: { points: points().toLocaleString(language() ?? 'en') }
+                }}
+              </span>
+            </summary>
+            <div class="stack tight">
+              <app-timing-choice
+                [field]="settingsForm.timing"
+                legend="editor.timeToAnswer"
+                [quizTiming]="quizTiming()"
+              />
+              <div class="row numbers">
+                @if (timed()) {
+                  <div class="field">
+                    <label for="time">{{ 'editor.timeLimit' | translate }}</label>
+                    <input
+                      class="input"
+                      id="time"
+                      inputmode="numeric"
+                      [value]="settingsForm.timeLimitSeconds().value()"
+                      (input)="settingsForm.timeLimitSeconds().value.set($any($event.target).value)"
+                      [attr.aria-invalid]="errorsOf('timeLimitSeconds').length > 0"
+                      [attr.aria-describedby]="
+                        errorsOf('timeLimitSeconds').length ? 'time-error' : null
+                      "
+                    />
+                    <app-field-errors
+                      [errors]="errorsOf('timeLimitSeconds')"
+                      errorId="time-error"
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="reading">{{ 'editor.readingTime' | translate }}</label>
+                    <input
+                      class="input"
+                      id="reading"
+                      inputmode="numeric"
+                      [value]="settingsForm.readingTimeSeconds().value()"
+                      (input)="
+                        settingsForm.readingTimeSeconds().value.set($any($event.target).value)
+                      "
+                      [attr.aria-invalid]="errorsOf('readingTimeSeconds').length > 0"
+                      [attr.aria-describedby]="
+                        errorsOf('readingTimeSeconds').length ? 'reading-error' : null
+                      "
+                    />
+                    <app-field-errors
+                      [errors]="errorsOf('readingTimeSeconds')"
+                      errorId="reading-error"
+                    />
+                  </div>
+                }
+                <div class="field">
+                  <label for="points">{{ 'editor.points' | translate }}</label>
+                  <input
+                    class="input"
+                    id="points"
+                    inputmode="numeric"
+                    [value]="settingsForm.maxPoints().value()"
+                    (input)="settingsForm.maxPoints().value.set($any($event.target).value)"
+                    [attr.aria-invalid]="errorsOf('maxPoints').length > 0"
+                    [attr.aria-describedby]="errorsOf('maxPoints').length ? 'points-error' : null"
+                  />
+                  <app-field-errors [errors]="errorsOf('maxPoints')" errorId="points-error" />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <div class="card stack tight share">
+            <label class="check">
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="share()"
+                (change)="setShare($event)"
+              />
+              <span class="strong">{{ 'studio.share' | translate }}</span>
+            </label>
+            @if (existingName(); as name) {
+              <p class="soft small">{{ 'studio.shareExists' | translate: { name } }}</p>
+            } @else {
+              <p class="soft small">{{ 'studio.shareHelp' | translate }}</p>
+            }
+            @if (share()) {
+              <div class="field">
+                <label for="type-name">{{ 'studio.typeName' | translate }}</label>
+                <input
+                  class="input"
+                  id="type-name"
+                  autocomplete="off"
+                  [maxLength]="maxName"
+                  [value]="name()"
+                  (input)="setName($event)"
+                  [attr.aria-invalid]="nameMissing()"
+                  [attr.aria-describedby]="nameMissing() ? 'type-name-error' : null"
+                />
+                @if (nameMissing()) {
+                  <p class="field-error" role="alert" id="type-name-error">
+                    <app-icon name="alert" /><span>{{ 'errors.field.required' | translate }}</span>
+                  </p>
+                }
+              </div>
+              @if (texts().length) {
+                <fieldset>
+                  <legend class="label">{{ 'studio.keepTexts' | translate }}</legend>
+                  <p class="soft small">{{ 'studio.keepHelp' | translate }}</p>
+                  @for (block of texts(); track block.id) {
+                    <label class="check">
+                      <input
+                        type="checkbox"
+                        [checked]="ticked().has(block.id)"
+                        (change)="tick(block.id)"
+                      />
+                      <span class="verbatim">{{ block.text.trim() }}</span>
+                    </label>
+                  }
+                </fieldset>
+              }
+            }
+          </div>
+          <p class="small soft">{{ 'studio.later' | translate }}</p>
+
+          <div class="status-line">
+            <div role="status">
+              @if (pending()) {
+                <p>{{ 'quizzes.saving' | translate }}</p>
+              } @else if (notice(); as key) {
+                <p class="banner">
+                  <app-icon name="alert" /><span>{{ key | translate }}</span>
+                </p>
+              }
+            </div>
+            @if (problem(); as problem) {
+              <div class="banner error" role="alert">
+                <app-icon name="alert" />
+                <div class="stack tight">
+                  <p>{{ problem.key | translate }}</p>
+                  @for (fault of faults(); track $index) {
+                    <p>{{ faultKey(fault) | translate: fault.params }}</p>
+                  }
+                  @if (asksForReload(problem)) {
+                    <p>{{ 'errors.reload' | translate }}</p>
+                  }
+                  @if (problem.outcomeUnknown) {
+                    <p>{{ 'editor.maybeSaved' | translate }}</p>
+                  }
+                  @if (problem.code === 'login_required') {
+                    <a class="button" appLogin [newTab]="true">
+                      {{ 'account.logInNewTab' | translate }}
+                    </a>
+                  }
+                </div>
+              </div>
+            }
+            @if (stale()) {
+              <button type="button" class="button" (click)="loadLatest()">
+                {{ 'quiz.loadLatest' | translate }}
+              </button>
+            }
+            <div role="status">
+              @if (left(); as key) {
+                <p class="banner todo">
+                  <app-icon name="alert" /><span
+                    ><strong>{{ 'studio.leftToDo' | translate }}</strong>
+                    {{ key | translate }}</span
+                  >
+                </p>
+              } @else {
+                <p class="banner good todo">
+                  <app-icon name="check" /><span
+                    ><strong>{{ 'studio.ready' | translate }}</strong>
+                    {{ 'studio.readyHint' | translate }}</span
+                  >
+                </p>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="see">
+          <app-studio-preview
+            [design]="preview()"
+            [right]="solution()"
+            [todo]="left()"
+            [seconds]="timed() ? seconds() : '∞'"
+            [points]="points()"
+            [quiz]="quiz.value()?.title ?? ''"
+            [number]="number()"
+            [total]="count()"
+          />
+        </div>
+      </main>
+      <nav class="tabs" [attr.aria-label]="'studio.show' | translate">
+        @for (name of ['build', 'tv', 'mob']; track name) {
+          <button type="button" [attr.aria-pressed]="tab() === name" (click)="tab.set($any(name))">
+            {{ 'studio.tab.' + name | translate }}
+          </button>
+        }
+      </nav>
+    </div>
+
+    @if (undo(); as undo) {
+      <div class="toast" role="status">
+        <span>{{ undo.key | translate }}</span>
+        <button type="button" class="button" (click)="restore()">
+          {{ 'studio.undo' | translate }}
+        </button>
+      </div>
+    }
+    @if (picturing(); as block) {
+      <app-file-picker
+        [forPicture]="true"
+        (chosen)="upload(block, $event)"
+        (picked)="setPicture(block, $event)"
+        (closed)="picturing.set(null)"
+      />
+    }
+    @if (saved(); as done) {
+      <app-dialog #dialog labelledBy="saved-heading" [top]="true" (closed)="saved.set(null)">
+        <h2 id="saved-heading">{{ 'studio.saved' | translate }}</h2>
+        @if (done.shared; as shared) {
+          <p>
+            {{
+              (shared.existed ? 'types.existed' : 'types.made') | translate: { name: shared.name }
+            }}
+          </p>
+        }
+        @if (done.failed; as failed) {
+          <div class="banner error" role="alert">
+            <app-icon name="alert" />
+            <div class="stack tight">
+              <p>{{ 'studio.typeNotSaved' | translate }}</p>
+              <p>{{ failed.key | translate }}</p>
+              @if (failed.code === 'login_required') {
+                <a class="button" appLogin [newTab]="true">
+                  {{ 'account.logInNewTab' | translate }}
+                </a>
+              }
+            </div>
+          </div>
+        }
+        <div class="row">
+          <a class="button primary" data-first-focus [routerLink]="['/quizzes', quizId()]">
+            {{ 'studio.back' | translate }}
+          </a>
+          <button type="button" class="button" (click)="startOver()">
+            {{ 'studio.another' | translate }}
+          </button>
+          <button type="button" class="button" (click)="dialog.close()">
+            {{ 'studio.keepChanging' | translate }}
+          </button>
+        </div>
+      </app-dialog>
+    }
+  } @else {
+    <div class="app">
+      <header class="top">
+        <a class="button quiet" [routerLink]="['/quizzes', quizId()]">
+          <app-icon name="back" />{{ 'studio.back' | translate }}
+        </a>
+        <app-language-choice class="push-end" />
+      </header>
+      <main class="start">
+        <div class="stack loose">
+          <p class="visually-hidden" role="status">
+            @if (view() === 'loading' && (quiz.isLoading() || types.isLoading())) {
+              {{ 'quiz.loading' | translate }}
+            }
+          </p>
+          @if (view() === 'start') {
+            <div class="stack tight">
+              <h1 tabindex="-1">{{ 'studio.startWith' | translate }}</h1>
+              <p class="soft">{{ 'studio.startHint' | translate }}</p>
+            </div>
+            <app-studio-starts
+              [types]="types.value() ?? []"
+              (chosen)="begin($event)"
+              (oldChosen)="beginOld($event)"
+            />
+          } @else if (view() === 'missing') {
+            <p class="banner" role="alert">
+              <app-icon name="alert" /><span>{{ 'studio.missing' | translate }}</span>
+            </p>
+          } @else if (needsLogin()) {
+            <app-login-prompt />
+          } @else if (quiz.error(); as error) {
+            <app-load-error role="alert" [quizById]="true" [error]="error" (retry)="recover()" />
+          } @else if (types.error() && questionId() === 'new') {
+            <app-load-error role="alert" [error]="types.error()" (retry)="recover()" />
+          } @else {
+            <p class="skeleton" aria-hidden="true"></p>
+          }
+        </div>
+      </main>
+    </div>
+  }
+</app-account-guard>

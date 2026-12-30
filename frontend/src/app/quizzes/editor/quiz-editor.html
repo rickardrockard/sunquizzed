@@ -58,7 +58,7 @@
     </h2>
     <app-question-form
       [draft]="draft()!"
-      [types]="choices()"
+      [types]="selectable()"
       [busy]="pending() !== null"
       [quizTiming]="quizTiming()"
       (typeChosen)="changeType($event)"
@@ -386,10 +386,6 @@
         } @else if (full()) {
           <p class="banner" id="cannot-add">
             <app-icon name="alert" /><span>{{ 'editor.full' | translate: { max: 100 } }}</span>
-          </p>
-        } @else if (!canAdd()) {
-          <p class="banner" id="cannot-add">
-            <app-icon name="alert" /><span>{{ 'editor.noTypes' | translate }}</span>
           </p>
         }
       }

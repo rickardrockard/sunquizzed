@@ -1,0 +1,664 @@
+import { Location } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  runInInjectionContext,
+  signal,
+  untracked,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { form, hidden, validate } from '@angular/forms/signals';
+import { Router, RouterLink } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Observable } from 'rxjs';
+import { AccountGuard } from '../../account/account-guard';
+import { LoginLink } from '../../account/login-link';
+import { LoginPrompt } from '../../account/login-prompt';
+import { LoadError } from '../../api/load-error';
+import { FieldError, Problem, asksForReload, fieldErrorKey, toProblem } from '../../api/problem';
+import { Design, DesignBlock } from '../../game/design/design';
+import { Timing } from '../../game/game-state';
+import { Dialog } from '../../ui/dialog';
+import { Icon } from '../../ui/icon';
+import { LanguageChoice } from '../../ui/language-choice';
+import { randomUuid } from '../../uuid';
+import { FieldErrors } from '../blocks/field-errors';
+import { numberFaults, wholeNumber } from '../blocks/validators';
+import { TimingChoice } from '../editor/timing-choice';
+import { FilePicker } from '../media/file-picker';
+import { MediaFile } from '../media/media-api';
+import { Upload } from '../media/upload';
+import { NewQuestion } from '../new-question';
+import { DesignQuestionBody, Question, QuestionType, Quiz, QuizApi } from '../quiz-api';
+import { useQuizTexts } from '../texts';
+import { MAX_TYPE_NAME } from '../types/type-form';
+import { StudioAreas } from './areas';
+import {
+  Model,
+  areas,
+  blocks,
+  canOpen,
+  emptyModel,
+  fromDesign,
+  previewDesign,
+  questionDesign,
+  right,
+  shape,
+  shapeParts,
+  todo,
+  typeDesign,
+} from './model';
+import { StudioPreview } from './preview';
+import { StudioStarts } from './starts';
+
+const TIME = { min: 5, max: 120, suggested: 20 };
+const READING = { min: 0, max: 60, suggested: 3, withMedia: 5 };
+const POINTS = { min: 0, max: 2000, suggested: 1000 };
+/** How long a removal can be undone, as in the prototype. */
+export const UNDO_FOR = 8000;
+
+interface Settings {
+  timing: Timing | 'quiz';
+  timeLimitSeconds: string;
+  readingTimeSeconds: string;
+  maxPoints: string;
+}
+
+/** What came of sharing the layout, told once the question is saved. */
+interface Saved {
+  shared?: { name: string; existed: boolean };
+  failed?: Problem;
+}
+
+const hasPictures = (model: Model) => blocks(model).some((block) => block.block === 'media');
+const suggestedReading = (model: Model) =>
+  String(hasPictures(model) ? READING.withMedia : READING.suggested);
+
+function newSettings(model: Model): Settings {
+  return {
+    timing: 'quiz',
+    timeLimitSeconds: String(TIME.suggested),
+    readingTimeSeconds: suggestedReading(model),
+    maxPoints: String(POINTS.suggested),
+  };
+}
+
+function settingsOf(question: Question): Settings {
+  return {
+    timing: question.timing ?? 'quiz',
+    timeLimitSeconds: String(question.timeLimitSeconds),
+    readingTimeSeconds: String(question.readingTimeSeconds),
+    maxPoints: String(question.maxPoints),
+  };
+}
+
+/** The question as it is sent. */
+function bodyOf(model: Model, settings: Settings): DesignQuestionBody {
+  const number = (text: string, { min, max, suggested }: typeof TIME) =>
+    // Without a limit a time is hidden, and what is wrong in it must not stop the save.
+    numberFaults(text, min, max) && settings.timing === 'none' ? suggested : wholeNumber(text);
+  return {
+    design: questionDesign(model),
+    timing: settings.timing === 'quiz' ? null : settings.timing,
+    timeLimitSeconds: number(settings.timeLimitSeconds, TIME),
+    readingTimeSeconds: number(settings.readingTimeSeconds, READING),
+    maxPoints: wholeNumber(settings.maxPoints),
+  };
+}
+
+/** A stored question as the studio would send it, so that the two can be compared. */
+function canonical(question: Question): string {
+  return JSON.stringify(bodyOf(fromDesign(question.design!), settingsOf(question)));
+}
+
+/** Where a question is designed, tried and saved (docs/examples/studio/prototype.html). */
+@Component({
+  selector: 'app-studio-page',
+  imports: [
+    AccountGuard,
+    Dialog,
+    FieldErrors,
+    FilePicker,
+    Icon,
+    LanguageChoice,
+    LoadError,
+    LoginLink,
+    LoginPrompt,
+    RouterLink,
+    StudioAreas,
+    StudioPreview,
+    StudioStarts,
+    TimingChoice,
+    TranslatePipe,
+  ],
+  templateUrl: './studio-page.html',
+  styleUrls: ['./studio-page.css', './switch.css'],
+  host: {
+    '(window:online)': 'recover()',
+    '(window:beforeunload)': 'warn($event)',
+  },
+})
+export class StudioPage {
+  /** From the route. */
+  readonly quizId = input.required<string>();
+  /** From the route: `new`, or the id of the question to change. */
+  readonly questionId = input.required<string>();
+
+  private readonly api = inject(QuizApi);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
+  private readonly translate = inject(TranslateService);
+  private readonly newQuestion = inject(NewQuestion);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+
+  protected readonly quiz = this.api.quiz(() => this.quizId());
+  protected readonly types = this.api.questionTypes();
+  protected readonly maxName = MAX_TYPE_NAME;
+  protected readonly language = this.translate.currentLang;
+
+  /** `loading` until what the page is about has been fetched. */
+  protected readonly view = signal<'loading' | 'start' | 'build' | 'missing'>('loading');
+  protected readonly tab = signal<'build' | 'tv' | 'mob'>('build');
+  protected readonly design = signal<Model>(emptyModel());
+  private readonly settings = signal<Settings>(newSettings(this.design()));
+  protected readonly settingsForm = form(this.settings, (path) => {
+    for (const time of [path.timeLimitSeconds, path.readingTimeSeconds]) {
+      hidden(time, { when: ({ valueOf }) => this.effective(valueOf(path.timing)) === 'none' });
+    }
+    validate(path.timeLimitSeconds, ({ value }) => numberFaults(value(), TIME.min, TIME.max));
+    validate(path.readingTimeSeconds, ({ value }) =>
+      numberFaults(value(), READING.min, READING.max),
+    );
+    validate(path.maxPoints, ({ value }) => numberFaults(value(), POINTS.min, POINTS.max));
+  });
+  /** The stored question being changed; null for a new one. */
+  protected readonly target = signal<string | null>(null);
+  private newId = randomUuid();
+  private version = 0;
+  /** What was opened or last saved, as it would be sent. */
+  private readonly base = signal('');
+  private readonly openedShape = signal('');
+
+  private readonly shareChoice = signal<boolean | null>(null);
+  private readonly typedName = signal<string | null>(null);
+  protected readonly nameMissing = signal(false);
+  protected readonly ticked = signal<ReadonlySet<string>>(new Set());
+
+  protected readonly uploads = signal<ReadonlyMap<string, Upload>>(new Map());
+  protected readonly picturing = signal<string | null>(null);
+  protected readonly undo = signal<{ key: string; before: Model } | null>(null);
+  private undoTimer?: ReturnType<typeof setTimeout>;
+  protected readonly pending = signal(false);
+  protected readonly problem = signal<Problem | null>(null);
+  protected readonly faults = signal<FieldError[]>([]);
+  protected readonly notice = signal<string | null>(null);
+  protected readonly stale = signal(false);
+  protected readonly saved = signal<Saved | null>(null);
+
+  protected readonly needsLogin = computed(() => {
+    const error = this.quiz.error();
+    return !!error && toProblem(error).code === 'login_required';
+  });
+  private readonly busy = computed(() => [...this.uploads().values()].some((up) => up.busy()));
+  /** A box whose upload failed would be saved empty, or with its old picture. */
+  private readonly failedUpload = computed(() =>
+    blocks(this.design()).some(({ id }) => this.uploads().get(id)?.state()?.phase === 'failed'),
+  );
+  protected readonly left = computed(() => {
+    if (this.busy()) {
+      return 'studio.todo.upload';
+    }
+    return this.failedUpload() ? 'studio.todo.uploadFailed' : todo(this.design());
+  });
+  protected readonly preview = computed(() => previewDesign(this.design()));
+  protected readonly solution = computed(() => right(this.design()));
+  protected readonly quizTiming = computed(() =>
+    this.quiz.hasValue() ? this.quiz.value().timing : 'speed',
+  );
+  protected readonly timed = computed(() => this.effective(this.settings().timing) !== 'none');
+  protected readonly seconds = computed(() => this.settings().timeLimitSeconds);
+  protected readonly points = computed(() => Number(this.settings().maxPoints) || 0);
+  protected readonly number = computed(() => {
+    const questions = this.quiz.hasValue() ? this.quiz.value().questions : [];
+    const at = questions.findIndex((question) => question.id === this.target());
+    return at < 0 ? questions.length + 1 : at + 1;
+  });
+  protected readonly count = computed(() => {
+    const questions = this.quiz.hasValue() ? this.quiz.value().questions.length : 0;
+    return Math.max(questions, this.number());
+  });
+
+  /** The layout that would be shared, without any texts. */
+  private readonly layout = computed(() => shape(typeDesign(this.design(), new Set())));
+  /** A type that has the layout already, also a hidden one. */
+  protected readonly existing = computed(() => {
+    const types = this.types.hasValue() ? this.types.value() : [];
+    return types.find((type) => type.design && shape(type.design) === this.layout());
+  });
+  private readonly isNew = computed(() => this.layout() !== this.openedShape() && !this.existing());
+  protected readonly share = computed(() => this.shareChoice() ?? this.isNew());
+  protected readonly existingName = computed(() => {
+    const type = this.existing();
+    this.language();
+    return type ? this.nameOf(type) : null;
+  });
+  private readonly suggestedName = computed(() => {
+    this.language();
+    const name = shapeParts(typeDesign(this.design(), new Set()))
+      .map(({ key, count }) =>
+        this.translate.instant(`studio.shape.${key}${count === 1 ? '' : 's'}`, { count }),
+      )
+      .join(', ');
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  });
+  protected readonly name = linkedSignal(() => this.typedName() ?? this.suggestedName());
+  protected readonly texts = computed(() =>
+    blocks(this.design()).filter((block) => block.block === 'text' && block.text.trim()),
+  );
+
+  constructor() {
+    useQuizTexts();
+    this.destroyRef.onDestroy(() => {
+      clearTimeout(this.undoTimer);
+      this.uploads().forEach((upload) => upload.stop());
+    });
+    effect(() => {
+      if (this.view() !== 'loading' || !this.quiz.hasValue()) {
+        return;
+      }
+      if (this.questionId() === 'new') {
+        if (this.types.hasValue()) {
+          untracked(() => {
+            this.version = this.quiz.value()!.version;
+            this.view.set('start');
+          });
+        }
+      } else {
+        untracked(() => this.openStored(this.quiz.value()!));
+      }
+    });
+    // Uploaded pictures go into their blocks.
+    effect(() => {
+      for (const [id, upload] of this.uploads()) {
+        const file = upload.result();
+        if (file) {
+          untracked(() => {
+            upload.reset();
+            this.setPicture(id, file);
+          });
+        }
+      }
+    });
+  }
+
+  private effective(timing: Settings['timing']): Timing {
+    return timing === 'quiz' ? this.quizTiming() : timing;
+  }
+
+  private openStored(quiz: Quiz): void {
+    const question = quiz.questions.find((other) => other.id === this.questionId());
+    if (!question?.design || !canOpen(question.design)) {
+      this.view.set('missing');
+      return;
+    }
+    this.version = quiz.version;
+    this.target.set(question.id);
+    this.open(fromDesign(question.design), settingsOf(question));
+  }
+
+  private open(model: Model, settings = newSettings(model)): void {
+    this.design.set(model);
+    this.settings.set(settings);
+    this.base.set(JSON.stringify(bodyOf(model, settings)));
+    this.openedShape.set(shape(typeDesign(model, new Set())));
+    this.resetSharing();
+    this.view.set('build');
+    this.tab.set('build');
+    this.focus('.build textarea, .build h1');
+  }
+
+  private resetSharing(): void {
+    this.shareChoice.set(null);
+    this.typedName.set(null);
+    this.ticked.set(new Set());
+    this.nameMissing.set(false);
+  }
+
+  /** A card was pressed: a type to begin from, or nothing. */
+  protected begin(type: QuestionType | null): void {
+    if (!type) {
+      this.open(emptyModel());
+      return;
+    }
+    const key = (block: DesignBlock) => `questionType.${type.id}.texts.${block.id}`;
+    this.open(
+      fromDesign(type.design!, {
+        copy: true,
+        text: (block) => {
+          const translated: string = this.translate.instant(key(block));
+          return translated === key(block) ? (block.text ?? '') : translated;
+        },
+      }),
+    );
+  }
+
+  /** An old kind of question: the quiz's page has its editor. */
+  protected beginOld(typeId: string): void {
+    this.newQuestion.type.set(typeId);
+    void this.router.navigate(['/quizzes', this.quizId()]);
+  }
+
+  private dirty(): boolean {
+    return (
+      this.view() === 'build' &&
+      (this.pending() ||
+        this.busy() ||
+        JSON.stringify(bodyOf(this.design(), this.settings())) !== this.base())
+    );
+  }
+
+  /** Asked by the router before the page is left. */
+  canLeave(): boolean {
+    return !this.dirty() || window.confirm(this.translate.instant('editor.leave'));
+  }
+
+  protected warn(event: BeforeUnloadEvent): void {
+    if (this.dirty()) {
+      event.preventDefault();
+    }
+  }
+
+  protected unsaved(): boolean {
+    return this.dirty();
+  }
+
+  protected startOver(): void {
+    if (this.dirty() && !window.confirm(this.translate.instant('studio.startOverAsk'))) {
+      return;
+    }
+    this.another();
+  }
+
+  /** Back to the cards, for a question of its own. */
+  protected another(): void {
+    this.saved.set(null);
+    this.problem.set(null);
+    this.faults.set([]);
+    this.notice.set(null);
+    this.stale.set(false);
+    this.forgetUndo();
+    this.uploads().forEach((upload) => upload.reset());
+    this.target.set(null);
+    this.newId = randomUuid();
+    this.design.set(emptyModel());
+    this.view.set('start');
+    this.location.replaceState(this.address('new'));
+    this.focus('h1');
+  }
+
+  private address(question: string): string {
+    return `/quizzes/${encodeURIComponent(this.quizId())}/studio/${encodeURIComponent(question)}`;
+  }
+
+  protected changed(model: Model): void {
+    const reading = suggestedReading(this.design());
+    this.design.set(model);
+    // A suggestion that the host has left as it was follows the question.
+    if (this.settings().readingTimeSeconds === reading) {
+      this.settings.update((settings) => ({
+        ...settings,
+        readingTimeSeconds: suggestedReading(model),
+      }));
+    }
+    this.notice.set(null);
+    this.forgetUndo();
+  }
+
+  protected removed(removal: { key: string; before: Model }): void {
+    this.undo.set(removal);
+    clearTimeout(this.undoTimer);
+    this.undoTimer = setTimeout(() => this.undo.set(null), UNDO_FOR);
+  }
+
+  protected restore(): void {
+    const undo = this.undo();
+    if (undo) {
+      this.changed(undo.before);
+      this.focus('.build textarea, .build h1');
+    }
+  }
+
+  private forgetUndo(): void {
+    clearTimeout(this.undoTimer);
+    this.undo.set(null);
+  }
+
+  protected upload(block: string, file: File): void {
+    let upload = this.uploads().get(block);
+    if (!upload) {
+      upload = runInInjectionContext(this.injector, () => new Upload());
+      this.uploads.set(new Map(this.uploads()).set(block, upload));
+    }
+    upload.start(file, undefined);
+  }
+
+  protected setPicture(id: string, { file, width, height }: MediaFile): void {
+    this.uploads().get(id)?.reset();
+    const model = structuredClone(this.design());
+    const block = blocks(model).find((other) => other.id === id);
+    if (block) {
+      Object.assign(block, { file, width, height });
+      this.changed(model);
+    }
+  }
+
+  protected setShare(event: Event): void {
+    this.shareChoice.set((event.target as HTMLInputElement).checked);
+    this.nameMissing.set(false);
+  }
+
+  protected setName(event: Event): void {
+    this.typedName.set((event.target as HTMLInputElement).value);
+    this.nameMissing.set(false);
+  }
+
+  protected tick(id: string): void {
+    const ticked = new Set(this.ticked());
+    if (!ticked.delete(id)) {
+      ticked.add(id);
+    }
+    this.ticked.set(ticked);
+  }
+
+  protected save(): void {
+    if (this.pending()) {
+      return;
+    }
+    // What is left to do is said at the end of the build panel.
+    if (this.left()) {
+      this.tab.set('build');
+      this.scrollTo('.status-line');
+      return;
+    }
+    const settings = this.settingsForm();
+    if (settings.invalid()) {
+      this.tab.set('build');
+      this.host.querySelector('details')!.open = true;
+      this.focus('details [aria-invalid="true"]');
+      return;
+    }
+    const name = this.name().trim();
+    const type: { name: string; design: Design } | null = this.share()
+      ? { name, design: typeDesign(this.design(), this.ticked()) }
+      : null;
+    if (type && !name) {
+      this.tab.set('build');
+      this.nameMissing.set(true);
+      this.focus('#type-name');
+      return;
+    }
+    const body = bodyOf(this.design(), this.settings());
+    const sent = JSON.stringify(body);
+    const layout = this.layout();
+    const target = this.target();
+    const request = target
+      ? this.api.replaceQuestion(this.quizId(), this.version, target, body)
+      : this.api.addQuestion(this.quizId(), this.version, { id: this.newId, ...body });
+    this.request(request, (quiz) => {
+      this.quiz.set(quiz);
+      this.version = quiz.version;
+      this.base.set(sent);
+      if (!target) {
+        this.target.set(this.newId);
+        this.location.replaceState(this.address(this.newId));
+      }
+      this.openedShape.set(layout);
+      this.resetSharing();
+      if (type) {
+        this.shareType(type);
+      } else {
+        this.pending.set(false);
+        this.saved.set({});
+      }
+    });
+  }
+
+  private shareType(type: { name: string; design: Design }): void {
+    this.api
+      .makeType(type)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ type, existed }) => {
+          this.pending.set(false);
+          this.types.update((types) => [
+            ...(types ?? []).filter((other) => other.id !== type.id),
+            type,
+          ]);
+          this.saved.set({ shared: { name: this.nameOf(type), existed } });
+        },
+        error: (error: unknown) => {
+          this.pending.set(false);
+          this.saved.set({ failed: toProblem(error) });
+        },
+      });
+  }
+
+  private request(request: Observable<Quiz>, done: (quiz: Quiz) => void): void {
+    this.pending.set(true);
+    this.problem.set(null);
+    this.faults.set([]);
+    this.notice.set(null);
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (quiz) => {
+        this.stale.set(false);
+        done(quiz);
+      },
+      error: (error: unknown) => {
+        this.pending.set(false);
+        const problem = toProblem(error);
+        this.problem.set(problem);
+        this.faults.set(problem.fields);
+        if (
+          problem.outcomeUnknown ||
+          problem.code === 'quiz_changed' ||
+          problem.code === 'question_not_found'
+        ) {
+          this.stale.set(true);
+        }
+        this.scrollTo('.status-line');
+      },
+    });
+  }
+
+  /** After a refused or lost save. The question being written stays as it is. */
+  protected loadLatest(): void {
+    if (this.pending()) {
+      return;
+    }
+    this.request(this.api.latest(this.quizId()), (quiz) => {
+      this.pending.set(false);
+      this.quiz.set(quiz);
+      this.version = quiz.version;
+      this.notice.set(this.reconcile(quiz));
+      this.focus('.build h1');
+    });
+  }
+
+  /** What the latest quiz means for the question; returns the text that says so. */
+  private reconcile(quiz: Quiz): string {
+    const current = quiz.questions.find(({ id }) => id === (this.target() ?? this.newId));
+    if (!current) {
+      if (!this.target()) {
+        return 'editor.stillUnsaved';
+      }
+      this.detach();
+      return 'editor.deletedElsewhere';
+    }
+    if (!current.design || !canOpen(current.design)) {
+      this.detach();
+      return 'editor.changedToUneditable';
+    }
+    this.target.set(current.id);
+    const stored = canonical(current);
+    if (stored === JSON.stringify(bodyOf(this.design(), this.settings()))) {
+      this.base.set(stored);
+      return 'editor.alreadySaved';
+    }
+    if (stored === this.base()) {
+      return 'editor.stillUnsaved';
+    }
+    this.base.set(stored);
+    return 'editor.theirs';
+  }
+
+  /** The question is no longer there to change: saving adds it as a new one. */
+  private detach(): void {
+    this.target.set(null);
+    this.newId = randomUuid();
+    this.base.set('');
+  }
+
+  protected recover(): void {
+    if (this.quiz.error()) {
+      this.quiz.reload();
+    }
+    if (this.types.error()) {
+      this.types.reload();
+    }
+  }
+
+  protected readonly asksForReload = asksForReload;
+  protected readonly faultKey = (fault: FieldError) => fieldErrorKey(fault.kind);
+  protected readonly errorsOf = (field: 'timeLimitSeconds' | 'readingTimeSeconds' | 'maxPoints') =>
+    this.settingsForm[field]().errors();
+  protected readonly hasAreas = computed(() => areas(this.design()).length > 0);
+
+  private nameOf(type: QuestionType): string {
+    const key = `questionType.${type.id}.name`;
+    const translated = this.translate.instant(key);
+    return translated === key ? type.name : translated;
+  }
+
+  private focus(selector: string): void {
+    afterNextRender(() => this.host.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  private scrollTo(selector: string): void {
+    afterNextRender(
+      () => this.host.querySelector(selector)?.scrollIntoView?.({ block: 'nearest' }),
+      { injector: this.injector },
+    );
+  }
+}

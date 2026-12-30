@@ -9,6 +9,7 @@
     "answers": "Judge answers",
     "files": "Your files",
     "questionTypes": "Question types",
+    "studio": "Question studio",
     "trial": "Trial"
   },
   "language": {
@@ -161,6 +162,22 @@
     },
     "b84d1f07-2a6c-4e93-8c5a-91d7e0a4f23b": {
       "name": "Match pairs with media"
+    },
+    "7c1e5a90-3b64-4d2f-9e18-a05d6f2b8c31": {
+      "name": "True or false",
+      "texts": {
+        "b3": "True",
+        "b4": "False"
+      }
+    },
+    "d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62": {
+      "name": "Pick the right answer"
+    },
+    "4b96e3d8-0f52-47ac-a6c1-e83b7d15f9a0": {
+      "name": "Pick the right picture"
+    },
+    "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": {
+      "name": "Picture beside the answers"
     }
   },
   "join": {
