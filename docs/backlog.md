@@ -207,36 +207,18 @@ The user, 2026-12-30:
 
 **In the prototype** (`docs/examples/studio/prototype.html`): Cyprus starts on in Europe only; Kazakhstan, Georgia, Azerbaijan and Armenia in Asia only; Egypt in Africa only; Indonesia in Asia only. "Small island country" is one without a land border and under 6,000 km². Countries are the members of the UN, Vatican City, Kosovo, Palestine and Taiwan.
 
-## Quizzes to do on your own ("async")
+## Play on your own (M14, after M13)
 
-Raised by the user on 2026-12-27.
+Designed: ADR 0034 and `docs/contracts/alone.md`. The user, 2026-12-27 to 30: do a quiz alone, whenever one likes, and with others by a link with a scoreboard; "They would work great with the pre-made quizzes, you can practice your geography skills by naming countries." Practice comes first, then sharing.
 
-A player does a quiz alone, whenever they like, and the score is registered. When someone else does the same quiz, the scoreboard is updated. Every question must be one that the app can judge, so none where the host decides. A quiz that has been played live can be done this way afterwards, if it meets that requirement.
+**Assumed, and easy to change** (the user has not been asked):
 
-**Decided** (2026-12-29): sound and video play on the player's own device by default, since there is no host's screen.
+- Practice has no clock, needs login, and whoever practises rules on a typed text that is not listed.
+- "Wrong" is a part that gave nothing; a pin that is a little off counts as right.
+- A shared quiz follows its own timing, shows the right answer after each question, and gives one run each. Its scoreboard is its own, not mixed with live games.
+- The host may close a share, and take a run off the scoreboard.
 
-**What already fits:** judging and the time bonus know nothing about the live game (ADR 0007), and the server times answers. The player moves on instead of the host.
-
-**What is missing:**
-
-- Results that are saved. Live games are only in memory, and are gone afterwards.
-- A scoreboard that belongs to one fixed version of the quiz, because a host can edit the quiz between two players.
-- A way to tell whether a quiz qualifies. Each scoring block must say whether it needs the host, and whether it compares players: "closest wins" on a map would change earlier players' points.
-- A way to share the quiz, such as a link, and for the host to open and close it.
-
-**The user, 2026-12-30:** "They would work great with the pre-made quizzes, you can practice your geography skills by naming countries."
-
-**Decided** (user, 2026-12-30): M14, straight after M13, in two steps:
-
-1. **Practice:** "Öva" beside a ready-made quiz and an own one. Alone, without a PIN or a big screen, the right answers after each question, as often as one likes, with the own best result, and again with only what was wrong or missed.
-2. **Share by a link,** with a scoreboard, as described above.
-
-**To settle with the user:**
-
-- Do results from the live game and from playing alone share one scoreboard?
-- May a player do the same quiz again, and which result counts? Without login, nothing stops a guest from trying again after seeing the answers.
-- Does speed count, as in a live game?
-- When does the player see the correct answers: after each question, or at the end?
+**Not planned:** telling right from wrong for each country as it is named, and not only after the question; choosing when a share closes by itself; shared runs in the history; practice for guests.
 
 ## Support for screen readers
 

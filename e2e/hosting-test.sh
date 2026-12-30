@@ -351,9 +351,10 @@ hosting/restore.sh "${containers_second[@]}" --yes "$saved" < /dev/null > "$stat
     { cat "$state/restored" && fail "the second is not restored"; }
 grep -qF "In Keycloak it replaces only the realm 'second'" "$state/restored" ||
     fail "it does not say what it replaces"
+# The restore waits for the app, not for Keycloak, which it started again.
+ready
 [ "$(users second)" = 'second-person ' ] || fail "its user is not back"
 [ "$(users sunquizzed)" = "$before" ] || fail "the ordinary realm has changed"
-ready
 # Away again, so that the ordinary one is alone, as before.
 docker rm --force --volumes "$second" > /dev/null
 kc delete realms/second
