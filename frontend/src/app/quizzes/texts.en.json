@@ -331,7 +331,7 @@
       "values": "Give every thing a value on the scale.",
       "scaleDistances": "Write how near is right.",
       "pairGoals": "Write at least two things to pair with, and at most 12.",
-      "groups": "Put the groups in at least two areas beside each other, at most 8, each with a name.",
+      "groups": "Put the groups in two or three areas beside each other, each with a name.",
       "dragged": "Write at least two things to drag.",
       "tooManyDragged": "At most 12 things can be dragged.",
       "belongs": "Choose where every thing belongs.",
@@ -341,7 +341,8 @@
       "playable": "A question holds at most 3 sounds and videos.",
       "partTimes": "Write a start and an end for every part, at least half a second apart.",
       "playedParts": "A sound or video is played in at most 12 parts.",
-      "partStep": "At least one part must come with its sound or video: from the start, or at the same clue."
+      "partStep": "At least one part must come with its sound or video: from the start, or at the same clue.",
+      "partner": "Write the partner of each thing."
     },
     "share": "Share as a question type",
     "shareHelp": "You and other hosts can then begin from this layout. Pictures and what is right are never shared.",
@@ -386,7 +387,6 @@
       "answered": "{{count}} of 1 has answered",
       "player": "Alex",
       "first": "First:",
-      "later": "When the question is ready, the phone's answer can be tried here.",
       "try": "Try it: answer on the phone.",
       "right": "Right!",
       "award": "+{{points}} points",
@@ -565,12 +565,14 @@
       "pick": "pick",
       "pairs": "match pairs",
       "sort": "sort",
-      "sayPairs": "Each thing has its own partner. Players get the things mixed, and every right pair gives points.",
-      "saySort": "A group can get any number. Every thing in the right place gives points.",
+      "sayPairs": "Each thing has its own partner, such as a country and its capital. Every right pair gives points.",
+      "saySort": "Several things belong to the same group, such as animals under mammals and birds. Every thing in the right group gives points.",
       "belongs": "belongs to",
       "where": "Where thing {{thing}} belongs, area {{number}}",
       "choose": "Choose…",
-      "place": "row {{number}}"
+      "place": "row {{number}}",
+      "sayPick": "Players press what is right among the answers.",
+      "tooManyGroups": "There can be at most three groups: remove pairs to change."
     },
     "clues": {
       "switch": "Clues that come one after another",
@@ -615,7 +617,45 @@
     },
     "addPlayable": "Sound or video",
     "playableUp": "Move the sound or video up, area {{number}}",
-    "playableRemove": "Remove the sound or video, area {{number}}"
+    "playableRemove": "Remove the sound or video, area {{number}}",
+    "link": {
+      "label": "Link to a video on YouTube",
+      "as": "What to fetch",
+      "sound": "Sound only",
+      "video": "Video",
+      "fetch": "Fetch from the link",
+      "missing": "Paste a link to a video on YouTube.",
+      "badUrl": "This is not a link to a video on YouTube.",
+      "piece": "The video is too long. At most {{time}} fits. Choose which piece to fetch.",
+      "badPiece": "Write times as 1:02 or 62, with the end after the start.",
+      "tooMany": "Too many fetches are under way, or too many have been made in the last day. Wait and try again.",
+      "off": "Links are turned off.",
+      "use": "Use the file",
+      "stop": "Stop fetching",
+      "remove": "Remove",
+      "lost": "How far the fetch has come cannot be seen. It is asked again by itself.",
+      "goesOn": "The fetch goes on even if this page is left. The file then lands among your own files.",
+      "from": "From",
+      "to": "To",
+      "state": {
+        "waiting": "Waiting for its turn",
+        "fetching": "Fetching",
+        "saving": "Checking the file",
+        "done": "Fetched"
+      },
+      "failed": {
+        "unavailable": "The video cannot be fetched. It may be private, removed, for adults or live, or YouTube refused.",
+        "tooLong": "The video is too long to be fetched whole.",
+        "timeout": "It took more than 10 minutes, so the fetch was given up.",
+        "metube": "MeTube does not answer, or links have been turned off. Try again later.",
+        "tooLarge": "The file became too large.",
+        "unsupported": "The fetched file cannot be played here.",
+        "ownFull": "Your space is full. Delete files to make room.",
+        "full": "The space for files is full. Ask the administrator for help.",
+        "other": "The fetch failed."
+      },
+      "percent": "{{percent}} %"
+    }
   },
   "trial": {
     "try": "Try",

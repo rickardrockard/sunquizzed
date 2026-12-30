@@ -338,6 +338,90 @@ export function goalOf({ things, goals, drag }: Dragging, thing: Block): string 
   return own && !things.some((other) => other.to === own) ? own : '';
 }
 
+/** Whether what is paired with can be made into groups: they stand side by side, so only a few. */
+export const fitsGroups = ({ goals }: Dragging) =>
+  goals.filter((goal) => goal.blocks.some(full)).length <= MAX.beside;
+
+/**
+ * From pairs to sorting or back, with the question still whole: what the things were paired with
+ * becomes the groups, each an area with its name, and what each thing belongs to goes along.
+ */
+export function switchDrag(model: Model, areaId: string, kind: 'pairs' | 'sort'): void {
+  const dragging = drags(model).find(({ area }) => area.id === areaId)!;
+  const { area, goals, drag } = dragging;
+  const owners = new Map(dragging.things.map((thing) => [thing.id, goalOf(dragging, thing)]));
+  /** The places to be, each with its block, and the id of what it was made from. */
+  let kept: { block: Block; was: string }[];
+  if (kind === 'sort') {
+    const written = goals.filter((goal) => goal.blocks.some(full));
+    kept = (written.length > 1 ? written : goals.slice(0, Math.max(2, written.length))).map(
+      (goal) => ({ block: goal.blocks[0], was: goal.id }),
+    );
+    while (kept.length < 2) {
+      kept.push({ block: newBlock('text'), was: '' });
+    }
+  } else {
+    kept = goals.flatMap(({ id, blocks: names }) => {
+      const block = names.find(full) ?? names[0];
+      return block ? [{ block, was: id }] : [];
+    });
+  }
+  // The blocks move, and what held nothing else goes with them.
+  const moved = new Set(kept.map(({ block }) => block));
+  for (const row of model.rows) {
+    for (let i = row.length - 1; i >= 0; i--) {
+      const other = row[i];
+      if (other.blocks.some((block) => moved.has(block))) {
+        other.blocks = other.blocks.filter((block) => !moved.has(block));
+        if (!other.blocks.some(full)) {
+          row.splice(i, 1);
+        }
+      }
+    }
+  }
+  model.rows = model.rows.filter((row) => row.length);
+  const at = model.rows.findIndex((row) => row.includes(area));
+  const to = new Map<string, string>();
+  if (kind === 'sort') {
+    const groups = kept.map(({ block, was }) => {
+      const group = newArea([block]);
+      to.set(was, group.id);
+      return group;
+    });
+    model.rows.splice(at, 0, groups);
+    for (const thing of dragging.things) {
+      thing.to = to.get(owners.get(thing.id)!);
+    }
+  } else {
+    const places = kept.map(({ block, was }) => {
+      to.set(was, block.id);
+      return block;
+    });
+    // One partner each: a second thing of a group gets an empty place, for its own to be written.
+    const taken = new Set<string>();
+    for (const thing of dragging.things) {
+      let goal = to.get(owners.get(thing.id)!);
+      if (goal && taken.has(goal) && full(thing)) {
+        const place = newBlock('text');
+        places.push(place);
+        goal = place.id;
+      }
+      if (goal && full(thing)) {
+        taken.add(goal);
+      }
+      thing.to = goal;
+    }
+    const row = model.rows[at];
+    const beside = newArea(places);
+    if (row.length < MAX.beside) {
+      row.splice(row.indexOf(area), 0, beside);
+    } else {
+      model.rows.splice(at, 0, [beside]);
+    }
+  }
+  drag.kind = kind;
+}
+
 /** Where each filled thing belongs. */
 function dragRight(dragging: Dragging): Record<string, string> {
   return Object.fromEntries(
@@ -366,7 +450,13 @@ function dragTodo(dragging: Dragging): string | null {
   if (things.length > MAX_THINGS) {
     return 'studio.todo.tooManyDragged';
   }
-  return things.some((thing) => !goalOf(dragging, thing)) ? 'studio.todo.belongs' : null;
+  if (things.some((thing) => !goalOf(dragging, thing))) {
+    return 'studio.todo.belongs';
+  }
+  const unwritten = things.some((thing) =>
+    goals.every((goal) => goal.id !== goalOf(dragging, thing)),
+  );
+  return unwritten ? 'studio.todo.partner' : null;
 }
 
 /** How many things are judged by themselves. */

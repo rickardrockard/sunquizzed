@@ -981,6 +981,18 @@
       "help": "Så många inbjudningslänkar till kan användaren skapa. Länkar som redan är skapade fungerar, även vid 0, tills du tar bort dem under Inbjudningar.",
       "save": "Spara antalet",
       "saved": "Sparat."
+    },
+    "metube": {
+      "title": "Länkar till YouTube",
+      "help": "När detta är på kan alla med ett konto klistra in en länk i studion, och MeTube hämtar videon eller ljudet.",
+      "terms": "YouTubes villkor förbjuder nedladdning utan tillstånd. Den som kör MeTube ansvarar för det som hämtas, och MeTube får inte gå att nå från internet.",
+      "on": "Tillåt länkar",
+      "version": "MeTube svarar, version {{version}}.",
+      "silent": "MeTube svarar inte just nu.",
+      "keepsFiles": "MeTube sparar filer som skulle tas bort. Ställ in DELETE_FILE_ON_TRASHCAN=ask i MeTube.",
+      "savedOn": "Sparat. Länkar är på.",
+      "savedOff": "Sparat. Länkar är av.",
+      "loading": "Frågar MeTube…"
     }
   },
   "invite": {
@@ -1132,7 +1144,7 @@
       "values": "Ge varje sak ett värde på skalan.",
       "scaleDistances": "Skriv hur nära som är rätt.",
       "pairGoals": "Skriv minst två och högst 12 saker att para ihop med.",
-      "groups": "Lägg grupperna i minst två områden bredvid varandra, högst 8, alla med namn.",
+      "groups": "Lägg grupperna i två eller tre områden bredvid varandra, alla med namn.",
       "dragged": "Skriv minst två saker att dra.",
       "tooManyDragged": "Högst 12 saker kan dras.",
       "belongs": "Välj vart varje sak hör.",
@@ -1142,7 +1154,8 @@
       "playable": "En fråga rymmer högst 3 ljud och videor.",
       "partTimes": "Skriv början och slut för varje del, med minst en halv sekund emellan.",
       "playedParts": "Ett ljud eller en video spelas i högst 12 delar.",
-      "partStep": "Minst en del måste komma med sitt ljud eller sin video: från början eller vid samma ledtråd."
+      "partStep": "Minst en del måste komma med sitt ljud eller sin video: från början eller vid samma ledtråd.",
+      "partner": "Skriv en partner till varje sak."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1187,7 +1200,6 @@
       "answered": "{{count}} av 1 har svarat",
       "player": "Åsa",
       "first": "Först:",
-      "later": "När frågan är klar går det att prova att svara här.",
       "try": "Prova: svara på mobilen.",
       "right": "Rätt!",
       "award": "+{{points}} poäng",
@@ -1366,12 +1378,14 @@
       "pick": "väljer",
       "pairs": "parar ihop",
       "sort": "sorterar",
-      "sayPairs": "Var sak har sin egen partner. Spelarna får sakerna blandade, och varje rätt par ger poäng.",
-      "saySort": "En grupp kan få hur många som helst. Varje sak på rätt plats ger poäng.",
+      "sayPairs": "Varje sak har en egen partner, som land och huvudstad. Varje rätt par ger poäng.",
+      "saySort": "Flera saker hör till samma grupp, som djur i däggdjur och fåglar. Varje sak i rätt grupp ger poäng.",
       "belongs": "hör till",
       "where": "Vart sak {{thing}} hör, område {{number}}",
       "choose": "Välj…",
-      "place": "rad {{number}}"
+      "place": "rad {{number}}",
+      "sayPick": "Spelarna trycker på det rätta bland svaren.",
+      "tooManyGroups": "Det kan vara högst tre grupper: ta bort par för att byta."
     },
     "clues": {
       "switch": "Ledtrådar som kommer efter hand",
@@ -1416,7 +1430,45 @@
     },
     "addPlayable": "Ljud eller video",
     "playableUp": "Flytta upp ljudet eller videon, område {{number}}",
-    "playableRemove": "Ta bort ljudet eller videon, område {{number}}"
+    "playableRemove": "Ta bort ljudet eller videon, område {{number}}",
+    "link": {
+      "label": "Länk till en video på YouTube",
+      "as": "Vad ska hämtas?",
+      "sound": "Bara ljudet",
+      "video": "Video",
+      "fetch": "Hämta från länken",
+      "missing": "Klistra in en länk till en video på YouTube.",
+      "badUrl": "Det här är ingen länk till en video på YouTube.",
+      "piece": "Videon är för lång. Högst {{time}} ryms. Välj vilken del som ska hämtas.",
+      "badPiece": "Skriv tider som 1:02 eller 62, och sluttiden efter starttiden.",
+      "tooMany": "För många hämtningar pågår, eller så har för många gjorts det senaste dygnet. Vänta och försök igen.",
+      "off": "Länkar är avstängda.",
+      "use": "Använd filen",
+      "stop": "Stoppa hämtningen",
+      "remove": "Ta bort",
+      "lost": "Det går inte att se hur långt hämtningen har kommit. Nytt försök görs av sig självt.",
+      "goesOn": "Hämtningen fortsätter även om sidan lämnas. Filen hamnar då bland de egna filerna.",
+      "from": "Från",
+      "to": "Till",
+      "state": {
+        "waiting": "Väntar på sin tur",
+        "fetching": "Hämtar",
+        "saving": "Kontrollerar filen",
+        "done": "Hämtad"
+      },
+      "failed": {
+        "unavailable": "Videon går inte att hämta. Den kan vara privat, borttagen, för vuxna eller en direktsändning, eller så sa YouTube nej.",
+        "tooLong": "Videon är för lång för att hämtas hel.",
+        "timeout": "Det tog mer än 10 minuter, så hämtningen avbröts.",
+        "metube": "MeTube svarar inte, eller så har länkar stängts av. Försök igen senare.",
+        "tooLarge": "Filen blev för stor.",
+        "unsupported": "Filen som hämtades går inte att spela här.",
+        "ownFull": "Ditt utrymme är fullt. Ta bort filer för att få plats.",
+        "full": "Utrymmet för filer är fullt. Be administratören om hjälp.",
+        "other": "Hämtningen misslyckades."
+      },
+      "percent": "{{percent}} %"
+    }
   },
   "trial": {
     "try": "Testa",

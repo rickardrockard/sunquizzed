@@ -50,6 +50,19 @@ interface Drag {
   scroller: Element | null;
 }
 
+/** What scrolls the chip out of sight: the box around it that has more than it shows, or the page. */
+function scrollerAround(chip: HTMLElement): Element | null {
+  for (let box = chip.parentElement; box; box = box.parentElement) {
+    if (
+      box.scrollHeight > box.clientHeight &&
+      /auto|scroll/.test(getComputedStyle(box).overflowY)
+    ) {
+      return box;
+    }
+  }
+  return document.scrollingElement;
+}
+
 /**
  * A `drag` ask: things to put in places, by dragging, by pressing the thing and then the place, or
  * with the keyboard. It is controlled: `value` says where the things are, and `changed` what a
@@ -291,7 +304,7 @@ export class DragBoard {
       y: event.clientY,
       at: { x: event.clientX, y: event.clientY },
       ghost: null,
-      scroller: chip.closest('.scroll') ?? document.scrollingElement,
+      scroller: scrollerAround(chip),
     };
     // A mouse that leaves the chip before it counts as a drag is still followed.
     chip.setPointerCapture?.(event.pointerId);

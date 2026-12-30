@@ -389,10 +389,11 @@ describe('The studio', () => {
     const ask = phone().design().asks[0];
     const [yes] = ask.blocks;
 
-    // Not yet: nothing is marked as right.
+    // Not yet: nothing is marked as right. The answer stays, but is not sent.
     phone().choose.emit({ [ask.id]: [yes] });
     await render();
-    expect(phone().answer()).toBeNull();
+    expect(phone().answer()).toEqual({ [ask.id]: [yes] });
+    expect(phone().sent()).toBe(false);
     expect(page.textContent).toContain(studio.todo.right);
 
     await markRight('A');

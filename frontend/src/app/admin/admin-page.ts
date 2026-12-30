@@ -9,6 +9,7 @@ import { Shell } from '../ui/shell';
 import { AdminApi } from './admin-api';
 import { AdminInvites } from './admin-invites';
 import { AdminLogin } from './admin-login';
+import { AdminMetube } from './admin-metube';
 import { AdminPanel } from './admin-panel';
 import { AdminRegistration } from './admin-registration';
 import { AdminTypes } from './admin-types';
@@ -24,6 +25,7 @@ import { useAdminTexts } from './texts';
   imports: [
     AdminInvites,
     AdminLogin,
+    AdminMetube,
     AdminRegistration,
     AdminTypes,
     AdminUsers,
@@ -104,6 +106,9 @@ import { useAdminTexts } from './texts';
       <!-- Not inside the switch: a newer overview must not make these anew. -->
       @if (overview(); as overview) {
         <app-admin-registration [overview]="overview" />
+        @if (overview.metube) {
+          <app-admin-metube />
+        }
         <section class="card stack tight" aria-labelledby="storage">
           <h2 id="storage">{{ 'admin.user.files' | translate }}</h2>
           <p>

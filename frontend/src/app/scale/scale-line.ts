@@ -354,6 +354,12 @@ export class ScaleLine {
       moving: false,
       before: this.current()[id],
     };
+    // A mouse that leaves the thing before it counts as a drag is still followed.
+    try {
+      (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+    } catch {
+      // A pointer that is gone already: it moves nothing.
+    }
   }
 
   /** A finger that drags a thing does not also scroll, or set a scroll going. */
@@ -374,8 +380,6 @@ export class ScaleLine {
         return;
       }
       drag.moving = true;
-      // From here on the pointer is the thing's, wherever it goes.
-      (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
       this.picked.set(drag.id);
     }
     // Where the line is seen: under what stays at the top.
