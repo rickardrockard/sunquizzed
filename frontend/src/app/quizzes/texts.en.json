@@ -156,7 +156,8 @@
       "full": "At most {{max}} pairs. Remove one to add another.",
       "goesWith": "goes with"
     },
-    "pinArea": "An area on the map"
+    "pinArea": "An area on the map",
+    "toName": "{{count}} marked places to name"
   },
   "files": {
     "title": "Your files",
@@ -245,7 +246,9 @@
       "d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62": "A question and four answers.",
       "4b96e3d8-0f52-47ac-a6c1-e83b7d15f9a0": "A question, and pictures to click.",
       "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": "The picture on one side, the answers on the other.",
-      "6bb34e90-1363-486d-a292-ede9e9421bfa": "A question and a map, to point out a country, a region or a place."
+      "6bb34e90-1363-486d-a292-ede9e9421bfa": "A question and a map, to point out a country, a region or a place.",
+      "597ea1de-b2e1-47f0-8bc0-26ff50c78802": "A map with something marked: what is it called? One country, or as many as there is time for.",
+      "faddf717-1524-4554-9bb6-dc9a24a08fbd": "The players write a text or a number."
     },
     "back": "Back to the quiz",
     "startOver": "Start over",
@@ -260,7 +263,7 @@
     "areaUp": "Move area {{number}} up",
     "areaDown": "Move area {{number}} down",
     "removeArea": "Remove area {{number}}",
-    "emptyArea": "Empty. Add a text, a picture or a map.",
+    "emptyArea": "Empty. Add something.",
     "textHint": "Write your question or a text",
     "answerHint": "Answer {{number}}",
     "choosePicture": "Choose a picture",
@@ -291,12 +294,12 @@
     "areaRemoved": "The area is removed.",
     "undo": "Undo",
     "timeAndPoints": "Time and points",
-    "later": "Later in the studio: sound, video and boxes to type in, and dragging things into place.",
+    "later": "Later in the studio: sound, video and dragging things into place.",
     "leftToDo": "Left to do:",
     "ready": "The question is ready.",
     "readyHint": "Try answering on the phone, or save.",
     "todo": {
-      "area": "Turn on “Players answer here” in the area with the answers.",
+      "area": "Turn on “Players answer here” in the area with the answers, or add a field.",
       "answers": "Write at least two answers to choose from.",
       "pictures": "Add at least two answers or pictures to choose from.",
       "right": "Mark what is right.",
@@ -305,7 +308,16 @@
       "uploadFailed": "A picture could not be uploaded. Choose it again, or remove its box.",
       "pin": "Choose what is right on the map: search, or press the map.",
       "placeName": "Name the place that is right.",
-      "distances": "Check the distances: right within 1–5000 km, and no points from there up to 20000 km."
+      "distances": "Check the distances: right within 1–5000 km, and no points from there up to 20000 km.",
+      "asks": "A question can ask for at most 4 things. Turn off an area, or remove a field.",
+      "marks": "Mark what players are to name: search, press the map, or choose a group.",
+      "markPlace": "A point of your own has no name to type. Remove it, and search for a town.",
+      "value": "Write the right number.",
+      "numberDistances": "Check the distances: no points from must not be less than right within.",
+      "texts": "Write 1–20 right answers, one on each line.",
+      "own": "Write 2–500 entries in your list, each at most 100 characters.",
+      "items": "Choose what is right from the list.",
+      "parts": "There are more than 250 parts. Remove some."
     },
     "share": "Share as a question type",
     "shareHelp": "You and other hosts can then begin from this layout. Pictures and what is right are never shared.",
@@ -323,7 +335,9 @@
       "pictureAnswer": "1 picture to pick",
       "pictureAnswers": "{{count}} pictures to pick",
       "map": "{{count}} map",
-      "maps": "{{count}} maps"
+      "maps": "{{count}} maps",
+      "field": "1 field",
+      "fields": "{{count}} fields"
     },
     "saved": "The question is saved in your quiz",
     "typeNotSaved": "The question is saved. Only the question type was not.",
@@ -355,8 +369,7 @@
       "near": "Close!",
       "distance": "{{distance}} km from {{name}}.",
       "pinIn": "Your pin is in {{name}}.",
-      "pinSea": "Your pin is in no country.",
-      "place": "Place the pin on the map"
+      "pinSea": "Your pin is in no country."
     },
     "add": "Add",
     "addOther": "Other",
@@ -364,10 +377,10 @@
     "menu": {
       "text": "A question, a clue or an answer",
       "picture": "To look at or to choose among",
-      "map": "The world, a part of it or a country"
+      "map": "The world, a part of it or a country",
+      "field": "Players type a text, a number or a choice from a list"
     },
-    "pinHere": "Players place a pin here",
-    "oneAsk": "For now a question has one thing to answer.",
+    "pinHere": "Players answer on the map",
     "mapUp": "Move the map up, area {{number}}",
     "mapRemove": "Remove the map, area {{number}}",
     "map": {
@@ -389,7 +402,7 @@
       "pressPlace": "the place",
       "point": "The place on the map",
       "failed": "The countries and names could not be fetched.",
-      "marks": "Marked on the map",
+      "marks": "Marked on the map ({{count}})",
       "unmark": "Unmark {{name}}",
       "marksSay": "Players see what is marked, but no names of it until the answer is shown.",
       "shows": "The map shows",
@@ -427,7 +440,62 @@
       "country": "Country",
       "regionIn": "Region in {{name}}",
       "townIn": "Town in {{name}}",
-      "place": "Place"
+      "place": "Place",
+      "mode": "Players",
+      "modePin": "place a pin",
+      "modeName": "name what is marked",
+      "nameSay": "Each right name gives points. Players get suggestions as they type."
+    },
+    "addField": "Field",
+    "fieldUp": "Move the field up, area {{number}}",
+    "fieldRemove": "Remove the field, area {{number}}",
+    "points": {
+      "right": "Points for each right",
+      "minusWrong": "Minus for each wrong",
+      "minusMissed": "Minus for each missed",
+      "say": "The question has {{count}} parts. A faster answer gives no more, and the question never gives less than 0 points.",
+      "sum": "{{points}} points for each right",
+      "sumOne": "1 point for each right"
+    },
+    "set": {
+      "label": "Mark a whole group",
+      "none": "No group",
+      "countries": "Countries",
+      "capitals": "Capitals",
+      "regions": "Regions",
+      "countriesOf": "Countries: {{of}}",
+      "capitalsOf": "Capitals: {{of}}",
+      "regionsOf": "Regions: {{of}}",
+      "islands": "With small island countries",
+      "sides": "On two continents. Which are part of it?"
+    },
+    "field": {
+      "how": "Players write",
+      "text": "free text",
+      "number": "a number",
+      "list": "from a list",
+      "value": "The right number",
+      "unit": "Unit (if you like)",
+      "unitHint": "for example km",
+      "full": "Right within",
+      "none": "No points from",
+      "texts": "Right answers, one on each line",
+      "textsSay": "Capital and small letters do not matter. You judge other answers during the game.",
+      "listLabel": "The list",
+      "of": {
+        "countries": "Countries of the world",
+        "places": "Towns",
+        "own": "A list of your own"
+      },
+      "own": "All that can be chosen, one on each line",
+      "right": "Right answer",
+      "findHint": "Write and choose from the list",
+      "listSay": "Players get suggestions after a couple of letters, from the whole list. It says nothing about what is right."
+    },
+    "readyMade": {
+      "title": "Ready-made questions",
+      "hint": "As they are, or change them first. It becomes your own copy.",
+      "failed": "The ready-made question could not be fetched."
     }
   },
   "trial": {
@@ -449,6 +517,21 @@
   "questionType": {
     "6bb34e90-1363-486d-a292-ede9e9421bfa": {
       "name": "Pin on the map"
+    },
+    "597ea1de-b2e1-47f0-8bc0-26ff50c78802": {
+      "name": "Name on the map"
+    },
+    "faddf717-1524-4554-9bb6-dc9a24a08fbd": {
+      "name": "Write the answer"
+    }
+  },
+  "quizzes": {
+    "ready": {
+      "title": "Ready-made quizzes",
+      "hint": "Play one as it is, or make a copy of your own to change.",
+      "copy": "Make a copy",
+      "copyNamed": "Make a copy of “{{title}}”",
+      "copied": "“{{title}}” is now among your quizzes."
     }
   }
 }

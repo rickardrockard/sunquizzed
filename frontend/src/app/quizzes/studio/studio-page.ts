@@ -42,25 +42,30 @@ import { useQuizTexts } from '../texts';
 import { MAX_TYPE_NAME } from '../types/type-form';
 import { StudioAreas } from './areas';
 import {
+  Expand,
   Model,
   areas,
+  askedMaps,
   blocks,
   canOpen,
   emptyModel,
+  fields,
   fromDesign,
-  pinRight,
+  lines,
+  parts,
   previewDesign,
   questionDesign,
-  right,
   shape,
   shapeParts,
+  solutionOf,
   todo,
   typeDesign,
 } from './model';
 import { StudioPreview } from './preview';
+import { Sets } from './sets';
 import { StudioStarts } from './starts';
 
-const TIME = { min: 5, max: 120, suggested: 20 };
+const TIME = { min: 5, max: 600, suggested: 20 };
 const READING = { min: 0, max: 60, suggested: 3, withMedia: 5 };
 const POINTS = { min: 0, max: 2000 };
 /** How long a removal can be undone, as in the prototype. */
@@ -71,7 +76,26 @@ interface Settings {
   timeLimitSeconds: string;
   readingTimeSeconds: string;
   maxPoints: string;
+  /** With several parts, what a wrong and a missed one cost. */
+  minusWrong: string;
+  minusMissed: string;
 }
+
+/** What each right part is worth at first: what a question is worth, shared out. */
+function perRight(points: number, count: number): number {
+  if (count < 2 || points < 10) {
+    return points;
+  }
+  const share = points / count;
+  const step = share >= 100 ? 50 : share >= 20 ? 10 : 5;
+  return Math.max(1, Math.floor(share / step) * step);
+}
+
+/** Long enough for this many names, or as for any question. */
+const timeFor = (names: number) =>
+  names * 4 > TIME.suggested
+    ? Math.min(TIME.max, Math.ceil((names * 6) / 30) * 30)
+    : TIME.suggested;
 
 /** What came of sharing the layout, told once the question is saved. */
 interface Saved {
@@ -89,6 +113,8 @@ function newSettings(model: Model, quizTiming: Timing): Settings {
     timeLimitSeconds: String(TIME.suggested),
     readingTimeSeconds: suggestedReading(model),
     maxPoints: String(defaultPoints(quizTiming)),
+    minusWrong: '0',
+    minusMissed: '0',
   };
 }
 
@@ -98,27 +124,28 @@ function settingsOf(question: Question): Settings {
     timeLimitSeconds: String(question.timeLimitSeconds),
     readingTimeSeconds: String(question.readingTimeSeconds),
     maxPoints: String(question.maxPoints),
+    minusWrong: String(question.design?.minus?.wrong ?? 0),
+    minusMissed: String(question.design?.minus?.missed ?? 0),
   };
 }
 
 /** The question as it is sent. */
-function bodyOf(model: Model, settings: Settings): DesignQuestionBody {
+function bodyOf(model: Model, settings: Settings, expand: Expand): DesignQuestionBody {
   const number = (text: string, { min, max, suggested }: typeof TIME) =>
     // Without a limit a time is hidden, and what is wrong in it must not stop the save.
     numberFaults(text, min, max) && settings.timing === 'none' ? suggested : wholeNumber(text);
   const points = wholeNumber(settings.maxPoints);
+  const minus = {
+    wrong: wholeNumber(settings.minusWrong) ?? 0,
+    missed: wholeNumber(settings.minusMissed) ?? 0,
+  };
   return {
-    design: questionDesign(model, points ?? 0),
+    design: questionDesign(model, points ?? 0, minus, expand),
     timing: settings.timing === 'quiz' ? null : settings.timing,
     timeLimitSeconds: number(settings.timeLimitSeconds, TIME),
     readingTimeSeconds: number(settings.readingTimeSeconds, READING),
     maxPoints: points,
   };
-}
-
-/** A stored question as the studio would send it, so that the two can be compared. */
-function canonical(question: Question): string {
-  return JSON.stringify(bodyOf(fromDesign(question.design!), settingsOf(question)));
 }
 
 /** Where a question is designed, tried and saved (docs/examples/studio/prototype.html). */
@@ -162,10 +189,13 @@ export class StudioPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly sets = inject(Sets);
+  private readonly expand: Expand = (map) => this.sets.expand(map);
 
   protected readonly quiz = this.api.quiz(() => this.quizId());
   protected readonly types = this.api.questionTypes();
   protected readonly maxName = MAX_TYPE_NAME;
+  protected readonly minusSettings = ['minusWrong', 'minusMissed'] as const;
   protected readonly language = this.translate.currentLang;
 
   /** `loading` until what the page is about has been fetched. */
@@ -181,8 +211,12 @@ export class StudioPage {
     validate(path.readingTimeSeconds, ({ value }) =>
       numberFaults(value(), READING.min, READING.max),
     );
-    validate(path.maxPoints, ({ value }) => numberFaults(value(), POINTS.min, POINTS.max));
+    for (const points of [path.maxPoints, path.minusWrong, path.minusMissed]) {
+      validate(points, ({ value }) => numberFaults(value(), POINTS.min, POINTS.max));
+    }
   });
+  /** What the host has set, or what is stored: it is then not suggested any more. */
+  private readonly own = { time: false, points: false };
   /** The stored question being changed; null for a new one. */
   protected readonly target = signal<string | null>(null);
   private newId = randomUuid();
@@ -220,13 +254,31 @@ export class StudioPage {
     if (this.busy()) {
       return 'studio.todo.upload';
     }
-    return this.failedUpload() ? 'studio.todo.uploadFailed' : todo(this.design(), this.points());
+    return this.failedUpload()
+      ? 'studio.todo.uploadFailed'
+      : todo(this.design(), this.points(), this.expand);
   });
-  protected readonly preview = computed(() => previewDesign(this.design()));
-  protected readonly solution = computed(() => {
-    const { ask } = this.design();
-    return ask.do === 'pin' ? pinRight(ask, this.points()) : right(this.design());
-  });
+  protected readonly preview = computed(() => previewDesign(this.design(), this.expand));
+  protected readonly solution = computed(() =>
+    solutionOf(this.design(), this.points(), this.expand),
+  );
+  /** How many things are judged by themselves. */
+  protected readonly partCount = computed(() => parts(this.design(), this.expand));
+  protected readonly many = computed(() => this.partCount() > 1);
+  protected readonly minus = computed(() => ({
+    wrong: Number(this.settings().minusWrong) || 0,
+    missed: Number(this.settings().minusMissed) || 0,
+  }));
+  private readonly suggestedPoints = computed(() =>
+    perRight(defaultPoints(this.quizTiming()), this.partCount()),
+  );
+  private readonly suggestedTime = computed(() =>
+    timeFor(
+      askedMaps(this.design())
+        .filter(({ ask }) => ask!.do === 'name')
+        .reduce((sum, { map }) => sum + this.expand(map!).length, 0),
+    ),
+  );
   protected readonly quizTiming = computed(() =>
     this.quiz.hasValue() ? this.quiz.value().timing : 'speed',
   );
@@ -268,9 +320,15 @@ export class StudioPage {
     return name.charAt(0).toUpperCase() + name.slice(1);
   });
   protected readonly name = linkedSignal(() => this.typedName() ?? this.suggestedName());
-  protected readonly texts = computed(() =>
-    blocks(this.design()).filter((block) => block.block === 'text' && block.text.trim()),
-  );
+  /** What may come along with a shared layout, each time. */
+  protected readonly texts = computed(() => [
+    ...blocks(this.design())
+      .filter((block) => block.block === 'text' && block.text.trim())
+      .map(({ id, text }) => ({ id, label: text.trim() })),
+    ...fields(this.design())
+      .filter(({ field }) => field!.how === 'list' && field!.list === 'own')
+      .map(({ id, field }) => ({ id, label: lines(field!.own).join(', ') })),
+  ]);
 
   constructor() {
     useQuizTexts();
@@ -293,6 +351,16 @@ export class StudioPage {
         untracked(() => this.openStored(this.quiz.value()!));
       }
     });
+    // The files that the sets of the question's maps are read from.
+    effect(() => {
+      for (const { map } of blocks(this.design())) {
+        if (map?.set) {
+          this.sets.load(map.set).catch(() => undefined);
+        }
+      }
+    });
+    effect(() => this.suggest('maxPoints', this.suggestedPoints(), this.own.points));
+    effect(() => this.suggest('timeLimitSeconds', this.suggestedTime(), this.own.time));
     // Uploaded pictures go into their blocks.
     effect(() => {
       for (const [id, upload] of this.uploads()) {
@@ -305,6 +373,24 @@ export class StudioPage {
         }
       }
     });
+  }
+
+  private suggest(setting: 'maxPoints' | 'timeLimitSeconds', value: number, own: boolean): void {
+    untracked(() => {
+      if (this.view() === 'build' && !own) {
+        this.settings.update((settings) => ({ ...settings, [setting]: String(value) }));
+      }
+    });
+  }
+
+  /** The host's own value of a setting. */
+  protected typed(
+    setting: 'maxPoints' | 'timeLimitSeconds' | 'readingTimeSeconds' | 'minusWrong' | 'minusMissed',
+    event: Event,
+  ): void {
+    this.own.points ||= setting === 'maxPoints';
+    this.own.time ||= setting === 'timeLimitSeconds';
+    this.settingsForm[setting]().value.set((event.target as HTMLInputElement).value);
   }
 
   private effective(timing: Settings['timing']): Timing {
@@ -322,10 +408,13 @@ export class StudioPage {
     this.open(fromDesign(question.design), settingsOf(question));
   }
 
-  private open(model: Model, settings = newSettings(model, this.quizTiming())): void {
+  /** With `settings`, those of a question that is there already, which are then its own. */
+  private open(model: Model, settings?: Settings): void {
+    this.own.time = this.own.points = !!settings;
+    settings ??= newSettings(model, this.quizTiming());
     this.design.set(model);
     this.settings.set(settings);
-    this.base.set(JSON.stringify(bodyOf(model, settings)));
+    this.base.set(JSON.stringify(bodyOf(model, settings, this.expand)));
     this.openedShape.set(shape(typeDesign(model, new Set())));
     this.resetSharing();
     this.view.set('build');
@@ -358,6 +447,21 @@ export class StudioPage {
     );
   }
 
+  /** A question of a ready-made quiz, as it is, to change or to save at once. */
+  protected beginReady(question: Question): void {
+    this.open(fromDesign(question.design!, { copy: true }), settingsOf(question));
+  }
+
+  /** A stored question as the studio would send it, so that the two can be compared. */
+  private canonical(question: Question): string {
+    const model = fromDesign(question.design!);
+    return JSON.stringify(bodyOf(model, settingsOf(question), this.expand));
+  }
+
+  private body(): DesignQuestionBody {
+    return bodyOf(this.design(), this.settings(), this.expand);
+  }
+
   /** An old kind of question: the quiz's page has its editor. */
   protected beginOld(typeId: string): void {
     this.newQuestion.type.set(typeId);
@@ -367,9 +471,7 @@ export class StudioPage {
   private dirty(): boolean {
     return (
       this.view() === 'build' &&
-      (this.pending() ||
-        this.busy() ||
-        JSON.stringify(bodyOf(this.design(), this.settings())) !== this.base())
+      (this.pending() || this.busy() || JSON.stringify(this.body()) !== this.base())
     );
   }
 
@@ -513,7 +615,7 @@ export class StudioPage {
       this.focus('#type-name');
       return;
     }
-    const body = bodyOf(this.design(), this.settings());
+    const body = this.body();
     const sent = JSON.stringify(body);
     const layout = this.layout();
     const target = this.target();
@@ -615,8 +717,8 @@ export class StudioPage {
       return 'editor.changedToUneditable';
     }
     this.target.set(current.id);
-    const stored = canonical(current);
-    if (stored === JSON.stringify(bodyOf(this.design(), this.settings()))) {
+    const stored = this.canonical(current);
+    if (stored === JSON.stringify(this.body())) {
       this.base.set(stored);
       return 'editor.alreadySaved';
     }
@@ -645,8 +747,9 @@ export class StudioPage {
 
   protected readonly asksForReload = asksForReload;
   protected readonly faultKey = (fault: FieldError) => fieldErrorKey(fault.kind);
-  protected readonly errorsOf = (field: 'timeLimitSeconds' | 'readingTimeSeconds' | 'maxPoints') =>
-    this.settingsForm[field]().errors();
+  protected readonly errorsOf = (
+    field: 'timeLimitSeconds' | 'readingTimeSeconds' | 'maxPoints' | 'minusWrong' | 'minusMissed',
+  ) => this.settingsForm[field]().errors();
   protected readonly hasAreas = computed(() => areas(this.design()).length > 0);
 
   private nameOf(type: QuestionType): string {

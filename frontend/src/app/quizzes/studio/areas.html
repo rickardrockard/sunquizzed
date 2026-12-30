@@ -68,7 +68,7 @@
           <div
             class="block"
             [class.answer]="picks(area)"
-            [class.mapped]="block.block === 'map'"
+            [class.mapped]="block.block === 'map' || block.block === 'field'"
             [attr.data-block]="block.id"
           >
             <ng-template #acts>
@@ -98,7 +98,11 @@
               <span class="kind"><app-icon name="map" />{{ 'studio.addMap' | translate }}</span>
               <ng-container [ngTemplateOutlet]="acts" />
             }
-            @if (picks(area)) {
+            @if (block.block === 'field') {
+              <span class="kind"><app-icon name="field" />{{ 'studio.addField' | translate }}</span>
+              <ng-container [ngTemplateOutlet]="acts" />
+            }
+            @if (picks(area) && block.block !== 'field') {
               <app-answer-mark [index]="k" />
             }
             <div class="main">
@@ -107,7 +111,14 @@
                   [design]="design()"
                   (designChange)="design.set($event)"
                   [blockId]="block.id"
-                  [asked]="block.id === pinMap()"
+                  [asked]="asked(block.id)"
+                  [points]="points()"
+                />
+              } @else if (block.block === 'field') {
+                <app-studio-field
+                  [design]="design()"
+                  (designChange)="design.set($event)"
+                  [blockId]="block.id"
                   [points]="points()"
                 />
               } @else if (block.block === 'text') {
@@ -147,19 +158,19 @@
                 </button>
               }
             </div>
-            @if (picks(area)) {
+            @if (picks(area) && block.block !== 'field') {
               <button
                 type="button"
                 class="rightb"
-                [class.nudge]="nudge() && !click()?.right?.includes(block.id)"
-                [attr.aria-pressed]="!!click()?.right?.includes(block.id)"
+                [class.nudge]="nudge() && !click().right.includes(block.id)"
+                [attr.aria-pressed]="click().right.includes(block.id)"
                 [attr.aria-label]="'studio.rightNamed' | translate: params"
                 (click)="mark(block.id)"
               >
                 <span class="ring"><app-icon name="check" /></span>{{ 'studio.right' | translate }}
               </button>
             }
-            @if (block.block !== 'map') {
+            @if (block.block !== 'map' && block.block !== 'field') {
               <ng-container [ngTemplateOutlet]="acts" />
             }
           </div>
@@ -184,13 +195,21 @@
             [disabled]="noMoreAnswers(area)"
             (chosen)="add(area, $event)"
           />
-          <label class="switch">
-            <input type="checkbox" role="switch" [checked]="area.answers" (change)="toggle(area)" />
-            {{ (hasMap(area) ? 'studio.pinHere' : 'studio.answerHere') | translate }}
-          </label>
+          @if (switched(area)) {
+            <label class="switch">
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="area.answers"
+                (change)="toggle(area)"
+              />
+              {{ (hasMap(area) ? 'studio.pinHere' : 'studio.answerHere') | translate }}
+            </label>
+          }
         </div>
 
-        @if (area.id === lastClick() && click(); as ask) {
+        @if (area.id === lastClick()) {
+          @let ask = click();
           <div class="pick" role="group" [attr.aria-label]="'studio.pick' | translate">
             <span class="strong">{{ 'studio.pick' | translate }}</span>
             <span class="seg">

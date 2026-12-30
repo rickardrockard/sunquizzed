@@ -17,6 +17,7 @@ const ENTRIES: { block: Block['block']; icon: string; name: string; about: strin
   { block: 'text', icon: 'text', name: 'studio.addText', about: 'studio.menu.text' },
   { block: 'media', icon: 'image', name: 'studio.addPicture', about: 'studio.menu.picture' },
   { block: 'map', icon: 'map', name: 'studio.addMap', about: 'studio.menu.map' },
+  { block: 'field', icon: 'field', name: 'studio.addField', about: 'studio.menu.field' },
 ];
 
 /**

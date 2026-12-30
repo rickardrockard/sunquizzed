@@ -48,7 +48,7 @@ class ApiTest extends PostgresTest {
 		assertThat(response.statusCode()).isEqualTo(200);
 		assertThat(response.headers().firstValue("content-type")).hasValue("application/json");
 		assertThat(response.body())
-				.isEqualTo("{\"message\":\"Welcome to Sunquizzed\",\"mapVersion\":\"" + map.version() + "\"}");
+				.isEqualTo("{\"message\":\"Welcome to Sunquizzed\",\"mapVersion\":\"" + map.version() + "\",\"version\":\"dev\"}");
 	}
 
 	@Test

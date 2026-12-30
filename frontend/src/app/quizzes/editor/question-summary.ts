@@ -1,15 +1,19 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Ask, DesignBlock, TypedRight } from '../../game/design/design';
 import { Target } from '../../map/map';
 import { Timing } from '../../game/game-state';
 import { MapData, countryOf } from '../../map/map-data';
-import type { Shape } from '../../map/shapes';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
 import { OrStored } from '../blocks/or-stored';
 import { MediaPreview } from '../media/media-preview';
 import { canEditQuestion, contentBlock, inputBlock, plainText } from '../blocks/registry';
 import { Question, QuestionType } from '../quiz-api';
+import { MapSet, MapSettings } from '../studio/model';
+import { Sets } from '../studio/sets';
+
+type SummaryBlock = DesignBlock & { set?: MapSet };
 
 /** A question as it is stored, with the correct answers named in words. */
 @Component({
@@ -170,36 +174,39 @@ export class QuestionSummary {
     if (!design) {
       return null;
     }
-    const ask = design.asks[0];
-    const all = design.rows.flat().flatMap((area) => area.blocks);
-    // With a pin the answer is a place on the map, not a list of blocks.
-    const picked = ask.do === 'click';
+    const all = design.rows.flat().flatMap((area) => area.blocks as SummaryBlock[]);
+    const click = design.asks.find((ask) => ask.do === 'click');
+    // What is answered on a map or typed is not a list of blocks.
+    const answered = new Set(design.asks.flatMap((ask) => ask.blocks));
     return {
-      shown: all.filter((block) => !ask.blocks.includes(block.id)),
-      chosen: picked ? all.filter((block) => ask.blocks.includes(block.id)) : [],
-      right: picked ? ((ask.right ?? []) as string[]) : [],
+      shown: all.filter((block) => !answered.has(block.id)),
+      chosen: all.filter((block) => click?.blocks.includes(block.id)),
+      right: (click?.right ?? []) as string[],
+      // Asked on a map or in a field, each with its block.
+      others: design.asks
+        .filter((ask) => ask.do !== 'click')
+        .map((ask) => ({ ask, block: all.find((block) => block.id === ask.blocks[0])! })),
     };
   });
 
-  /** What is right for a pin. */
-  private readonly target = computed(() => {
-    const ask = this.question().design?.asks[0];
-    return ask?.do === 'pin' ? (ask.right as Target | undefined) : undefined;
-  });
-
   private readonly maps = inject(MapData);
+  private readonly sets = inject(Sets);
   private readonly translate = inject(TranslateService);
-  /** A country or region has only an id in the question: its name is in the map's files. */
-  private readonly area = signal<Shape | undefined>(undefined);
+  /** A country, region or place has only an id in the question: its name is in the map's files. */
+  private readonly arrived = signal(0);
 
   constructor() {
     effect(() => {
-      const target = this.target();
-      if (target && 'area' in target) {
-        void this.maps.load(countryOf(target.area) ?? undefined).then(
-          () => this.area.set(this.maps.shape(target.area)),
-          () => undefined,
-        );
+      for (const { ask, block } of this.parts()?.others ?? []) {
+        const right = ask.right as (Target & TypedRight) | undefined;
+        const loaded = () => this.arrived.update((count) => count + 1);
+        if (ask.do === 'pin' && right && 'area' in right) {
+          void this.maps.load(countryOf(right.area) ?? undefined).then(loaded, () => undefined);
+        } else if (ask.do === 'type' && right?.items && typeof block.list === 'string') {
+          void this.maps.items([block.list]).then(loaded, () => undefined);
+        } else if (ask.do === 'name' && block.set) {
+          void this.sets.load(block.set).catch(() => undefined);
+        }
       }
     });
   }
@@ -237,7 +244,9 @@ export class QuestionSummary {
     const definition = this.definition();
     return definition ? inputBlock(definition) : undefined;
   });
-  protected readonly marked = computed(() => !this.target() && (this.inputBlock()?.marks ?? true));
+  protected readonly marked = computed(
+    () => !this.parts()?.others.length && (this.inputBlock()?.marks ?? true),
+  );
   protected readonly none = computed(() =>
     this.answers().length ? undefined : this.inputBlock()?.none,
   );
@@ -252,17 +261,20 @@ export class QuestionSummary {
       partner?: string;
     }[] => {
       const parts = this.parts();
-      const target = this.target();
-      if (target) {
-        return [{ id: 'pin', text: this.nameOf(target), correct: true }];
-      }
       if (parts) {
-        return parts.chosen.map(({ id, text, file }) => ({
-          id,
-          text: text ?? '',
-          file,
-          correct: parts.right.includes(id),
-        }));
+        return [
+          ...parts.others.map(({ ask, block }) => ({
+            id: ask.id,
+            text: this.said(ask, block),
+            correct: true,
+          })),
+          ...parts.chosen.map(({ id, text, file }) => ({
+            id,
+            text: text ?? '',
+            file,
+            correct: parts.right.includes(id),
+          })),
+        ];
       }
       const definition = this.definition();
       const block = definition && inputBlock(definition);
@@ -276,12 +288,30 @@ export class QuestionSummary {
     },
   );
 
-  private nameOf(target: Target): string {
+  /** In words, what is right on a map or in a field. */
+  private said(ask: Ask, block: SummaryBlock): string {
     this.language();
-    if (!('area' in target)) {
-      return target.name ?? '';
+    this.arrived();
+    if (ask.do === 'name') {
+      return this.translate.instant('editor.toName', {
+        count: this.sets.expand(block as MapSettings).length,
+      });
     }
-    const shape = this.area();
-    return shape ? this.maps.name(shape) : this.translate.instant('editor.pinArea');
+    if (ask.do === 'pin') {
+      const target = ask.right as Target;
+      if (!('area' in target)) {
+        return target.name ?? '';
+      }
+      const shape = this.maps.shape(target.area);
+      return shape ? this.maps.name(shape) : this.translate.instant('editor.pinArea');
+    }
+    const right = (ask.right ?? {}) as TypedRight;
+    if (right.value !== undefined) {
+      return [right.value.toLocaleString(this.language() ?? 'en'), block.unit].join(' ').trim();
+    }
+    const items = right.items?.map((id) =>
+      Array.isArray(block.list) ? id : this.maps.nameOf(id) || id,
+    );
+    return (items ?? right.texts ?? []).join(', ');
   }
 }
