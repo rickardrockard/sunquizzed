@@ -76,7 +76,7 @@ test('files are uploaded, served safely and in ranges, and deleted', async ({ pa
     expect(jumped.duration).toBeGreaterThan(5);
 
     // Turned away by nginx, by its size, and by the backend, by its kind: both say which.
-    for (const size of [16, 6]) {
+    for (const size of [51, 6]) {
       const large = Buffer.alloc(size * 1024 * 1024);
       png(4, 4).copy(large);
       const refused = await upload(request, base, large);

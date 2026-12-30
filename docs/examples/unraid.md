@@ -210,7 +210,7 @@ server {
     listen [::]:443 ssl;
     server_name quiz.*;
     include /config/nginx/ssl.conf;
-    client_max_body_size 20m;
+    client_max_body_size 60m;
     location / {
         proxy_http_version 1.1;
         proxy_set_header Connection "";

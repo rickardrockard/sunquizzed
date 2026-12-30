@@ -208,7 +208,7 @@ services:
       # The limits of uploaded files. See "Media files" in README.md.
       MEDIA_IMAGE_MB: &media-image-mb ${MEDIA_IMAGE_MB:-5}
       MEDIA_SOUND_MB: &media-sound-mb ${MEDIA_SOUND_MB:-5}
-      MEDIA_VIDEO_MB: &media-video-mb ${MEDIA_VIDEO_MB:-15}
+      MEDIA_VIDEO_MB: &media-video-mb ${MEDIA_VIDEO_MB:-50}
       MEDIA_TOTAL_GB: ${MEDIA_TOTAL_GB:-100}
       MEDIA_USER_GB: ${MEDIA_USER_GB:-10}
       # "ecs" for JSON lines. See "Logs and metrics" in README.md.

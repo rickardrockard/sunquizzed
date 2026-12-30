@@ -120,6 +120,7 @@
       "tooLarge": "The file is {{size}}, and at most {{limit}} is allowed. Choose a smaller file, or a shorter clip.",
       "tooLargeUnknown": "The file is too large. Choose a smaller file, or a shorter clip.",
       "tooLargeForProxy": "A server in front of the app refused the file as too large. Whoever runs the server has to raise its limit.",
+      "brokenOff": "The upload broke off. A server in front of the app may refuse files this large: whoever runs the server can raise its limit. Otherwise check the connection and try again.",
       "wrongFile": "This file cannot be used. Use a picture, MP3 or M4A sound, or MP4 or MOV video with H.264.",
       "wrongSound": "This sound cannot be used. Use MP3, or M4A with AAC.",
       "wrongVideo": "This video cannot be used. Use MP4 or MOV with H.264, and AAC if it has sound. On an iPhone, set Settings, Camera, Formats to “Most Compatible” and record again.",

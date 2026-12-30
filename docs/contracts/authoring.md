@@ -52,7 +52,7 @@ PATCH /api/question-types/{id}  name, hidden or both; 200, or question_type_not_
 ADR 0016 and 0017.
 
 ```
-GET    /api/media                 200 {"files":[...],"used":312000,"max":107374182400,"ownUsed":312000,"ownMax":10737418240,"limits":{"image":5242880,"sound":5242880,"video":15728640}}
+GET    /api/media                 200 {"files":[...],"used":312000,"max":107374182400,"ownUsed":312000,"ownMax":10737418240,"limits":{"image":5242880,"sound":5242880,"video":52428800}}
 POST   /api/media?name=beach.jpg  the bytes as body, not as a form; 201 with a file
 DELETE /api/media/{file}          204, also if gone or another's; or 409 media_in_use
 GET    /media/{file}              the bytes, for anyone, in ranges; or 404
