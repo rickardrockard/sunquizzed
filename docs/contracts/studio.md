@@ -19,7 +19,7 @@ Questions with a `design` (ADR 0027, 0028), beside those in [authoring](authorin
 | `id` | 1-36 from `a-z0-9-`, once in the design; the client makes random ones, as players see them |
 | `text` | 1-300 characters |
 | `file` | an own picture; sound and video are `invalid`. The server adds `width` and `height` |
-| `asks` | 1-4; a block is in at most one. M12-04 builds the judging, the map's task the rest |
+| `asks` | exactly 1 |
 | `asks[].blocks` | for `click` 2-12 ids of blocks |
 | `pick` | `one` or `many` |
 | `right` | at least 1 of `blocks` |
@@ -30,38 +30,48 @@ Faults have pointers such as `/design/rows/1/0/blocks/0/text`. An id in `asks` t
 
 Clients leave out empty blocks, and areas without blocks, before they send.
 
-With several asks, the least right of them decides the share.
-
 ## Map
 
 ```json
-{"id":"m1","block":"map","view":{"west":-25,"south":34,"east":45,"north":71},"country":"SE","layers":["borders","regions"],"mark":{"area":"SE-M"}}
+{"id":"m1","block":"map","view":{"west":-25,"south":34,"east":45,"north":71},"country":"SE","layers":["borders","regions"],
+ "marks":[{"area":"SE-M"},{"lat":59.33,"lon":18.07,"name":"Stockholm"}]}
 {"id":"k1","do":"pin","blocks":["m1"],"right":{"area":"BF"}}
 {"id":"k1","do":"pin","blocks":["m1"],"right":{"lat":42.7,"lon":23.32,"name":"Sofia","full":50,"none":1000}}
 ```
 
 | Value | Limits |
 |---|---|
-| `view` | what is shown, in degrees: west < east, south < north, within 180 and 85, at least 0.1 each way. The whole world or a country is only a box that the studio fills in |
-| `country` | left out, or the id of a country whose regions can be drawn |
-| `layers` | 0-9 of `borders`, `names`, `capitals`, `towns`, `townNames`, `water`; and with `country`: `regions`, `regionNames`, `around` (the countries around it), otherwise `invalid`. Coasts are always drawn |
-| `mark` | left out, or an area or place shown to all from the start; `invalid` on a map in an ask |
+| `view` | what is shown, in degrees: west < east, south < north, within 180 and 85, at least 0.05 each way. The whole world or a country is only a box that the studio fills in |
+| `country` | left out, or the id of a country that has regions, which can then be drawn |
+| `layers` | 0-9, once each, of `borders`, `names`, `capitals`, `towns`, `townNames`, `water`; and with `country`: `regions`, `regionNames`, `around` (the countries around it), otherwise `invalid`. Coasts are always drawn |
+| `marks` | left out, or 1-100 areas or places that stand out from the start, on any map, also one that is not answered on |
 | `blocks` of a `pin` | 1, a map |
-| `right` | an `area`: a country's or region's id, otherwise `unknown`; or a place: `lat`, `lon`, `name` (1-100 characters), and in km `full` 1-5,000 and `none` from `full` to 20,000 |
+| `right` | an area or a place; a place has also, in km, `full` 1-5,000 and `none` from `full` to 20,000 |
+| an area | `area`: the id of a country or region, otherwise `unknown` |
+| a place | `lat` within 85, `lon` within 180, `name` 1-100 characters |
 
-**Right.** An area: inside it, or just outside: M12-04 has the distances. A place: share 1 within `full`, 0 from `none`, evenly between.
+A question can thus mark something on the map and ask for it in any way: a map with `marks`, and answers to click on.
+
+**Right.** An area: the pin is inside its outline, with no margin (user, 2026-12-30): what is drawn is what is judged, in the same files. A place: share 1 within `full`, 0 from `none`, evenly between.
 
 **Partly right is rounded down:** points are `round(max × speed)` with the share 1, and otherwise `floor(max × share × speed)`. So with 1 point only a fully right answer counts.
 
-**In a type** `mark` and `right` are refused; the rest is part of the layout.
+**In a type** `marks` and `right` are `invalid`; the rest is part of the layout.
 
-**While the question is open** the server leaves out of `layers` those that name what is right, for all, the host's screen too: `names` for a country, `regionNames` for a region, `townNames` for a place. Clients never write the name of a town that has the name of its country or region, on a map that is to be answered: it cannot know whether that matters.
+**While reading,** a map in an ask is `{"id":"m1","block":"map","hidden":true}`, and clients begin to fetch its files.
+
+**Until the question is closed** the server leaves out, for all, the host's screen too:
+
+- from `layers`, those that name what is right: `names` for a country, `regionNames` for a region, `townNames` for a place;
+- `name` in `marks`. Clients then draw no name for anything marked.
+
+The id of a marked area remains, as a browser needs it to draw; one who looks inside the browser can read it. Clients never write the name of a town that has the name of its country or region, on a map with an ask or marks: they cannot know whether that matters.
 
 **`answer`**: `{"k1":{"lat":42.1,"lon":23.9}}`; the server keeps 4 decimals. **`solution`**: `{"k1":<right>}`; clients tell the distance to a place themselves.
 
-**`answers.pins`**, for the host once closed, in place of `counts` for that ask: `{"k1":[{"lat":42.1,"lon":23.9,"nickname":"Åsa","share":0.94}]}`, nearest or most right first.
+**`answers.given`**, for the host once closed, in place of `counts` for that ask: `{"k1":[{"answer":{"lat":42.1,"lon":23.9},"nickname":"Åsa","share":0.94}]}`, most right first, then by arrival.
 
-**Files:** `GET /api/map/<hash>/<file>`, see M12-03. The hash is `mapVersion` in `GET /api/info`. Fetched only by pages that show a map, names and regions only when needed.
+**Files:** `GET /api/map/<hash>/<file>`, see `scripts/map/README.md`. The hash is `mapVersion` in `GET /api/info`. Fetched only by pages that show a map; names and regions only when needed.
 
 ## In a quiz
 
@@ -86,6 +96,7 @@ A type has either `design`, or `content`, `input` and `scoring`. All of `GET`, `
 | `d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62` | Pick the right answer | text; click one: 4 texts |
 | `4b96e3d8-0f52-47ac-a6c1-e83b7d15f9a0` | Pick the right picture | text; click one: 4 pictures |
 | `f05a7c26-91de-4b38-b4f7-52d8c06e3a19` | Picture beside the answers | text; picture beside click one: 3 texts |
+| `6bb34e90-1363-486d-a292-ede9e9421bfa` | Pin on the map | text; pin on a map: `view` -180, -60, 180, 80, `layers` `borders` |
 
 Clients translate `questionType.<id>.name` and `questionType.<id>.texts.<block id>`. A question copied from one holds the host's language.
 
