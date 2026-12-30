@@ -74,7 +74,7 @@ interface Trial {
       </header>
 
       <!-- Its room is kept: nothing below moves when it speaks. -->
-      <p class="status soft" role="status">
+      <p class="note soft" role="status">
         @if (opening()) {
           {{ 'trial.starting' | translate }}
         } @else if (session.ended() && !finished()) {
@@ -176,7 +176,7 @@ interface Trial {
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .status {
+    .note {
       min-height: 1.5em;
       text-align: center;
     }
@@ -187,7 +187,9 @@ interface Trial {
     }
     .switch .button {
       flex-wrap: wrap;
+      align-content: center;
       justify-content: center;
+      padding-inline: var(--space-2);
     }
     .waits {
       display: flex;
