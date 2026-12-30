@@ -325,6 +325,8 @@ bash run-app.sh
 
 If you built the image before, first keep it (`docker tag sunquizzed sunquizzed:before`, the name to go back to) and change `sunquizzed` at the end of `run-app.sh` to `ghcr.io/rickardrockard/sunquizzed:latest`. If you still build it, do step 2 again after `git pull`, and then the last three commands with `sunquizzed`.
 
+**Whether it took:** the version that runs is at the bottom of the start page, the host's pages and the administrator's.
+
 Changes to Keycloak's realm and new Keycloak versions are told in the release notes: the realm is imported only once. With the project's Keycloak image, build and copy it again instead of the `keycloak-files` and `restart` lines, and run `bash run-keycloak.sh`.
 
 **To go back,** name the version from before in `run-app.sh`, such as `:1.0.0` for `:latest` (`docker run --rm ghcr.io/rickardrockard/sunquizzed:latest version` tells what you have, before you upgrade), run `bash run-app.sh`, and restore the backup.

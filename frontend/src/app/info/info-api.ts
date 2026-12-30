@@ -3,6 +3,8 @@ import { Service } from '@angular/core';
 
 export interface AppInfo {
   message: string;
+  /** Which version of the app runs on the server, as `sunquizzed-start version` says it. */
+  version?: string;
 }
 
 @Service()
@@ -16,9 +18,9 @@ export class InfoApi {
 }
 
 function parseAppInfo(body: unknown): AppInfo {
-  const message = (body as Partial<AppInfo> | null)?.message;
+  const { message, version } = (body ?? {}) as Partial<AppInfo>;
   if (typeof message !== 'string') {
     throw new Error('Unexpected response from /api/info');
   }
-  return { message };
+  return { message, version: typeof version === 'string' ? version : undefined };
 }
