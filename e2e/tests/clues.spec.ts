@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
 
 // A question with clues, for fewer and fewer points: one brought by the host, one by the time, on
-// two phones, with a reload in between, and nothing of a clue sent before it comes.
+// two phones, with a reload in between, and nothing of a clue sent before it comes. Then changed.
 
 const CLUES = ['More sheep than people live there.', 'Its capital is Wellington.'];
 let quiz: string;
@@ -126,4 +126,15 @@ test('clues come one after another, for fewer points', async ({ browser, page })
     }
   }
   await Promise.all([anna, bo].map(({ phone }) => phone.context().close()));
+
+  // Opened again in the studio and changed, its clues and their points are still there.
+  await page.goto(`/quizzes/${quiz}`);
+  await page.getByRole('button', { name: 'Edit question 1' }).click();
+  await page.locator('textarea').first().fill('Which country is it?');
+  await page.getByRole('button', { name: 'Save question' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const { questions } = await (await page.request.get(`/api/quizzes/${quiz}`)).json();
+  const { rows, stepPoints } = questions[0].design;
+  expect(stepPoints).toEqual([600, 300]);
+  expect(rows[0][0].blocks.map((block: { step?: number }) => block.step ?? 1)).toEqual([1, 2, 3]);
 });
