@@ -28,8 +28,10 @@ map $http_upgrade $upgrade_connection {
 }
 
 # The backend and Keycloak, written at start-up by 05-check-backend-url.sh. A name that is not there
-# while a container is replaced is looked up again soon: until then, its requests fail.
+# while a container is replaced is looked up again soon: until then, its requests fail, or go to its
+# old address. After a lookup that failed, nginx waits resolver_timeout, not "valid".
 resolver ${NGINX_LOCAL_RESOLVERS} valid=2s;
+resolver_timeout 2s;
 include /tmp/upstreams.conf;
 
 # The client's address, which behind the trusted proxy is $remote_addr as that proxy told it, with an

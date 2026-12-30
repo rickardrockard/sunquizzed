@@ -122,6 +122,7 @@ test('a lapsed login is offered to be renewed or left, and logging out forgets t
 
 test('the pages of Keycloak open in the language chosen in the app', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Language' }).click();
   await page.getByRole('button', { name: 'Svenska' }).click();
 
   await page.getByRole('link', { name: 'Logga in' }).click();

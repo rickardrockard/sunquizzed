@@ -12,7 +12,7 @@ import { SETTLE } from '../game/settle';
   template: `
     <div class="row">
       <button type="button" class="button cancel" (click)="cancelled.emit()" data-first-focus>
-        {{ 'admin.cancel' | translate }}
+        {{ no() | translate }}
       </button>
       <button
         type="button"
@@ -28,6 +28,8 @@ import { SETTLE } from '../game/settle';
 export class Confirm {
   /** Translation key of the button that does it. */
   readonly yes = input.required<string>();
+  /** Translation key of the button that does not. */
+  readonly no = input('admin.cancel');
   readonly busy = input(false);
   readonly cancelled = output();
   readonly confirmed = output();

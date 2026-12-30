@@ -13,6 +13,12 @@ on:
     paths-ignore: ['docs/**', '**.md']
   # By hand: every job.
   workflow_dispatch:
+  # From publish.yml, on the commit of a version tag: every job, as a push of a tag is no push to main.
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,7 +33,7 @@ jobs:
   # the rule on main counts as passed. That is why the rule must name this job too: if it fails,
   # the others are skipped.
   check:
-    if: ${{ !github.event.pull_request.draft }}
+    if: ${{ inputs.release || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -49,17 +55,18 @@ jobs:
         env:
           # The checkout of a pull request is its merge into the base, the first parent.
           BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+          EVENT: ${{ inputs.release && 'workflow_dispatch' || github.event_name }}
         run: |
           changed="$RUNNER_TEMP/changed"
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] ||
+          if [ "$EVENT" = workflow_dispatch ] ||
               ! git diff --no-renames --name-only "$BASE" HEAD > "$changed"; then
             echo unknown > "$changed"
           fi
           cat "$changed"
-          scripts/ci/affected.sh "$GITHUB_EVENT_NAME" < "$changed" | tee -a "$GITHUB_OUTPUT"
+          scripts/ci/affected.sh "$EVENT" < "$changed" | tee -a "$GITHUB_OUTPUT"
       # Pull requests are where it guards main, and a commit to main was checked when it was made.
       - name: Project check
-        if: github.event_name != 'push'
+        if: inputs.release || github.event_name != 'push'
         run: scripts/ci/check.sh
 
   backend:
@@ -77,7 +84,7 @@ jobs:
           key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: maven-
       - name: Build and test
-        run: scripts/ci/backend.sh ${{ github.event_name == 'push' && '--cache-only' || '' }}
+        run: scripts/ci/backend.sh ${{ github.event_name == 'push' && !inputs.release && '--cache-only' || '' }}
 
   frontend:
     needs: check
@@ -94,7 +101,7 @@ jobs:
           key: npm-${{ hashFiles('frontend/package-lock.json') }}
           restore-keys: npm-
       - name: Build, lint and test
-        run: scripts/ci/frontend.sh ${{ github.event_name == 'push' && '--cache-only' || '' }}
+        run: scripts/ci/frontend.sh ${{ github.event_name == 'push' && !inputs.release && '--cache-only' || '' }}
 
   images:
     needs: check
@@ -136,7 +143,7 @@ jobs:
           cache-from: type=gha,scope=keycloak
           cache-to: type=gha,scope=keycloak,mode=max
       - name: Start-up checks and browser tests
-        if: github.event_name != 'push'
+        if: inputs.release || github.event_name != 'push'
         run: scripts/ci/images.sh --no-build
 
   # Beside images: it starts a stack of its own, twice.

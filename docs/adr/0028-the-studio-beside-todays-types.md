@@ -1,40 +1,35 @@
 # 0028: The studio starts beside today's types
 
-Status: proposed (2026-12-30). Introduces [ADR 0027](0027-questions-of-areas-and-blocks.md)
+Status: accepted (user, 2026-12-30). Introduces [ADR 0027](0027-questions-of-areas-and-blocks.md)
 
 ## Context
 
-M11 only has clicking, so free text and pairs cannot become designs yet. Quizzes must keep working, and ADR 0006 allows one stored format.
+M11 only has clicking, so free text and pairs cannot become designs yet. Quizzes must keep working.
 
 ## Decision
 
-**Two kinds until dragging and typing exist.** Old questions keep their type, editor and code. A new question to click on is made in the studio, whose suggestions replace the built-in choice types in the list; hosts' own types stay. The milestone with dragging and typing converts types, questions, history and saved games in one migration, and deletes the old blocks.
+**Two kinds until dragging and typing exist.** Old questions keep their type, editor and code. New questions to click on are made in the studio: its built-in types replace those for choices, except the ones with media, which stay until the studio has sound and video. Hosts' own types stay. The milestone with dragging and typing converts all in one migration and deletes the old blocks.
 
-**Stored:** `question` gets `design` (`jsonb`), with `format` 2; `block_values` is then null, and `type_id` only names the type it began from, or null. A type can hold a `design` instead of `blocks`. Checks demand exactly one of the two.
+**Stored:** `question` gets `design`, with `format` 2, and then neither type nor values. A type has `design` or `blocks`.
 
-**A type is saved only when the host asks,** with a name. The host ticks the texts that follow; pictures and what is right never do, as types are shared.
+**New layouts are shared** (user): when a question with a new layout is saved, a switch, on by default, also makes a type, with a name the host can change. It holds the layout, and only the texts that the host ticks: never pictures or what is right, as players who host could read them beforehand. The server refuses those two; the studio leaves out the texts.
 
-**In a game,** `LiveQuestion` holds either kind. `question.design` replaces `content` and `input`; `solution` is `{"<ask id>": right}`, `counts` `{"<ask id>":{"<block id>":11}}`. `Asks`, beside the old blocks in the module `questiontype`, checks, judges and counts. Timing, points, steps, rulings and connections stay.
+**Equal layouts** are stored once. The number of answers does not count: otherwise each number would be a type. A hidden type counts as existing, so that saving never shows it again by itself.
 
-**History and saved games** store the design as played and the answer by ask.
+**In a game** the design replaces content and input, beside today's fields (`docs/contracts/studio.md`). `Asks` checks, judges and counts. Timing, points, steps and connections stay. History and saved games store the design as played.
 
-**M11 builds:** rows and areas, `text` and pictures in `media`, one `click` ask of 2-12 blocks, `pick`, preview, types. At most 8 areas and 30 blocks. The server refuses other names.
+**Ready for later parts,** so that nothing is converted: ids on areas and asks, `asks` as a list, answers by ask, hidden blocks, registries by `block` and `do`, and unknown names refused, so that none is lost unseen.
 
-**M11 must already have,** so that nothing is converted later:
-
-- ids on areas (places to drag to) and asks, and answers by ask
-- `asks` as a list, though of one
-- hidden blocks
-- registries by `block` and by `do`; the preview uses the game's own components
-- unknown fields refused inside `design`, so that a later one is never lost unseen
+**Preview:** the game's own component, sized by its box and not the window.
 
 ## Alternatives
 
-- **Convert all in M11:** needs dragging and typing first, so the user would wait longer for something to try.
+- **Convert all in M11** needs dragging and typing first: a longer wait for something to try.
 - **Read old rows as designs, for good:** every reader then knows both.
+- **Types only on request** keeps the list short, but the user expects few players at first, and wants sharing.
+- **Sharing inside the saving of a question** ties the two together: a full list of types would stop the question.
 
 ## Consequences
 
 - Two editors for one milestone.
 - A downgrade past the first saved design needs a backup.
-- Contracts and `docs/architecture.md` change with the code, once this is accepted.

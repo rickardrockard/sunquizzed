@@ -159,14 +159,20 @@
       "linkYes": "Yes, make a new link",
       "removeTitle": "Remove the invite of {{name}}?",
       "removeText": "Its link stops working.",
-      "removeYes": "Yes, remove the invite"
+      "removeYes": "Yes, remove the invite",
+      "from": "From {{name}}",
+      "fromUnknown": "a user",
+      "fromName": "the invite from {{name}}",
+      "removeFromNamed": "Remove the invite from {{name}}",
+      "removeFromTitle": "Remove the invite from {{name}}?",
+      "removeFromText": "Its link stops working. The user does not get the invite back.",
+      "removedFrom": "The invite from {{name}} is removed."
     },
-    "link": {
-      "title": "Invite link",
-      "titleFor": "Invite link for {{email}}",
-      "warning": "It is not shown again. Copy it before you go on. A lost link can be replaced with a new one.",
-      "text": "Send it to the person yourself. It works once, until {{time}}.",
-      "localOnly": "This link works only on this computer. Open the app at the address that others use, and make a new link."
+    "userInvites": {
+      "label": "Invites left",
+      "help": "How many more invite links the user can make. Links already made keep working, also at 0, until you remove them under Invites.",
+      "save": "Save number",
+      "saved": "Saved."
     }
   }
 }

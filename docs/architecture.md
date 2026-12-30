@@ -4,9 +4,10 @@ Read only your task's contracts:
 
 | Contract | Contents |
 |---|---|
-| [`authoring.md`](contracts/authoring.md) | Quizzes, questions and question types with their limits, uploaded files |
+| [`authoring.md`](contracts/authoring.md) | Quizzes, questions, question types, uploaded files |
 | [`accounts.md`](contracts/accounts.md) | Login, sessions, history |
 | [`admin.md`](contracts/admin.md) | Registration, administrator |
+| [`studio.md`](contracts/studio.md) | Questions with a design (M11) |
 | [`live-game.md`](contracts/live-game.md) | Commands, live state, steps, rulings, answers, joining |
 
 ## Overview
@@ -40,7 +41,7 @@ A type has `content` blocks, an `input` and a `scoring` block with settings (ADR
 - **`scoring`**: `choice-match` holds `correct`, the option ids that an answer must match exactly. `text-match` holds `accepted`, texts that are right at once; the host rules on other answers. `pair-match` holds `pairs`, `{"<left id>":"<right id>"}` with every item once, which an answer must equal.
 - **Built-in types** exist with and without `media` last.
 - **Hosts make types** (ADR 0018), shared with everyone: one `text`, 0-3 `media`, and an input, which decides the scoring.
-- **Translation:** the frontend looks up `questionType.<id>.name` and `questionType.<id>.options.<option id>`, or shows the stored text. Nothing else depends on type ids.
+- **Translation:** the frontend looks up `questionType.<id>.name` and `questionType.<id>.options.<option id>`, or shows the stored text.
 - **Unknown block or type:** clients show what they can and say that a part is missing.
 - **Points** (ADR 0007, 0014): `round(max × share × speed)`. `share` is 1 or 0; `speed` is `0.5 + 0.5 × timeLeft / timeLimit` with the timing `speed`, otherwise 1.
 
@@ -66,7 +67,7 @@ Always `application/problem+json`; without `code`, not from the backend.
 - 403 `not_allowed` (wrong role), `player_removed`, `csrf_failed`, `registration_closed`, `invite_needed`, `wrong_password`
 - 404 `quiz_not_found`, `question_not_found`, `question_type_not_found`, `result_not_found`, `user_not_found`, `invite_not_found`, `not_found` (path), `game_not_found` (unknown PIN, or missing or wrong token)
 - 405 `method_not_allowed`
-- 409 `quiz_changed`, `media_in_use`, `invite_exists`, `too_many_question_types`, `too_many_quizzes`, and for games `too_many_games` (unfinished ones of the host), `answers_waiting`, `no_players` (starting), `quiz_not_playable` (no questions, or an unknown block), `nickname_taken`, `game_full`, `game_finished` (joining), `game_moved_on`, `question_closed`, `already_answered`, `not_playing`
+- 409 `quiz_changed`, `media_in_use`, `invite_exists`, `no_invites_left`, `too_many_question_types`, `too_many_quizzes`, and for games `too_many_games` (unfinished ones of the host), `answers_waiting`, `no_players` (starting), `quiz_not_playable` (no questions, or an unknown block), `nickname_taken`, `game_full`, `game_finished` (joining), `game_moved_on`, `question_closed`, `already_answered`, `not_playing`
 - 413 `file_too_large`, 415 `unsupported_file`, 507 `storage_full`, `own_storage_full`
 - 429 `too_many_attempts` (wrong PINs or administrator passwords, invite requests), `too_many_uploads` (10 at once), `too_many_connections` (live, per token). All limits, also on joins and tokenless connections: ADR 0020
 - 500 `internal_error`, 503 `database_unavailable`, `login_unavailable`

@@ -1,6 +1,6 @@
 # 0027: A question is areas, blocks and asks
 
-Status: proposed (2026-12-30). Would supersede ADR 0002, 0006 and 0018 in the studio; [ADR 0028](0028-the-studio-beside-todays-types.md) introduces it
+Status: accepted (user, 2026-12-30). Supersedes ADR 0002, 0006 and 0018 in the studio; [ADR 0028](0028-the-studio-beside-todays-types.md) introduces it
 
 ## Context
 
@@ -30,7 +30,7 @@ Seven questions as data: `docs/examples/studio/`.
 
 ## Alternatives
 
-- **More input blocks in today's model,** is least work now, but builds kinds one by one, which the user rejected.
+- **More input blocks in today's model** is least work now, but builds kinds one by one, which the user rejected.
 - **A type with gaps that questions fill,** as today: the host must tell type from question, and a varying number of answers needs repeated gaps.
 - **Free placing,** as on a slide, does not fit a phone.
 

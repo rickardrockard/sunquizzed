@@ -1,7 +1,12 @@
 // The logged-in host of the tests that write quizzes and open games. Each worker registers one of
 // its own, and removes it and what it owns when it is done.
 import { readFileSync } from 'node:fs';
-import { test as base, type BrowserContext, type APIRequestContext } from '@playwright/test';
+import {
+  expect,
+  test as base,
+  type BrowserContext,
+  type APIRequestContext,
+} from '@playwright/test';
 import { deleteUsers, newUser, refuseToTakeQuizzes, register } from './login';
 
 type State = Awaited<ReturnType<APIRequestContext['storageState']>>;
@@ -52,6 +57,19 @@ export const test = base.extend<
       ignoreHTTPSErrors: true,
     });
     await use(request);
+    // A host may have only so many games that are not over, and a worker has one host for all its
+    // tests: those that the test left are ended.
+    const running = await request.get('/api/games');
+    // Not for a test that has ended the login.
+    if (running.ok()) {
+      const { games } = (await running.json()) as {
+        games: { pin: string; role: string; token: string }[];
+      };
+      for (const { pin, token } of games.filter(({ role }) => role === 'host')) {
+        const headers = { 'Game-Token': token };
+        expect((await request.post(`/api/games/${pin}/finish`, { headers })).status()).toBe(204);
+      }
+    }
     await request.dispose();
   },
 });

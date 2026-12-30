@@ -6,7 +6,7 @@ import { question } from '../testing/questions';
 const PIN = '482913';
 
 /** The button itself, where it is on a page. */
-const offered = () => page.querySelector('app-language-choice > button[lang="sv"]');
+const offered = () => page.querySelector('app-language-choice > button[popovertarget]');
 
 let revision = 0;
 async function state(next: Partial<GameState>): Promise<void> {
@@ -30,7 +30,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('A button to change the language', () => {
+describe('A menu to change the language', () => {
+  it('names every language, and ticks the one in use', async () => {
+    await open('/no/such/page');
+
+    expect(offered()!.textContent!.trim()).toBe('Language');
+    const menu = document.getElementById(offered()!.getAttribute('popovertarget')!)!;
+    const items = [...menu.querySelectorAll('button')];
+    expect(items.map((item) => item.textContent!.trim())).toEqual(['English', 'Svenska']);
+    expect(items.map((item) => item.getAttribute('aria-current'))).toEqual(['true', null]);
+  });
+
   it('is on the start page', async () => {
     await open('/');
     await answer('GET', '/api/info', { message: 'Hi' });

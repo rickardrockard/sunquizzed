@@ -73,6 +73,23 @@
         </div>
       }
 
+      @if (inviteFailure(); as failure) {
+        <div shellFoot class="banner error" role="alert">
+          <app-icon name="alert" />
+          <div class="stack tight">
+            <p>{{ failure.key | translate }}</p>
+            @if (failure.outcomeUnknown) {
+              <p>{{ 'myInvites.unknownOutcome' | translate }}</p>
+            }
+            @if (failure.login) {
+              <a class="button" appLogin [newTab]="true">
+                {{ 'account.logInNewTab' | translate }}
+              </a>
+            }
+          </div>
+        </div>
+      }
+
       @if (unsure()) {
         <div shellFoot class="banner error" role="alert">
           <app-icon name="alert" />
@@ -140,6 +157,10 @@
             </div>
           }
         </div>
+        <!-- Last: it comes after the page, and moves nothing. -->
+        @for (user of [name]; track user) {
+          <app-account-invites (failed)="inviteFailure.set($event)" />
+        }
       } @else if (accounts.state().kind === 'failed') {
         <app-load-error [error]="$any(accounts.state()).error" (retry)="accounts.refresh()" />
       } @else if (accounts.state().kind !== 'unknown') {

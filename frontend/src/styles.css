@@ -624,7 +624,7 @@ h1.headline {
   font-size: var(--text-body);
   font-weight: var(--font-weight-normal);
 }
-.stage app-language-choice .button {
+.stage app-language-choice > .button {
   min-height: var(--size-target);
   color: var(--color-ink-soft);
 }

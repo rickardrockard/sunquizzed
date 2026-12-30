@@ -14,7 +14,7 @@ A multiplayer quiz game that anyone can host on their own server, and that frien
   - **History:** players see their own games with date, quiz, place, points and which questions they got right. Hosts see the final results of games they hosted, guests included. Users can delete their account themselves.
   - **Deleting:** a player's place and points stay for the host, without name and answers. A host's quizzes go; players with accounts keep their history.
   - **Passwords** may cross a local network unencrypted, with a warning in the README. Online use requires HTTPS.
-- Questions are built from blocks made by developers. Every combination of blocks is stored as a question type with a generated id, and every question refers to one. Types are shared with everyone by default; keeping one private may come later.
+- Questions are built from blocks made by developers. In the studio a question has a design of its own, and a new layout is shared as a type unless the host says no.
 - "Select all that apply" gives points only for exactly the correct options, never for a partly correct answer.
 - "Pick one" is a type of its own, answered with one press.
 - A correct answer gives 50–100 % of max points depending on speed. Timing is optional.
@@ -22,7 +22,7 @@ A multiplayer quiz game that anyone can host on their own server, and that frien
 
 ## Milestones
 
-Current: M10
+Current: M11
 
 | Id | Milestone | Done when | State |
 |---|---|---|---|
@@ -34,8 +34,8 @@ Current: M10
 | M6 | Host-defined questions | A host combines building blocks into a question, including one of pairing items, and finds it as a type that any host can reuse | done 2026-12-29 |
 | M7 | Production readiness | Metrics, logs, health checks, backup, rate limits, a security review and a load test | done 2026-12-30 |
 | M9 | Online at home | The app works behind any HTTPS proxy; an administrator approves invites and manages users and quizzes; a security review covers what is new | done 2026-12-30 |
-| M10 | Easy to host | On a home server, from finished images and without Compose, with an own PostgreSQL and Keycloak, friends play over the internet; the app is published | current |
-| M11 | Question studio | A host designs a question type from areas with text and images, tries it, and plays it by clicking | designing |
+| M10 | Easy to host | On a home server, from finished images and without Compose, with an own PostgreSQL and Keycloak, friends play over the internet; the app is published | built 2026-12-30, waits for a game with friends |
+| M11 | Question studio | A host designs a question type from areas with text and images, tries it, and plays it by clicking | current |
 
 Later milestones and ideas (also M8) are in `docs/backlog.md`. Read it when splitting a milestone, and delete what is done.
 

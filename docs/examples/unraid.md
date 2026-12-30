@@ -1,6 +1,6 @@
 # Example: the server is Unraid
 
-Unraid has Docker but not Docker Compose, and none is needed. Follow this page from the top: it goes through the steps of [Put it on the internet](../going-online.md), and says where to use the guide's text and where Unraid needs its own. The app's image is built on another computer and copied over. "Terminal" is Unraid's own.
+Unraid has Docker but not Docker Compose, and none is needed. Follow this page from the top: it goes through the steps of [Put it on the internet](../going-online.md), and says where to use the guide's text and where Unraid needs its own. "Terminal" is Unraid's own.
 
 | In the guide | On Unraid |
 |---|---|
@@ -18,17 +18,19 @@ Read [step 1](../going-online.md#1-before-you-start). Then, in Unraid:
 - Add two shares, `sunquizzed` and `backups`, with the array as primary storage. Do not export them, or `appdata`, to the network.
 - Turn on SSH (Settings, Management Access, **Use SSH**), to copy files to the server.
 
-## Step 2: build and copy
+## Step 2: get the app
 
-On the other computer, which needs Git and Docker:
+In the terminal:
 
 ```sh
-git clone <address of the repository> sunquizzed && cd sunquizzed
-docker build --platform linux/amd64 -f hosting/Dockerfile --build-arg VERSION=$(git rev-parse --short HEAD) -t sunquizzed .
-docker save sunquizzed | ssh root@192.168.1.20 docker load
-ssh root@192.168.1.20 mkdir -p /mnt/user/appdata/sunquizzed
-scp hosting/databases.sql hosting/backup.sh hosting/restore.sh root@192.168.1.20:/mnt/user/appdata/sunquizzed/
+mkdir -p /mnt/user/appdata/sunquizzed && cd /mnt/user/appdata/sunquizzed
+docker pull ghcr.io/rickardrockard/sunquizzed:latest
+for file in databases.sql backup.sh restore.sh; do
+    curl -fsSLO https://raw.githubusercontent.com/rickardrockard/sunquizzed/main/hosting/$file
+done
 ```
+
+To build it yourself instead, do as [step 2](../going-online.md#2-get-the-app) says, with `--platform linux/amd64` and `/mnt/user/appdata/sunquizzed` for the files, and write `sunquizzed` where this page has `ghcr.io/rickardrockard/sunquizzed:latest`.
 
 ## Step 3: the database
 
@@ -56,7 +58,7 @@ docker exec -i "$PG" psql -U "$PGADMIN" -d postgres -v ON_ERROR_STOP=1 \
     -v app_password="$DB_PASSWORD" -v keycloak_password="$KEYCLOAK_DB_PASSWORD" < databases.sql
 ```
 
-Keep a copy of `passwords` somewhere safe. If there is already a database or role called `sunquizzed` or `keycloak`, stop, and do as [step 3](../going-online.md#3-the-database) says.
+Keep a copy of `passwords` somewhere safe. If the databases or a Keycloak are there already, do as [step 3](../going-online.md#3-the-database) says.
 
 ## Step 4: settings
 
@@ -70,10 +72,12 @@ sed -i 's/^KEYCLOAK_USER=.*/KEYCLOAK_USER=99:0/' app.env
 
 ## Step 5: Keycloak
 
+**A Keycloak that serves other apps:** do as [that case](../going-online.md#or-a-keycloak-that-exists) says, with these files under `/mnt/user/appdata/sunquizzed`. In its template, keep **Network Type** and add `quiz` under **Additional Networks** (before Unraid 7.4, `docker network connect quiz <its name>`), add the two Paths, and add `--import-realm` to Post Arguments.
+
 An unchanged Keycloak gets the app's realm and look from two files:
 
 ```sh
-docker run --rm --user 0 -v /mnt/user/appdata/sunquizzed/keycloak:/out --env-file app.env sunquizzed keycloak-files
+docker run --rm --user 0 -v /mnt/user/appdata/sunquizzed/keycloak:/out --env-file app.env ghcr.io/rickardrockard/sunquizzed:latest keycloak-files
 ```
 
 Then, in the Docker tab, press **Add Container**, turn on **Advanced View**, and fill in the first column. Ports, paths and variables are added with "Add another Path, Port, Variable".
@@ -81,7 +85,7 @@ Then, in the Docker tab, press **Add Container**, turn on **Advanced View**, and
 | Field | Step 5: Keycloak | Step 6: the app |
 |---|---|---|
 | Name | `keycloak` | `sunquizzed` |
-| Repository | `quay.io/keycloak/keycloak:26.8.4` | `sunquizzed` |
+| Repository | `quay.io/keycloak/keycloak:26.8.4` | `ghcr.io/rickardrockard/sunquizzed:latest` |
 | Network Type | Custom: `quiz` | Custom: `quiz` |
 | Extra Parameters | `--env-file /mnt/user/appdata/sunquizzed/keycloak.env --user 99:0 --restart unless-stopped --memory 1g --log-opt max-size=10m --log-opt max-file=3` | `--env-file /mnt/user/appdata/sunquizzed/app.env --user 99:100 --restart unless-stopped --memory 2g --log-opt max-size=10m --log-opt max-file=3` |
 | Post Arguments | `start --import-realm` | |
@@ -93,8 +97,8 @@ Then, in the Docker tab, press **Add Container**, turn on **Advanced View**, and
 With the project's Keycloak image instead: Repository `sunquizzed-keycloak`, no Post Arguments, no paths, no `--user`; build and copy it, and write `keycloak.env`, as [step 5](../going-online.md#or-the-projects-keycloak-image) says.
 
 - **Never give Keycloak a port.**
-- The settings and passwords stay in the two env files, not in Unraid's template. After a change there, or after loading a new image of the app: **Edit** the container and **Apply**.
-- The image `sunquizzed` is on this server only. The Docker tab cannot check it for updates: do not press "force update".
+- The settings and passwords stay in the two env files, not in Unraid's template. After a change there: **Edit** the container and **Apply**.
+- The Docker tab tells when there is a newer image of the app: see [Upgrade](#upgrade).
 
 ## Step 6: the app
 
@@ -159,23 +163,30 @@ bash /mnt/user/appdata/sunquizzed/restore.sh --postgres postgres /mnt/user/backu
 
 ## Upgrade
 
-As [step 13](../going-online.md#13-upgrade):
+Back up first, and note the version that you have:
 
 ```sh
 cd /mnt/user/appdata/sunquizzed
-bash backup.sh --postgres postgres /mnt/user/backups/sunquizzed && docker tag sunquizzed sunquizzed:before
+bash backup.sh --postgres postgres /mnt/user/backups/sunquizzed
+docker exec sunquizzed sunquizzed-start version
 ```
 
-Build and copy the new image and the three files ([step 2](#step-2-build-and-copy), after `git pull` instead of `git clone`). Then:
+Then, in the Docker tab, press **Check for Updates**, and **apply update** on `sunquizzed`. If you built the image before, keep it with `docker tag sunquizzed sunquizzed:before`, the name to go back to, and **Edit** `sunquizzed` instead, write `ghcr.io/rickardrockard/sunquizzed:latest` in Repository, and **Apply**.
+
+Then get the new files:
 
 ```sh
-docker run --rm --user 0 -v /mnt/user/appdata/sunquizzed/keycloak:/out --env-file app.env sunquizzed keycloak-files --overwrite
+cd /mnt/user/appdata/sunquizzed
+for file in databases.sql backup.sh restore.sh; do
+    curl -fsSLO https://raw.githubusercontent.com/rickardrockard/sunquizzed/main/hosting/$file
+done
+docker run --rm --user 0 -v /mnt/user/appdata/sunquizzed/keycloak:/out --env-file app.env ghcr.io/rickardrockard/sunquizzed:latest keycloak-files --overwrite
 docker restart keycloak
 ```
 
-Then, in the Docker tab, **Edit** `sunquizzed` and **Apply**. `app.env` must have `KEYCLOAK_USER=99:0`: without it, Keycloak cannot read the new files and does not start. To go back, run `docker tag sunquizzed:before sunquizzed`, **Apply** again and restore the backup.
+`app.env` must have `KEYCLOAK_USER=99:0`: without it, Keycloak cannot read the new files and does not start. With the project's Keycloak image: instead of the last two commands, build and copy that image again, and **Edit** and **Apply** `keycloak`.
 
-With the project's Keycloak image: instead of the two commands, build and copy that image again, and **Edit** and **Apply** `keycloak`.
+**To go back,** **Edit** `sunquizzed`, write the version from before in Repository, such as `:1.0.0` for `:latest`, **Apply**, and restore the backup.
 
 ## If the proxy runs on Unraid: SWAG
 
@@ -220,6 +231,6 @@ Restart SWAG. Its fail2ban blocks an address outside your network for 10 minutes
 
 ## What is tried, and what is only read
 
-**Tried** on Linux, not on Unraid: containers with the options and user ids of the table, and the command line that Unraid's page builds from them, with login, uploads and games; the upgrade above, with the container made anew as Apply does; and SWAG's image of December 2026 with its own configuration files and the file above, against the app under Compose.
+**Tried** on Linux, not on Unraid: containers with the options and user ids of the table, and the command line that Unraid's page builds from them, with login, uploads and games; an upgrade with a built image, with the container made anew as Apply does; and SWAG's image of December 2026 with its own configuration files and the file above, against the app under Compose.
 
 **Only read:** everything that is Unraid itself. From the source of Unraid 7.4.1: [the Add Container page](https://github.com/unraid/webgui/blob/7.4.1/emhttp/plugins/dynamix.docker.manager/include/CreateDocker.php) with Additional Networks and Apply, [what stops and starts with Docker](https://github.com/unraid/webgui/blob/7.4.1/etc/rc.d/rc.docker) and the [Docker tab](https://github.com/unraid/webgui/blob/7.4.1/emhttp/plugins/dynamix.docker.manager/include/DockerContainers.php). Also [Docker's restart rule](https://docs.docker.com/engine/containers/start-containers-automatically/), [start order](https://docs.unraid.net/unraid-os/using-unraid-to/run-docker-containers/managing-and-customizing-containers/), shares, User Scripts, the SSH setting, that Apply is grey at first ([source](https://github.com/unraid/webgui/blob/7.4.1/emhttp/plugins/dynamix/include/DefaultPageLayout/BodyInlineJS.php)), Let's Encrypt, the router, `br0` and fail2ban's blocking.

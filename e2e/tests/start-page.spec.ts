@@ -36,18 +36,48 @@ test('a language that cannot be fetched is told without moving the page', async 
   const join = page.getByRole('button', { name: 'Join' });
   const before = await join.boundingBox();
 
+  const language = page.getByRole('button', { name: 'Language' });
+  await language.click();
   await page.getByRole('button', { name: 'Svenska' }).click();
   await expect(page.getByRole('alert')).toContainText('The language could not be loaded.');
 
   expect(await join.boundingBox()).toEqual(before);
-  const svenska = page.getByRole('button', { name: 'Svenska' });
-  const button = (await svenska.boundingBox())!;
+  const button = (await language.boundingBox())!;
   const message = (await page.getByRole('alert').boundingBox())!;
   expect(message.y).toBeGreaterThanOrEqual(button.y + button.height);
 
   await page.getByRole('button', { name: 'Close' }).press('Enter');
   await expect(page.getByRole('alert')).toBeHidden();
-  await expect(svenska).toBeFocused();
+  await expect(language).toBeFocused();
+});
+
+test('the language menu opens inside the window, moves nothing and closes', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  const language = page.getByRole('button', { name: 'Language' });
+  const english = page.getByRole('button', { name: 'English' });
+  const join = page.getByRole('button', { name: 'Join' });
+  const before = await join.boundingBox();
+
+  await language.press('Enter');
+  await expect(english).toBeInViewport({ ratio: 1 });
+  await expect(english).toHaveAttribute('aria-current', 'true');
+  expect(await join.boundingBox()).toEqual(before);
+
+  await page.keyboard.press('Escape');
+  await expect(english).toBeHidden();
+  await expect(language).toBeFocused();
+
+  await language.click();
+  await page.getByRole('heading', { level: 1 }).click();
+  await expect(english).toBeHidden();
+
+  await language.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Språk' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Svenska' })).toBeHidden();
 });
 
 test('the page names the app’s icons, and both are served as pictures', async ({ page }) => {

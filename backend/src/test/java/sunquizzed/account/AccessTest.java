@@ -76,6 +76,9 @@ class AccessTest extends AdminTest {
 		PATHS.put("GET /api/registration", Needs.NOTHING);
 		PATHS.put("POST /api/invite", Needs.NOTHING);
 		PATHS.put("POST /api/invite-requests", Needs.NOTHING);
+		PATHS.put("GET /api/invites", Needs.LOGIN);
+		PATHS.put("POST /api/invites", Needs.LOGIN);
+		PATHS.put("DELETE /api/invites/{id}", Needs.LOGIN);
 		PATHS.put("POST /api/admin/login", Needs.NOTHING);
 		PATHS.put("POST /api/admin/logout", Needs.NOTHING);
 		PATHS.put("GET /api/admin/overview", Needs.ADMIN);
@@ -89,6 +92,7 @@ class AccessTest extends AdminTest {
 		PATHS.put("DELETE /api/admin/users/{id}", Needs.ADMIN);
 		PATHS.put("POST /api/admin/users/{id}/password", Needs.ADMIN);
 		PATHS.put("POST /api/admin/users/{id}/unlock", Needs.ADMIN);
+		PATHS.put("PUT /api/admin/users/{id}/invites", Needs.ADMIN);
 		PATHS.put("GET /api/admin/quizzes/{id}", Needs.ADMIN);
 		PATHS.put("DELETE /api/admin/quizzes/{id}", Needs.ADMIN);
 		PATHS.put("DELETE /api/admin/media/{file}", Needs.ADMIN);

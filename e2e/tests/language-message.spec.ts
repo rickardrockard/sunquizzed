@@ -46,8 +46,9 @@ test.afterEach(async ({ request }) => {
 
 /** Fails to change the language, leaves the button out of sight, and closes the message. */
 async function keepsOff(page: Page, scrollerName: string, pressed: Locator) {
-  const language = page.getByRole('button', { name: 'Svenska' });
+  const language = page.getByRole('button', { name: 'Language' });
   await language.click();
+  await page.getByRole('button', { name: 'Svenska' }).click();
   const message = page.getByRole('alert').filter({ hasText: 'could not be loaded' });
   await expect(message).toBeVisible();
   const scroller = page.locator(scrollerName);
@@ -75,6 +76,7 @@ for (const [width, height] of [
     request,
   }) => {
     const created = await request.post('/api/games', { data: { quizId } });
+    expect(created.status()).toBe(201);
     const { pin, token } = await created.json();
     const open = async () => {
       const context = await browser.newContext({ viewport: { width, height }, hasTouch: true });

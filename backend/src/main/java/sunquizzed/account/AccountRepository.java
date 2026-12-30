@@ -1,5 +1,7 @@
 package sunquizzed.account;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.Collection;
@@ -62,24 +64,37 @@ class AccountRepository {
 		return jdbc.sql("SELECT id FROM account WHERE subject = ?").param(subject).query(UUID.class).optional();
 	}
 
-	/** @param email null if there is none */
-	record Account(UUID id, String email) {
+	/**
+	 * @param email null if there is none
+	 * @param invitesLeft how many more invites the user can make
+	 */
+	record Account(UUID id, String email, int invitesLeft) {
 	}
+
+	/** An account and what it has left of its invites, at the time that is the parameter. */
+	private static final String ACCOUNT = """
+			SELECT subject, id, email, greatest(invites - (SELECT count(*) FROM invite
+					WHERE account_id = account.id AND expires_at > ?), 0) AS invites_left
+			FROM account""";
 
 	/** By user of Keycloak: every account. */
 	Map<String, Account> accounts() {
 		var accounts = new HashMap<String, Account>();
-		jdbc.sql("SELECT subject, id, email FROM account")
-				.query((RowCallbackHandler) row -> accounts.put(row.getString("subject"),
-						new Account(row.getObject("id", UUID.class), row.getString("email"))));
+		jdbc.sql(ACCOUNT)
+				.param(clock.instant().atOffset(ZoneOffset.UTC))
+				.query((RowCallbackHandler) row -> accounts.put(row.getString("subject"), account(row)));
 		return accounts;
 	}
 
 	Optional<Account> accountOf(String subject) {
-		return jdbc.sql("SELECT id, email FROM account WHERE subject = ?")
-				.param(subject)
-				.query((row, number) -> new Account(row.getObject("id", UUID.class), row.getString("email")))
+		return jdbc.sql(ACCOUNT + " WHERE subject = ?")
+				.params(clock.instant().atOffset(ZoneOffset.UTC), subject)
+				.query((row, number) -> account(row))
 				.optional();
+	}
+
+	private static Account account(ResultSet row) throws SQLException {
+		return new Account(row.getObject("id", UUID.class), row.getString("email"), row.getInt("invites_left"));
 	}
 
 	/** By account: the user of Keycloak, of those of these accounts that there are. */

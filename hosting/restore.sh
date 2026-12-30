@@ -2,9 +2,10 @@
 # Replaces the app's and Keycloak's databases and the media files with those of a backup, made by
 # backup.sh here or by scripts/backup.sh of a Compose installation, then starts the app. For
 # containers without Compose. No other database is touched. Asks first; --yes answers for where
-# there is no terminal.
+# there is no terminal. A Keycloak that holds other realms than ours and "master" gets only the realm
+# "sunquizzed" back, unless --all-of-keycloak says to replace its whole database.
 #   restore.sh [--app sunquizzed] [--keycloak keycloak] [--postgres postgres] [--db-admin <role>]
-#       [--yes] <backup folder>
+#       [--all-of-keycloak] [--yes] <backup folder>
 set -euo pipefail
 
 media=/var/lib/sunquizzed/media
@@ -16,14 +17,15 @@ die() {
     exit 1
 }
 
-usage='usage: restore.sh [--app <container>] [--keycloak <container>] [--postgres <container>] [--db-admin <role>] [--yes] <backup folder>'
-app=sunquizzed keycloak=keycloak postgres=postgres admin='' yes=''
+usage='usage: restore.sh [--app <container>] [--keycloak <container>] [--postgres <container>] [--db-admin <role>] [--all-of-keycloak] [--yes] <backup folder>'
+app=sunquizzed keycloak=keycloak postgres=postgres admin='' yes='' all=''
 while [[ ${1:-} == -* ]]; do
     case $1 in
         --app) app=${2:?$usage} && shift ;;
         --keycloak) keycloak=${2:?$usage} && shift ;;
         --postgres) postgres=${2:?$usage} && shift ;;
         --db-admin) admin=${2:?$usage} && shift ;;
+        --all-of-keycloak) all=true ;;
         --yes) yes=true ;;
         *) die "$usage" ;;
     esac
@@ -96,7 +98,39 @@ owned() {
         die "refused: the database '$database' belongs to '$owner', not to '$role'. Nothing was changed."
 }
 owned "$app_database" "$app_role"
-owned "$keycloak_database" "$keycloak_role"
+
+# The realms of Keycloak that are neither ours nor its own: they belong to other apps.
+schema=$(setting "$keycloak" KC_DB_SCHEMA)
+# Runs the statements on stdin in the database $1, in which :'value' stands for $2.
+in_database() {
+    { echo 'SET search_path = :"schema";' && cat; } |
+        docker exec -i "$postgres" psql -w -X -q -tA -v ON_ERROR_STOP=1 -v schema="${schema:-public}" \
+            -v value="${2-}" -U "$admin" -d "$1"
+}
+others=''
+exists=$(query "$keycloak_database" <<< "SELECT 1 FROM pg_database WHERE datname = :'name'")
+if [ -n "$exists" ]; then
+    table=$(in_database "$keycloak_database" <<< "SELECT to_regclass('realm')")
+    if [ -n "$table" ]; then
+        others=$(in_database "$keycloak_database" <<< \
+            "SELECT string_agg(name, ', ' ORDER BY name) FROM realm WHERE name NOT IN ('master', 'sunquizzed')")
+    elif [ -z "$all" ]; then
+        # Set by KC_DB_URL or an argument, say: not knowing the realms is not the same as none.
+        elsewhere=$(in_database "$keycloak_database" <<< \
+            "SELECT string_agg(schemaname, ', ') FROM pg_tables WHERE tablename = 'realm'")
+        [ -z "$elsewhere" ] ||
+            die "refused: Keycloak's tables are in the schema '$elsewhere' of '$keycloak_database', not in" \
+                "'${schema:-public}', so whether other apps have realms there cannot be told. Set" \
+                "KC_DB_SCHEMA on '$keycloak', or add --all-of-keycloak to replace all of Keycloak." \
+                "Nothing was changed."
+    fi
+fi
+only_realm=''
+[ -z "$others" ] || [ -n "$all" ] || only_realm=true
+# A database that is not replaced as a whole may belong to whoever set it up.
+if [ -z "$only_realm" ]; then
+    owned "$keycloak_database" "$keycloak_role"
+fi
 
 # A dump of a newer PostgreSQL cannot be restored: found out now, not half way.
 server=$(query <<< 'SHOW server_version_num')
@@ -136,8 +170,19 @@ in_media "test -w ." < /dev/null ||
 
 echo "This replaces ALL quizzes, accounts, results and files of the app '$app'"
 echo "with those of $backup:"
-echo "  the databases '$app_database' and '$keycloak_database' in the container '$postgres'"
+if [ -n "$only_realm" ]; then
+    echo "  the database '$app_database' in the container '$postgres'"
+else
+    echo "  the databases '$app_database' and '$keycloak_database' in the container '$postgres'"
+fi
 echo "  the media files in $folder"
+if [ -n "$only_realm" ]; then
+    echo "In Keycloak it replaces only the realm 'sunquizzed': its users, passwords and settings."
+    echo "The other realms stay as they are: $others."
+    echo "Keycloak is stopped for a few minutes, for their apps too."
+elif [ -n "$others" ]; then
+    echo "It replaces ALL of Keycloak: the other realms ($others) and 'master' go back to the backup too."
+fi
 if [ -z "$yes" ]; then
     [ -t 0 ] || die "no terminal to ask on: add --yes to go ahead. Nothing was changed."
     read -r -p "Type yes to go ahead: " answer
@@ -145,8 +190,17 @@ if [ -z "$yes" ]; then
 fi
 
 stage=start
+work='' temporary=''
+helper=sunquizzed-restore-$$
 clean_up() {
     status=$?
+    # What a restore of the realm alone makes for itself.
+    if [ -n "$work" ]; then
+        docker rm --force --volumes "$helper-export" "$helper-import" > /dev/null 2>&1 || true
+        rm -rf "$work"
+    fi
+    [ -z "$temporary" ] || docker exec "$postgres" dropdb -w -U "$admin" --force --if-exists "$temporary" ||
+        echo "WARNING: the temporary database $temporary is still there: drop it." >&2
     [ "$status" -ne 0 ] || return 0
     case $stage in
         start)
@@ -162,6 +216,73 @@ clean_up() {
 }
 trap clean_up EXIT
 trap 'exit 1' INT TERM HUP
+
+# A new, empty database $1 of the role $2, and the dump $3 in it.
+fill() {
+    local database=$1 role=$2 dump=$3
+    docker exec "$postgres" createdb -w -U "$admin" --owner="$role" --template=template0 --encoding=UTF8 "$database"
+    # Everything that is made belongs to the role, whatever it was called where the backup was made.
+    docker exec -i "$postgres" pg_restore -w -U "$admin" --dbname="$database" --no-owner --role="$role" \
+        --exit-on-error < "$dump"
+}
+
+# A container like Keycloak's, for one command of its kc.sh: made with the name $1 and the database
+# setting $2, and not started.
+like_keycloak() {
+    local container=$1 database=$2 networks network memory optimized=()
+    shift 2
+    read -r -a networks <<< "$(docker inspect \
+        --format '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}' "$keycloak")"
+    network=${networks[0]:-$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$keycloak")}
+    memory=$(docker inspect --format '{{.HostConfig.Memory}}' "$keycloak")
+    # An image that was built beforehand, as the project's own, starts as it was built.
+    case $(docker inspect --format '{{json .Config.Entrypoint}} {{json .Config.Cmd}}' "$keycloak") in
+        *--optimized* | *start-keycloak*) optimized=(--optimized) ;;
+    esac
+    docker create --name "$container" --network "$network" --memory "$memory" \
+        --user "$(docker inspect --format '{{.Config.User}}' "$keycloak")" --volumes-from "$keycloak" \
+        --env-file "$work/env" -e "$database" --entrypoint /opt/keycloak/bin/kc.sh \
+        "$(docker inspect --format '{{.Image}}' "$keycloak")" "$@" "${optimized[@]}" > /dev/null
+    for network in "${networks[@]:1}"; do
+        docker network connect "$network" "$container"
+    done
+}
+# Runs it, and shows what it wrote only if it fails.
+run_keycloak() {
+    docker start --attach "$1" > "$work/log" 2>&1 || {
+        tail -n 40 "$work/log" >&2
+        die "Keycloak could not $2 the realm"
+    }
+}
+
+if [ -n "$only_realm" ]; then
+    # The realm is taken out of the backup by Keycloak itself, from a database that is only for this,
+    # while everything still runs.
+    echo "Reading the realm 'sunquizzed' from the backup..."
+    work=$(mktemp -d)
+    docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$keycloak" | sed '/^$/d' > "$work/env"
+    temporary=sunquizzed_restore_$$
+    fill "$temporary" "$keycloak_role" "$backup/keycloak.dump"
+    if [[ $url =~ ^(jdbc:postgresql://[^/]+/)[^?]+(.*)$ ]]; then
+        live_setting="KC_DB_URL=$url"
+        temporary_setting="KC_DB_URL=${BASH_REMATCH[1]}$temporary${BASH_REMATCH[2]}"
+    else
+        live_setting="KC_DB_URL_DATABASE=$keycloak_database"
+        temporary_setting="KC_DB_URL_DATABASE=$temporary"
+    fi
+    like_keycloak "$helper-export" "$temporary_setting" \
+        export --realm sunquizzed --file /tmp/sunquizzed-realm.json
+    run_keycloak "$helper-export" "read"
+    docker cp "$helper-export:/tmp/sunquizzed-realm.json" "$work/realm.json" > /dev/null
+    # For Keycloak's user in the container; on this server the folder is closed to others.
+    chmod 644 "$work/realm.json"
+    like_keycloak "$helper-import" "$live_setting" \
+        import --override true --file /tmp/sunquizzed-realm.json
+    docker cp "$work/realm.json" "$helper-import:/tmp/sunquizzed-realm.json" > /dev/null
+    # What belongs to this installation rather than to the backup.
+    frontend=$(in_database "$keycloak_database" <<< "SELECT a.value FROM realm_attribute a
+        JOIN realm r ON r.id = a.realm_id WHERE r.name = 'sunquizzed' AND a.name = 'frontendUrl'")
+fi
 
 echo "Stopping the app..."
 docker stop "$app" "$keycloak" > /dev/null
@@ -184,16 +305,30 @@ done
 
 stage=data
 replace() {
-    local database=$1 role=$2 dump=$3
-    echo "Restoring the database $database..."
-    docker exec "$postgres" dropdb -w -U "$admin" --force --if-exists "$database"
-    docker exec "$postgres" createdb -w -U "$admin" --owner="$role" --template=template0 --encoding=UTF8 "$database"
-    # Everything that is made belongs to the role, whatever it was called where the backup was made.
-    docker exec -i "$postgres" pg_restore -w -U "$admin" --dbname="$database" --no-owner --role="$role" \
-        --exit-on-error < "$dump"
+    echo "Restoring the database $1..."
+    docker exec "$postgres" dropdb -w -U "$admin" --force --if-exists "$1"
+    fill "$@"
 }
 replace "$app_database" "$app_role" "$backup/sunquizzed.dump"
-replace "$keycloak_database" "$keycloak_role" "$backup/keycloak.dump"
+if [ -z "$only_realm" ]; then
+    replace "$keycloak_database" "$keycloak_role" "$backup/keycloak.dump"
+else
+    echo "Restoring the realm sunquizzed..."
+    run_keycloak "$helper-import" "import"
+    # The app proves itself with its secret of today, which the backup's realm need not have, as
+    # when it comes from another installation. Keycloak is stopped, and reads this at its start.
+    secret=$(setting "$app" KEYCLOAK_CLIENT_SECRET)
+    if [[ $secret =~ ^[A-Za-z0-9]+$ ]]; then
+        in_database "$keycloak_database" "$secret" <<< "UPDATE client SET secret = :'value'
+            WHERE client_id = 'sunquizzed' AND realm_id = (SELECT id FROM realm WHERE name = 'sunquizzed')"
+    fi
+    if [ -n "$frontend" ]; then
+        in_database "$keycloak_database" "$frontend" <<< "DELETE FROM realm_attribute
+            WHERE name = 'frontendUrl' AND realm_id = (SELECT id FROM realm WHERE name = 'sunquizzed');
+            INSERT INTO realm_attribute (realm_id, name, value)
+            SELECT id, 'frontendUrl', :'value' FROM realm WHERE name = 'sunquizzed'"
+    fi
+fi
 echo "Restoring the media files..."
 in_media "$media_files -delete && tar -xpf - --no-overwrite-dir" < "$backup/media.tar"
 

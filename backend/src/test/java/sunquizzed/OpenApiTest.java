@@ -56,7 +56,7 @@ class OpenApiTest extends PostgresTest {
 		assertThat(error.propertyNames()).containsExactlyInAnyOrder("status", "title", "code", "errors", "id");
 		assertThat(error.at("/code/enum").valueStream().map(JsonNode::asString)).containsExactlyInAnyOrder(
 				"validation_failed", "malformed_request", "quiz_not_found", "question_not_found", "question_type_not_found", "result_not_found", "not_found",
-				"method_not_allowed", "login_required", "csrf_failed", "admin_login_required", "wrong_password", "registration_closed", "invite_needed", "invite_not_found", "invite_exists", "user_not_found", "login_unavailable", "quiz_changed", "not_allowed", "player_removed", "game_not_found",
+				"method_not_allowed", "login_required", "csrf_failed", "admin_login_required", "wrong_password", "registration_closed", "invite_needed", "invite_not_found", "invite_exists", "no_invites_left", "user_not_found", "login_unavailable", "quiz_changed", "not_allowed", "player_removed", "game_not_found",
 				"quiz_not_playable", "nickname_taken", "game_full", "game_finished", "too_many_attempts", "no_players",
 				"game_moved_on", "question_closed", "already_answered", "answers_waiting", "media_in_use", "file_too_large", "unsupported_file", "storage_full", "not_playing", "too_many_games",
 				"too_many_question_types", "own_storage_full", "too_many_connections", "too_many_quizzes", "too_many_uploads", "internal_error", "database_unavailable");
