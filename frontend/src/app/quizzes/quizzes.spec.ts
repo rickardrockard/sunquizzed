@@ -66,7 +66,13 @@ const alerts = () =>
 afterEach(close);
 
 describe('Ready-made quizzes', () => {
-  const europe = { id: 'europe-countries', title: 'Countries of Europe', questionCount: 1 };
+  const europe = {
+    id: 'europe-countries',
+    title: 'Countries of Europe',
+    questionCount: 1,
+    parts: 47,
+    partsWithoutSmallIslands: 44,
+  };
   const named = filled(en.quizzes.startNamed, europe);
 
   async function openList() {
@@ -86,6 +92,28 @@ describe('Ready-made quizzes', () => {
 
     expect(titles()).toEqual([europe.title]);
     expect(status()).toBe(filled(editorTexts.quizzes.ready.copied, europe));
+  });
+
+  it('leaves out the small island countries when switched off, and says how many are left', async () => {
+    await openList();
+    const count = (of: number) => editorTexts.quizzes.ready.parts.replace('{{count}}', `${of}`);
+    expect(page.textContent).toContain(count(47));
+
+    page.querySelector<HTMLInputElement>('input[role=switch]')!.click();
+    await render();
+
+    expect(page.textContent).toContain(count(44));
+    // Played first: a copy has the same title, and a start button of its own.
+    await press(named);
+    const game = request('POST', '/api/games');
+    expect(game.request.body).toEqual({ readyId: europe.id, language: 'en', smallIslands: false });
+    game.flush({ code: 'database_unavailable' }, { status: 503, statusText: 'Unavailable' });
+    await render();
+    await press(filled(editorTexts.quizzes.ready.copyNamed, europe));
+    const copy = request('POST', '/api/quizzes');
+    expect(copy.request.body).toEqual({ readyId: europe.id, language: 'en', smallIslands: false });
+    copy.flush(quiz(capitals, { title: europe.title }));
+    await render();
   });
 
   it('plays one as it is', async () => {

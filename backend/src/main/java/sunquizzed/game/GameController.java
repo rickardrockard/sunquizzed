@@ -72,7 +72,8 @@ class GameController {
 		String name = trial ? accounts.playerName() : null;
 		// Until the game is there to say that it holds them, no file of the quiz may be removed.
 		return media.holding(() -> {
-			var copy = ready ? quizzes.readyCopy(request.readyId(), request.language())
+			var copy = ready ? quizzes.readyCopy(request.readyId(), request.language(),
+					!Boolean.FALSE.equals(request.smallIslands()))
 					: quizzes.playableCopy(quizId, account);
 			if (!trial) {
 				Game game = games.create(copy, account);
@@ -241,7 +242,7 @@ class GameController {
 		return id;
 	}
 
-	record NewGame(JsonNode quizId, String readyId, String language, Boolean trial) {
+	record NewGame(JsonNode quizId, String readyId, String language, Boolean smallIslands, Boolean trial) {
 	}
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)

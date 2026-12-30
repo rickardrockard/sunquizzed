@@ -32,6 +32,7 @@ import { Shell } from '../ui/shell';
 import { changed } from './changed';
 import { Quiz, QuizApi, QuizSummary } from './quiz-api';
 import { ReadyApi, ReadyQuiz } from './ready-api';
+import { ReadyIslands } from './ready-islands';
 import { useQuizTexts } from './texts';
 import { RejectedTitle, TitleForm, titleFault } from './title-form';
 
@@ -57,6 +58,7 @@ interface Notice {
     LoadError,
     LoginLink,
     LoginPrompt,
+    ReadyIslands,
     RouterLink,
     Shell,
     TitleForm,
@@ -351,7 +353,7 @@ export class QuizListPage {
       });
   }
 
-  protected playReady({ id }: ReadyQuiz): void {
+  protected playReady({ id }: ReadyQuiz, smallIslands: boolean): void {
     if (this.taking()) {
       return;
     }
@@ -359,7 +361,7 @@ export class QuizListPage {
     this.readyProblem.set(null);
     this.notice.set(null);
     this.readyApi
-      .play(id)
+      .play(id, smallIslands)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         error: (error: unknown) => {
@@ -369,7 +371,7 @@ export class QuizListPage {
       });
   }
 
-  protected copyReady({ id }: ReadyQuiz): void {
+  protected copyReady({ id }: ReadyQuiz, smallIslands: boolean): void {
     if (this.taking()) {
       return;
     }
@@ -377,7 +379,7 @@ export class QuizListPage {
     this.readyProblem.set(null);
     this.notice.set(null);
     this.readyApi
-      .copy(id)
+      .copy(id, smallIslands)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (quiz) => {

@@ -11,7 +11,15 @@ export interface ReadyQuiz {
   id: string;
   title: string;
   questionCount: number;
+  /** How many are to be named, with the small island countries. */
+  parts: number;
+  /** Missing if the quiz has none of them. */
+  partsWithoutSmallIslands?: number;
 }
+
+/** Sent only to leave them out: the server has them if not told. */
+const leftOut = (smallIslands: boolean): Record<string, boolean> =>
+  smallIslands ? {} : { smallIslands: false };
 
 const URL = '/api/ready-quizzes';
 
@@ -35,28 +43,27 @@ export class ReadyApi {
     );
   }
 
-  questions(id: string): Observable<Question[]> {
+  questions(id: string, smallIslands: boolean): Observable<Question[]> {
     return this.http
       .get<{ questions: Question[] }>(`${URL}/${encodeURIComponent(id)}`, {
-        params: { language: this.language() },
+        params: { language: this.language(), ...leftOut(smallIslands) },
         timeout: REQUEST_TIMEOUT,
       })
       .pipe(map(({ questions }) => questions));
   }
 
   /** The host's own copy of the quiz. */
-  copy(readyId: string): Observable<Quiz> {
-    return this.http
-      .post('/api/quizzes', { readyId, language: this.language() }, { timeout: REQUEST_TIMEOUT })
-      .pipe(map(parseQuiz));
+  copy(readyId: string, smallIslands: boolean): Observable<Quiz> {
+    const body = { readyId, language: this.language(), ...leftOut(smallIslands) };
+    return this.http.post('/api/quizzes', body, { timeout: REQUEST_TIMEOUT }).pipe(map(parseQuiz));
   }
 
   /** Opens a game of the quiz as it is, and takes the host to it. */
-  play(readyId: string): Observable<void> {
+  play(readyId: string, smallIslands: boolean): Observable<void> {
     return this.http
       .post<{ pin: string; token: string }>(
         '/api/games',
-        { readyId, language: this.language() },
+        { readyId, language: this.language(), ...leftOut(smallIslands) },
         { timeout: REQUEST_TIMEOUT },
       )
       .pipe(

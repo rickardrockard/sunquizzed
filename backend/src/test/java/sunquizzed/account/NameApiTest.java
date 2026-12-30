@@ -100,6 +100,62 @@ class NameApiTest extends AccountTest {
 	}
 
 	@Test
+	void smallIslandCountriesAreWithUnlessLeftOut() {
+		var listed = json(anna.get("/api/ready-quizzes?language=sv"), 200).path("quizzes");
+		var withIslands = listed.valueStream()
+				.filter(quiz -> quiz.has("partsWithoutSmallIslands"))
+				.map(quiz -> quiz.path("id").asString())
+				.toList();
+		assertThat(withIslands).contains("europe-countries", "europe-capitals", "world-countries")
+				.doesNotContain("sweden-regions");
+		for (JsonNode summary : listed) {
+			String id = summary.path("id").asString();
+			for (boolean islands : new boolean[] { true, false }) {
+				int expected = summary.path(!islands && summary.has("partsWithoutSmallIslands")
+						? "partsWithoutSmallIslands" : "parts").asInt();
+				var copy = json(anna.change("POST", "/api/quizzes",
+						"{\"readyId\":\"%s\",\"language\":\"sv\",\"smallIslands\":%s}".formatted(id, islands)), 201);
+				var design = copy.at("/questions/0/design");
+				assertThat(design.at("/rows/1/0/blocks/0/set/islands").asBoolean(false))
+						.isEqualTo(islands && !id.equals("sweden-regions"));
+				assertThat(named(id, islands)).as(id).isEqualTo(expected);
+			}
+		}
+		var europe = listed.valueStream()
+				.filter(quiz -> quiz.path("id").asString().equals("europe-countries"))
+				.findFirst()
+				.orElseThrow();
+		assertThat(europe.path("parts").asInt()).isGreaterThan(europe.path("partsWithoutSmallIslands").asInt());
+		// Left out, they are with: Malta is one.
+		var asItIs = json(anna.get("/api/ready-quizzes/europe-countries?language=sv"), 200);
+		assertThat(asItIs.at("/questions/0/design/rows/1/0/blocks/0/set/islands").asBoolean()).isTrue();
+		json(anna.get("/api/ready-quizzes/europe-countries?language=sv&smallIslands=perhaps"), 400);
+	}
+
+	/** How many marks a game of the ready quiz asks to be named, once its question is open. */
+	private int named(String id, boolean islands) {
+		// A host of its own: one account holds only a few games at once.
+		var host1 = browser();
+		host1.logIn("host-" + UUID.randomUUID());
+		var created = json(host1.change("POST", "/api/games",
+				"{\"readyId\":\"%s\",\"language\":\"sv\",\"smallIslands\":%s}".formatted(id, islands)), 201);
+		var game = new Player.Hosted(host1, created.path("pin").asString(), created.path("token").asString());
+		var bo = browser();
+		bo.logIn("bo-" + UUID.randomUUID());
+		join(bo, game, "Bo");
+		try (var host = LiveClient.subscribed(port(), game.token())) {
+			game.advance("LOBBY", 0);
+			clock.advance(Duration.ofSeconds(5));
+			return host.stateWhere(state -> state.path("state").asString().equals("QUESTION_OPEN"))
+					.at("/question/design/rows/1/0/blocks/0/marks")
+					.size();
+		}
+		catch (Exception failure) {
+			throw new IllegalStateException(failure);
+		}
+	}
+
+	@Test
 	void aReadyQuizIsPlayedAsItIsAndNamedMarkByMark() throws Exception {
 		var created = json(anna.change("POST", "/api/games", "{\"readyId\":\"sweden-regions\",\"language\":\"en\"}"),
 				201);

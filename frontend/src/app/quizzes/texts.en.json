@@ -613,6 +613,9 @@
       "hint": "Play one as it is, or make a copy of your own to change.",
       "copy": "Make a copy",
       "copyNamed": "Make a copy of “{{title}}”",
+      "parts": "To name: {{count}}",
+      "smallIslands": "With small island countries",
+      "smallIslandsNamed": "“{{title}}” with small island countries",
       "copied": "“{{title}}” is now among your quizzes."
     }
   }

@@ -74,6 +74,9 @@
       "hint": "Spela ett som det är, eller gör en egen kopia att ändra i.",
       "copy": "Gör en kopia",
       "copyNamed": "Gör en kopia av ”{{title}}”",
+      "parts": "Att namnge: {{count}}",
+      "smallIslands": "Med små öländer",
+      "smallIslandsNamed": "”{{title}}” med små öländer",
       "copied": "”{{title}}” finns nu bland dina quiz."
     }
   },

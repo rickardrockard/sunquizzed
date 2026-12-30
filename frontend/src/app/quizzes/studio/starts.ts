@@ -6,13 +6,14 @@ import { OrStored } from '../blocks/or-stored';
 import { canEdit } from '../blocks/registry';
 import { Question, QuestionType } from '../quiz-api';
 import { ReadyApi, ReadyQuiz } from '../ready-api';
+import { ReadyIslands } from '../ready-islands';
 import { RETIRED_TYPES } from '../retired-types';
 import { groupTypes } from '../types/type-groups';
 
 /** What to begin a question from: the types with a design, an empty one, and the old kind. */
 @Component({
   selector: 'app-studio-starts',
-  imports: [Icon, OrStored, TranslatePipe],
+  imports: [Icon, OrStored, ReadyIslands, TranslatePipe],
   template: `
     @for (group of groups(); track group.label) {
       <section class="stack tight" [attr.aria-labelledby]="group.label">
@@ -71,14 +72,17 @@ import { groupTypes } from '../types/type-groups';
       @if (ready.hasValue()) {
         <div class="row">
           @for (quiz of ready.value(); track quiz.id) {
-            <button
-              type="button"
-              class="button ready"
-              [attr.aria-disabled]="taking()"
-              (click)="take(quiz)"
-            >
-              <app-icon name="map" />{{ quiz.title }}
-            </button>
+            <div class="stack tight">
+              <button
+                type="button"
+                class="button ready"
+                [attr.aria-disabled]="taking()"
+                (click)="take(quiz, choice.smallIslands())"
+              >
+                <app-icon name="map" />{{ quiz.title }}
+              </button>
+              <app-ready-islands #choice [quiz]="quiz" />
+            </div>
           }
         </div>
       }
@@ -128,14 +132,14 @@ export class StudioStarts {
   }
 
   /** Each of them has one question. */
-  protected take({ id }: ReadyQuiz): void {
+  protected take({ id }: ReadyQuiz, smallIslands: boolean): void {
     if (this.taking()) {
       return;
     }
     this.taking.set(true);
     this.failed.set(false);
     this.api
-      .questions(id)
+      .questions(id, smallIslands)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ([question]) => this.readyChosen.emit(question),
