@@ -39,8 +39,8 @@ RUN javac --release 21 -Xlint:all,-path,-processing -cp '/keycloak-libs/*' -d /j
     && jar --create --file /sunquizzed-keycloak.jar -C /jar .
 
 FROM --platform=${BUILDPLATFORM:-linux/amd64} node:26.15.1-trixie-slim AS realm
-COPY hosting/realm.mjs keycloak/realm.json keycloak/lock-settings /in/
-RUN mkdir /out && node /in/realm.mjs /in/realm.json /in/lock-settings /out/realm.json
+COPY hosting/realm.mjs keycloak/realm.json keycloak/realm-settings /in/
+RUN mkdir /out && node /in/realm.mjs /in/realm.json /in/realm-settings /out/realm.json
 
 # Files with their modes, which the last stage cannot set without running something.
 FROM --platform=${BUILDPLATFORM:-linux/amd64} node:26.15.1-trixie-slim AS files
@@ -50,6 +50,8 @@ COPY hosting/start /root-fs/usr/local/bin/sunquizzed-start
 COPY frontend/nginx/nginx.conf frontend/nginx/client-network.js /root-fs/etc/nginx/
 COPY frontend/nginx/default.conf.template /root-fs/etc/nginx/templates/
 COPY --from=realm /out/realm.json /root-fs/keycloak/
+# For "keycloak-update".
+COPY keycloak/realm-settings keycloak/bin/kc-admin keycloak/bin/apply-realm-settings /root-fs/keycloak/
 COPY --from=jar /sunquizzed-keycloak.jar /root-fs/keycloak/
 RUN chmod -R u=rwX,go=rX /root-fs && chmod 755 /root-fs/docker-entrypoint.d/* /root-fs/usr/local/bin/* \
     && install -d -m 0775 /media-root/media

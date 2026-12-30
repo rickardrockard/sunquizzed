@@ -22,7 +22,8 @@ x-logging: &logging
 # "unless-stopped": started again after a crash or a restart of the server, also while what a service
 # needs is not there yet; what you stopped stays stopped.
 services:
-  # Refuses an https PUBLIC_URL, an app that is online, with any secret at its development default.
+  # Refuses an app that is online with any secret at its development default: one with an https
+  # PUBLIC_URL, or an http one that is not an address of this machine or of a home network.
   # Some versions of "up" show what a post_start hook prints, also with -d; of a service that only
   # fails, none shows anything. The log always has it.
   # The hook needs a running container, so each waits for the other.
@@ -45,8 +46,30 @@ services:
       - |
         dev=sunquizzed-dev-only
         names=
-        case $$(printf %s "$$PUBLIC_URL" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]') in
-          https:*)
+        url=$$(printf %s "$$PUBLIC_URL" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+        host=$${url#*://}
+        host=$${host%%/*}
+        case $$host in
+          \[*) host=$${host#?} host=$${host%%]*} ;;
+          *) host=$${host%%:*} ;;
+        esac
+        online=yes
+        case $$url in
+          "") online= ;;
+          https:*) ;;
+          *)
+            case $$host in
+              localhost | *.localhost | *.local | *.lan | *.internal | *.home.arpa) online= ;;
+              # IPv6: this machine, and a home network.
+              *:*) case $$host in ::1 | fc* | fd* | fe80:*) online= ;; esac ;;
+              # A name: without a dot it is one of the home network.
+              *[!0-9.]*) case $$host in *.*) ;; *) online= ;; esac ;;
+              127.* | 10.* | 192.168.* | 169.254.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*) online= ;;
+            esac
+            ;;
+        esac
+        case $$online in
+          yes)
             [ "$$DB_PASSWORD" != "$$dev" ] || names="$$names DB_PASSWORD"
             # Unless set, it is that of DB_PASSWORD, which is then the one to set.
             [ "$$KEYCLOAK_DB_PASSWORD" != "$$dev" ] || [ "$$DB_PASSWORD" = "$$dev" ] ||
@@ -59,7 +82,7 @@ services:
         if [ -n "$$names" ]; then
           status=1
           {
-            echo "ERROR: the app does not start: PUBLIC_URL is https, and these still have the"
+            echo "ERROR: the app does not start: PUBLIC_URL is an address on the internet, and these have the"
             echo "development password, which anyone can read in the code. Set them in .env:$$names"
             echo "Has the app run before? Then follow \"Change the passwords\" in README.md first:"
             echo "a new DB_PASSWORD in .env alone locks the app out of its database."

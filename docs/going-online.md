@@ -1,6 +1,6 @@
 # Put it on the internet
 
-The app is one container. Beside it run a PostgreSQL (14 to 18) and a Keycloak (26.8), and in front of it a reverse proxy that does HTTPS. **On Unraid, start at [the Unraid page](examples/unraid.md):** it takes you through these steps with its own commands. There is an example for [Nginx on OPNsense](examples/opnsense.md) too. To only try the app on one computer, Docker Compose is quicker: see the [README](../README.md#run-the-game).
+The app is one container. Beside it run a PostgreSQL (15 to 18) and a Keycloak (26.8.4 or newer), and in front of it a reverse proxy that does HTTPS. **On Unraid, start at [the Unraid page](examples/unraid.md):** it takes you through these steps with its own commands. There is an example for [Nginx on OPNsense](examples/opnsense.md) too. To only try the app on one computer, Docker Compose is quicker: see the [README](../README.md#run-the-game).
 
 Run the server's commands as `root`, with bash. Replace `quiz.example.com` with your name, `192.168.1.20` with the server's address and `/srv/sunquizzed` with a folder of your choice.
 
@@ -17,8 +17,9 @@ On the server: the published image, and three files that go with it.
 ```sh
 mkdir -p /srv/sunquizzed && cd /srv/sunquizzed
 docker pull ghcr.io/rickardrockard/sunquizzed:latest
+version=$(docker run --rm ghcr.io/rickardrockard/sunquizzed:latest version)
 for file in databases.sql backup.sh restore.sh; do
-    curl -fsSLO https://raw.githubusercontent.com/rickardrockard/sunquizzed/main/hosting/$file
+    curl -fsSLO https://raw.githubusercontent.com/rickardrockard/sunquizzed/v$version/hosting/$file
 done
 ```
 
@@ -156,7 +157,7 @@ bash run-keycloak.sh
 
 ### Or: a Keycloak that exists
 
-A Keycloak 26.8 that serves other apps can serve this one too, with a realm of its own, `sunquizzed`:
+A Keycloak, 26.8.4 or newer, that serves other apps can serve this one too, with a realm of its own, `sunquizzed`:
 
 - **Path:** it must run under `/auth` (`KC_HTTP_RELATIVE_PATH=/auth`), for all its apps.
 - **Behind the app:** it needs `KC_HTTP_ENABLED=true` and `KC_PROXY_HEADERS=xforwarded`.
@@ -175,6 +176,7 @@ chown 10001:0 media && chmod 775 media
 printf '%s\n' \
     'docker stop sunquizzed 2> /dev/null; docker rm sunquizzed 2> /dev/null' \
     'docker run -d --name sunquizzed --network quiz --memory 2g --restart unless-stopped \' \
+    '    --security-opt no-new-privileges \' \
     '    --log-opt max-size=10m --log-opt max-file=3 --env-file /srv/sunquizzed/app.env \' \
     '    -p 192.168.1.20:8090:8080 -v /srv/sunquizzed/media:/var/lib/sunquizzed/media ghcr.io/rickardrockard/sunquizzed:latest' \
     > run-app.sh
@@ -311,25 +313,39 @@ docker compose -p sunquizzed-try down --volumes    # when you have logged in and
 
 ## 13. Upgrade
 
-On the server: back up, get the new image and files, and start again with them.
+**First read [what has changed](../CHANGELOG.md)** since your version: some versions need a step of their own, once. Then, on the server: back up, get the new image and files, and start again with them.
 
 ```sh
 cd /srv/sunquizzed
 bash backup.sh --postgres postgres backups
 docker pull ghcr.io/rickardrockard/sunquizzed:latest
+version=$(docker run --rm ghcr.io/rickardrockard/sunquizzed:latest version)
 for file in databases.sql backup.sh restore.sh; do
-    curl -fsSLO https://raw.githubusercontent.com/rickardrockard/sunquizzed/main/hosting/$file
+    curl -fsSLO https://raw.githubusercontent.com/rickardrockard/sunquizzed/v$version/hosting/$file
 done
 docker run --rm --user 0 -v /srv/sunquizzed/keycloak:/out --env-file app.env ghcr.io/rickardrockard/sunquizzed:latest keycloak-files --overwrite
-docker restart keycloak
+sed -i 's|keycloak/keycloak:[0-9.]*|keycloak/keycloak:26.8.4|' run-keycloak.sh
+bash run-keycloak.sh
+docker run --rm --env-file app.env ghcr.io/rickardrockard/sunquizzed:latest keycloak-update | docker exec -i keycloak bash
 bash run-app.sh
 ```
 
-If you built the image before, first keep it (`docker tag sunquizzed sunquizzed:before`, the name to go back to) and change `sunquizzed` at the end of `run-app.sh` to `ghcr.io/rickardrockard/sunquizzed:latest`. If you still build it, do step 2 again after `git pull`, and then the last three commands with `sunquizzed`.
+If you built the image before, first keep it (`docker tag sunquizzed sunquizzed:before`, the name to go back to) and change `sunquizzed` at the end of `run-app.sh` to `ghcr.io/rickardrockard/sunquizzed:latest`. If you still build it, do step 2 again after `git pull`, and then the commands from `keycloak-files` on with `sunquizzed`.
 
 **Whether it took:** the version that runs is at the bottom of the start page, the host's pages and the administrator's.
 
-Changes to Keycloak's realm and new Keycloak versions are told in the release notes: the realm is imported only once. With the project's Keycloak image, build and copy it again instead of the `keycloak-files` and `restart` lines, and run `bash run-keycloak.sh`.
+- **The Keycloak version** is the one this page names; the `sed` line writes it in `run-keycloak.sh`. A newer Keycloak is fine too, then leave the line out.
+- **The realm** is imported only once, so `keycloak-update` brings the one you have up to date: the rules for passwords, how long a login lasts, the lock after wrong passwords and the ways to log in. It overwrites your own changes to those, and can be run any number of times.
+- **A Keycloak that exists:** restart it instead of the `sed` and `run-keycloak.sh` lines, and put its name in the `keycloak-update` line. If that cannot log in, give it an administrator of the Keycloak:
+
+```sh
+read -rsp 'Password: ' KC_BOOTSTRAP_ADMIN_PASSWORD && export KC_BOOTSTRAP_ADMIN_PASSWORD
+docker run --rm --env-file app.env ghcr.io/rickardrockard/sunquizzed:latest keycloak-update |
+    docker exec -i -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD keycloak bash
+unset KC_BOOTSTRAP_ADMIN_PASSWORD
+```
+
+With the project's Keycloak image, build and copy it again instead of the `keycloak-files`, `sed` and `keycloak-update` lines: it updates its realm at every start.
 
 **To go back,** name the version from before in `run-app.sh`, such as `:1.0.0` for `:latest` (`docker run --rm ghcr.io/rickardrockard/sunquizzed:latest version` tells what you have, before you upgrade), run `bash run-app.sh`, and restore the backup.
 
@@ -364,7 +380,7 @@ The steps use a plain `http` address on your own network, so it needs no name, c
 **1. A database.** In a terminal of the PostgreSQL container (`docker exec -it postgres bash`), with a new password of letters and digits and, after `-U`, its administrator:
 
 ```sh
-psql -U postgres -c "CREATE ROLE sunquizzed_test LOGIN PASSWORD '<password>'" -c 'CREATE DATABASE sunquizzed_test OWNER sunquizzed_test'
+psql -U postgres -c "CREATE ROLE sunquizzed_test LOGIN PASSWORD '<password>'" -c 'CREATE DATABASE sunquizzed_test OWNER sunquizzed_test' -c 'REVOKE CONNECT ON DATABASE sunquizzed_test FROM PUBLIC'
 ```
 
 **2. A folder for its files,** on the server:
