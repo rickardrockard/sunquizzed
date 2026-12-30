@@ -22,6 +22,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -33,6 +34,8 @@ import tools.jackson.databind.json.JsonMapper;
 /** Links over the API, against a stand-in for MeTube (ADR 0032). */
 @Import(LinkApiTest.Control.class)
 @ExtendWith(OutputCaptureExtension.class)
+// Closed after the class: one more open context is more connections than the database takes.
+@DirtiesContext
 class LinkApiTest extends AdminTest {
 
 	private static final FakeMetube metube = new FakeMetube();
