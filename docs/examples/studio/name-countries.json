@@ -1,0 +1,16 @@
+{
+  "design": {
+    "rows": [
+      [{"id": "a1", "blocks": [
+         {"id": "q", "block": "text", "text": "Name the countries of Africa."}]}],
+      [{"id": "a2", "blocks": [
+         {"id": "m", "block": "map", "view": {"west": -20, "south": -36, "east": 53, "north": 38}, "layers": ["borders"],
+          "set": {"what": "countries", "of": "africa"}}]}]
+    ],
+    "asks": [
+      {"id": "k1", "do": "name", "blocks": ["m"]}
+    ],
+    "minus": {"wrong": 10, "missed": 0}
+  },
+  "answer": {"k1": {"BF": "BF", "ML": "NE"}}
+}

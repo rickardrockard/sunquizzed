@@ -1,0 +1,11 @@
+#!/bin/sh
+# Checks KEYCLOAK_REALM, which default.conf.template puts into its locations. Sourced by the
+# entrypoint, so that an empty value becomes the default for what runs after it; no "set -e",
+# which would stay there.
+export KEYCLOAK_REALM="${KEYCLOAK_REALM:-sunquizzed}"
+
+if ! awk 'BEGIN { exit !(ENVIRON["KEYCLOAK_REALM"] ~ /^[A-Za-z0-9][A-Za-z0-9_-]*$/ && length(ENVIRON["KEYCLOAK_REALM"]) <= 63 && ENVIRON["KEYCLOAK_REALM"] != "master") }'; then
+    echo "ERROR: KEYCLOAK_REALM is '$KEYCLOAK_REALM'. It must be the name of a realm of the app's" \
+        "own: letters, digits, - and _, and not master." >&2
+    exit 1
+fi
