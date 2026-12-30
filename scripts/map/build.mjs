@@ -69,6 +69,8 @@ const countries = new Map(
         en: p.NAME_EN || p.NAME,
         at: [round(p.LABEL_X, 2), round(p.LABEL_Y, 2)],
         rank: p.LABELRANK,
+        continent: p.CONTINENT.toLowerCase().replace(' ', '-'),
+        names: [p.NAME, p.NAME_LONG, p.NAME_CIAWF, ...(p.NAME_ALT?.split('|') ?? [])],
         polygons: polygons(f.geometry),
       },
     ];
@@ -77,6 +79,18 @@ const countries = new Map(
 const country = (a3) => countries.get(a3) ?? fail(`no country ${a3}`);
 Object.keys(corrections.countryIds).forEach(country);
 
+// A land border is where two countries have a point in common. Before an enclave changes what its
+// neighbour shares with it.
+const owners = new Map();
+for (const [a3, geometry] of fiftyMetres) {
+  for (const point of polygons(geometry).flat(2)) {
+    const key = String(point);
+    owners.set(key, (owners.get(key) ?? new Set()).add(corrections.countryMerges[a3] ?? a3));
+  }
+}
+const bordering = new Set(
+  [...owners.values()].filter((set) => set.size > 1).flatMap((set) => [...set]),
+);
 /** Which way a ring turns. */
 const turn = (ring) =>
   Math.sign(
@@ -124,9 +138,52 @@ correct(
 const countryFeatures = [...countries]
   .sort(([a], [b]) => merged.has(a) - merged.has(b))
   .map(([a3, c]) => {
-    const { polygons: _, ...properties } = country(merged.get(a3) ?? a3);
+    const { id, sv, en, at, rank } = country(merged.get(a3) ?? a3);
+    const properties = { id, sv, en, at, rank };
     return feature(properties, multi(c.polygons));
   });
+
+// Facts about countries, which only the studio, the server and typed answers need.
+const CONTINENTS = ['africa', 'asia', 'europe', 'north-america', 'south-america', 'oceania'];
+const ISLAND_KM2 = 6000;
+for (const name of ['states', 'continents', 'sides', 'also', 'capitals']) {
+  const named = Array.isArray(corrections[name]) ? corrections[name] : Object.keys(corrections[name]);
+  const unknown = named.filter((id) => !ids.has(id));
+  if (unknown.length) fail(`${name}: no country ${unknown}`);
+}
+const states = new Set(corrections.states);
+const facts = Object.fromEntries(
+  kept
+    .map(([a3, c]) => {
+      const continents =
+        corrections.continents[c.id] ?? [c.continent].filter((each) => CONTINENTS.includes(each));
+      const sides = corrections.sides[c.id];
+      if (states.has(c.id) && !continents.length) fail(`${c.id} is on no continent`);
+      if (sides && !continents.every((each) => sides.includes(each))) fail(`${c.id}: not a side`);
+      const seen = new Set([c.sv, c.en].map((name) => name.toLowerCase()));
+      // Not those turned around for a list, such as "Korea, South".
+      const also = [...c.names, ...(corrections.also[c.id] ?? [])].filter(
+        (name) => name && !name.includes(',') && !name.includes('.') &&
+          !seen.has(name.toLowerCase()) && seen.add(name.toLowerCase()),
+      );
+      const island =
+        states.has(c.id) && !bordering.has(a3) &&
+        [...fiftyMetres]
+          .filter(([part]) => (merged.get(part) ?? part) === a3)
+          .reduce((sum, [, geometry]) => sum + km2(geometry), 0) < ISLAND_KM2;
+      return [
+        c.id,
+        {
+          continents,
+          ...(sides && { sides }),
+          ...(states.has(c.id) && { state: true }),
+          ...(island && { island: true }),
+          ...(also.length && { also }),
+        },
+      ];
+    })
+    .sort(([a], [b]) => (a < b ? -1 : 1)),
+);
 
 // Regions: one level for each country.
 const admin1 = load('ne_10m_admin_1_states_provinces');
@@ -216,7 +273,7 @@ const regionFeatures = [...byCountry.values()]
     feature({ id, country, sv, en, rank }, geometry),
   );
 
-// Places: [sv, en, country, lon, lat, thousands of people, capital]
+// Places: [sv, en, country, lon, lat, thousands of people, capital, id]
 const places = load('ne_10m_populated_places').map(({ properties: p }) => {
   let a3 = corrections.placeCountries[p.ADM0_A3] ?? p.ADM0_A3;
   if (a3 === crimea.from && inCrimea([p.LONGITUDE, p.LATITUDE])) a3 = crimea.to;
@@ -227,9 +284,27 @@ const places = load('ne_10m_populated_places').map(({ properties: p }) => {
     at: [round(p.LONGITUDE, 3), round(p.LATITUDE, 3)],
     people: Math.max(0, Math.round(p.POP_MAX / 1000)),
     capital: p.FEATURECLA === 'Admin-0 capital' ? 1 : 0,
+    id: `p${p.NE_ID}`,
   };
 });
+// What Natural Earth does not have at all.
+for (const added of corrections.addPlaces) {
+  if (places.some((p) => p.country === added.country && p.en === added.en)) {
+    fail(`${added.en} is in Natural Earth now`);
+  }
+  places.push(added);
+}
 correct(corrections.places, places);
+if (new Set(places.map((p) => p.id)).size !== places.length) fail('two places got the same id');
+for (const [of, name] of Object.entries(corrections.capitals)) {
+  const own = places.filter((p) => p.country === of);
+  const capital = own.find((p) => p.en === name) ?? fail(`${of} has no place ${name}`);
+  for (const place of own) place.capital = place === capital ? 1 : 0;
+}
+for (const state of states) {
+  const capitals = places.filter((p) => p.country === state && p.capital);
+  if (capitals.length !== 1) fail(`${state} has ${capitals.length} capitals: ${capitals.map((p) => p.en)}`);
+}
 places.sort((a, b) => b.capital - a.capital || b.people - a.people || a.en.localeCompare(b.en, 'en'));
 
 const write = (name, features) =>
@@ -315,8 +390,9 @@ files.set(
 );
 files.set(
   'places.json',
-  places.map((p) => [p.sv, p.en, p.country, ...p.at, p.people, p.capital]),
+  places.map((p) => [p.sv, p.en, p.country, ...p.at, p.people, p.capital, p.id]),
 );
+files.set('facts.json', facts);
 files.set('water.json', JSON.parse(readFileSync(`${work}/water.topo`)));
 
 // Questions that were made name areas by id: none may vanish.
