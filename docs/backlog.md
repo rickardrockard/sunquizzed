@@ -8,7 +8,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 - From going online (M9), not planned:
   - the upload speed at home: a 300 kB image to 200 players takes about 5 s at 100 Mbit/s and 24 s at 20 Mbit/s. A smaller copy for phones can be made from the stored image
   - worth a review of their own: attacks from very many addresses; keeping system packages in the images up to date; unusual sound and video files; privacy law, which matters if a school uses the app
-  - `e2e/https-proxy/nginx.conf` says 15m "as README.md says to", which is 20m now
 - Media, if it is asked for: converting video on the server, and a smaller copy of images for phones where the uplink is slow.
 - Two tabs that press Join at the same instant become two players (unlikely; the host can remove one).
 - Two rules work but have no test: a held Enter does not confirm a removal (`player-list.ts`, `once`), and no message about a failed removal for a player who is gone after all (`host-game.ts`, `failure`).
@@ -118,7 +117,7 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 A host designs a question type in a studio:
 
 1. **Areas:** the host adds as many as the question needs. They have no set role: no "question area" or "answer area". For example: one area with a title; one more with the question, an image or both; one more with the options true and false. Or a single area with a map, as on openguessr.com, where nobody needs a title or a question to see that they are to point out where they are.
-2. **Building blocks,** added to any area from a toolbar or menu: text, images, video, sound, a map (OpenStreetMap). Links: see "Video or sound from a link".
+2. **Building blocks,** added to any area from a toolbar or menu: text, images, video, sound, a map (OpenStreetMap).
 3. **What the player does:** click, drag or swipe, type, place a pin on a map.
 4. **How it is scored:** the host says what is right: a click on a certain block, a block dragged to a certain place, a pin inside a country's border, a typed text that matches.
 
@@ -160,17 +159,29 @@ From a tester. Ask the user after they have played.
 
 Sending an invite link by email from the app.
 
-## Video or sound from a link
+## One kind of question (M13)
 
-**Decided** (user, 2026-12-30): in one step with sound and video in the studio, not after it. A block of sound or video takes a file from the host's own files, an upload, or a link that the host's own MeTube fetches, as video or sound only, with a start and an end. Left out, as MeTube does it: "sound only" and cutting for uploaded files. Sunquizzed itself downloads nothing from YouTube: its terms forbid that without permission. This replaces "No YouTube links".
+Designed: ADR 0030, 0032 and 0033, `docs/contracts/links.md`, and "Sound and video" in `docs/contracts/studio.md`. The user, 2026-12-30: MeTube in one step with sound and video, not after it; everyone with an account may use it once the administrator turns it on; `METUBE_ADDRESS` is already set in the user's container, do not rename it; a question can play several parts of a file, also as clues, "last play the chorus for the least amount of points". This replaces "No YouTube links". Left out: only the sound of an uploaded video.
 
-MeTube 2026.12.25, read in its code:
+**The limit for a video becomes 50 MB,** as the usual value (user, 2026-12-30; it was 15). What follows:
 
-- `POST /add` with `url`, `download_type` (`video`, `audio`), `codec`, `format`, `quality`, and `clip_start` and `clip_end` in seconds; it answers before the download is done.
-- `GET /history` lists `queue`, `pending` and `done`; the file is then under `/download/` or `/audio_download/`; `POST /delete` with `ids`, `where: "done"` and `delete_files` removes it.
-- It has no login: only the server of Sunquizzed calls it, at an address from the settings. The administrator turns it on, and then everyone with an account may use it (user, 2026-12-30).
-- **The setting is `METUBE_ADDRESS`**, as `192.168.1.10:8081`: the app adds `http://` and the paths itself, but takes a whole address with `https://` too. The user has set it already: do not rename it. Not set: no trace of it in the app.
-- To be decided: which links are allowed, and the limits of size and length.
+- **Proxies in front** must take 60 MB. Everyone who upgrades has to change theirs, and the release notes say so. Until then such a proxy refuses files over 20 MB.
+- **Space stays** at 10 GB per account, now 200 of the largest videos instead of 680, and 100 GB in all. Lower it with `MEDIA_USER_GB` on a small disk. Backups grow with the files.
+- **The checks** need no more memory or time: the file is copied in pieces of 64 kB, and of a video only its lists are read (seen in the code, not measured).
+- **nginx** stores what is being uploaded in `/tmp` of its container before the login is checked: at 20 at once per address, 1 GB instead of 300 MB. The app's free gigabyte is measured in the media folder, not there.
+- **On the big screen,** the usual, one device plays 2.5 Mbit/s in 720p.
+- **On phones,** 20 players take 50 Mbit/s together in 720p, and up to 1 GB for one video; an uplink of 20 Mbit/s carries about 8, and answers wait behind. Each phone may use 50 MB of its mobile data. So phones still fetch nothing before a press, and the studio says what it costs. A sound is 135 kbit/s: 3 Mbit/s for 20.
+
+**The conversion.** The user has nothing to keep, but others may. The least that is safe is all of ADR 0030, as each short cut costs as much or loses someone's work:
+
+- Leaving out the history saves only the answers of three inputs, and the history page would need games without questions.
+- One Flyway migration in Java, as `design_key` is made by code, with its own frozen copy of what it reads. In one transaction: if anything in it fails, the app does not start, nothing is changed, and the version before still works.
+- It changes the shape and checks nothing else: a missing file, or a text over a later limit, must not stop it.
+- `saved_game` is emptied, and the old built-in types are removed.
+- Ids of blocks are new and random, as players see them, and the order of a drag says what is right.
+- `accepted` may be empty, so a plain field's `texts` takes 0-20.
+- A host's type that becomes equal to one that exists is dropped, as `design_key` is unique; the log names it.
+- The release notes say first: make a backup, as the version before cannot read the database afterwards.
 
 ## Help in the app, and a manual
 
@@ -183,11 +194,6 @@ Proposed: each help text is written once, in Swedish and English, by the choice 
 Wanted only if someone asks. Up to zoom 6, a map with streets left out but roads, water and names from [Protomaps](https://docs.protomaps.com/basemaps/downloads) (OpenStreetMap) is 45 MB; zoom 8 is 567 MB and zoom 10 3.9 GB (measured 2026-12-30). It needs [MapLibre](https://maplibre.org/), 415 kB, and the text "© OpenStreetMap". Street views as on openguessr.com are another service's pictures; the host uses own photos.
 
 **Closest wins,** where players are ranked against each other on a map, was thought of but not asked for.
-
-## Screens still to be tasks
-
-For M12, when task files are free. Each is one task for `frontend`, game and studio together, after M12-11 and M12-12, and ends in a test image. They can be built at the same time once the first two have merged, as each has files of its own. All follow the prototype, `docs/contracts/studio.md` and the rules in M12-11: finger, keyboard, dark mode, drafts, no growth of the first download.
-
 
 ## Map quizzes that come with the app, and questions with several parts
 
@@ -217,6 +223,13 @@ A player does a quiz alone, whenever they like, and the score is registered. Whe
 - A scoreboard that belongs to one fixed version of the quiz, because a host can edit the quiz between two players.
 - A way to tell whether a quiz qualifies. Each scoring block must say whether it needs the host, and whether it compares players: "closest wins" on a map would change earlier players' points.
 - A way to share the quiz, such as a link, and for the host to open and close it.
+
+**The user, 2026-12-30:** "They would work great with the pre-made quizzes, you can practice your geography skills by naming countries."
+
+**Decided** (user, 2026-12-30): M14, straight after M13, in two steps:
+
+1. **Practice:** "Öva" beside a ready-made quiz and an own one. Alone, without a PIN or a big screen, the right answers after each question, as often as one likes, with the own best result, and again with only what was wrong or missed.
+2. **Share by a link,** with a scoreboard, as described above.
 
 **To settle with the user:**
 
