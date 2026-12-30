@@ -36,6 +36,24 @@ export function registers(code: string | null | undefined): void {
   registration = code;
 }
 
+/** What `/api/invites` says to a logged-in user; undefined to leave it to the test. */
+let invites: object | undefined = { left: 0, invites: [] };
+
+export function handsOut(own: object | undefined): void {
+  invites = own;
+}
+
+function answerInvites(): void {
+  if (invites === undefined || !account) {
+    return;
+  }
+  const asks = (request: { url: string; method: string }) =>
+    request.method === 'GET' && request.url === '/api/invites';
+  for (const sent of http.match(asks).filter((each) => !each.cancelled)) {
+    sent.flush(invites);
+  }
+}
+
 function answerRegistration(): void {
   if (registration === undefined) {
     return;
@@ -98,6 +116,7 @@ export function close(): void {
   account = null;
   games = [];
   registration = null;
+  invites = { left: 0, invites: [] };
   page.remove();
   // Reset even when a check below fails, so that one failure does not fail the tests after it.
   try {
@@ -115,6 +134,7 @@ export async function render(): Promise<void> {
     answerAccount();
     answerGames();
     answerRegistration();
+    answerInvites();
   }
   fixture.detectChanges();
 }

@@ -18,6 +18,7 @@ import { LanguageChoice } from '../ui/language-choice';
 import { Shell } from '../ui/shell';
 import { AccountDeletion, Deletion } from './account-deletion';
 import { AccountGuard } from './account-guard';
+import { AccountInvites, InviteFailure } from './account-invites';
 import { AccountState, Accounts } from './accounts';
 import { LoginLink } from './login-link';
 import { LoginPrompt } from './login-prompt';
@@ -28,6 +29,7 @@ import { useAccountTexts } from './texts';
   selector: 'app-account-page',
   imports: [
     AccountGuard,
+    AccountInvites,
     Icon,
     LanguageChoice,
     LoadError,
@@ -99,6 +101,12 @@ export class AccountPage {
   protected readonly confirming = linkedSignal({
     source: () => `${this.username()} ${this.over()} ${this.unsure()}`,
     computation: () => false,
+  });
+
+  /** Said in the bar at the bottom; another user's is not this one's. */
+  protected readonly inviteFailure = linkedSignal<string | null, InviteFailure | null>({
+    source: this.username,
+    computation: () => null,
   });
 
   private readonly runningGames = inject(RunningGames);

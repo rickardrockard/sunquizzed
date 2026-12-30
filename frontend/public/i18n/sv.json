@@ -912,14 +912,20 @@
       "linkYes": "Ja, skapa en ny länk",
       "removeTitle": "Ta bort inbjudan för {{name}}?",
       "removeText": "Länken slutar fungera.",
-      "removeYes": "Ja, ta bort inbjudan"
+      "removeYes": "Ja, ta bort inbjudan",
+      "from": "Från {{name}}",
+      "fromUnknown": "en användare",
+      "fromName": "inbjudan från {{name}}",
+      "removeFromNamed": "Ta bort inbjudan från {{name}}",
+      "removeFromTitle": "Ta bort inbjudan från {{name}}?",
+      "removeFromText": "Länken slutar fungera. Användaren får inte tillbaka inbjudan.",
+      "removedFrom": "Inbjudan från {{name}} är borttagen."
     },
-    "link": {
-      "title": "Inbjudningslänk",
-      "titleFor": "Inbjudningslänk för {{email}}",
-      "warning": "Den visas inte igen. Kopiera den innan du går vidare. En borttappad länk kan ersättas med en ny.",
-      "text": "Skicka den själv till personen. Den fungerar en gång, till {{time}}.",
-      "localOnly": "Länken fungerar bara på den här datorn. Öppna appen på adressen som andra använder, och skapa en ny länk."
+    "userInvites": {
+      "label": "Inbjudningar kvar",
+      "help": "Så många inbjudningslänkar till kan användaren skapa. Länkar som redan är skapade fungerar, även vid 0, tills du tar bort dem under Inbjudningar.",
+      "save": "Spara antalet",
+      "saved": "Sparat."
     }
   },
   "invite": {
@@ -941,5 +947,37 @@
     "lapsed": "Har du redan valt ett användarnamn kan du fortsätta med det. Vill du registrera ett annat loggar du ut först.",
     "invalidTitle": "Länken fungerar inte",
     "invalidText": "Den är använd, för gammal, ersatt eller inte hel. Har du registrerat dig med den loggar du in. Annars får du be om en ny."
+  },
+  "inviteLink": {
+    "title": "Inbjudningslänk",
+    "titleFor": "Inbjudningslänk för {{email}}",
+    "warning": "Den visas inte igen. Kopiera den innan du går vidare. En borttappad länk kan ersättas med en ny.",
+    "text": "Skicka den själv till personen. Den fungerar en gång, till {{time}}.",
+    "localOnly": "Länken fungerar bara på den här datorn. Öppna appen på adressen som andra använder, och skapa en ny länk.",
+    "copy": "Kopiera",
+    "copied": "Kopierat.",
+    "notCopied": "Det gick inte att kopiera. Skriv upp det.",
+    "share": "Dela",
+    "notShared": "Det gick inte att dela. Kopiera länken i stället.",
+    "done": "Klart"
+  },
+  "myInvites": {
+    "title": "Inbjudningar",
+    "text": "Den som har en inbjudningslänk kan registrera sig med den, en gång. Du får tillbaka inbjudan om du tar bort den, eller om ingen använder den i tid.",
+    "left": "Inbjudningar kvar: {{count}}",
+    "none": "Du har inga inbjudningar kvar.",
+    "make": "Skapa inbjudningslänk",
+    "warning": "Den visas inte igen. Kopiera den innan du går vidare. Tappar du bort den kan du ta bort inbjudan och skapa en ny.",
+    "validUntil": "Länken gäller till {{time}}",
+    "cancel": "Ta bort inbjudan",
+    "cancelNamed": "Ta bort inbjudan som gäller till {{time}}",
+    "cancelTitle": "Ta bort inbjudan?",
+    "cancelText": "Länken slutar fungera, och du får tillbaka inbjudan.",
+    "cancelYes": "Ja, ta bort inbjudan",
+    "keep": "Behåll den",
+    "cancelled": "Borttagen",
+    "ended": "Fungerar inte längre",
+    "gone": "Inbjudan fungerar inte längre: den har använts, gått ut eller tagits bort.",
+    "unknownOutcome": "Det kan ändå ha blivit gjort. Listan visar vad som gäller nu."
   }
 }

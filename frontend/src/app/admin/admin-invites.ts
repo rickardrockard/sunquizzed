@@ -18,9 +18,10 @@ import { LoadError } from '../api/load-error';
 import { When } from '../history/when';
 import { Dialog } from '../ui/dialog';
 import { Icon } from '../ui/icon';
-import { AdminApi, Invite, InviteLink, MAX_REMOVED, adminProblem } from './admin-api';
+import { InviteLink } from '../invite/invite-link';
+import { InviteLinkDialog } from '../invite/invite-link-dialog';
+import { AdminApi, Invite, MAX_REMOVED, adminProblem } from './admin-api';
 import { AdminInviteForm } from './admin-invite-form';
-import { AdminInviteLink } from './admin-invite-link';
 import { AdminPanel } from './admin-panel';
 import { Confirm } from './confirm';
 
@@ -71,10 +72,10 @@ const QUESTIONS = {
   selector: 'app-admin-invites',
   imports: [
     AdminInviteForm,
-    AdminInviteLink,
     Confirm,
     Dialog,
     Icon,
+    InviteLinkDialog,
     LoadError,
     TranslatePipe,
     When,
@@ -215,7 +216,11 @@ const QUESTIONS = {
           @for (row of invites(); track row.invite.id) {
             <li class="card stack tight" [attr.data-invite]="row.invite.id">
               <h3 class="address">
-                {{ row.invite.email ?? ('admin.invites.noAddress' | translate) }}
+                @if (row.invite.from) {
+                  {{ 'admin.invites.from' | translate: { name: makerOf(row.invite) } }}
+                } @else {
+                  {{ row.invite.email ?? ('admin.invites.noAddress' | translate) }}
+                }
               </h3>
               <p class="soft small status" tabindex="-1">
                 {{
@@ -224,22 +229,29 @@ const QUESTIONS = {
               </p>
               <div class="actions">
                 <div class="row" [class.unseen]="row.outcome">
-                  <button
-                    type="button"
-                    class="button renew"
-                    [attr.aria-label]="
-                      'admin.invites.newLinkNamed' | translate: { name: nameOf(row.invite) }
-                    "
-                    [attr.aria-disabled]="panel.busy()"
-                    (click)="ask('link', [row.invite.id])"
-                  >
-                    {{ 'admin.invites.newLink' | translate }}
-                  </button>
+                  @if (!row.invite.from) {
+                    <button
+                      type="button"
+                      class="button renew"
+                      [attr.aria-label]="
+                        'admin.invites.newLinkNamed' | translate: { name: nameOf(row.invite) }
+                      "
+                      [attr.aria-disabled]="panel.busy()"
+                      (click)="ask('link', [row.invite.id])"
+                    >
+                      {{ 'admin.invites.newLink' | translate }}
+                    </button>
+                  }
                   <button
                     type="button"
                     class="button remove"
                     [attr.aria-label]="
-                      'admin.invites.removeNamed' | translate: { name: nameOf(row.invite) }
+                      (row.invite.from
+                        ? 'admin.invites.removeFromNamed'
+                        : 'admin.invites.removeNamed'
+                      )
+                        | translate
+                          : { name: row.invite.from ? makerOf(row.invite) : nameOf(row.invite) }
                     "
                     [attr.aria-disabled]="panel.busy()"
                     (click)="ask('remove', [row.invite.id])"
@@ -264,10 +276,14 @@ const QUESTIONS = {
     @if (question(); as question) {
       <app-dialog #dialog labelledBy="invite-question" (closed)="this.question.set(null)">
         <h2 id="invite-question">
-          {{
-            (question.ids.length === 1 ? texts[question.kind].title : 'admin.requests.refuseMany')
-              | translate: { name: namesOf(question.ids)[0], count: question.ids.length }
-          }}
+          @if (fromOf(question); as maker) {
+            {{ 'admin.invites.removeFromTitle' | translate: { name: maker } }}
+          } @else {
+            {{
+              (question.ids.length === 1 ? texts[question.kind].title : 'admin.requests.refuseMany')
+                | translate: { name: namesOf(question.ids)[0], count: question.ids.length }
+            }}
+          }
         </h2>
         @if (question.ids.length > 1) {
           <ul class="names">
@@ -276,7 +292,12 @@ const QUESTIONS = {
             }
           </ul>
         }
-        <p>{{ texts[question.kind].text | translate }}</p>
+        <p>
+          {{
+            (fromOf(question) ? 'admin.invites.removeFromText' : texts[question.kind].text)
+              | translate
+          }}
+        </p>
         <app-confirm
           [yes]="texts[question.kind].yes"
           (cancelled)="dialog.close()"
@@ -285,7 +306,7 @@ const QUESTIONS = {
       </app-dialog>
     }
     @if (shown(); as shown) {
-      <app-admin-invite-link
+      <app-invite-link-dialog
         [link]="shown.link"
         [email]="shown.email"
         [publicUrl]="publicUrl()"
@@ -438,7 +459,21 @@ export class AdminInvites {
   }
 
   protected nameOf(invite: Invite): string {
+    if (invite.from) {
+      return this.translate.instant('admin.invites.fromName', { name: this.makerOf(invite) });
+    }
     return invite.email ?? this.translate.instant('admin.invites.noAddressName');
+  }
+
+  /** The name of the user who made it, as far as the list of users has said. */
+  protected makerOf({ from }: Invite): string {
+    return this.panel.names().get(from!) ?? this.translate.instant('admin.invites.fromUnknown');
+  }
+
+  /** Who made the invite that is asked about, if a user did. */
+  protected fromOf({ ids }: Question): string | null {
+    const { invite } = this.row(ids[0]);
+    return ids.length === 1 && invite.from ? this.makerOf(invite) : null;
   }
 
   protected namesOf(ids: string[]): string[] {
@@ -543,6 +578,8 @@ export class AdminInvites {
       return;
     }
     const names = this.namesOf(ids);
+    const { invite } = this.row(ids[0]);
+    const maker = invite.from ? this.makerOf(invite) : null;
     this.panel.begin();
     this.api
       .removeInvites(ids.slice(0, MAX_REMOVED))
@@ -553,9 +590,11 @@ export class AdminInvites {
           const one =
             outcome === 'refused' ? 'admin.requests.refusedOne' : 'admin.invites.removedOne';
           this.panel.notice.set(
-            ids.length === 1
-              ? { key: one, params: { name: names[0] } }
-              : { key: 'admin.requests.refusedMany', params: { count: ids.length } },
+            ids.length > 1
+              ? { key: 'admin.requests.refusedMany', params: { count: ids.length } }
+              : maker
+                ? { key: 'admin.invites.removedFrom', params: { name: maker } }
+                : { key: one, params: { name: names[0] } },
           );
           this.finish();
           if (ids.length === 1) {

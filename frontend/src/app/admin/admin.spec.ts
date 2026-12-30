@@ -17,9 +17,11 @@ import {
   signedIn,
   type,
 } from '../testing/harness';
+import linkFile from '../invite/link-texts.en.json';
 import texts from './texts.en.json';
 
 const t = texts.admin;
+const linkTexts = linkFile.inviteLink;
 const quizTexts = en.quizzes;
 const quizFiles = editorTexts.files;
 const quizTypes = editorTexts.types;
@@ -324,10 +326,10 @@ describe('Requests for an invite', () => {
     await overviewAnswer({ requests: 1, publicUrl: 'https://quiz.example.com' });
 
     expect(link()).toBe(`https://quiz.example.com/invite#${TOKEN}`);
-    expect(dialogText()).toContain(t.link.warning);
-    expect(dialogText()).not.toContain(t.link.localOnly);
+    expect(dialogText()).toContain(linkTexts.warning);
+    expect(dialogText()).not.toContain(linkTexts.localOnly);
     await settle();
-    await press(t.password.done);
+    await press(linkTexts.done);
     expect(page.querySelector('dialog')).toBeNull();
     expect(text()).not.toContain(TOKEN);
     expect(inviteIds()).toEqual(['r1', 'r2', 'i1', 'i2']);
@@ -346,11 +348,11 @@ describe('Requests for an invite', () => {
       await linkAnswer('r2');
       await overviewAnswer();
       expect(link()).toBe(`${location.origin}/invite#${TOKEN}`);
-      expect(dialogText()).toContain(t.link.localOnly);
-      await press(t.password.copy);
+      expect(dialogText()).toContain(linkTexts.localOnly);
+      await press(linkTexts.copy);
 
       expect(writeText).toHaveBeenCalledWith(`${location.origin}/invite#${TOKEN}`);
-      expect(dialogText()).toContain(t.password.copied);
+      expect(dialogText()).toContain(linkTexts.copied);
     } finally {
       delete (navigator as { clipboard?: unknown }).clipboard;
     }
@@ -362,7 +364,7 @@ describe('Requests for an invite', () => {
     await linkAnswer('r2');
     await overviewAnswer();
 
-    tap(t.password.done);
+    tap(linkTexts.done);
     await render();
     expect(link()).toContain(TOKEN);
     expect(escapeFrom(dialog())).toBe(true);
@@ -370,7 +372,7 @@ describe('Requests for an invite', () => {
     await settle();
     await render();
     expect(escapeFrom(dialog())).toBe(false);
-    tap(t.password.done);
+    tap(linkTexts.done);
     await render();
     expect(page.querySelector('dialog')).toBeNull();
   });
@@ -553,6 +555,54 @@ describe('Invites', () => {
 
     expect(invite('i2').querySelector('.outcome')!.textContent).toContain(t.invites.removed);
     expect(inviteIds()).toEqual(['r1', 'r2', 'i1', 'i2']);
+  });
+});
+
+describe('Invites of a user', () => {
+  const theirs = [{ id: 'u1', from: '3', expiresAt: LATER }];
+
+  it('say which user each comes from, and offer no new link', async () => {
+    await open('/admin');
+    await overviewAnswer();
+    await listsAnswer(USERS, theirs);
+    await typesAnswer();
+
+    const name = filled(t.invites.from, { name: 'anna' });
+    expect(invite('u1').textContent).toContain(name);
+    expect(invite('u1').querySelector('.renew')).toBeNull();
+
+    await press(filled(t.invites.removeFromNamed, { name: 'anna' }));
+    expect(dialogText()).toContain(t.invites.removeFromText);
+    await press(t.invites.removeYes);
+    await answer('POST', '/api/admin/invites/remove', null, 204);
+    await overviewAnswer();
+    expect(text()).toContain(filled(t.invites.removedFrom, { name: 'anna' }));
+  });
+
+  it('are given by number in the dialog of the user', async () => {
+    await managing('anna', detail({ invitesLeft: 2 }));
+    const field = () => page.querySelector<HTMLInputElement>('#user-invites')!;
+    expect(field().value).toBe('2');
+
+    await type('#user-invites', '101');
+    await press(t.userInvites.save);
+    expect(alerts()).toContain(filled(en.errors.field.out_of_range, { min: 0, max: 100 }));
+
+    await type('#user-invites', '5');
+    await press(t.userInvites.save);
+    const sent = request('PUT', '/api/admin/users/3/invites');
+    expect(sent.request.body).toEqual({ left: 5 });
+    sent.flush(null, { status: 204, statusText: 'No Content' });
+    await render();
+    expect(dialogText()).toContain(t.userInvites.saved);
+  });
+
+  it('cannot be given to one without an account', async () => {
+    await loggedIn();
+    await press(manage('kim'));
+    await answer('GET', '/api/admin/users/1', detail({ account: false, invitesLeft: 0 }));
+
+    expect(page.querySelector('#user-invites')).toBeNull();
   });
 });
 
