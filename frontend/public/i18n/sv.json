@@ -1176,6 +1176,17 @@
         "south": "Sydamerika",
         "oceania": "Oceanien",
         "country": "Ett land"
+      },
+      "layer": {
+        "borders": "Landsgränser",
+        "names": "Länders namn",
+        "regions": "Regioner",
+        "regionNames": "Regioners namn",
+        "capitals": "Huvudstäder",
+        "towns": "Andra städer",
+        "townNames": "Städers namn",
+        "water": "Floder och sjöar",
+        "around": "Länderna runt om"
       }
     }
   },

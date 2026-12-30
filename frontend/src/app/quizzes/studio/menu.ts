@@ -38,7 +38,12 @@ const ENTRIES: { block: Block['block']; icon: string; name: string; about: strin
       <app-icon name="plus" />{{ label() | translate }}
     </button>
     @if (open()) {
-      <div role="menu" [attr.aria-label]="label() | translate" (keydown)="key($event)">
+      <div
+        role="menu"
+        tabindex="-1"
+        [attr.aria-label]="label() | translate"
+        (keydown)="key($event)"
+      >
         @for (entry of entries; track entry.block) {
           <button type="button" role="menuitem" tabindex="-1" (click)="choose(entry.block)">
             <app-icon [name]="entry.icon" />

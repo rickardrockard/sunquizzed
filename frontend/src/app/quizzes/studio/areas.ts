@@ -34,7 +34,6 @@ import {
   pinMap,
   right,
   settle,
-  todo,
 } from './model';
 
 /** What a block is called in the buttons that move and remove it. */

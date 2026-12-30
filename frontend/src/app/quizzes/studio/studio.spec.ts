@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import en from '../../../../public/i18n/en.json';
+import { Design } from '../../game/design/design';
 import { DesignView } from '../../game/design/design-view';
 import { MapData } from '../../map/map-data';
 import { MapView } from '../../map/map-view';
@@ -715,7 +716,10 @@ describe('A map in the studio', () => {
     const sent = await sentQuestion();
     const { rows, asks } = sent.request.body.design;
     expect(rows[0][0].blocks[1].marks).toEqual([{ area: 'BF' }]);
-    expect(asks[0]).toMatchObject({ do: 'click', blocks: rows[1][0].blocks.map((b: any) => b.id) });
+    expect(asks[0]).toMatchObject({
+      do: 'click',
+      blocks: rows[1][0].blocks.map((b: { id: string }) => b.id),
+    });
     await saved(sent);
     await answer('POST', '/api/question-types', { code: 'too_many_question_types' }, 409);
 
@@ -782,7 +786,7 @@ describe('A map in the studio', () => {
   });
 
   it('opens a saved map question and sends it back as it was', async () => {
-    const design = structuredClone(pinType.design) as any;
+    const design = structuredClone(pinType.design) as Design;
     design.rows[0][0].blocks[0].text = 'Where?';
     design.rows[1][0].blocks[0].marks = [{ lat: 1, lon: 2, name: 'Here' }];
     design.asks[0].right = { area: 'BF' };

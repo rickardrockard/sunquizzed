@@ -411,6 +411,17 @@
         "south": "South America",
         "oceania": "Oceania",
         "country": "A country"
+      },
+      "layer": {
+        "borders": "Borders",
+        "names": "Names of countries",
+        "regions": "Regions",
+        "regionNames": "Names of regions",
+        "capitals": "Capitals",
+        "towns": "Other towns",
+        "townNames": "Names of towns",
+        "water": "Rivers and lakes",
+        "around": "The countries around"
       }
     }
   },

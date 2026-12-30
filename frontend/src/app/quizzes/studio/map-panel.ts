@@ -146,8 +146,12 @@ export class StudioMap {
       return null;
     }
     const kind = !('area' in right) ? 'town' : countryOf(right.area) ? 'region' : 'country';
-    const layer = { town: 'townNames', region: 'regionNames', country: 'names' }[kind];
-    return this.shown().layers.includes(layer) ? `studio.map.secret.${kind}` : null;
+    const [layer, says] = {
+      town: ['townNames', 'studio.map.secret.town'],
+      region: ['regionNames', 'studio.map.secret.region'],
+      country: ['names', 'studio.map.secret.country'],
+    }[kind];
+    return this.shown().layers.includes(layer) ? says : null;
   });
 
   protected readonly written = signal('');
