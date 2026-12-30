@@ -17,6 +17,7 @@ import sunquizzed.account.Accounts;
 import sunquizzed.error.ApiException;
 import sunquizzed.error.ErrorCode;
 import sunquizzed.error.Ids;
+import sunquizzed.questiontype.QuestionTypes;
 
 /**
  * A user's own history. A guest has none, so these need login. A game of anyone else is as one that
@@ -32,7 +33,10 @@ class ResultController {
 	private final ResultRepository repository;
 	private final Accounts accounts;
 
-	ResultController(ResultRepository repository, Accounts accounts) {
+	private final QuestionTypes types;
+
+	ResultController(ResultRepository repository, Accounts accounts, QuestionTypes types) {
+		this.types = types;
 		this.repository = repository;
 		this.accounts = accounts;
 	}
@@ -62,8 +66,11 @@ class ResultController {
 			int number = i + 1;
 			var question = questions.get(i);
 			var own = row.answers().stream().filter(each -> each.number() == number).findFirst().orElse(null);
-			answered.add(new Results.PlayedQuestion(number, question.maxPoints(), question.content(),
-					question.input(), question.scoring(), own == null ? null : own.answer(),
+			boolean designed = question.design() != null;
+			answered.add(new Results.PlayedQuestion(number, question.maxPoints(),
+					designed ? null : question.content(), designed ? null : question.input(),
+					designed ? types.asks().shown(question.design(), false) : null,
+					designed ? types.asks().solution(question.design()) : question.scoring(), own == null ? null : own.answer(),
 					own == null ? null : own.share(), own == null ? null : own.points()));
 		}
 		return new Results.PlayedDetail(row.gameId(), row.finishedAt(), row.quizTitle(), row.place(), row.points(),

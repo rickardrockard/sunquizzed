@@ -14,5 +14,5 @@ record QuestionRequest(
 		@Schema(type = "string", format = "uuid") JsonNode typeId,
 		@Schema(type = "string", allowableValues = { "speed", "limit", "none" }, nullable = true) JsonNode timing,
 		Integer timeLimitSeconds, Integer readingTimeSeconds,
-		Integer maxPoints, List<JsonNode> content, JsonNode input, JsonNode scoring) {
+		Integer maxPoints, List<JsonNode> content, JsonNode input, JsonNode scoring, JsonNode design) {
 }

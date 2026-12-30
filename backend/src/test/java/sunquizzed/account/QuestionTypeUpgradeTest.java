@@ -71,7 +71,7 @@ class QuestionTypeUpgradeTest extends PostgresTest {
 		anna.logIn("anna");
 
 		var types = json(anna.get("/api/question-types"), 200).path("questionTypes");
-		assertThat(types).hasSize(10).allSatisfy(type -> {
+		assertThat(types).hasSize(14).allSatisfy(type -> {
 			assertThat(type.path("own").asBoolean()).isFalse();
 			assertThat(type.path("hidden").asBoolean()).isFalse();
 		});

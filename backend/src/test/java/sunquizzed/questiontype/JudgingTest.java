@@ -29,7 +29,7 @@ class JudgingTest {
 
 	private final QuestionTypes types = new QuestionTypes(null, JSON, List.of(new TextBlock()),
 			List.of(new ChoiceBlock()),
-			List.of(new ChoiceMatchBlock(), new ClosestWins(), new HostJudged()));
+			List.of(new ChoiceMatchBlock(), new ClosestWins(), new HostJudged()), List.of());
 
 	private static final Duration LIMIT = Duration.ofSeconds(20);
 

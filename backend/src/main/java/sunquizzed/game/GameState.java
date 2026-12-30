@@ -28,12 +28,15 @@ record GameState(long revision, String role, Phase state, String quizTitle, int 
 	 * While the question is being read, {@code input} and {@code timeLeftMillis} are left out, and the
 	 * reading time and what is left of it are sent. Only then. Without a time limit, neither it nor
 	 * what is left of it is sent.
+	 *
+	 * <p>A question with a {@code design} has no {@code typeId}, {@code content} or {@code input}; in
+	 * the design, what is not to be seen yet is left out.
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record Question(UUID typeId, Timing timing, Long timeLimitMillis, Long timeLeftMillis, Long readingTimeMillis,
 			Long readingTimeLeftMillis, int maxPoints,
 			QuizCopy.Playback playback,
-			List<JsonNode> content, JsonNode input) {
+			List<JsonNode> content, JsonNode input, JsonNode design) {
 	}
 
 	record Me(String nickname, int points, int rank) {
@@ -43,7 +46,7 @@ record GameState(long revision, String role, Phase state, String quizTitle, int 
 	}
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Answers(int received, int expected, Map<String, Integer> counts, List<Group> groups) {
+	record Answers(int received, int expected, Map<String, ?> counts, List<Group> groups) {
 	}
 
 	/** Equal answers that the host rules on as one. Without {@code correct}, they wait for that. */

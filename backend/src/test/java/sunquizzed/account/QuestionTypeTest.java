@@ -72,8 +72,7 @@ class QuestionTypeTest extends AccountTest {
 	void onlyBuiltInTypes() {
 		jdbc.sql("DELETE FROM media_use").update();
 		jdbc.sql("DELETE FROM media").update();
-		// Built-in types are older than any that a test makes.
-		jdbc.sql("DELETE FROM question_type WHERE created_at > '2026-12-29T00:00:06Z'").update();
+		jdbc.sql("DELETE FROM question_type WHERE NOT built_in").update();
 		// The test clock starts before the built-in types were made.
 		clock.advance(Duration.ofDays(6));
 		keycloak.now = clock.instant();

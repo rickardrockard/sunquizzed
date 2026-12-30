@@ -814,6 +814,37 @@ describe('A user’s quizzes', () => {
     );
   });
 
+  it('show a question made in the studio with its texts, pictures and right answer', async () => {
+    await managing('anna', detail({ files: [mine] }));
+    await press(filled(t.quiz.openNamed, { name: 'Capitals of the north' }));
+    const design = {
+      rows: [
+        [{ id: 'a1', blocks: [{ id: 'b1', block: 'text', text: 'Which flag?' }] }],
+        [
+          {
+            id: 'a2',
+            blocks: [
+              { id: 'b2', block: 'media', file: 'map.jpg', width: 4, height: 3 },
+              { id: 'b3', block: 'text', text: 'Sweden' },
+            ],
+          },
+        ],
+      ],
+      asks: [{ id: 'k1', do: 'click', blocks: ['b2', 'b3'], pick: 'one', right: ['b3'] }],
+    };
+    const { id, timeLimitSeconds, readingTimeSeconds, maxPoints } = QUIZ.questions[0];
+    await answer('GET', '/api/admin/quizzes/q', {
+      ...QUIZ,
+      questions: [{ id, timeLimitSeconds, readingTimeSeconds, maxPoints, design }],
+    });
+    await typesAnswer([]);
+
+    expect(dialogText()).toContain('Which flag?');
+    expect(dialogText()).toContain('Sweden');
+    expect(dialog().querySelector('img')!.getAttribute('src')).toBe('/media/map.jpg');
+    expect(dialog().querySelector('li.right')?.textContent).toContain('Sweden');
+  });
+
   it('are deleted after a yes, and keep their place; files that went with them say so', async () => {
     await reading();
 

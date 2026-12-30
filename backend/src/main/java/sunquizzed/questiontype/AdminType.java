@@ -14,5 +14,5 @@ import tools.jackson.databind.JsonNode;
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 record AdminType(UUID id, String name, boolean hidden, boolean builtIn, String maker, List<JsonNode> content,
-		JsonNode input, JsonNode scoring) {
+		JsonNode input, JsonNode scoring, JsonNode design) {
 }

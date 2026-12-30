@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -155,6 +156,71 @@ class SavedGameTest extends PostgresTest {
 				instance.games.answer(table.pin(), table.bo(), number, Games.json("{\"selected\":[\"b\"]}"));
 			}
 			case FINISHED -> throw new IllegalStateException("Already over");
+		}
+	}
+
+	/** True or false, pick one and pick many, with what a player gives that is right. */
+	@ParameterizedTest
+	@CsvSource(delimiter = ';', value = { "one;{\"k1\":[\"b1\"]};{\"k1\":[\"b1\"]}",
+			"one;{\"k1\":[\"b2\"]};{\"k1\":[\"b2\"]}", "many;{\"k1\":[\"b2\",\"b1\"]};{\"k1\":[\"b1\",\"b2\"]}" })
+	void aDesignIsPlayedThroughARestartInTheMiddle(String pick, String sent, String kept) {
+		String right = pick.equals("many") ? "[\"b1\",\"b2\"]" : "[\"b1\",\"b2\"]";
+		var design = Games.json("""
+				{"rows":[[{"id":"a1","blocks":[{"id":"q","block":"text","text":"Which?"}]}],
+				  [{"id":"a2","blocks":[{"id":"b1","block":"text","text":"Sant"},{"id":"b2","block":"text","text":"Falskt"},
+				    {"id":"b3","block":"text","text":"Kanske"}]}]],
+				 "asks":[{"id":"k1","do":"click","blocks":["b1","b2","b3"],"pick":"%s","right":%s}]}"""
+				.formatted(pick, right));
+		var question = new QuizCopy.Question(null, Timing.LIMIT, 20, (int) READING.toSeconds(), 1000, null, design);
+		var results = new Kept();
+		var first = new Instance(results);
+		Game game = first.games.create(new QuizCopy(UUID.randomUUID(), 1, "Designed", QuizCopy.Playback.HOST,
+				List.of(question)), account());
+		String anna = first.games.join(game.pin, UUID.randomUUID(), "Anna", "a");
+		String bo = first.games.join(game.pin, UUID.randomUUID(), "Bo", "a");
+		first.games.advance(game.pin, game.host.token, game.phase, 0);
+
+		String reading = shown(first.game(game.pin), first.game(game.pin).host);
+		assertThat(reading).contains("Which?", "\"hidden\":true").doesNotContain("Sant", "right", "solution");
+		clock.advance(READING);
+		first.games.tick();
+		first.games.answer(game.pin, anna, 1, Games.json(sent));
+		String open = shown(first.game(game.pin), first.game(game.pin).host);
+		assertThat(open).contains("Sant").doesNotContain("right", "solution", "counts");
+		first.saver.save();
+
+		var second = first.restarted(results);
+		assertThat(second.game(game.pin).phase).isEqualTo(Phase.LOBBY);
+		second.games.advance(game.pin, game.host.token, Phase.LOBBY, 0);
+		clock.advance(READING);
+		second.games.tick();
+		second.games.answer(game.pin, anna, 1, Games.json(sent));
+		// The same answer again is taken as a retry.
+		second.games.answer(game.pin, anna, 1, Games.json(sent));
+		second.games.answer(game.pin, bo, 1, Games.json("{\"k1\":[\"b3\"]}"));
+
+		Game closed = second.game(game.pin);
+		assertThat(closed.phase).isEqualTo(Phase.QUESTION_CLOSED);
+		var host = Games.json(shown(closed, closed.host));
+		assertThat(host.path("solution")).isEqualTo(Games.json("{\"k1\":" + right + "}"));
+		assertThat(host.at("/answers/counts/k1/b3").asInt()).isOne();
+		assertThat(host.at("/answers/counts/k1/b1").asInt() + host.at("/answers/counts/k1/b2").asInt())
+				.isEqualTo(pick.equals("many") ? 2 : 1);
+		assertThat(host.path("question").toString()).doesNotContain("right");
+		assertThat(closed.players.values()).extracting(player -> player.points).containsExactly(1000, 0);
+		second.games.finish(game.pin, game.host.token);
+		assertThat(results.saved.getFirst().questions().getFirst().design()).isEqualTo(design);
+		assertThat(results.saved.getFirst().players().getFirst().answers().getFirst().answer())
+				.isEqualTo(Games.json(kept));
+	}
+
+	private String shown(Game game, Participant participant) {
+		game.lock.lock();
+		try {
+			return json.writeValueAsString(new GameViews(game, types, clock.instant()).of(participant));
+		}
+		finally {
+			game.lock.unlock();
 		}
 	}
 

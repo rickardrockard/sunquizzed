@@ -218,10 +218,13 @@ function isQuestionType(type: Partial<QuestionType> | null): boolean {
   if (typeof type?.id !== 'string' || typeof type.name !== 'string') {
     return false;
   }
+  // A type with a design has no blocks.
+  if ((type as { design?: unknown }).design) {
+    return true;
+  }
   return (
-    Array.isArray(type.design?.rows) ||
-    (Array.isArray(type.content) &&
-      [...type.content, type.input, type.scoring].every((part) => typeof part?.block === 'string'))
+    Array.isArray(type.content) &&
+    [...type.content, type.input, type.scoring].every((part) => typeof part?.block === 'string')
   );
 }
 

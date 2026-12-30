@@ -50,8 +50,8 @@ class GameViews {
 		};
 		// Named one by one: what is secret until the closing must not follow from what a state is not.
 		closed = game.phase == GameState.Phase.QUESTION_CLOSED || game.phase == GameState.Phase.LEADERBOARD;
-		question = showsQuestion ? question(now) : null;
-		List<GameState.Group> groups = showsQuestion && types.ruledByHost(game.question().input()) ? groups(types)
+		question = showsQuestion ? question(types, now) : null;
+		List<GameState.Group> groups = showsQuestion && game.question().ruledByHost(types) ? groups(types)
 				: null;
 		answers = showsQuestion ? answers(types, groups) : null;
 		solution = closed ? solution(types, groups) : null;
@@ -62,7 +62,7 @@ class GameViews {
 				.toList() : null;
 	}
 
-	private GameState.Question question(Instant now) {
+	private GameState.Question question(QuestionTypes types, Instant now) {
 		LiveQuestion current = game.question();
 		boolean reading = game.phase == GameState.Phase.QUESTION_READING;
 		boolean limited = current.timing() != Timing.NONE;
@@ -73,7 +73,8 @@ class GameViews {
 				limited ? current.timeLimit().toMillis() : null, left,
 				reading ? current.readingTime().toMillis() : null,
 				reading ? millisUntil(now, game.readingSince.plus(current.readingTime())) : null, current.maxPoints(),
-				game.quiz.playback(), current.content(), reading ? null : current.input());
+				game.quiz.playback(), current.content(), reading ? null : current.input(),
+				current.design() == null ? null : types.asks().shown(current.design(), reading));
 	}
 
 	private static long millisUntil(Instant now, Instant then) {
@@ -91,7 +92,7 @@ class GameViews {
 		}
 		var keys = game.distinctAnswers.keySet().stream().filter(counts::containsKey).toList();
 		LiveQuestion current = game.question();
-		List<Verdict> verdicts = types.judge(current.input(), current.scoring(), keys.stream().map(key -> {
+		List<Verdict> verdicts = current.judge(types, keys.stream().map(key -> {
 			Boolean ruling = game.rulings.get(key);
 			return new Answer(game.distinctAnswers.get(key), Duration.ZERO, 0,
 					ruling == null ? null : ruling ? 1.0 : 0.0);
@@ -107,6 +108,9 @@ class GameViews {
 	}
 
 	private JsonNode solution(QuestionTypes types, List<GameState.Group> groups) {
+		if (game.question().design() != null) {
+			return types.asks().solution(game.question().design());
+		}
 		JsonNode scoring = game.question().scoring();
 		if (groups == null) {
 			return scoring;
@@ -130,7 +134,7 @@ class GameViews {
 				.filter(Objects::nonNull)
 				.map(Player.Submitted::value)
 				.toList();
-		Map<String, Integer> counts = closed ? types.counts(game.question().input(), game.question().scoring(), received) : null;
+		Map<String, ?> counts = closed ? game.question().counts(types, received) : null;
 		return new GameState.Answers(received.size(), game.expectedAnswers(), counts, groups);
 	}
 

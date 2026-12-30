@@ -43,11 +43,14 @@ export class TypeParts {
 
   protected readonly parts = computed<Part[]>(() => {
     const { content, input, design } = this.type();
-    if (design) {
+    if (design?.rows) {
       return shapeParts(design).map(({ key, count }) => ({
         key: `studio.shape.${key}${count === 1 ? '' : 's'}`,
         params: { count },
       }));
+    }
+    if (!content) {
+      return [];
     }
     const texts = content.filter(({ block }) => block === 'text').length;
     const files = content.filter(({ block }) => block === 'media').length;
@@ -78,6 +81,6 @@ export class TypeParts {
   });
 
   protected readonly fixed = computed(
-    () => (this.type().input['options'] as { id: string; text: string }[] | undefined) ?? [],
+    () => (this.type().input?.['options'] as { id: string; text: string }[] | undefined) ?? [],
   );
 }
