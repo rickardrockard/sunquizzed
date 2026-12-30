@@ -24,13 +24,6 @@ class Outlines {
 
 	/** The mean radius of the globe, in km. */
 	private static final double RADIUS = 6371;
-	private static final double KM_PER_DEGREE = RADIUS * Math.PI / 180;
-
-	/* The outlines are some km wrong, and a finger more: near the border counts. The very small get more. */
-	private static final double REGION_MARGIN = 5;
-	private static final double COUNTRY_MARGIN = 10;
-	private static final double SMALL_MARGIN = 50;
-	private static final double SMALL_KM2 = 1500;
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -38,47 +31,26 @@ class Outlines {
 	 * A country or a region.
 	 *
 	 * @param rings of all its parts and holes, each {@code lon, lat, lon, lat, ...}
-	 * @param margin in km
 	 */
-	record Area(List<double[]> rings, double margin) {
+	record Area(List<double[]> rings) {
 
-		/** Whether a pin is inside, or near enough to the edge. */
+		/**
+		 * Whether a pin is inside, with no margin: what is drawn is what is judged. A hole is a ring too,
+		 * so a point in one has crossed twice.
+		 */
 		boolean holds(double lat, double lon) {
-			return inside(lat, lon) || kmToEdge(lat, lon) <= margin;
-		}
-
-		/** A hole is a ring too, so a point in one has crossed twice. */
-		private boolean inside(double lat, double lon) {
+			// An area that the 180th meridian cuts in two is whole there.
+			double x = lon == 180 ? -180 : lon;
 			boolean inside = false;
 			for (double[] ring : rings) {
 				for (int i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
 					if ((ring[i + 1] > lat) != (ring[j + 1] > lat)
-							&& lon < (ring[j] - ring[i]) * (lat - ring[i + 1]) / (ring[j + 1] - ring[i + 1]) + ring[i]) {
+							&& x < (ring[j] - ring[i]) * (lat - ring[i + 1]) / (ring[j + 1] - ring[i + 1]) + ring[i]) {
 						inside = !inside;
 					}
 				}
 			}
 			return inside;
-		}
-
-		/** On a plane that fits around the pin, which is close enough within the margins. */
-		private double kmToEdge(double lat, double lon) {
-			double kx = KM_PER_DEGREE * Math.cos(Math.toRadians(lat));
-			double least = Double.MAX_VALUE;
-			for (double[] ring : rings) {
-				for (int i = 0; i + 3 < ring.length; i += 2) {
-					// The short way round, also across the 180th meridian.
-					double east = Math.IEEEremainder(ring[i] - lon, 360);
-					double ax = east * kx;
-					double ay = (ring[i + 1] - lat) * KM_PER_DEGREE;
-					double dx = Math.IEEEremainder(ring[i + 2] - ring[i], 360) * kx;
-					double dy = (ring[i + 3] - ring[i + 1]) * KM_PER_DEGREE;
-					double length = dx * dx + dy * dy;
-					double t = length == 0 ? 0 : Math.clamp(-(ax * dx + ay * dy) / length, 0, 1);
-					least = Math.min(least, Math.hypot(ax + t * dx, ay + t * dy));
-				}
-			}
-			return least;
 		}
 	}
 
@@ -135,7 +107,7 @@ class Outlines {
 		for (JsonNode object : topology.path("objects")) {
 			for (JsonNode geometry : object.path("geometries")) {
 				String id = geometry.path("id").asString(geometry.path("properties").path("id").asString(""));
-				areas.put(id, area(geometry, arcs, id.indexOf('-') >= 0));
+				areas.put(id, area(geometry, arcs));
 			}
 		}
 		return areas;
@@ -167,20 +139,14 @@ class Outlines {
 		return arcs;
 	}
 
-	private static Area area(JsonNode geometry, List<double[]> arcs, boolean region) {
+	private static Area area(JsonNode geometry, List<double[]> arcs) {
 		var rings = new ArrayList<double[]>();
-		double largest = 0;
 		JsonNode polygons = geometry.path("arcs");
 		boolean many = geometry.path("type").asString("").equals("MultiPolygon");
 		for (JsonNode polygon : many ? polygons.valueStream().toList() : List.of(polygons)) {
-			int outer = rings.size();
 			polygon.forEach(ring -> rings.add(ring(ring, arcs)));
-			if (rings.size() > outer) {
-				largest = Math.max(largest, km2(rings.get(outer)));
-			}
 		}
-		double margin = region ? REGION_MARGIN : largest < SMALL_KM2 ? SMALL_MARGIN : COUNTRY_MARGIN;
-		return new Area(rings, margin);
+		return new Area(rings);
 	}
 
 	/** Joins the arcs of a ring; a negative number is an arc backwards, {@code ~index}. */
@@ -197,15 +163,5 @@ class Outlines {
 			}
 		}
 		return points.stream().mapToDouble(Double::doubleValue).toArray();
-	}
-
-	/** The area of a ring on the globe. */
-	private static double km2(double[] ring) {
-		double sum = 0;
-		for (int i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
-			sum += Math.toRadians(Math.IEEEremainder(ring[i] - ring[j], 360))
-					* (2 + Math.sin(Math.toRadians(ring[j + 1])) + Math.sin(Math.toRadians(ring[i + 1])));
-		}
-		return Math.abs(sum) / 2 * RADIUS * RADIUS;
 	}
 }

@@ -1,1 +1,0 @@
-{"type":"Topology","transform":{"scale":[0.001,0.001],"translate":[0,0]},"objects":{"areas":{"type":"GeometryCollection","geometries":[{"type":"Polygon","properties":{"id":"SE-M"},"arcs":[[0]]}]}},"arcs":[[[12500,55350],[2000,0],[0,1050],[-2000,0],[0,-1050]]]}
