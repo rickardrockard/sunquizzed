@@ -1,5 +1,5 @@
-import { Component, computed, input, output, viewChild } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { Component, computed, inject, input, output, viewChild } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Target, markId } from '../../map/map';
 import { ListItem } from '../../map/suggest';
 import { SuggestField } from './suggest-field';
@@ -54,6 +54,7 @@ import { SuggestField } from './suggest-field';
         @if (chosen(); as chosen) {
           <app-suggest-field
             [id]="'name-' + askId()"
+            [subject]="chosen"
             [shownLabel]="false"
             [items]="items"
             [value]="named()[chosen] ?? null"
@@ -117,6 +118,7 @@ import { SuggestField } from './suggest-field';
     }
     .d-row .button {
       flex: none;
+      white-space: nowrap;
     }
     app-suggest-field + .d-row {
       margin-top: var(--space-1);
@@ -157,6 +159,12 @@ export class DesignNamer {
   readonly back = output<void>();
 
   private readonly field = viewChild(SuggestField);
+  private readonly language = inject(TranslateService).currentLang;
+  /** By the page's language: in Swedish Österrike comes last. */
+  private readonly byName = computed(() => {
+    const order = new Intl.Collator(this.language() ?? 'en');
+    return (a: { name: string }, b: { name: string }) => order.compare(a.name, b.name);
+  });
 
   private readonly all = computed(() =>
     this.marks().map((mark) => {
@@ -168,9 +176,14 @@ export class DesignNamer {
   protected readonly wrong = computed(() =>
     this.all()
       .filter(({ id, given }) => given !== undefined && given !== id)
-      .map((mark) => ({ ...mark, wrote: this.nameOf()(mark.given) })),
+      .map((mark) => ({ ...mark, wrote: this.nameOf()(mark.given) }))
+      .sort(this.byName()),
   );
-  protected readonly missed = computed(() => this.all().filter(({ given }) => given === undefined));
+  protected readonly missed = computed(() =>
+    this.all()
+      .filter(({ given }) => given === undefined)
+      .sort(this.byName()),
+  );
   /** The five that the fewest knew. */
   protected readonly hardest = computed(() =>
     this.all()

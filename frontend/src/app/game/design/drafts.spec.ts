@@ -44,6 +44,39 @@ describe('drafts', () => {
     expect(sent().answer).toBe('c');
   });
 
+  const lost = () => http.expectOne(URL).error(new ProgressEvent('error'));
+
+  it('are tried again until the server has answered, but not after the answer is sent', () => {
+    drafts.keep(draft('a'));
+    lost();
+    vi.advanceTimersByTime(DRAFT_PAUSE);
+    lost();
+    vi.advanceTimersByTime(DRAFT_PAUSE);
+    expect(sent().answer).toBe('a');
+    vi.advanceTimersByTime(DRAFT_PAUSE);
+    http.expectNone(URL);
+    drafts.keep(draft('b'));
+    const request = http.expectOne(URL);
+    drafts.cancel();
+    request.error(new ProgressEvent('error'));
+    vi.advanceTimersByTime(DRAFT_PAUSE * 2);
+    http.expectNone(URL);
+  });
+
+  it('end with the last one when two were on their way at once', () => {
+    const hide = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    drafts.keep(draft('a'));
+    const first = http.expectOne(URL);
+    drafts.keep(draft('b'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    hide.mockReturnValue('visible');
+    sent();
+    first.flush(null, { status: 204, statusText: 'No Content' });
+    vi.advanceTimersByTime(DRAFT_PAUSE);
+    expect(sent().answer).toBe('b');
+    http.expectNone(URL);
+  });
+
   it('are sent at once when the page is about to be hidden, and not after the answer', () => {
     drafts.keep(draft('a'));
     sent();

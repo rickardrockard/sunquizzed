@@ -111,6 +111,8 @@ export class SuggestField {
   readonly value = input<string | null>(null);
   readonly id = input.required<string>();
   readonly label = input('');
+  /** What is being named: letters typed for another do not stay. */
+  readonly subject = input('');
   readonly shownLabel = input(true);
   readonly locked = input(false);
   /** The id chosen; null when what was chosen is written over. */
@@ -122,11 +124,16 @@ export class SuggestField {
 
   private readonly name = computed(() => titleOf(this.items(), this.value() ?? '') ?? '');
   /** What is in the field: the chosen name, until something else is typed. */
-  protected readonly query = linkedSignal<string, string>({
-    source: this.name,
-    computation: (name, previous) =>
+  protected readonly query = linkedSignal<{ name: string; subject: string }, string>({
+    source: () => ({ name: this.name(), subject: this.subject() }),
+    computation: ({ name, subject }, previous) =>
       // Typing over a choice takes it away, and must not take the letters with it.
-      !name && previous?.source && previous.value !== previous.source ? previous.value : name,
+      !name &&
+      previous?.source.subject === subject &&
+      previous.source.name &&
+      previous.value !== previous.source.name
+        ? previous.value
+        : name,
   });
   protected readonly listId = computed(() => `${this.id()}-list`);
   protected readonly found = computed(() =>
