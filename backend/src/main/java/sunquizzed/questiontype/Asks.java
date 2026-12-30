@@ -47,6 +47,9 @@ public final class Asks {
 	static final int MAX_STEPS = 8;
 	static final int MAX_STEP_POINTS = 2000;
 
+	/** How many blocks of sound or video a design may hold. */
+	static final int MAX_PLAYABLE = 3;
+
 	private static final Pattern ID = Pattern.compile("[a-z0-9-]{1,36}");
 
 	private final JsonMapper json;
@@ -79,6 +82,13 @@ public final class Asks {
 		blocksOf(stored).values().forEach(block -> {
 			block.remove("width");
 			block.remove("height");
+			if (block.path("block").asString().equals("media")) {
+				block.remove("kind");
+				String kind = MediaBlock.kindOf(block.path("file").asString(""));
+				if (kind != null) {
+					block.put("kind", kind);
+				}
+			}
 		});
 		return stored;
 	}
@@ -173,6 +183,15 @@ public final class Asks {
 			}
 			else if (!closed) {
 				kind.conceal(block, telling);
+				// A part still to come has no times.
+				if (block.get("parts") instanceof ArrayNode parts) {
+					for (int i = 0; i < parts.size(); i++) {
+						int at = MediaParts.step(block, parts.get(i));
+						if (at > step) {
+							parts.set(i, json.createObjectNode().put("step", at).put("hidden", true));
+						}
+					}
+				}
 				// A layer still to come is only named in layerSteps.
 				if (block.get("layers") instanceof ArrayNode layers) {
 					for (int i = layers.size() - 1; i >= 0; i--) {
@@ -184,6 +203,13 @@ public final class Asks {
 			}
 		});
 		return shown;
+	}
+
+	/** A shown design without the file of each block that is played in parts. */
+	public JsonNode withoutFilesOfParts(JsonNode shown) {
+		ObjectNode without = (ObjectNode) shown.deepCopy();
+		blocksOf(without).values().stream().filter(block -> block.has("parts")).forEach(block -> block.remove("file"));
+		return without;
 	}
 
 	/**
@@ -565,6 +591,7 @@ public final class Asks {
 				}
 			}
 			checkAsked(design, used, errors);
+			checkPlayable(design, errors);
 			checkSteps(design, type, errors);
 			// How many parts an ask has can only be told of one without faults.
 			if (errors.isEmpty() && parts(design) > MAX_PARTS) {
@@ -587,8 +614,7 @@ public final class Asks {
 	 * points of each step after the first. A type has the steps, and no points.
 	 */
 	private void checkSteps(ObjectNode design, boolean type, List<FieldError> errors) {
-		Set<String> answeredWith = new HashSet<>(asked(design));
-		design.path("asks").forEach(ask -> ask.path("to").forEach(to -> answeredWith.add(to.asString(""))));
+		Set<String> answeredWith = answeredWith(design);
 		var steps = new TreeMap<Integer, String>();
 		int row = 0;
 		for (JsonNode areas : design.path("rows")) {
@@ -603,6 +629,12 @@ public final class Asks {
 							errors.add(FieldError.invalid(pointer + "/step"));
 						}
 						steps.putIfAbsent(block.path("step").asInt(0), pointer + "/step");
+					}
+					for (int i = 0; i < block.path("parts").size(); i++) {
+						JsonNode part = block.path("parts").path(i);
+						if (part.hasNonNull("step")) {
+							steps.putIfAbsent(part.path("step").asInt(0), pointer + "/parts/" + i + "/step");
+						}
 					}
 					block.path("layerSteps").propertyNames().forEach(layer -> steps
 							.putIfAbsent(block.path("layerSteps").path(layer).asInt(0), pointer + "/layerSteps/" + layer));
@@ -670,8 +702,16 @@ public final class Asks {
 			for (JsonNode layer : block.path("layerSteps")) {
 				steps = Math.max(steps, layer.asInt(1));
 			}
+			for (JsonNode part : block.path("parts")) {
+				steps = Math.max(steps, MediaParts.step(block, part));
+			}
 		}
 		return steps;
+	}
+
+	/** How long the parts that come at a step take, see {@link MediaParts#seconds}. */
+	public long partsSeconds(JsonNode design, int step) {
+		return MediaParts.seconds(blocksOf((ObjectNode) design).values(), step);
 	}
 
 	private void checkAsked(JsonNode design, Set<String> asked, List<FieldError> errors) {
@@ -691,6 +731,42 @@ public final class Asks {
 			}
 			row++;
 		}
+	}
+
+	/** Sound and video are not many, and nothing to answer with. */
+	private static void checkPlayable(JsonNode design, List<FieldError> errors) {
+		Set<String> answeredWith = answeredWith(design);
+		int count = 0;
+		int row = 0;
+		for (JsonNode areas : design.path("rows")) {
+			int area = 0;
+			for (JsonNode each : areas) {
+				boolean target = answeredWith.contains(each.path("id").asString(""));
+				int index = 0;
+				for (JsonNode block : each.path("blocks")) {
+					if (MediaBlock.playable(block)) {
+						count++;
+						if (target || answeredWith.contains(block.path("id").asString(""))) {
+							errors.add(FieldError.invalid("/design/rows/" + row + "/" + area + "/blocks/" + index
+									+ (block.hasNonNull("file") ? "/file" : "/kind")));
+						}
+					}
+					index++;
+				}
+				area++;
+			}
+			row++;
+		}
+		if (count > MAX_PLAYABLE) {
+			errors.add(FieldError.tooMany("/design/rows", MAX_PLAYABLE));
+		}
+	}
+
+	/** The ids of the blocks and areas that are answered with, or on. */
+	private static Set<String> answeredWith(JsonNode design) {
+		var found = new HashSet<>(asked(design));
+		design.path("asks").forEach(ask -> ask.path("to").forEach(to -> found.add(to.asString(""))));
+		return found;
 	}
 
 	private static void checkMinus(ObjectNode minus, List<FieldError> errors) {
