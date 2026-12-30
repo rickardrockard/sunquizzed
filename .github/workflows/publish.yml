@@ -1,0 +1,105 @@
+name: Publish
+
+# Publishes the app's one image (hosting/) for a version tag, such as v1.2.3. docs/process.md says how.
+on:
+  push:
+    tags: ['v*']
+  # By hand: all of it but the publishing.
+  workflow_dispatch:
+  # A change of the publishing: only the build. ci.yml checks the pull request.
+  pull_request:
+    paths: [.github/workflows/publish.yml, scripts/ci/release-tags.sh]
+
+permissions:
+  contents: read
+
+jobs:
+  # main is not tested after a merge, so the tagged commit is tested here.
+  checks:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/ci.yml
+    with:
+      release: true
+
+  publish:
+    needs: checks
+    if: ${{ !cancelled() && (needs.checks.result == 'success' || github.event_name == 'pull_request') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: false
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # main and all tags: which of 1.2 and latest may move.
+          fetch-depth: 0
+      - name: Choose the version and the image tags
+        id: release
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            tag=$GITHUB_REF_NAME main=origin/main
+          else
+            # A tag of this run only, which is not pushed.
+            tag=v0.0.0 main=HEAD
+            git tag --force "$tag"
+          fi
+          tags=$(scripts/ci/release-tags.sh "$tag" "$main")
+          {
+            echo "version=${tag#v}"
+            echo 'tags<<END'
+            while read -r each; do echo "$IMAGE:$each"; done <<< "$tags"
+            echo END
+          } | tee -a "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # No cache from other runs: what is published is built from the commit and the pinned images.
+      - name: Build the image for amd64 and arm64
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: hosting/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ steps.release.outputs.version }}
+          outputs: type=cacheonly
+      - name: Load the image to try
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: hosting/Dockerfile
+          build-args: VERSION=${{ steps.release.outputs.version }}
+          tags: publish-try
+          load: true
+      - name: The app reports the version
+        shell: bash
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          reported=$(docker run --rm publish-try version)
+          echo "$reported"
+          [ "$reported" = "$VERSION" ]
+      - name: Log in to the registry
+        if: github.event_name == 'push'
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+      # All of it is built already. No attestations, which add entries of an unknown platform to the
+      # list of images.
+      - name: Publish
+        if: github.event_name == 'push'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: hosting/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ steps.release.outputs.version }}
+          tags: ${{ steps.release.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          provenance: false
+          push: true
