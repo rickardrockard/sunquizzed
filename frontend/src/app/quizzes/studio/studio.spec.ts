@@ -607,6 +607,15 @@ const found = { area: 'BF', name: 'Burkina Faso', box: BURKINA, within: null };
 /** What the map's files would answer. */
 const mapData = {
   load: () => Promise.resolve(),
+  loadPlaces: () => Promise.resolve(),
+  loadWater: () => Promise.resolve(),
+  loadRegionNames: () => Promise.resolve(),
+  shape: () => undefined,
+  countries: () => [],
+  regions: () => [],
+  regionNames: () => [],
+  places: () => [],
+  name: ({ en }: { en: string }) => en,
   areas: () => [{ id: 'BF', name: 'Burkina Faso', box: BURKINA }],
   areaAt: ({ lat, lon }: { lat: number; lon: number }) =>
     lon >= BURKINA.west && lon <= BURKINA.east && lat >= BURKINA.south && lat <= BURKINA.north
@@ -800,6 +809,7 @@ describe('A map in the studio', () => {
   });
 
   it('asks one thing only, and gives back what that takes away', async () => {
+    TestBed.overrideProvider(MapData, { useValue: mapData });
     await start();
     await begin(en.questionType[TRUE_FALSE].name);
     await markRight('A');

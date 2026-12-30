@@ -13,7 +13,13 @@ import {
   untracked,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Design, DesignAnswer, DesignCounts, DesignSolution } from '../../game/design/design';
+import {
+  Design,
+  DesignAnswer,
+  DesignCounts,
+  DesignGiven,
+  DesignSolution,
+} from '../../game/design/design';
 import { DesignView } from '../../game/design/design-view';
 import type { Pin, Target } from '../../map/map';
 import { MapData } from '../../map/map-data';
@@ -99,6 +105,13 @@ export class StudioPreview {
   protected readonly solution = computed((): DesignSolution | undefined => {
     const right = this.right();
     return this.shown() && right ? { [this.ask().id]: right } : undefined;
+  });
+  /** The one pin, as the host's screen gets everyone's. */
+  protected readonly given = computed((): DesignGiven | undefined => {
+    const pin = this.pin();
+    return this.shown() && pin
+      ? { [this.ask().id]: [{ answer: pin, nickname: '', share: this.share() }] }
+      : undefined;
   });
   protected readonly counts = computed((): DesignCounts | undefined =>
     this.shown() && !this.pinned()
