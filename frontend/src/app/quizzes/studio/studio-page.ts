@@ -123,7 +123,7 @@ function newSettings(model: Model, quizTiming: Timing): Settings {
   };
 }
 
-function settingsOf(question: Question): Settings {
+export function settingsOf(question: Question): Settings {
   return {
     timing: question.timing ?? 'quiz',
     timeLimitSeconds: String(question.timeLimitSeconds),
@@ -135,7 +135,7 @@ function settingsOf(question: Question): Settings {
 }
 
 /** The question as it is sent. */
-function bodyOf(
+export function bodyOf(
   model: Model,
   settings: Settings,
   expand: Expand,

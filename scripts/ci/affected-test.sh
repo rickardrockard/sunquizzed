@@ -25,6 +25,8 @@ expect "$stack" keycloak/themes/sunquizzed/login/README.md
 expect 'backend' backend/src/test/java/sunquizzed/QuizTest.java
 expect "backend $stack" backend/src/main/java/sunquizzed/Quiz.java
 expect "backend $stack" backend/pom.xml
+expect "$all" backend/src/main/resources/db/migration/V26__add_a_type.sql
+expect "$all" backend/src/main/resources/ready-quizzes/world-countries.json
 expect "frontend $stack" frontend/src/app/app.ts
 expect 'frontend images' frontend/src/app/quizzes/editor/quiz-editor.ts frontend/src/app/quizzes/types/type-form.ts
 expect 'frontend images' frontend/src/app/quizzes/quiz-page.ts
