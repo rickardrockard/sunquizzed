@@ -18,7 +18,7 @@ Questions with a `design` (ADR 0027, 0028), beside those in [authoring](authorin
 | `blocks` of an area | at least 1 |
 | `id` | 1-36 from `a-z0-9-`, once in the design; the client makes random ones, as players see them |
 | `text` | 1-300 characters |
-| `file` | an own picture; sound and video are `invalid`. The server adds `width` and `height` |
+| `file` | an own picture, or as in "Sound and video". The server adds `width` and `height` |
 | `asks` | 1-4; a block is in at most one. More than one: see "Several parts" |
 | `asks[].blocks` | for `click` 2-12 ids of blocks |
 | `pick` | `one` or `many` |
@@ -111,7 +111,7 @@ A field is in exactly one ask. `list` is `countries`, `places`, `regions/<countr
 
 | The field | `right` | Answer | Judged |
 |---|---|---|---|
-| plain | `texts`, 1-20 | a text, as in live game | by the texts, then the host (ADR 0015) |
+| plain | `texts`, 0-20: without any, the host judges all | a text, as in live game | by the texts, then the host (ADR 0015) |
 | `number` | `value`, `full`, `none`: 0 ≤ `full` ≤ `none` | a number | share 1 within `full` of `value`, 0 from `none`, evenly between |
 | `list` | `items`, 1-20: ids, or the texts of an own list | one id or text of the list | in `items` or not |
 
@@ -177,15 +177,60 @@ Text, pictures and layers of a map can come later, in every kind of question:
 {"id":"m1","block":"map","layers":["borders"],"layerSteps":{"borders":3}, ...}
 ```
 
-- `step` 2-8, or left out: from the start. Not on a block in an ask, or in `to`. Every step up to the last shows something new, otherwise `invalid`.
+- `step` 2-8, or left out: from the start. Not on a block in an ask, or in `to`. Every step up to the last shows something new, also a part of a sound or video, otherwise `invalid`.
 - `stepPoints`, in the design: the points from step 2 on, as many as there are later steps, each 0-2000 and never more than the one before; required exactly when there are later steps. `maxPoints` is for step 1. In a type `step` stays, and `stepPoints` is refused.
 - **Points** are those of the step at which the answer arrives, for a draft the last. Speed gives nothing.
-- `timeLimitSeconds` is for each step. 1 s after it, or when the host advances, the next step comes; after the last, the question closes. With the timing `none` only the host brings them.
+- `timeLimitSeconds` is for each step, longer where a sound or video plays in parts. 1 s after it, or when the host advances, the next step comes; after the last, the question closes. With the timing `none` only the host brings them.
 - All get a clue at the same time, and the first answer is final (user). The question closes early when all have answered.
 
 **State:** `question` has `step` and `stepCount`; `maxPoints`, `timeLimitMillis` and `timeLeftMillis` are those of the step. A block still to come is `{"id":"b2","block":"text","step":2,"hidden":true}`, and a layer still to come is only in `layerSteps`, for all, the host's screen too.
 
 **`advance`** from `QUESTION_OPEN` has `"step":1`, the step shown; another one is `game_moved_on`.
+
+## Sound and video
+
+ADR 0033. Not built yet: M13.
+
+```json
+{"id":"b1","block":"media","file":"9a1e....m4a","kind":"sound"}
+{"id":"b1","block":"media","file":"9a1e....m4a","kind":"sound",
+ "parts":[{"from":0,"to":10},{"from":14.5,"to":20},{"from":62.5,"to":75,"step":2},{"from":180,"to":190,"step":3}]}
+```
+
+| Value | Limits |
+|---|---|
+| `file` | an own sound or video; at most 3 such blocks in a design, none in an ask, `to` or `on` |
+| `kind` | `sound` or `video`, set by the server; a picture has none |
+| `parts` | left out: all of the file. 1-12, played in this order, which need not be that of the file. Not on a picture |
+| `from`, `to` | seconds with at most 2 decimals, 0 to 14,400, at least 0.5 apart. After the end of the file is no fault: it is played to its end |
+| `step` of a part | as in "Clues", and not before the block's own. At least one part comes with the block |
+
+In a type `parts` is `invalid`, and `kind` may stand without a `file`, to say what the empty place is for. It can be filled with anything.
+
+**Who plays** is the quiz's `playback`:
+
+- `host`: the big screen starts the first sound or video by itself when it appears, already while reading. Players can play it on their phones too, except one with `parts`: until the question is closed the server leaves out its `file` for players, whose phones say that it plays on the big screen.
+- `players`: a button on each phone; the big screen plays nothing. Quizzes to do on one's own are always so.
+
+Nothing plays by itself after a reload, or once closed; then all can be played again. Only one plays at a time. Phones fetch nothing before a press.
+
+**Between parts** half a second of silence, a video then keeps its last picture. The button plays them all, from the first.
+
+**Parts as clues:**
+
+- When a clue comes, what plays stops, and the parts of that clue are played, alone. With `players`, and where the browser refuses, the button for them is the prominent one.
+- Every clue so far has a button of its own, so that earlier parts can be heard again. A player who joins late or reloads gets the same buttons, and nothing by itself.
+- A part still to come is `{"step":3,"hidden":true}`, for all, the big screen too: no times, and nothing about what it is. A part counts as something new in its step.
+- **Time:** the clock of each clue runs from when it comes, but its limit is `timeLimitSeconds` and what its parts take: their lengths, the silences between them, and 1 s, rounded up. For step 1 less the reading time. `timeLimitMillis` holds the sum. A block without `parts` adds nothing, as the server does not know its length.
+- The points are those of "Clues": the first answer is final, also while a part is playing.
+
+**"The time starts when it has been played,"** without clues, is a choice in the studio that sets `readingTimeSeconds` to the same sum. It is shown as chosen when they are equal, and follows when the parts change. A question with a design may therefore have 0-300 s. A host who pauses does not stop the clock.
+
+**What gives the answer away:** a file's name is random, and titles in it are removed (ADR 0016). `name`, as the host sees it, is never sent to players. With `players`, a phone has the address of the whole file: the app plays only the parts so far, but someone who looks inside the browser can hear the rest, also of coming clues. The studio says so where parts are chosen, and that a file for each part avoids it.
+
+**A video on phones** may be 50 MB, for each of them. Where the quiz plays on phones, the studio says so with the file's size, by the video and by the choice of `players`.
+
+**In the studio,** also on a phone: the file comes from own files, an upload or a [link](links.md). It is played with a line to drag in. "Lägg till en del" gives a part with the buttons "Börja här" and "Sluta här", which take the time being heard; exact times to write as `1:02.5`, with 0.1 s less or more on each side; "Spela delen"; which clue it comes with; and up, down and remove. "Spela allt" plays as in the game. Without parts it says "Hela filen spelas". A fetch that is under way shows in the block; the file lands among the own files if the page is left.
 
 ## Quizzes that come with the app
 
@@ -228,6 +273,7 @@ A type has either `design`, or `content`, `input` and `scoring`. All of `GET`, `
 | `ce04529c-84e7-40cf-80e6-fc73316a634a` | Sort into groups | text; two areas with a text; 4 to drag, `to` the areas |
 | `faddf717-1524-4554-9bb6-dc9a24a08fbd` | Write the answer | text and a plain field |
 | `84a175a1-edf5-4947-80e9-331dd3987e9d` | Clues | text, and texts with `step` 2 and 3; a plain field |
+| `82d5acdf-f82c-44ff-b99f-14a6cc9a1ab5` | Listen and answer (M13) | text; an empty place for a `sound`; a plain field |
 
 Clients translate `questionType.<id>.name` and `questionType.<id>.texts.<block id>`. A question copied from one holds the host's language.
 

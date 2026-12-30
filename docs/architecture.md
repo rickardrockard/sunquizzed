@@ -8,6 +8,7 @@ Read only your task's contracts:
 | [`accounts.md`](contracts/accounts.md) | Login, sessions, history |
 | [`admin.md`](contracts/admin.md) | Registration, administrator |
 | [`studio.md`](contracts/studio.md) | Questions with a design, ready-made quizzes |
+| [`links.md`](contracts/links.md) | Sound and video by MeTube |
 | [`live-game.md`](contracts/live-game.md) | Commands, live state, steps, rulings, answers, joining |
 
 ## Overview
@@ -30,7 +31,7 @@ A Keycloak user may lack an account (ADR 0025). The administrator is none (ADR 0
 
 **Live games** are kept by `GameStore` and sent by `GamePublisher` (ADR 0003). It hands out the live `Game` itself, which `GameService` changes under the game's lock. A thread of its own saves copies to `saved_game`. Nothing under the lock waits for the database or a client.
 
-Never edit a merged Flyway migration.
+Never edit a merged migration.
 
 ## Question types
 
@@ -47,7 +48,7 @@ A type has `content` blocks, an `input` and a `scoring` block with settings (ADR
 
 ## Frontend
 
-Players' pages are designed for the phone first, and use a larger screen (user). A registry picks components by block name. Shared parts, texts and rules for the screens: `frontend/README.md`.
+Players' pages are for the phone first (user). A registry picks components by block name. Shared parts and rules: `frontend/README.md`.
 
 ## Requests
 
@@ -67,7 +68,7 @@ Always `application/problem+json`; without `code`, not from the backend.
 - 403 `not_allowed` (wrong role), `player_removed`, `csrf_failed`, `registration_closed`, `invite_needed`, `wrong_password`
 - 404 `quiz_not_found`, `question_not_found`, `question_type_not_found`, `result_not_found`, `user_not_found`, `invite_not_found`, `not_found` (path), `game_not_found` (unknown PIN, or missing or wrong token)
 - 405 `method_not_allowed`
-- 409 `quiz_changed`, `media_in_use`, `invite_exists`, `no_invites_left`, `too_many_question_types`, `too_many_quizzes`, and for games `too_many_games` (unfinished ones of the host), `answers_waiting`, `no_players` (starting), `quiz_not_playable` (no questions, or an unknown block), `nickname_taken`, `game_full`, `game_finished` (joining), `game_moved_on`, `question_closed`, `already_answered`, `not_playing`
+- 409 `quiz_changed`, `media_in_use`, `invite_exists`, `no_invites_left`, `too_many_question_types`, `too_many_quizzes`, `too_many_links`, and for games `too_many_games` (unfinished ones of the host), `answers_waiting`, `no_players` (starting), `quiz_not_playable` (no questions, or an unknown block), `nickname_taken`, `game_full`, `game_finished` (joining), `game_moved_on`, `question_closed`, `already_answered`, `not_playing`
 - 413 `file_too_large`, 415 `unsupported_file`, 507 `storage_full`, `own_storage_full`
 - 429 `too_many_attempts` (wrong PINs or administrator passwords, invite requests), `too_many_uploads` (10 at once), `too_many_connections` (live, per token). All limits, also on joins and tokenless connections: ADR 0020
 - 500 `internal_error`, 503 `database_unavailable`, `login_unavailable`
