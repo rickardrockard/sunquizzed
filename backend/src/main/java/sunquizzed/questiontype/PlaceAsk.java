@@ -197,8 +197,9 @@ class PlaceAsk implements AskKind {
 		int before = errors.size();
 		ObjectNode kept = JSON.createObjectNode();
 		var things = new HashSet<String>();
-		for (JsonNode thing : ask.path("blocks")) {
-			String id = thing.asString();
+		// By id, which is random: the order of the ask may be the right one, and what is kept or
+		// refused is told to the player while the question is open.
+		for (String id : ask.path("blocks").valueStream().map(JsonNode::asString).sorted().toList()) {
 			things.add(id);
 			if (sent.hasNonNull(id)) {
 				Double number = Numbers.within(sent.get(id), pointer + "/" + id, min, max, errors);
@@ -231,7 +232,10 @@ class PlaceAsk implements AskKind {
 						// With a growing scale, how many percent larger the larger one is.
 						double off = growing ? 100 * (Math.max(placed / value, value / placed) - 1)
 								: Math.abs(placed - value);
-						parts[i] = Part.of(Falloff.share(off, number(right.path("full")), number(right.path("none"))));
+						double full = number(right.path("full"));
+						// Binary fractions: 100 to 110 is a little more than 10 percent.
+						parts[i] = Part.of(Falloff.share(off <= full + 1e-9 ? full : off, full,
+								number(right.path("none"))));
 					}
 				}
 			}

@@ -157,8 +157,8 @@ class DragAsk implements AskKind {
 		var taken = new HashSet<String>();
 		int before = errors.size();
 		ObjectNode kept = JSON.createObjectNode();
-		for (JsonNode thing : ask.path("blocks")) {
-			String id = thing.asString();
+		// By id, as for `place`: the order of the ask may tell what is right.
+		for (String id : ask.path("blocks").valueStream().map(JsonNode::asString).sorted().toList()) {
 			things.add(id);
 			String target = string(sent.get(id));
 			if (target == null) {

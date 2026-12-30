@@ -232,9 +232,12 @@ public final class Asks {
 		return expanded;
 	}
 
-	/** Whether reading would show nothing, as every block is one to answer with. */
+	/** Whether reading would show nothing, as every block is one to answer with or comes later. */
 	public boolean hidesAll(JsonNode design) {
-		return asked(design).containsAll(blocksOf((ObjectNode) design).keySet());
+		return blocksOf((ObjectNode) design).entrySet()
+				.stream()
+				.allMatch(block -> asked(design).contains(block.getKey())
+						|| block.getValue().path("step").asInt(1) > 1);
 	}
 
 	/** How many parts a checked design has (ADR 0029). */

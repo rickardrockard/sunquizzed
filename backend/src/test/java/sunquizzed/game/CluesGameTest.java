@@ -176,6 +176,15 @@ class CluesGameTest {
 	}
 
 	@Test
+	void readingIsSkippedWhereOnlyWhatIsAnsweredWithAndLaterCluesAreThere() {
+		assertThat(types.asks().hidesAll(Games.json("""
+				{"rows":[[{"id":"a1","blocks":[{"id":"c","block":"text","text":"Clue.","step":2},
+				  {"id":"f","block":"field"}]}]],
+				 "stepPoints":[1],"asks":[{"id":"k1","do":"type","blocks":["f"],"right":{"texts":["x"]}}]}"""))).isTrue();
+		assertThat(types.asks().hidesAll(Games.json(DESIGN))).isFalse();
+	}
+
+	@Test
 	void theHostBringsTheNextStepAndAPressThatArrivesTwiceMovesOne() {
 		Player anna = started(Timing.NONE, DESIGN, "Bo");
 

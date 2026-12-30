@@ -57,6 +57,16 @@ class DragTest {
 	}
 
 	@Test
+	void whatIsKeptAndRefusedIsByIdAndNotInTheOrderOfTheAsk() {
+		assertThat(asks.checkAnswer(json(PAIRS), json("{\"k1\":{\"r2\":\"l1\",\"r1\":\"l2\"}}"), errors).toString())
+				.isEqualTo("{\"k1\":{\"r1\":\"l2\",\"r2\":\"l1\"}}");
+
+		asks.checkAnswer(json(PAIRS), json("{\"k1\":{\"r2\":\"x\",\"r1\":\"x\"}}"), errors);
+
+		assertThat(errors).extracting(FieldError::pointer).containsExactly("/answer/k1/r1", "/answer/k1/r2");
+	}
+
+	@Test
 	void theOrderTellsNothingUntilTheQuestionIsClosed() {
 		assertThat(asks.check(json(PAIRS), errors)).isNotNull();
 
@@ -71,7 +81,7 @@ class DragTest {
 	@ParameterizedTest
 	@CsvSource(delimiter = ';', quoteCharacter = '`', value = {
 			"{\"k1\":{\"r1\":\"x\"}};/answer/k1/r1;unknown",
-			"{\"k1\":{\"r1\":\"l1\",\"r2\":\"l1\"}};/answer/k1/r1;duplicate",
+			"{\"k1\":{\"r1\":\"l1\",\"r2\":\"l1\"}};/answer/k1/r2;duplicate",
 			"{\"k1\":{\"l1\":\"l1\"}};/answer/k1/l1;unknown" })
 	void anAnswerThatDoesNotFitIsRefused(String answer, String pointer, String code) {
 		assertThat(asks.checkAnswer(json(PAIRS), json(answer), errors)).isNull();

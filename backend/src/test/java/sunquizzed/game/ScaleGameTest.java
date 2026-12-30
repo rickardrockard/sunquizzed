@@ -1,12 +1,15 @@
 package sunquizzed.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import sunquizzed.error.FieldError;
+import sunquizzed.error.ValidationFailedException;
 import sunquizzed.questiontype.QuestionTypes;
 import sunquizzed.questiontype.TestQuestionTypes;
 import sunquizzed.questiontype.Timing;
@@ -44,6 +47,28 @@ class ScaleGameTest {
 				.valueStream()
 				.map(block -> block.path("id").asString())
 				.toList();
+	}
+
+	@Test
+	void whatThePlayerIsToldOfTheOwnAnswerHasNoOrderEither() {
+		var question = new QuizCopy.Question(null, Timing.LIMIT, 20, 0, 100, null, Games.json(DESIGN));
+		Game game = games.create(new QuizCopy(UUID.randomUUID(), 1, "Scale", QuizCopy.Playback.HOST,
+				List.of(question)));
+		Player anna = games.join(game.pin, UUID.randomUUID(), "Anna", "a", null);
+		games.join(game.pin, UUID.randomUUID(), "Bo", "a", null);
+		games.advance(game.pin, game.host.token, game.phase, 0);
+		String sent = "{\"k1\":{\"t3\":1999,\"t2\":1960,\"t1\":1950}}";
+		String byId = "{\"t1\":1950,\"t2\":1960,\"t3\":1999}";
+
+		assertThatThrownBy(() -> games.answer(game.pin, anna.token, 1,
+				Games.json("{\"k1\":{\"t3\":1,\"t2\":1,\"t1\":1}}")))
+				.isInstanceOfSatisfying(ValidationFailedException.class,
+						failure -> assertThat(failure.errors()).extracting(FieldError::pointer)
+								.containsExactly("/answer/k1/t1", "/answer/k1/t2", "/answer/k1/t3"));
+		games.draft(game.pin, anna.token, 1, Games.json(sent));
+		assertThat(view(game, anna).path("draft").toString()).contains(byId);
+		games.answer(game.pin, anna.token, 1, Games.json(sent));
+		assertThat(view(game, anna).path("answer").toString()).contains(byId);
 	}
 
 	@Test

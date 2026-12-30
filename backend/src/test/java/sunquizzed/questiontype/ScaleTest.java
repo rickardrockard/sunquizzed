@@ -71,6 +71,17 @@ class ScaleTest {
 		assertThat(judged(growing, "{\"t3\":200,\"t1\":50}")).isEqualTo("0.5 0.5");
 	}
 
+	@Test
+	void exactlyAtTheLimitOfAGrowingScaleIsRight() {
+		String growing = """
+				{"rows":[[{"id":"a1","blocks":[{"id":"s","block":"scale","min":1,"max":1000,"growing":true},
+				  {"id":"t3","block":"text","text":"A"}]}]],
+				 "asks":[{"id":"k1","do":"place","blocks":["t3"],"on":"s","rule":"near",
+				   "right":{"values":{"t3":100},"full":10,"none":10}}]}""";
+
+		assertThat(judged(growing, "{\"t3\":110}")).isEqualTo("1.0");
+	}
+
 	@ParameterizedTest
 	@CsvSource(delimiter = ';', quoteCharacter = '`', value = {
 			"{\"t3\":1900,\"t1\":1901,\"t2\":1902};1.0 1.0 1.0",
