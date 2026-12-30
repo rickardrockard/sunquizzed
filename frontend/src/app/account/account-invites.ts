@@ -11,6 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
+import { Confirm } from '../admin/confirm';
 import { toProblem } from '../api/problem';
 import { When } from '../history/when';
 import { InviteLink } from '../invite/invite-link';
@@ -40,7 +41,7 @@ export interface InviteFailure {
  */
 @Component({
   selector: 'app-account-invites',
-  imports: [Dialog, Icon, InviteLinkDialog, TranslatePipe, When],
+  imports: [Confirm, Dialog, Icon, InviteLinkDialog, TranslatePipe, When],
   template: `
     @if (view(); as view) {
       <section class="card stack" aria-labelledby="my-invites">
@@ -94,14 +95,12 @@ export interface InviteFailure {
       <app-dialog #dialog labelledBy="cancel-invite" (closed)="asked.set(null)">
         <h2 id="cancel-invite">{{ 'myInvites.cancelTitle' | translate }}</h2>
         <p>{{ 'myInvites.cancelText' | translate }}</p>
-        <div class="row">
-          <button type="button" class="button" data-first-focus (click)="dialog.close()">
-            {{ 'myInvites.keep' | translate }}
-          </button>
-          <button type="button" class="button primary" (click)="dialog.close(); cancel(id)">
-            {{ 'myInvites.cancelYes' | translate }}
-          </button>
-        </div>
+        <app-confirm
+          yes="myInvites.cancelYes"
+          no="myInvites.keep"
+          (cancelled)="dialog.close()"
+          (confirmed)="dialog.close(); cancel(id)"
+        />
       </app-dialog>
     }
     @if (shown(); as link) {
