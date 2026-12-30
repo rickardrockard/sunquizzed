@@ -111,8 +111,19 @@ others=''
 exists=$(query "$keycloak_database" <<< "SELECT 1 FROM pg_database WHERE datname = :'name'")
 if [ -n "$exists" ]; then
     table=$(in_database "$keycloak_database" <<< "SELECT to_regclass('realm')")
-    [ -z "$table" ] || others=$(in_database "$keycloak_database" <<< \
-        "SELECT string_agg(name, ', ' ORDER BY name) FROM realm WHERE name NOT IN ('master', 'sunquizzed')")
+    if [ -n "$table" ]; then
+        others=$(in_database "$keycloak_database" <<< \
+            "SELECT string_agg(name, ', ' ORDER BY name) FROM realm WHERE name NOT IN ('master', 'sunquizzed')")
+    elif [ -z "$all" ]; then
+        # Set by KC_DB_URL or an argument, say: not knowing the realms is not the same as none.
+        elsewhere=$(in_database "$keycloak_database" <<< \
+            "SELECT string_agg(schemaname, ', ') FROM pg_tables WHERE tablename = 'realm'")
+        [ -z "$elsewhere" ] ||
+            die "refused: Keycloak's tables are in the schema '$elsewhere' of '$keycloak_database', not in" \
+                "'${schema:-public}', so whether other apps have realms there cannot be told. Set" \
+                "KC_DB_SCHEMA on '$keycloak', or add --all-of-keycloak to replace all of Keycloak." \
+                "Nothing was changed."
+    fi
 fi
 only_realm=''
 [ -z "$others" ] || [ -n "$all" ] || only_realm=true

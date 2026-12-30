@@ -337,6 +337,11 @@ helpers_gone() {
         fail "a database is left"
 }
 
+# Realms that are not where they are looked for are not taken to be absent.
+database -d keycloak -c 'CREATE SCHEMA moved' -c 'ALTER TABLE realm SET SCHEMA moved'
+not_restored "Keycloak's tables are in the schema 'moved'" --yes "$shared"
+database -d keycloak -c 'ALTER TABLE moved.realm SET SCHEMA public' -c 'DROP SCHEMA moved'
+
 # One whose realm cannot be read changes nothing.
 cp -r "$shared" "$state/unreadable"
 truncate -s -2000 "$state/unreadable/keycloak.dump"
