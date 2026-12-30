@@ -159,7 +159,7 @@ From a tester. Ask the user after they have played.
 
 Sending an invite link by email from the app.
 
-## One kind of question (M13, next)
+## One kind of question (M13)
 
 Designed: ADR 0030, 0032 and 0033, `docs/contracts/links.md`, and "Sound and video" in `docs/contracts/studio.md`. The user, 2026-12-30: MeTube in one step with sound and video, not after it; everyone with an account may use it once the administrator turns it on; `METUBE_ADDRESS` is already set in the user's container, do not rename it; a question can play several parts of a file, also as clues, "last play the chorus for the least amount of points". This replaces "No YouTube links". Left out: only the sound of an uploaded video.
 
@@ -194,11 +194,6 @@ Proposed: each help text is written once, in Swedish and English, by the choice 
 Wanted only if someone asks. Up to zoom 6, a map with streets left out but roads, water and names from [Protomaps](https://docs.protomaps.com/basemaps/downloads) (OpenStreetMap) is 45 MB; zoom 8 is 567 MB and zoom 10 3.9 GB (measured 2026-12-30). It needs [MapLibre](https://maplibre.org/), 415 kB, and the text "© OpenStreetMap". Street views as on openguessr.com are another service's pictures; the host uses own photos.
 
 **Closest wins,** where players are ranked against each other on a map, was thought of but not asked for.
-
-## Screens still to be tasks
-
-For M12, when task files are free. Each is one task for `frontend`, game and studio together, after M12-11 and M12-12, and ends in a test image. They can be built at the same time once the first two have merged, as each has files of its own. All follow the prototype, `docs/contracts/studio.md` and the rules in M12-11: finger, keyboard, dark mode, drafts, no growth of the first download.
-
 
 ## Map quizzes that come with the app, and questions with several parts
 
