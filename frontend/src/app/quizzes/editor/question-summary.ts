@@ -178,6 +178,13 @@ export class QuestionSummary {
     const click = design.asks.find((ask) => ask.do === 'click');
     // What is answered on a map or typed is not a list of blocks.
     const answered = new Set(design.asks.flatMap((ask) => ask.blocks));
+    // Where things are dragged to, which is told with what belongs there.
+    for (const id of design.asks.flatMap((ask) => ask.to ?? [])) {
+      const area = design.rows.flat().find((area) => area.id === id);
+      for (const block of area?.blocks ?? [{ id }]) {
+        answered.add(block.id);
+      }
+    }
     return {
       shown: all.filter((block) => !answered.has(block.id)),
       chosen: all.filter((block) => click?.blocks.includes(block.id)),
@@ -296,6 +303,17 @@ export class QuestionSummary {
       return this.translate.instant('editor.toName', {
         count: this.sets.expand(block as MapSettings).length,
       });
+    }
+    if (ask.do === 'drag') {
+      const areas = this.question().design!.rows.flat();
+      const name = (id: string) =>
+        (areas.find((area) => area.id === id)?.blocks ?? areas.flatMap((area) => area.blocks))
+          .filter((each) => each.id === id || areas.some((area) => area.id === id))
+          .map((each) => each.text ?? this.translate.instant('media.imageAlt'))
+          .join(' ');
+      return Object.entries((ask.right ?? {}) as Record<string, string>)
+        .map(([thing, to]) => `${name(thing)} → ${name(to)}`)
+        .join(', ');
     }
     if (ask.do === 'pin') {
       const target = ask.right as Target;

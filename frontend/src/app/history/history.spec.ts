@@ -574,3 +574,66 @@ describe('A free text question in the history', () => {
     expect(pairs[1]).toBe(`Sweden ${en.board.goesWith} Stockholm You had: Copenhagen`);
   });
 });
+
+describe('A scale in a played game', () => {
+  it('shows where one placed, what is right and, where saved, the points', async () => {
+    await open('/history/played/g22');
+    await answer('GET', '/api/results/played/g22', {
+      ...game(22),
+      questions: [
+        {
+          number: 1,
+          maxPoints: 100,
+          design: {
+            rows: [
+              [{ id: 'a1', blocks: [{ id: 's', block: 'scale', min: 1900, max: 2000 }] }],
+              [{ id: 'a2', blocks: [{ id: 'b1', block: 'text', text: 'Moon landing' }] }],
+            ],
+            asks: [{ id: 'k1', do: 'place', blocks: ['b1'], on: 's', rule: 'near' }],
+          },
+          solution: { k1: { b1: 1969 } },
+          answer: { k1: { b1: 1967 } },
+          share: 0.9,
+          points: 90,
+        },
+      ],
+    });
+    await answerTypes();
+    await until(() => expect(page.querySelector('app-scale-line')).not.toBeNull());
+
+    expect(page.querySelector('app-scale-line')!.textContent!.replace(/\s+/g, ' ')).toContain(
+      'Right: 1969 You: 1967 2 off +90',
+    );
+  });
+
+  it('gives each thing the points the server says for the answer', async () => {
+    await open('/history/played/g22');
+    await answer('GET', '/api/results/played/g22', {
+      ...game(22),
+      questions: [
+        {
+          number: 1,
+          // Of the clue at which it was answered; the design still has those of every clue.
+          maxPoints: 250,
+          design: {
+            stepPoints: [150],
+            rows: [
+              [{ id: 'a1', blocks: [{ id: 'h1', block: 'text', text: 'Mammals' }] }],
+              [{ id: 'a2', blocks: [{ id: 'b1', block: 'text', text: 'Whale' }] }],
+            ],
+            asks: [{ id: 'k1', do: 'drag', blocks: ['b1'], to: ['a1'] }],
+          },
+          solution: { k1: { b1: 'a1' } },
+          answer: { k1: { b1: 'a1' } },
+          share: 1,
+          points: 250,
+          shares: { k1: { b1: 1 } },
+        },
+      ],
+    });
+    await answerTypes();
+    await until(() => expect(page.querySelector('app-drag-board')).not.toBeNull());
+
+    expect(page.querySelector('app-drag-board')!.textContent).toContain('+250');
+  });
+});

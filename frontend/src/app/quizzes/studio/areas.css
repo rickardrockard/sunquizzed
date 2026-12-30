@@ -228,3 +228,23 @@ textarea.input {
     padding-inline: var(--space-3);
   }
 }
+.thing textarea.input {
+  width: 100%;
+}
+.where {
+  flex: 0 1 6rem;
+  min-width: 4.5rem;
+}
+.thing {
+  flex-wrap: wrap;
+}
+.belongs {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: var(--space-2);
+}
+.belongs select {
+  flex: 1;
+  min-width: 0;
+}

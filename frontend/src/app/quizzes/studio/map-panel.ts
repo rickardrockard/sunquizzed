@@ -1,4 +1,17 @@
-import { Component, computed, effect, inject, input, model, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  model,
+  signal,
+  untracked,
+} from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MapView } from '../../map/map-view';
 import { markId } from '../../map/map';
@@ -20,6 +33,7 @@ import {
   mapBlock,
   pinRight,
 } from './model';
+import { nextLayerStep, stepsOfBlocks } from './clues';
 import { CONTINENTS, Sets } from './sets';
 
 const box = (west: number, south: number, east: number, north: number): View => ({
@@ -32,7 +46,7 @@ const box = (west: number, south: number, east: number, north: number): View => 
 /** What can be shown besides a country, by the name of its text. */
 const PARTS = [
   { id: 'world', name: 'studio.map.part.world', view: WORLD },
-  { id: 'europe', name: 'studio.map.part.europe', view: box(-25, 34, 45, 71) },
+  { id: 'europe', name: 'studio.map.part.europe', view: box(-25, 31, 45, 71) },
   { id: 'nordic', name: 'studio.map.part.nordic', view: box(-25, 54, 32, 71.5) },
   { id: 'africa', name: 'studio.map.part.africa', view: box(-20, -36, 53, 38) },
   { id: 'asia', name: 'studio.map.part.asia', view: box(26, -11, 150, 60) },
@@ -101,6 +115,8 @@ export class StudioMap {
   readonly points = input.required<number>();
 
   private readonly data = inject(MapData);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   private readonly sets = inject(Sets);
   private readonly translate = inject(TranslateService);
   private readonly language = this.translate.currentLang;
@@ -126,6 +142,11 @@ export class StudioMap {
   protected readonly ask = computed(() => (this.mode() === 'pin' ? this.block().ask! : null));
   /** All that is marked, with what the set stands for. */
   protected readonly marks = computed(() => this.sets.expand(this.settings()));
+  /** As they are listed: by name, as the page's language orders them. */
+  protected readonly listed = computed(() => {
+    const order = new Intl.Collator(this.language() ?? 'en');
+    return [...this.marks()].sort((a, b) => order.compare(this.nameOf(a), this.nameOf(b)));
+  });
   protected readonly set = computed(() => this.settings().set);
   protected readonly setValue = computed(() => {
     const set = this.set();
@@ -157,11 +178,42 @@ export class StudioMap {
           : marked.has(id),
     }));
   });
-  /** On the map of the pin: whether a press and a search choose what is right, or mark. */
-  protected readonly choosing = signal<'right' | 'mark'>('right');
+  /**
+   * On the map of the pin: what a press and a search are for now. It begins with what is right,
+   * unless that is chosen already.
+   */
+  protected readonly choosing = linkedSignal<string | null, 'right' | 'mark' | null>({
+    source: () => this.mode(),
+    computation: () => untracked(() => (this.ask()?.right ? null : 'right')),
+  });
   protected readonly marking = computed(() => !this.ask() || this.choosing() === 'mark');
+  /** Nothing is being chosen: a press on the map does nothing. */
+  protected readonly idle = computed(() => !!this.ask() && !this.choosing());
   /** What a press on land chooses. */
   protected readonly press = signal<'area' | 'place'>('area');
+  protected readonly regions = computed(
+    () => !!this.shown().country && this.shown().layers.includes('regions'),
+  );
+  /** Where only what has a name can be marked, a place takes towns that are drawn. */
+  protected readonly pressMatters = computed(
+    () =>
+      !this.idle() &&
+      (this.mode() !== 'name' ||
+        this.shown().layers.some((layer) => layer === 'towns' || layer === 'capitals')),
+  );
+  /** What a press does now. */
+  protected readonly line = computed(() => {
+    if (this.idle()) {
+      return 'studio.map.lineIdle';
+    }
+    if (this.marking()) {
+      return 'studio.map.lineMark';
+    }
+    if (this.press() === 'place') {
+      return 'studio.map.linePlace';
+    }
+    return this.regions() ? 'studio.map.lineRegion' : 'studio.map.lineCountry';
+  });
 
   /** `loading` until the countries are there, and `failed` if they cannot be had. */
   protected readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
@@ -236,6 +288,24 @@ export class StudioMap {
     });
   }
 
+  /** Chooses for one of the two from now on, and shows where it is done. */
+  protected start(what: 'right' | 'mark', event?: Event): void {
+    this.choosing.set(what);
+    this.written.set('');
+    this.found.set(null);
+    const keyboard = (event as MouseEvent | undefined)?.detail === 0;
+    afterNextRender(
+      () => {
+        const chooser = this.host.querySelector<HTMLElement>('.chooser')!;
+        chooser.scrollIntoView?.({ block: 'nearest' });
+        if (keyboard) {
+          chooser.querySelector<HTMLInputElement>('.find')?.focus();
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
   protected retry(): void {
     this.state.set('loading');
     this.attempt.update((attempt) => attempt + 1);
@@ -281,7 +351,6 @@ export class StudioMap {
   }
 
   protected setMode(mode: 'pin' | 'name'): void {
-    this.choosing.set('right');
     this.change((_, ask) => (ask!.do = mode));
   }
 
@@ -346,6 +415,9 @@ export class StudioMap {
   }
 
   protected pressed(pin: Pin): void {
+    if (this.idle()) {
+      return;
+    }
     const view = this.settings().view;
     if (this.marking()) {
       const near = (view.east - view.west) * 0.03;
@@ -469,8 +541,9 @@ export class StudioMap {
     this.change((map) => this.remove(map, mark));
   }
 
-  protected clear(): void {
+  protected clear(event: Event): void {
     this.change((_, ask) => (ask!.right = null));
+    this.start('right', event);
   }
 
   protected rename(event: Event): void {
@@ -531,10 +604,27 @@ export class StudioMap {
     );
   }
 
+  /** With clues, a press on a layer makes it come later, and then takes it away. */
   protected toggle(layer: string): void {
+    const count = this.design().clues ? stepsOfBlocks(this.design()) : 1;
     this.change((map) => {
-      if (map.layers.includes(layer)) {
+      const on = map.layers.includes(layer);
+      const step = this.design().clues
+        ? nextLayerStep(on, map.layerSteps?.[layer] ?? 1, count)
+        : on
+          ? null
+          : 1;
+      const later = { ...map.layerSteps };
+      delete later[layer];
+      if (step && step > 1) {
+        later[layer] = step;
+      }
+      map.layerSteps = later;
+      if (!step) {
         map.layers = map.layers.filter((other) => other !== layer);
+        return;
+      }
+      if (on) {
         return;
       }
       const needs =

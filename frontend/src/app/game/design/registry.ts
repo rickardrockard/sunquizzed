@@ -2,13 +2,14 @@ import { AnswerValue, Ask, DesignAnswer } from './design';
 
 /**
  * How each `block` is shown: as words in the answer's button, as a picture beside it, as a map,
- * which is answered on itself, or as a field to type in.
+ * which is answered on itself, as a field to type in, or as a scale to place things on.
  */
-export const BLOCKS: Record<string, 'words' | 'picture' | 'map' | 'field'> = {
+export const BLOCKS: Record<string, 'words' | 'picture' | 'map' | 'field' | 'scale'> = {
   text: 'words',
   media: 'picture',
   map: 'map',
   field: 'field',
+  scale: 'scale',
 };
 
 /** The whole answer with one ask's value; null takes it out. */
@@ -41,4 +42,6 @@ export const ACTS: Record<
   pin: set,
   type: set,
   name: set,
+  place: set,
+  drag: set,
 };

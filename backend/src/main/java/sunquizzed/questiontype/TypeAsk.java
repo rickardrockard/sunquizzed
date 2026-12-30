@@ -28,8 +28,6 @@ import tools.jackson.databind.node.ObjectNode;
 class TypeAsk implements AskKind {
 
 	static final int MAX_RIGHT = 20;
-	static final double MAX_NUMBER = 1e12;
-	static final int MAX_DECIMALS = 6;
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -78,9 +76,10 @@ class TypeAsk implements AskKind {
 		String at = pointer + "/right";
 		if (field.path("number").isBoolean() && field.path("number").asBoolean()) {
 			refuseOthers(right, Set.of("value", "full", "none"), at, errors);
-			checkNumber(right.get("value"), at + "/value", -MAX_NUMBER, errors);
-			Double full = checkNumber(right.get("full"), at + "/full", 0, errors);
-			checkNumber(right.get("none"), at + "/none", full == null ? 0 : full, errors);
+			Numbers.check(right.get("value"), at + "/value", -Numbers.MAX, Numbers.MAX, errors);
+			Double full = Numbers.check(right.get("full"), at + "/full", 0, Numbers.MAX, errors);
+			Numbers.check(right.get("none"), at + "/none", full == null ? 0 : full, Numbers.MAX,
+					errors);
 		}
 		else if (list != null && !list.isNull()) {
 			refuseOthers(right, Set.of("items"), at, errors);
@@ -146,29 +145,6 @@ class TypeAsk implements AskKind {
 				|| item.startsWith(name.substring("regions/".length()) + "-") && outlines.has(item);
 	}
 
-	/** A number from {@code min} to the most there is, or null with a fault. */
-	private static Double checkNumber(JsonNode value, String pointer, double min, List<FieldError> errors) {
-		if (value == null || value.isNull()) {
-			errors.add(FieldError.required(pointer));
-			return null;
-		}
-		if (!value.isNumber()) {
-			errors.add(FieldError.invalid(pointer));
-			return null;
-		}
-		// Never throws, however large: it then is infinite.
-		double number = value.numberValue().doubleValue();
-		if (!(number >= min && number <= MAX_NUMBER)) {
-			errors.add(FieldError.outOfRange(pointer, (long) min, (long) MAX_NUMBER));
-			return null;
-		}
-		if (BigDecimal.valueOf(number).stripTrailingZeros().scale() > MAX_DECIMALS) {
-			errors.add(FieldError.invalid(pointer));
-			return null;
-		}
-		return number;
-	}
-
 	@Override
 	public JsonNode checkAnswer(JsonNode ask, Map<String, JsonNode> blocks, JsonNode value, String pointer,
 			List<FieldError> errors) {
@@ -179,10 +155,8 @@ class TypeAsk implements AskKind {
 		JsonNode field = field(ask, blocks);
 		int before = errors.size();
 		if (field.path("number").asBoolean(false)) {
-			Double number = checkNumber(value, pointer, -MAX_NUMBER, errors);
-			// Read as the same number is read back, so that equal answers are equal.
-			return number == null ? null
-					: JSON.readTree(BigDecimal.valueOf(number).stripTrailingZeros().toPlainString());
+			Double number = Numbers.check(value, pointer, -Numbers.MAX, Numbers.MAX, errors);
+			return number == null ? null : Numbers.node(number);
 		}
 		String text = string(value);
 		JsonNode list = field.get("list");

@@ -706,6 +706,41 @@ async function tryPin(lat: number, lon: number) {
 }
 
 describe('A map in the studio', () => {
+  it('has a part for what is right and one for what is marked, and chooses for one at a time', async () => {
+    await startMap();
+    await begin(texts.questionType[PIN].name);
+    const line = () => page.querySelector('.chooser .line')!.textContent!.trim();
+    const pressed = (label: string) => button(label).getAttribute('aria-pressed');
+    expect(line()).toBe(studio.map.lineCountry);
+    expect(pressed(studio.map.rightPick)).toBe('true');
+
+    await press(studio.map.markPick);
+    expect(line()).toBe(studio.map.lineMark);
+    expect(pressed(studio.map.rightPick)).toBe('false');
+    await find('Bur');
+    await choose('Burkina Faso');
+    expect(page.querySelector('.marks .chip')!.textContent).toContain('Burkina Faso');
+    expect(page.querySelector('.answer')).toBeNull();
+
+    await press(studio.map.rightPick);
+    await press(studio.map.pressPlace);
+    expect(line()).toBe(studio.map.linePlace);
+  });
+
+  it('takes no press on the map of a saved question until a part is chosen', async () => {
+    const design = structuredClone(pinType.design) as Design;
+    design.rows[0][0].blocks[0].text = 'Where?';
+    design.asks[0].right = { area: 'BF' };
+    await startMap('one', { ...stored, design });
+    expect(page.querySelector('.chooser .line')!.textContent).toContain(studio.map.lineIdle);
+    await pressMap(30, 10);
+    expect(page.querySelector('.answer')!.textContent).toContain('Burkina Faso');
+
+    await press(studio.map.change);
+    await pressMap(30, 10);
+    expect(page.querySelector('.answer')!.textContent).toContain(studio.map.point);
+  });
+
   it('asks where Burkina Faso is, with a sentence and a search', async () => {
     await startMap();
     await begin(texts.questionType[PIN].name);
@@ -742,7 +777,7 @@ describe('A map in the studio', () => {
     await add(studio.addMap);
     await find('Bur');
     await choose('Burkina Faso');
-    expect(page.querySelector('.marks-say')!.textContent).toContain(studio.map.marksSay);
+    expect(page.querySelector('.marks-say')!.textContent).toContain(studio.map.markSay);
 
     await press(studio.areaUnder);
     page.querySelectorAll<HTMLInputElement>('app-studio-areas [role=switch]')[1].click();
@@ -766,7 +801,7 @@ describe('A map in the studio', () => {
     // A press on what is marked takes the mark away.
     await press(studio.keepChanging);
     await pressMap(12, -1.5);
-    expect(page.querySelector('.marks')).toBeNull();
+    expect(page.querySelector('.marks .chip')).toBeNull();
   });
 
   it('takes a place with its two distances, and only one when a part of a point is none', async () => {
@@ -1075,5 +1110,176 @@ describe('Typing and naming in the studio', () => {
     expect(todo()).toContain(studio.ready);
     expect(page.querySelector<HTMLInputElement>('#time')!.value).toBe('600');
     expect(page.querySelector<HTMLInputElement>('#points')!.value).toBe('1');
+  });
+});
+
+describe('A scale in the studio', () => {
+  const SCALE = '7c2a35f5-2903-402c-aaaa-d74e5609bdaf';
+  const scaleType = {
+    id: SCALE,
+    name: 'Place on a scale',
+    own: false,
+    hidden: false,
+    design: {
+      rows: [
+        [{ id: 'a1', blocks: [{ id: 'b1', block: 'text' }] }],
+        [
+          {
+            id: 'a2',
+            blocks: [
+              { id: 's', block: 'scale', min: 0, max: 100 },
+              { id: 'b2', block: 'text' },
+              { id: 'b3', block: 'text' },
+              { id: 'b4', block: 'text' },
+            ],
+          },
+        ],
+      ],
+      asks: [{ id: 'k1', do: 'place', blocks: ['b2', 'b3', 'b4'], on: 's', rule: 'near' }],
+    },
+  };
+  const where = () => [...page.querySelectorAll<HTMLInputElement>('input.where')];
+  async function type(field: HTMLInputElement, value: string) {
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    await render();
+  }
+
+  it('is among the suggestions, and saves what was written with its values', async () => {
+    await start('new', [scaleType]);
+    await begin(texts.questionType[SCALE].name);
+    await write(0, 'When?');
+    await write(1, 'The first one');
+    expect(todo()).toContain(studio.todo.values);
+    // What is typed stays; in English it is a thousand, and too high for this scale.
+    await type(where()[0], '1,000');
+    expect(where()[0].value).toBe('1,000');
+    expect(todo()).toContain(studio.todo.values);
+    await type(where()[0], '10');
+    expect(todo()).toContain(studio.ready);
+    // The layout is the suggestion's own, so there is nothing to share.
+    expect(share().checked).toBe(false);
+
+    const sent = await sentQuestion();
+    const { rows, asks } = sent.request.body.design;
+    const [scale, thing] = rows[1][0].blocks;
+    expect(rows[1][0].blocks).toHaveLength(2);
+    expect(scale).toEqual({ id: scale.id, block: 'scale', min: 0, max: 100 });
+    expect(asks).toEqual([
+      {
+        id: expect.any(String),
+        do: 'place',
+        blocks: [thing.id],
+        on: scale.id,
+        rule: 'near',
+        right: { values: { [thing.id]: 10 }, full: 0, none: 20 },
+      },
+    ]);
+    await saved(sent);
+  });
+
+  it('is added from the menu with two things to fill in, and only once in an area', async () => {
+    await start();
+    await begin(studio.empty);
+    await add(studio.addScale);
+    expect(where()).toHaveLength(2);
+    expect(page.querySelector('.area .switch')).toBeNull();
+    page.querySelector<HTMLButtonElement>('app-block-menu .add')!.click();
+    await render();
+    const offered = [...page.querySelectorAll('[role=menuitem] strong')].map((each) =>
+      each.textContent!.trim(),
+    );
+    expect(offered).not.toContain(studio.addScale);
+
+    // Between words the list is in the right order, and no values are written.
+    button(studio.scale.words).click();
+    await render();
+    expect(where()).toHaveLength(0);
+    expect(todo()).toContain(studio.todo.things);
+  });
+});
+
+describe('A list of one’s own, and the order of what is marked', () => {
+  beforeEach(() => TestBed.overrideProvider(MapData, { useValue: mapData }));
+
+  it('makes a list of its own, found before the regions, and saves what is right in it', async () => {
+    await start('new', [writeType]);
+    await begin(texts.questionType[WRITE].name);
+    button(studio.field.list).click();
+    await render();
+    const choices = [...page.querySelector<HTMLSelectElement>('select.list')!.options];
+    expect(choices.slice(0, 3).map((option) => option.value)).toEqual([
+      'countries',
+      'places',
+      'own',
+    ]);
+    await select('select.list', 'own');
+    await input('.own', 'Red\nGreen\nBlue');
+    await input('.find', 'gre');
+    await choose('Green');
+    expect(todo()).toContain(studio.ready);
+
+    const sent = await sentQuestion();
+    const { rows, asks } = sent.request.body.design;
+    expect(rows[0][0].blocks[0].list).toEqual(['Red', 'Green', 'Blue']);
+    expect(asks[0].right).toEqual({ items: ['Green'] });
+    await saved(sent);
+  });
+
+  it('lists what is marked by name, not by code', async () => {
+    const [map] = pinType.design.rows[1][0].blocks;
+    const design = {
+      rows: [
+        [{ id: 'a1', blocks: [{ id: 't', block: 'text', text: 'Which?' }] }],
+        [
+          {
+            id: 'a2',
+            blocks: [{ ...map, marks: [{ area: 'BF' }, { area: 'CV' }, { area: 'ML' }] }],
+          },
+        ],
+      ],
+      asks: [{ id: 'k1', do: 'name', blocks: ['b2'] }],
+    };
+    const names: Record<string, string> = { BF: 'Mali', CV: 'Andorra', ML: 'Albania' };
+    TestBed.overrideProvider(MapData, {
+      useValue: {
+        ...mapData,
+        areas: () => Object.entries(names).map(([id, name]) => ({ id, name })),
+      },
+    });
+    await start('one', [], { ...stored, design });
+
+    expect([...page.querySelectorAll('.marks .chip')].map((c) => c.textContent!.trim())).toEqual([
+      'Albania',
+      'Andorra',
+      'Mali',
+    ]);
+  });
+});
+
+describe('A stored question with clues', () => {
+  it('opens to be changed, and is saved as it was', async () => {
+    const [[text], answers] = stored.design.rows;
+    const design = {
+      ...stored.design,
+      rows: [
+        [
+          {
+            ...text,
+            blocks: [...text.blocks, { id: 'u', block: 'text', text: 'In the north', step: 2 }],
+          },
+        ],
+        answers,
+      ],
+      stepPoints: [200],
+    };
+    await start('one', [trueFalse], { ...stored, design });
+
+    const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+
+    expect(sent.request.body.design).toEqual(design);
+    expect(sent.request.body.maxPoints).toBe(500);
+    expect(sent.request.body.timeLimitSeconds).toBe(30);
+    await saved(sent);
   });
 });

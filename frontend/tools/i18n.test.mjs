@@ -158,6 +158,8 @@ const composed = [
       'Remove',
     ]),
   ],
+  ["'studio.scale.' + end", each('studio.scale.', ['min', 'max', 'low', 'high'])],
+  ["'studio.scale.' + rule + 'Rule'", each('studio.scale.', ['near', 'order'], ['Rule'])],
   [
     "'studio.points.' + ",
     each(

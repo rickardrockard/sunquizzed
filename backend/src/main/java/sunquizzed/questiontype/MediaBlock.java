@@ -50,6 +50,11 @@ class MediaBlock implements ContentBlock {
 	}
 
 	@Override
+	public boolean canBeLater() {
+		return true;
+	}
+
+	@Override
 	public Set<String> fields() {
 		return Set.of("file", "width", "height");
 	}

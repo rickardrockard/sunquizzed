@@ -69,7 +69,7 @@ class StartCheckTest {
 	}
 
 	private static String lastLine(CapturedOutput output) {
-		var lines = output.getAll().strip().split("\n");
+		var lines = Logged.here(output).strip().split("\n");
 		return lines[lines.length - 1];
 	}
 
@@ -84,6 +84,8 @@ class StartCheckTest {
 		starts("PUBLIC_URL=http://quiz.lan", "DB_PASSWORD=sunquizzed-dev-only");
 		// It reached the database, which has another password.
 		assertThat(lastLine(output)).contains("refuses the password");
+		// Which is how a start that reaches the database shows.
+		assertThat(Logged.here(output)).contains("HikariPool");
 	}
 
 	@ParameterizedTest
@@ -93,7 +95,7 @@ class StartCheckTest {
 				"KEYCLOAK_CLIENT_SECRET=sunquizzed-dev-only")).isFalse();
 
 		assertThat(lastLine(output)).contains("The app does not start", "DB_PASSWORD, KEYCLOAK_CLIENT_SECRET");
-		assertThat(output.getAll()).doesNotContain("Exception", "HikariPool");
+		assertThat(Logged.here(output)).doesNotContain("Exception", "HikariPool");
 	}
 
 	@Test

@@ -46,11 +46,16 @@
   font-size: 0.8em;
 }
 .ds .di.d-map,
+.ds .di.d-scale,
 .ds .di:has(.d-picture):not(.dc) {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   min-height: 6em;
+}
+.ds app-drag-board {
+  min-height: 0;
+  font-size: calc(1em * var(--a, 1));
 }
 .ds .d-picture {
   container-type: size;
@@ -83,7 +88,8 @@
   .ds .di:has(.d-picture):not(.dc) {
     flex: none;
   }
-  .ds .di.d-map {
+  .ds .di.d-map,
+  .ds .di.d-scale {
     flex: none;
     height: 18rem;
   }

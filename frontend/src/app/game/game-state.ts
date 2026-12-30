@@ -28,6 +28,9 @@ export interface LiveQuestion {
   readingTimeMillis?: number;
   readingTimeLeftMillis?: number;
   maxPoints: number;
+  /** With clues: the step that is shown, from 1, and how many there are. */
+  step?: number;
+  stepCount?: number;
   /** Where sound and video play: on the host's screen, or on each player's phone. */
   playback?: 'host' | 'players';
   content?: Block[];
@@ -81,7 +84,17 @@ export interface GameState {
   answer?: unknown;
   /** With several parts: what is filled in and not sent, as the server has it. */
   draft?: unknown;
-  result?: { share: number; points: number; right?: number; wrong?: number; missed?: number };
+  result?: {
+    share: number;
+    points: number;
+    right?: number;
+    wrong?: number;
+    missed?: number;
+    /** What a right part gave at the step at which the player answered. */
+    maxPoints?: number;
+    /** With several parts: how right each is, by ask and then by block. */
+    shares?: Record<string, Record<string, number>>;
+  };
   answers?: {
     received: number;
     expected: number;

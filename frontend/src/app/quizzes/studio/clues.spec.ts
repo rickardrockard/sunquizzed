@@ -1,0 +1,100 @@
+import { TestBed } from '@angular/core/testing';
+import { StudioClues } from './clues-card';
+import { atStep, nextLayerStep, stepPointsOf, turnOn } from './clues';
+import { Model, emptyModel, fromDesign, newBlock, questionDesign, todo, typeDesign } from './model';
+import { provideTranslations } from '../../i18n/provide-translations';
+
+/** A question of three texts and a field with what is right. */
+function clued(): Model {
+  const model = emptyModel();
+  const field = newBlock('field');
+  field.field!.texts = 'New Zealand';
+  model.rows = [
+    [
+      {
+        ...model.rows[0][0],
+        blocks: [
+          newBlock('text', 'Island country'),
+          newBlock('text', 'Sheep'),
+          newBlock('text', 'Wellington'),
+        ],
+      },
+    ],
+    [{ id: 'a2', answers: false, blocks: [field] }],
+  ];
+  turnOn(model);
+  return model;
+}
+
+const expand = () => [];
+const left = (model: Model, points = 1000) => todo(model, points, expand, 'en');
+const made = (model: Model, points = 1000) =>
+  questionDesign(model, points, { wrong: 0, missed: 0 }, expand, 'en');
+
+describe('Clues in the studio', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideTranslations()] }));
+
+  it('brings each clue after the first a step later, for evenly fewer points', () => {
+    const model = clued();
+    expect(left(model)).toBeNull();
+    const design = made(model);
+    expect(design.rows[0][0].blocks.map((block) => block.step)).toEqual([undefined, 2, 3]);
+    expect(design.stepPoints).toEqual([650, 350]);
+    // With one point to begin with there is nothing to take away.
+    expect(stepPointsOf(model, 1, 3)).toEqual([1, 1]);
+    expect(stepPointsOf(model, 3, 3)).toEqual([2, 1]);
+    expect(atStep(design, 2).rows[0][0].blocks[2]).toEqual({
+      id: model.rows[0][0].blocks[2].id,
+      block: 'text',
+      step: 3,
+      hidden: true,
+    });
+  });
+
+  it('keeps the host’s own points, and opens a stored question with them', () => {
+    const model = clued();
+    model.cluePoints = { 2: '900' };
+    const design = made(model);
+    expect(design.stepPoints).toEqual([900, 350]);
+    expect(made(fromDesign(design))).toEqual(design);
+    // A layout holds the steps, and no points.
+    const layout = typeDesign(model, new Set(), 'en');
+    expect(layout.rows[0][0].blocks[2].step).toBe(3);
+    expect(layout.stepPoints).toBeUndefined();
+  });
+
+  it('says what is left to do', () => {
+    const model = clued();
+    model.cluePoints = { 2: '1500' };
+    expect(left(model)).toBe('studio.todo.cluePoints');
+    model.cluePoints = {};
+    model.rows[0][0].blocks[1].step = 3;
+    expect(left(model)).toBe('studio.todo.clueGap');
+    for (const block of model.rows[0][0].blocks) {
+      block.step = 1;
+    }
+    expect(left(model)).toBe('studio.todo.clues');
+    turnOn(model);
+    expect(made(model).stepPoints).toBeUndefined();
+  });
+
+  it('makes a layer of a map come later with each press, and then takes it away', () => {
+    expect(nextLayerStep(false, 1, 1)).toBe(1);
+    expect(nextLayerStep(true, 1, 1)).toBe(2);
+    expect(nextLayerStep(true, 2, 2)).toBe(3);
+    expect(nextLayerStep(true, 3, 2)).toBeNull();
+  });
+
+  it('shows the points of each step to change, the first of them the question’s own', async () => {
+    const fixture = TestBed.createComponent(StudioClues);
+    fixture.componentRef.setInput('design', clued());
+    fixture.componentRef.setInput('count', 3);
+    fixture.componentRef.setInput('points', '1000');
+    await fixture.whenStable();
+    const inputs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('input')];
+    expect(inputs.map((input) => input.value)).toEqual(['on', '1000', '650', '350']);
+    inputs[2].value = '800';
+    inputs[2].dispatchEvent(new Event('input'));
+    expect(fixture.componentInstance.design().cluePoints).toEqual({ 2: '800' });
+  });
+});

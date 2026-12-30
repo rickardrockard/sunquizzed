@@ -65,6 +65,13 @@ class Game {
 	/** When the options of the current question were shown and its clock started. */
 	Instant openedAt;
 	/**
+	 * The step of the current question that is shown, from 1 (ADR 0029). Also read without the lock,
+	 * by an answer as it arrives.
+	 */
+	volatile int step = 1;
+	/** When that step was shown: the time limit is for each. */
+	Instant stepOpenedAt;
+	/**
 	 * The number of the latest question whose options have been shown. Also read without the lock,
 	 * by an answer as it arrives: unlike a time, it stays right if the server's clock is set back.
 	 */

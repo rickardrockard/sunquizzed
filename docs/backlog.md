@@ -162,13 +162,15 @@ Sending an invite link by email from the app.
 
 ## Video or sound from a link
 
-**Decided** (user, 2026-12-30): first upload in the studio, with "sound only" (the video plays unseen, so nothing is converted) and a start and an end; soon after it an optional connection to the host's own MeTube, off by default. This replaces "No YouTube links". Sunquizzed itself downloads nothing from YouTube: its terms forbid that without permission.
+**Decided** (user, 2026-12-30): in one step with sound and video in the studio, not after it. A block of sound or video takes a file from the host's own files, an upload, or a link that the host's own MeTube fetches, as video or sound only, with a start and an end. Left out, as MeTube does it: "sound only" and cutting for uploaded files. Sunquizzed itself downloads nothing from YouTube: its terms forbid that without permission. This replaces "No YouTube links".
 
 MeTube 2026.12.25, read in its code:
 
 - `POST /add` with `url`, `download_type` (`video`, `audio`), `codec`, `format`, `quality`, and `clip_start` and `clip_end` in seconds; it answers before the download is done.
 - `GET /history` lists `queue`, `pending` and `done`; the file is then under `/download/` or `/audio_download/`; `POST /delete` with `ids`, `where: "done"` and `delete_files` removes it.
-- It has no login: only the server of Sunquizzed calls it, at an address from the settings. Who may use it, which links are allowed, and the limits of size and length are to be decided.
+- It has no login: only the server of Sunquizzed calls it, at an address from the settings. The administrator turns it on, and then everyone with an account may use it (user, 2026-12-30).
+- **The setting is `METUBE_ADDRESS`**, as `192.168.1.10:8081`: the app adds `http://` and the paths itself, but takes a whole address with `https://` too. The user has set it already: do not rename it. Not set: no trace of it in the app.
+- To be decided: which links are allowed, and the limits of size and length.
 
 ## Help in the app, and a manual
 
@@ -186,9 +188,6 @@ Wanted only if someone asks. Up to zoom 6, a map with streets left out but roads
 
 For M12, when task files are free. Each is one task for `frontend`, game and studio together, after M12-11 and M12-12, and ends in a test image. They can be built at the same time once the first two have merged, as each has files of its own. All follow the prototype, `docs/contracts/studio.md` and the rules in M12-11: finger, keyboard, dark mode, drafts, no growth of the first download.
 
-- **Scale:** upright on a phone, with names beside the line, moved by finger, by a press or by plus and minus; lying on the big screen, with everyone's marks once closed. In the studio: numbers or words, even or growing steps, near or in order, few choices to begin with. Try 12 things with long names at 360 px, and two at the same value.
-- **Clues:** a choice at each text and picture, and repeated presses at a layer of the map; points for each step, filled in evenly; host's screen and phone say "Clue 2 of 4, 650 points"; the host can bring the next. Try it with a map, a list, a scale and choices, and with 1 point.
-- **Pairs and sorting:** drag, or press the thing and then the place. A press soon after a drag must count: Chromium drops its click, and the prototype makes it itself (last lines of its script). Try six pairs at 360 px, and pictures.
 
 ## Map quizzes that come with the app, and questions with several parts
 

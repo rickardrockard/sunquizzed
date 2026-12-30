@@ -374,6 +374,18 @@
     },
     "faddf717-1524-4554-9bb6-dc9a24a08fbd": {
       "name": "Skriv svaret"
+    },
+    "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": {
+      "name": "Placera på en skala"
+    },
+    "d82a8edc-3885-496b-83fa-496eb8167181": {
+      "name": "Para ihop"
+    },
+    "ce04529c-84e7-40cf-80e6-fc73316a634a": {
+      "name": "Sortera i grupper"
+    },
+    "84a175a1-edf5-4947-80e9-331dd3987e9d": {
+      "name": "Ledtrådar"
     }
   },
   "join": {
@@ -526,7 +538,8 @@
       "finished": "Slutresultat"
     },
     "waiting": "Frågan är öppen tills alla har svarat, eller tills du avslutar den.",
-    "waitingShort": "Väntar på svar"
+    "waitingShort": "Väntar på svar",
+    "nextClue": "Nästa ledtråd"
   },
   "answer": {
     "selectAll": "Välj alla som stämmer.",
@@ -1033,7 +1046,11 @@
       "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": "Bilden på ena sidan, svaren på andra.",
       "6bb34e90-1363-486d-a292-ede9e9421bfa": "En fråga och en karta, där spelarna pekar ut ett land, en region eller en plats.",
       "597ea1de-b2e1-47f0-8bc0-26ff50c78802": "En karta med något markerat: vad heter det? Ett land, eller så många man hinner.",
-      "faddf717-1524-4554-9bb6-dc9a24a08fbd": "Spelarna skriver en text eller ett tal."
+      "faddf717-1524-4554-9bb6-dc9a24a08fbd": "Spelarna skriver en text eller ett tal.",
+      "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Årtal, priser, storlekar eller vad du vill, längs en linje.",
+      "d82a8edc-3885-496b-83fa-496eb8167181": "Två listor, där var sak har sin partner.",
+      "ce04529c-84e7-40cf-80e6-fc73316a634a": "Spelarna lägger varje sak i rätt grupp.",
+      "84a175a1-edf5-4947-80e9-331dd3987e9d": "Fler och fler ledtrådar, för färre och färre poäng."
     },
     "back": "Till quizet",
     "startOver": "Börja om",
@@ -1067,7 +1084,7 @@
     "addAnswer": "Svar",
     "addPicture": "Bild",
     "answerHere": "Spelarna svarar här",
-    "pick": "Spelarna väljer",
+    "pick": "Spelarna",
     "pickOne": "ett svar",
     "pickMany": "flera svar",
     "sayOne": "Ett klick, så är svaret skickat.",
@@ -1079,7 +1096,7 @@
     "areaRemoved": "Området är borttaget.",
     "undo": "Ångra",
     "timeAndPoints": "Tid och poäng",
-    "later": "Senare i studion: ljud, video och att dra saker på plats.",
+    "later": "Senare i studion: ljud och video.",
     "leftToDo": "Kvar att göra:",
     "ready": "Frågan är klar.",
     "readyHint": "Prova att svara på mobilen, eller spara.",
@@ -1100,9 +1117,23 @@
       "value": "Skriv rätt tal.",
       "numberDistances": "Kontrollera avstånden: inga poäng från får inte vara mindre än rätt inom.",
       "texts": "Skriv 1–20 rätta svar, ett på varje rad.",
-      "own": "Skriv 2–500 val i din lista, var och en högst 100 tecken.",
+      "own": "Skriv 2–500 val i listan, var och en högst 100 tecken.",
       "items": "Välj ur listan vad som är rätt.",
-      "parts": "Det är fler än 250 delar. Ta bort några."
+      "parts": "Det är fler än 250 delar. Ta bort några.",
+      "things": "Skriv det som ska placeras på skalan: för en ordning minst två saker.",
+      "tooManyThings": "En skala rymmer högst 12 saker.",
+      "words": "Skriv orden i skalans båda ändar.",
+      "ends": "Skriv två tal för skalan, det lägsta först; med växande steg över 0.",
+      "values": "Ge varje sak ett värde på skalan.",
+      "scaleDistances": "Skriv hur nära som är rätt.",
+      "pairGoals": "Skriv minst två och högst 12 saker att para ihop med.",
+      "groups": "Lägg grupperna i minst två områden bredvid varandra, högst 8, alla med namn.",
+      "dragged": "Skriv minst två saker att dra.",
+      "tooManyDragged": "Högst 12 saker kan dras.",
+      "belongs": "Välj vart varje sak hör.",
+      "clues": "Skriv minst två ledtrådar, och välj vilka som ska komma senare.",
+      "clueGap": "Varje nummer fram till den sista ledtråden måste visa något nytt.",
+      "cluePoints": "En senare ledtråd kan inte ge fler poäng än den före."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1122,7 +1153,9 @@
       "map": "{{count}} karta",
       "maps": "{{count}} kartor",
       "field": "1 skrivruta",
-      "fields": "{{count}} skrivrutor"
+      "fields": "{{count}} skrivrutor",
+      "scale": "skala",
+      "scales": "{{count}} skalor"
     },
     "saved": "Frågan är sparad i ditt quiz",
     "typeNotSaved": "Frågan är sparad. Bara frågetypen blev inte det.",
@@ -1141,7 +1174,7 @@
       "answered": "{{count}} av 1 har svarat",
       "player": "Åsa",
       "first": "Först:",
-      "later": "När frågan är klar kan du svara på mobilen här.",
+      "later": "När frågan är klar går det att prova att svara här.",
       "try": "Prova: svara på mobilen.",
       "right": "Rätt!",
       "award": "+{{points}} poäng",
@@ -1153,8 +1186,8 @@
       "press": "Klicka på ett svar",
       "near": "Nära!",
       "distance": "{{distance}} km från {{name}}.",
-      "pinIn": "Din nål sitter i {{name}}.",
-      "pinSea": "Din nål sitter inte i något land."
+      "pinIn": "Nålen sitter i {{name}}.",
+      "pinSea": "Nålen sitter inte i något land."
     },
     "add": "Lägg till",
     "addOther": "Annat",
@@ -1163,33 +1196,27 @@
       "text": "En fråga, en ledtråd eller ett svar",
       "picture": "Att titta på eller välja bland",
       "map": "Världen, en del av den eller ett land",
-      "field": "Spelarna skriver en text, ett tal eller väljer ur en lista"
+      "field": "Spelarna skriver en text, ett tal eller väljer ur en lista",
+      "scale": "En linje att placera saker på"
     },
     "pinHere": "Spelarna svarar på kartan",
     "mapUp": "Flytta upp kartan, område {{number}}",
     "mapRemove": "Ta bort kartan, område {{number}}",
     "map": {
-      "choose": "Det du väljer är",
-      "right": "rätt svar",
-      "mark": "en markering",
       "change": "Byt",
       "placeName": "Namn, visas med svaret",
       "full": "Rätt inom (km)",
       "none": "Inga poäng från (km)",
       "insideOnly": "Bara en nål innanför gränsen räknas.",
-      "findRight": "Vad är rätt?",
-      "findMark": "Markera något på kartan (om du vill)",
       "findHint": "Land, region eller stad",
       "marked": "Markerad. Tryck för att avmarkera.",
       "nothing": "Hittar inget med det namnet. Klicka på kartan i stället.",
-      "press": "Ett klick på land väljer",
-      "pressArea": "landet eller regionen",
-      "pressPlace": "platsen",
+      "press": "Välj",
+      "pressPlace": "en exakt plats",
       "point": "Platsen på kartan",
       "failed": "Länderna och namnen kunde inte hämtas.",
       "marks": "Markerat på kartan ({{count}})",
       "unmark": "Avmarkera {{name}}",
-      "marksSay": "Spelarna ser det markerade, men inga namn på det förrän svaret visas.",
       "shows": "Kartan visar",
       "orMove": "Eller dra och zooma kartan själv.",
       "draw": "Rita ut",
@@ -1229,7 +1256,22 @@
       "mode": "Spelarna",
       "modePin": "sätter en nål",
       "modeName": "namnger det markerade",
-      "nameSay": "Varje rätt namn ger poäng. Spelarna får förslag medan de skriver."
+      "nameSay": "Spelarna ser det markerat medan de svarar, utan namn.",
+      "rightHead": "Rätt svar",
+      "rightSay": "Hit ska spelarna sätta nålen.",
+      "rightPick": "Välj på kartan",
+      "markHead": "Visa markerat för spelarna",
+      "markSay": "Till exempel ett land som frågan handlar om. Det syns medan de svarar.",
+      "markPick": "Markera något",
+      "nameHead": "Det här ska spelarna namnge",
+      "find": "Sök på kartan",
+      "lineCountry": "Klicka på det rätta landet, eller sök.",
+      "lineRegion": "Klicka på den rätta regionen, eller sök.",
+      "linePlace": "Klicka på den rätta platsen, eller sök.",
+      "lineMark": "Klicka på det som ska markeras, eller sök.",
+      "lineIdle": "Klicka på ”Byt” eller ”Markera något” för att välja på kartan.",
+      "pressCountry": "hela landet",
+      "pressRegion": "hela regionen"
     },
     "addField": "Skrivruta",
     "fieldUp": "Flytta upp skrivrutan, område {{number}}",
@@ -1265,7 +1307,7 @@
       "full": "Rätt inom",
       "none": "Inga poäng från",
       "texts": "Svar som är rätt, ett på varje rad",
-      "textsSay": "Stora och små bokstäver spelar ingen roll. Andra svar bedömer du under spelet.",
+      "textsSay": "Stora och små bokstäver spelar ingen roll. Andra svar bedömer värden under spelet.",
       "listLabel": "Listan",
       "of": {
         "countries": "Världens länder",
@@ -1281,6 +1323,53 @@
       "title": "Färdiga frågor",
       "hint": "Som de är, eller ändra dem först. Det blir din egen kopia.",
       "failed": "Den färdiga frågan kunde inte hämtas."
+    },
+    "addScale": "Skala",
+    "addThing": "Sak",
+    "thingHint": "Sak {{number}}",
+    "thingUp": "Flytta upp sak {{thing}}, område {{number}}",
+    "thingRemove": "Ta bort sak {{thing}}, område {{number}}",
+    "scaleRemove": "Ta bort skalan, område {{number}}",
+    "scale": {
+      "between": "Skalan går mellan",
+      "numbers": "tal",
+      "words": "ord",
+      "min": "Från",
+      "max": "Till",
+      "low": "I ena änden",
+      "high": "I andra änden",
+      "order": "Listan står i rätt ordning: den första är närmast ”{{low}}”.",
+      "more": "Fler val",
+      "growing": "Varje steg är lika många gånger större",
+      "rule": "Rätt är",
+      "nearRule": "nära värdet",
+      "orderRule": "rätt ordning",
+      "value": "Värde",
+      "where": "Var sak {{thing}} hör hemma, område {{number}}"
+    },
+    "scaleUp": "Flytta upp skalan, område {{number}}",
+    "drag": {
+      "pick": "väljer",
+      "pairs": "parar ihop",
+      "sort": "sorterar",
+      "sayPairs": "Var sak har sin egen partner. Spelarna får sakerna blandade, och varje rätt par ger poäng.",
+      "saySort": "En grupp kan få hur många som helst. Varje sak på rätt plats ger poäng.",
+      "belongs": "hör till",
+      "where": "Vart sak {{thing}} hör, område {{number}}",
+      "choose": "Välj…",
+      "place": "rad {{number}}"
+    },
+    "clues": {
+      "switch": "Ledtrådar som kommer efter hand",
+      "say": "Välj vid varje text och bild när spelarna får se den. Klicka flera gånger på något som ritas ut på en karta, så kommer det senare. Alla spelare får ledtrådarna samtidigt, och det första svaret gäller.",
+      "points": "Poäng vid ledtråd {{number}}",
+      "when": "Visas",
+      "start": "från början",
+      "at": "vid ledtråd {{number}}",
+      "add": "Ledtråd",
+      "next": "Nästa ledtråd (värden trycker)",
+      "time": "Sekunder per ledtråd",
+      "seconds": "{{seconds}} sekunder per ledtråd"
     }
   },
   "trial": {
@@ -1321,6 +1410,7 @@
     "tally": "{{right}} rätt, {{wrong}} fel, {{missed}} missade",
     "nameFirst": "Skriv vad det heter",
     "typeFirst": "Skriv ditt svar",
+    "placeFirst": "Placera den på linjen",
     "answer": "Ditt svar",
     "pick": "Skriv och välj",
     "more": "Skriv en bokstav till…",
@@ -1343,5 +1433,49 @@
     "knew": "{{count}} av {{total}} visste att det är {{name}}",
     "hardest": "Svårast (rätt av {{total}}):",
     "field": "Fält {{number}}"
+  },
+  "scale": {
+    "picture": "Bild {{number}}",
+    "press": "Tryck på linjen.",
+    "allPlaced": "Alla är placerade.",
+    "another": "En annan",
+    "left": "{{count}} kvar",
+    "lower": "Lägre",
+    "higher": "Högre",
+    "toward": "Mot {{end}}",
+    "share": "{{percent}} % av vägen från {{low}} till {{high}}",
+    "said": "{{name}}: {{value}}",
+    "line": "Skala från {{low}} till {{high}}",
+    "yours": "Du: {{value}}",
+    "right": "Rätt: {{value}}",
+    "off": "{{distance}} fel",
+    "exact": "Helt rätt",
+    "missed": "Missad",
+    "points": "+{{points}}",
+    "rank": "Rätt plats: {{right}} av {{count}}",
+    "yourRank": "din: {{yours}}",
+    "allRight": "{{right}} av {{count}} hade allt rätt",
+    "nobody": "Ingen placerade något."
+  },
+  "drag": {
+    "how": "Dra en sak till sin plats, eller tryck på saken och sedan på platsen.",
+    "things": "Saker att placera",
+    "put": "Lägg i {{place}}",
+    "here": "Lägg här",
+    "picture": "Bild {{number}}",
+    "picked": "{{thing}} är upplockad. Tryck på platsen.",
+    "placed": "{{thing}} ligger i {{place}}.",
+    "back": "{{thing}} är tillbakalagd.",
+    "right": "Rätt",
+    "wrong": "Fel: du lade den i {{place}}",
+    "missed": "Missad",
+    "points": "{{points}} poäng",
+    "onePoint": "{{points}} poäng",
+    "knew": "{{count}} av {{total}}"
+  },
+  "clue": {
+    "status": "Ledtråd {{step}} av {{count}}, {{points}} poäng",
+    "statusOne": "Ledtråd {{step}} av {{count}}, 1 poäng",
+    "soon": "Ledtråd {{step}}"
   }
 }

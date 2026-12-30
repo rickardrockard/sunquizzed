@@ -38,6 +38,11 @@ interface ContentBlock {
 	 */
 	void checkDesign(ObjectNode block, String pointer, boolean type, ValueReader reader, List<FieldError> errors);
 
+	/** Whether such a block can have a {@code step}, and so come later as a clue (ADR 0029). */
+	default boolean canBeLater() {
+		return false;
+	}
+
 	/** A checked block of a design as a game plays it, where that differs from how it is stored. */
 	default JsonNode expanded(ObjectNode block) {
 		return block;

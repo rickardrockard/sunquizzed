@@ -8,6 +8,7 @@
     "tally": "{{right}} right, {{wrong}} wrong, {{missed}} missed",
     "nameFirst": "Name what is marked",
     "typeFirst": "Write your answer",
+    "placeFirst": "Place it on the line",
     "answer": "Your answer",
     "pick": "Write and choose",
     "more": "Write one more letter…",
@@ -30,5 +31,10 @@
     "knew": "{{count}} of {{total}} knew that it is {{name}}",
     "hardest": "Hardest (right of {{total}}):",
     "field": "Field {{number}}"
+  },
+  "clue": {
+    "status": "Clue {{step}} of {{count}}, {{points}} points",
+    "statusOne": "Clue {{step}} of {{count}}, 1 point",
+    "soon": "Clue {{step}}"
   }
 }

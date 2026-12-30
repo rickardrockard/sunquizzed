@@ -50,8 +50,16 @@ export class GameApi {
   }
 
   /** Takes the step after the state named. */
-  advance(pin: string, token: string, state: Phase, questionNumber: number): Observable<unknown> {
-    return this.http.post(`${gameUrl(pin)}/advance`, { state, questionNumber }, as(token));
+  advance(
+    pin: string,
+    token: string,
+    state: Phase,
+    questionNumber: number,
+    step?: number,
+  ): Observable<unknown> {
+    // With clues, `step` is the one shown, so that a press that arrives twice moves one step.
+    const body = { state, questionNumber, ...(step && { step }) };
+    return this.http.post(`${gameUrl(pin)}/advance`, body, as(token));
   }
 
   /** The last ruling on a key counts, so the same one can be sent again. */

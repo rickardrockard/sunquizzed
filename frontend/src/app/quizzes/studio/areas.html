@@ -61,24 +61,35 @@
           }
         </div>
 
+        @let scale = scaleIn(area);
+        @let dragging = draggingOf(area);
+        @let things = !!scale || !!dragging;
         @for (block of area.blocks; track block.id; let i = $index) {
           @let k = picks(area) ? letter(block) : -1;
-          @let params = { letter: 'ABCDEFGHIJKL'.charAt(k), number: n };
+          @let params =
+            {
+              letter: 'ABCDEFGHIJKL'.charAt(k),
+              number: n,
+              thing: things ? thingNumber(area, block) : 0,
+            };
           @let what = whatIs(area, block);
           <div
             class="block"
             [class.answer]="picks(area)"
-            [class.mapped]="block.block === 'map' || block.block === 'field'"
+            [class.mapped]="
+              block.block === 'map' || block.block === 'field' || block.block === 'scale'
+            "
+            [class.thing]="things && isThing(block)"
             [attr.data-block]="block.id"
           >
             <ng-template #acts>
               <span class="acts">
-                @if (area.blocks.length > 1) {
+                @if (area.blocks.length > 1 && block.block !== 'scale') {
                   <button
                     type="button"
                     class="tool up"
                     [attr.aria-label]="'studio.' + what + 'Up' | translate: params"
-                    [attr.aria-disabled]="i === 0"
+                    [attr.aria-disabled]="i === 0 || (!!scale && i === 1)"
                     (click)="blockUp(block)"
                   >
                     <app-icon name="up" />
@@ -102,6 +113,10 @@
               <span class="kind"><app-icon name="field" />{{ 'studio.addField' | translate }}</span>
               <ng-container [ngTemplateOutlet]="acts" />
             }
+            @if (block.block === 'scale') {
+              <span class="kind"><app-icon name="scale" />{{ 'studio.addScale' | translate }}</span>
+              <ng-container [ngTemplateOutlet]="acts" />
+            }
             @if (picks(area) && block.block !== 'field') {
               <app-answer-mark [index]="k" />
             }
@@ -114,6 +129,13 @@
                   [asked]="asked(block.id)"
                   [points]="points()"
                 />
+              } @else if (block.block === 'scale') {
+                <app-studio-scale
+                  [design]="design()"
+                  (designChange)="design.set($event)"
+                  [blockId]="block.id"
+                  [points]="points()"
+                />
               } @else if (block.block === 'field') {
                 <app-studio-field
                   [design]="design()"
@@ -122,14 +144,20 @@
                   [points]="points()"
                 />
               } @else if (block.block === 'text') {
-                @let hint = picks(area) ? 'studio.answerHint' : 'studio.textHint';
+                @let hint =
+                  things
+                    ? 'studio.thingHint'
+                    : picks(area)
+                      ? 'studio.answerHint'
+                      : 'studio.textHint';
+                @let at = { number: things ? thingNumber(area, block) : i + 1 };
                 <textarea
                   class="input"
                   rows="1"
                   [maxLength]="max.text"
                   [value]="block.text"
-                  [placeholder]="hint | translate: { number: i + 1 }"
-                  [attr.aria-label]="hint | translate: { number: i + 1 }"
+                  [placeholder]="hint | translate: at"
+                  [attr.aria-label]="hint | translate: at"
                   (input)="write(block.id, $any($event.target).value)"
                   (keydown.enter)="next($event, area, block)"
                 ></textarea>
@@ -157,7 +185,25 @@
                   }
                 </button>
               }
+              @if (design().clues && later(area, block)) {
+                <app-step-select
+                  [value]="block.step ?? 1"
+                  [count]="steps()"
+                  (changed)="setStep(block.id, $event)"
+                />
+              }
             </div>
+            @if (scale && !scale.scale!.words && isThing(block)) {
+              @let where = 'studio.scale.where' | translate: params;
+              <input
+                class="input where"
+                inputmode="decimal"
+                [value]="block.value ?? ''"
+                [placeholder]="'studio.scale.value' | translate"
+                [attr.aria-label]="where"
+                (input)="place(block.id, $any($event.target).value)"
+              />
+            }
             @if (picks(area) && block.block !== 'field') {
               <button
                 type="button"
@@ -170,8 +216,28 @@
                 <span class="ring"><app-icon name="check" /></span>{{ 'studio.right' | translate }}
               </button>
             }
-            @if (block.block !== 'map' && block.block !== 'field') {
+            @if (block.block !== 'map' && block.block !== 'field' && block.block !== 'scale') {
               <ng-container [ngTemplateOutlet]="acts" />
+            }
+            @if (dragging && isThing(block)) {
+              @let belongs = goalOf(dragging, block);
+              <label class="belongs">
+                <span class="small soft">{{ 'studio.drag.belongs' | translate }}</span>
+                <select
+                  class="input"
+                  [attr.aria-label]="'studio.drag.where' | translate: params"
+                  (change)="this.belongs(block.id, $any($event.target).value)"
+                >
+                  <option value="" [selected]="!belongs">
+                    {{ 'studio.drag.choose' | translate }}
+                  </option>
+                  @for (place of dragging.goals; track place.id) {
+                    <option [value]="place.id" [selected]="belongs === place.id">
+                      {{ placeName(place, $index) }}
+                    </option>
+                  }
+                </select>
+              </label>
             }
           </div>
         } @empty {
@@ -179,20 +245,35 @@
         }
 
         <div class="afoot">
-          @let listed = picks(area) && area.blocks.length;
+          @let listed = (picks(area) || things) && area.blocks.length;
           @if (listed) {
             <button
               type="button"
               class="button same"
               [attr.aria-disabled]="noMoreAnswers(area)"
-              (click)="add(area, area.blocks.at(-1)!.block)"
+              (click)="
+                add(area, scale && area.blocks.length < 2 ? 'text' : area.blocks.at(-1)!.block)
+              "
             >
-              <app-icon name="plus" />{{ 'studio.addAnswer' | translate }}
+              <app-icon name="plus" />{{
+                (things ? 'studio.addThing' : 'studio.addAnswer') | translate
+              }}
+            </button>
+          }
+          @if (clueRoom(area)) {
+            <button
+              type="button"
+              class="button clue"
+              [attr.aria-disabled]="noMoreAnswers(area)"
+              (click)="addClue(area)"
+            >
+              <app-icon name="plus" />{{ 'studio.clues.add' | translate }}
             </button>
           }
           <app-block-menu
             [label]="listed ? 'studio.addOther' : 'studio.add'"
             [disabled]="noMoreAnswers(area)"
+            [has]="scale ? 'scale' : null"
             (chosen)="add(area, $event)"
           />
           @if (switched(area)) {
@@ -208,34 +289,53 @@
           }
         </div>
 
-        @if (area.id === lastClick()) {
+        @if (area.id === lastClick() || dragging) {
           @let ask = click();
+          @let mode = dragging?.drag?.kind ?? 'pick';
           <div class="pick" role="group" [attr.aria-label]="'studio.pick' | translate">
             <span class="strong">{{ 'studio.pick' | translate }}</span>
             <span class="seg">
-              <button
-                type="button"
-                [attr.aria-pressed]="ask.pick === 'one'"
-                (click)="setPick('one')"
-              >
-                {{ 'studio.pickOne' | translate }}
-              </button>
-              <button
-                type="button"
-                [attr.aria-pressed]="ask.pick === 'many'"
-                (click)="setPick('many')"
-              >
-                {{ 'studio.pickMany' | translate }}
-              </button>
+              @for (each of modes; track each.kind) {
+                <button
+                  type="button"
+                  [class]="'mode-' + each.kind"
+                  [attr.aria-pressed]="mode === each.kind"
+                  (click)="setMode(area, each.kind)"
+                >
+                  {{ each.label | translate }}
+                </button>
+              }
             </span>
-            <span class="small">{{
-              (ask.pick === 'many'
-                ? 'studio.sayMany'
-                : rightCount() > 1
-                  ? 'studio.sayAny'
-                  : 'studio.sayOne'
-              ) | translate
-            }}</span>
+            @if (dragging) {
+              <span class="small">{{
+                (mode === 'pairs' ? 'studio.drag.sayPairs' : 'studio.drag.saySort') | translate
+              }}</span>
+            } @else {
+              <span class="seg">
+                <button
+                  type="button"
+                  [attr.aria-pressed]="ask.pick === 'one'"
+                  (click)="setPick('one')"
+                >
+                  {{ 'studio.pickOne' | translate }}
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="ask.pick === 'many'"
+                  (click)="setPick('many')"
+                >
+                  {{ 'studio.pickMany' | translate }}
+                </button>
+              </span>
+              <span class="small">{{
+                (ask.pick === 'many'
+                  ? 'studio.sayMany'
+                  : rightCount() > 1
+                    ? 'studio.sayAny'
+                    : 'studio.sayOne'
+                ) | translate
+              }}</span>
+            }
           </div>
         }
       </section>

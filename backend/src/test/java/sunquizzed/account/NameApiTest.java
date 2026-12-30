@@ -57,6 +57,15 @@ class NameApiTest extends AccountTest {
 		}
 	}
 
+	/** Malta and Cyprus are ringed, and the rings reach below their coasts. */
+	@Test
+	void theViewsOfEuropeLeaveRoomSouthOfTheIslands() {
+		for (String id : List.of("europe-countries", "europe-capitals")) {
+			var ready = json(anna.get("/api/ready-quizzes/" + id + "?language=en"), 200);
+			assertThat(ready.at("/questions/0/design/rows/1/0/blocks/0/view/south").asInt()).isLessThanOrEqualTo(31);
+		}
+	}
+
 	@Test
 	void aCopyIsAnOwnQuizAndKeepsTheRuleOfItsSet() {
 		var copy = json(anna.change("POST", "/api/quizzes", "{\"readyId\":\"europe-countries\",\"language\":\"sv\"}"),

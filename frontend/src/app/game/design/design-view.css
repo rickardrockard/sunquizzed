@@ -103,6 +103,10 @@ app-media-image {
 app-map {
   flex: 1 1 auto;
 }
+/* As high as its things need: the page scrolls, and it is not squeezed. */
+.dp .d-scale {
+  grid-column: 1 / -1;
+}
 /* A hidden map keeps the room of one. */
 .dp .d-map {
   display: flex;
@@ -163,4 +167,19 @@ app-map {
 /* They would cover what little is left of the map. */
 .d-sheet.d-low app-map ::ng-deep .zooms {
   display: none;
+}
+/*
+ * A clue keeps its room before it comes: a picture all of it, a text the room of a short one, so
+ * that nothing under it moves.
+ */
+.dp .di.d-clue {
+  min-height: 3.5em;
+}
+.dp .di.d-clue-picture {
+  display: grid;
+  height: 12rem;
+}
+app-drag-board {
+  flex: 1 1 auto;
+  min-width: 0;
 }

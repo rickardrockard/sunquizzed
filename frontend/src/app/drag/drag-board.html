@@ -1,0 +1,134 @@
+@let big = screen() === 'stage';
+<!-- A thing as it looks: words, or a picture. -->
+<ng-template #face let-chip>
+  @if (chip.url) {
+    <img
+      [src]="chip.url"
+      [width]="chip.block.width"
+      [height]="chip.block.height"
+      [alt]="nameOf([chip.block])"
+      draggable="false"
+    />
+  } @else {
+    <span class="words">{{ chip.block.text }}</span>
+  }
+</ng-template>
+
+@if (!solution()) {
+  @if (interactive()) {
+    <p class="how soft small" [class.unseen]="locked()">{{ 'drag.how' | translate }}</p>
+  }
+  <!-- All things keep their room here, also those that are placed: nothing moves under a finger. -->
+  <div class="pool" role="group" [attr.aria-label]="'drag.things' | translate" data-drop="">
+    @for (chip of chips(); track chip.block.id) {
+      @let away = !big && chip.given !== undefined;
+      @if (interactive()) {
+        <button
+          type="button"
+          class="thing"
+          [class.away]="away"
+          [class.held]="held() === chip.block.id"
+          [class.lifted]="!away && lifted() === chip.block.id"
+          [attr.data-thing]="chip.block.id"
+          [attr.aria-pressed]="held() === chip.block.id"
+          [attr.aria-disabled]="locked()"
+          (click)="pressThing(chip.block.id, $event)"
+        >
+          <ng-container *ngTemplateOutlet="face; context: { $implicit: chip }" />
+        </button>
+      } @else {
+        <span class="thing">
+          <ng-container *ngTemplateOutlet="face; context: { $implicit: chip }" />
+        </span>
+      }
+    }
+  </div>
+}
+<div class="goals" [class.beside]="beside()" [class]="'cols-' + columns()">
+  @for (goal of places(); track goal.id) {
+    <div class="goal" [attr.data-drop]="goal.id" [class.over]="over() === goal.id">
+      <div class="name">
+        @for (block of goal.blocks; track block.id) {
+          @if (block.file) {
+            <app-media-image [file]="block.file" [width]="block.width" [height]="block.height" />
+          } @else {
+            <span class="words">{{ block.text }}</span>
+          }
+        }
+      </div>
+      <div class="slot" [class.one]="kind() === 'pairs'" [class.open]="held()">
+        @if (kind() === 'pairs' && !solution()) {
+          <!-- As high as the largest thing, so that no row grows when one arrives. -->
+          @for (chip of chips(); track chip.block.id) {
+            <span class="thing room" aria-hidden="true">
+              <ng-container *ngTemplateOutlet="face; context: { $implicit: chip }" />
+            </span>
+          }
+        }
+        @for (chip of goal.chips; track chip.block.id) {
+          @if (interactive()) {
+            <button
+              type="button"
+              class="thing"
+              [class.lifted]="lifted() === chip.block.id"
+              [attr.data-thing]="chip.block.id"
+              aria-pressed="false"
+              [attr.aria-disabled]="locked()"
+              (click)="pressThing(chip.block.id, $event)"
+            >
+              <ng-container *ngTemplateOutlet="face; context: { $implicit: chip }" />
+            </button>
+          } @else {
+            <span
+              class="thing"
+              [class.right]="chip.verdict === 'right' || big"
+              [class.wrong]="!big && chip.verdict === 'wrong'"
+              [class.missed]="!big && chip.verdict === 'missed'"
+            >
+              <ng-container *ngTemplateOutlet="face; context: { $implicit: chip }" />
+              @if (big) {
+                @if (counts(); as counts) {
+                  <small>{{
+                    'drag.knew' | translate: { count: counts[chip.block.id] ?? 0, total: total() }
+                  }}</small>
+                }
+              } @else {
+                <small class="mark">
+                  @if (chip.verdict === 'right') {
+                    <app-icon name="check" />{{ 'drag.right' | translate }}
+                  } @else if (chip.verdict === 'wrong') {
+                    <app-icon name="cross" />{{
+                      'drag.wrong' | translate: { place: placeName(chip.given!) }
+                    }}
+                  } @else {
+                    <span aria-hidden="true">–</span>{{ 'drag.missed' | translate }}
+                  }
+                  @if (chip.points !== null) {
+                    <strong>{{
+                      (chip.points === 1 ? 'drag.onePoint' : 'drag.points')
+                        | translate
+                          : { points: (chip.points > 0 ? '+' : '') + (chip.points | points) }
+                    }}</strong>
+                  }
+                </small>
+              }
+            </span>
+          }
+        } @empty {
+          @if (held()) {
+            <span class="here" aria-hidden="true">{{ 'drag.here' | translate }}</span>
+          }
+        }
+      </div>
+      @if (interactive() && !locked()) {
+        <button
+          type="button"
+          class="aim"
+          [attr.aria-label]="'drag.put' | translate: { place: nameOf(goal.blocks) }"
+          (click)="pressGoal(goal.id, $event)"
+        ></button>
+      }
+    </div>
+  }
+</div>
+<p class="visually-hidden" role="status">{{ said() }}</p>

@@ -107,7 +107,7 @@ jobs:
     needs: check
     if: needs.check.outputs.images == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       # No build record artifacts: nothing reads them.
       DOCKER_BUILD_RECORD_UPLOAD: false

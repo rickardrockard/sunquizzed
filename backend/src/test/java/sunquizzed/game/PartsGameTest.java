@@ -97,12 +97,12 @@ class PartsGameTest {
 
 		assertThat(game.phase).isEqualTo(GameState.Phase.QUESTION_CLOSED);
 		assertThat(view(game, anna).path("result"))
-				.isEqualTo(Games.json("{\"share\":0.6666666666666666,\"points\":195,\"right\":2,\"wrong\":0,\"missed\":1}"));
+				.isEqualTo(Games.json("{\"share\":0.6666666666666666,\"points\":195,\"right\":2,\"wrong\":0,\"missed\":1,\"shares\":{\"k1\":1.0,\"k3\":1.0},\"maxPoints\":100}"));
 		assertThat(view(game, anna).has("draft")).isFalse();
 		assertThat(view(game, anna).path("answer")).isEqualTo(Games.json("{\"k1\":\"Oslo\",\"k3\":7}"));
 		assertThat(view(game, bo).at("/result/points").asInt()).isZero();
 		assertThat(view(game, cleo).path("result"))
-				.isEqualTo(Games.json("{\"share\":0.0,\"points\":0,\"right\":0,\"wrong\":0,\"missed\":3}"));
+				.isEqualTo(Games.json("{\"share\":0.0,\"points\":0,\"right\":0,\"wrong\":0,\"missed\":3,\"shares\":{},\"maxPoints\":100}"));
 		assertRefused(() -> draft(game, anna, "{}"), ErrorCode.ALREADY_ANSWERED);
 		assertRefused(() -> draft(game, cleo, "{}"), ErrorCode.QUESTION_CLOSED);
 		// Sent again as the answer, it is a retry.
@@ -136,6 +136,7 @@ class PartsGameTest {
 				new GameService.Ruling("k2", "olso", false)));
 
 		assertThat(view(game, anna).at("/result/points").asInt()).isEqualTo(85);
+		assertThat(view(game, anna).at("/result/shares")).isEqualTo(Games.json("{\"k1\":1.0,\"k2\":0.0}"));
 		assertThat(view(game, game.host).at("/solution/k1/texts").toString()).isEqualTo("[\"Oslo\",\"Olso\"]");
 		assertThat(view(game, game.host).at("/solution/k2/texts").toString()).isEqualTo("[\"Bergen\"]");
 		assertThat(view(game, game.host).at("/answers/given/k1/0/share").asDouble()).isEqualTo(1);
@@ -153,6 +154,6 @@ class PartsGameTest {
 		assertRefused(() -> draft(game, anna, "{\"k1\":\"Oslo\"}"), ErrorCode.QUESTION_CLOSED);
 		answer(game, anna, "{\"k1\":\"Oslo\"}");
 
-		assertThat(view(game, anna).path("result")).isEqualTo(Games.json("{\"share\":1.0,\"points\":100}"));
+		assertThat(view(game, anna).path("result")).isEqualTo(Games.json("{\"share\":1.0,\"points\":100,\"maxPoints\":100}"));
 	}
 }
