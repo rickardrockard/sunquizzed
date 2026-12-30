@@ -1,5 +1,5 @@
 /** Draws the map on a canvas. All colours are the theme's. */
-import { Pin, Target } from './map';
+import { MarkLook, Pin, Target, markId } from './map';
 import { MapData, Place, countryOf } from './map-data';
 import { Box, Shape, mercator } from './shapes';
 
@@ -18,6 +18,8 @@ export interface Scene {
   pin: Pin | null;
   others: (Pin & { share: number })[];
   asked: boolean;
+  /** By mark id: how those that are named, or were to be, are drawn. */
+  looks: Record<string, MarkLook>;
 }
 
 const COLOURS = [
@@ -32,6 +34,11 @@ const COLOURS = [
   'halo',
   'mark',
   'mark-line',
+  'chosen',
+  'named',
+  'named-line',
+  'wrong',
+  'wrong-line',
   'right',
   'right-line',
   'pin',
@@ -53,6 +60,32 @@ export function colours(element: HTMLElement): Colours {
   found.font = getComputedStyle(probe).fontFamily || 'sans-serif';
   probe.remove();
   return found;
+}
+
+type State = MarkLook['state'];
+
+/** By state: the fill, the line around, and whether it is striped too. */
+const LOOKS: Record<State, [keyof Colours, keyof Colours, boolean]> = {
+  open: ['mark', 'mark-line', true],
+  chosen: ['chosen', 'pin', false],
+  named: ['named', 'named-line', false],
+  right: ['right', 'right-line', false],
+  often: ['right', 'right-line', false],
+  wrong: ['wrong', 'wrong-line', false],
+  seldom: ['wrong', 'wrong-line', true],
+  missed: ['mark', 'mark-line', true],
+  some: ['mark', 'mark-line', false],
+};
+
+const SIGNS: Partial<Record<State, string>> = { right: '✓ ', wrong: '✗ ', missed: '– ' };
+
+/** What is written at a mark: the chosen name while open, the right one once closed. */
+function labelOf(data: MapData, id: string, look: MarkLook): string {
+  if (look.state === 'open' || look.state === 'chosen' || look.state === 'named') {
+    return look.name ? data.nameOf(look.name) : '';
+  }
+  const name = `${SIGNS[look.state] ?? ''}${data.nameOf(id)}`;
+  return look.count === undefined ? name : `${name} ${look.count}`;
 }
 
 /** Outlines as drawn, kept by how much of their detail is left out. */
@@ -162,6 +195,7 @@ export function paint(
   const marked = marks.flatMap((mark) =>
     'area' in mark && mark.area !== rightShape?.id ? (data.shape(mark.area) ?? []) : [],
   );
+  const lookOf = (id: string): MarkLook => scene.looks[id] ?? { state: 'open' };
 
   toScreen();
   c.fillStyle = colour.sea;
@@ -192,7 +226,7 @@ export function paint(
     groups.forEach((shape) => c.stroke(outline(shape, tolerance)));
   }
   for (const shape of marked) {
-    c.fillStyle = colour.mark;
+    c.fillStyle = colour[LOOKS[lookOf(shape.id).state][0]];
     c.fill(outline(shape, tolerance), 'evenodd');
   }
   if (rightShape) {
@@ -241,20 +275,24 @@ export function paint(
   // Marked areas are striped, so that colour is not all that tells them.
   for (const shape of marked) {
     const path = outline(shape, tolerance);
-    c.save();
-    c.clip(path, 'evenodd');
-    toScreen();
-    c.strokeStyle = colour['mark-line'];
-    c.lineWidth = 2 * u;
-    c.beginPath();
-    for (let at = -height; at < width; at += 9 * u) {
-      c.moveTo(at, height);
-      c.lineTo(at + height, 0);
+    const { state } = lookOf(shape.id);
+    const [, edge, striped] = LOOKS[state];
+    if (striped) {
+      c.save();
+      c.clip(path, 'evenodd');
+      toScreen();
+      c.strokeStyle = colour[edge];
+      c.lineWidth = 2 * u;
+      c.beginPath();
+      for (let at = -height; at < width; at += 9 * u) {
+        c.moveTo(at, height);
+        c.lineTo(at + height, 0);
+      }
+      c.stroke();
+      c.restore();
     }
-    c.stroke();
-    c.restore();
-    c.strokeStyle = colour['mark-line'];
-    line(2);
+    c.strokeStyle = colour[edge];
+    line(state === 'chosen' ? 4 : 2);
     c.stroke(path);
   }
   if (rightShape) {
@@ -266,7 +304,7 @@ export function paint(
 
   // A ring around what is too small to be seen.
   for (const [shape, stroke] of [
-    ...marked.map((shape) => [shape, colour['mark-line']] as const),
+    ...marked.map((shape) => [shape, colour[LOOKS[lookOf(shape.id).state][1]]] as const),
     ...(rightShape ? [[rightShape, colour['right-line']] as const] : []),
   ]) {
     const [w, so, e, no] = shape.main;
@@ -345,6 +383,21 @@ export function paint(
     // Its name, whatever the layers, and it comes first.
     write(`✓ ${data.name(rightShape)}`, px(...rightShape.at), 15, 700, 'center', true);
   }
+  // The chosen one and what was not right come first, where there is room for only some.
+  const order: State[] = ['chosen', 'wrong', 'seldom', 'missed', 'named', 'right', 'some', 'often'];
+  const labelled = marks
+    .flatMap((mark) => {
+      const id = markId(mark);
+      const look = scene.looks[id];
+      const spot = 'area' in mark ? data.shape(mark.area)?.at : [mark.lon, mark.lat];
+      return look && spot ? [{ look, text: labelOf(data, id, look), spot }] : [];
+    })
+    .sort((a, b) => order.indexOf(a.look.state) - order.indexOf(b.look.state));
+  for (const { look, text, spot } of labelled) {
+    if (text) {
+      write(text, px(spot[0], spot[1]), 13, 700, 'center', look.state === 'chosen');
+    }
+  }
   const area = (shape: Shape, size: number) => {
     if (shape === rightShape || unnamed.has(shape.id)) {
       return;
@@ -382,9 +435,10 @@ export function paint(
   for (const mark of marks) {
     if (!('area' in mark)) {
       const [ax, ay] = px(mark.lon, mark.lat);
-      c.fillStyle = colour.mark;
-      c.strokeStyle = colour['mark-line'];
-      c.lineWidth = 3 * u;
+      const { state } = lookOf(markId(mark));
+      c.fillStyle = colour[LOOKS[state][0]];
+      c.strokeStyle = colour[LOOKS[state][1]];
+      c.lineWidth = (state === 'chosen' ? 5 : 3) * u;
       c.beginPath();
       c.moveTo(ax, ay - 11 * u);
       c.lineTo(ax + 11 * u, ay);

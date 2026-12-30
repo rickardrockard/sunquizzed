@@ -13,6 +13,7 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { Icon } from '../../ui/icon';
 import { Design, DesignAnswer, DesignSolution } from './design';
+import type { DesignButton } from './button';
 import type { DesignView } from './design-view';
 
 /**
@@ -53,6 +54,7 @@ export class DesignSlot {
   readonly sent = input(false);
   readonly solution = input<DesignSolution>();
   readonly choose = output<DesignAnswer>();
+  readonly button = output<DesignButton | null>();
 
   protected readonly failed = signal(false);
   protected readonly view = signal<ComponentRef<DesignView> | null>(null);
@@ -66,6 +68,7 @@ export class DesignSlot {
           const view = container.createComponent(component);
           view.setInput('screen', 'phone');
           view.instance.choose.subscribe((answer) => this.choose.emit(answer));
+          view.instance.button.subscribe((button) => this.button.emit(button));
           this.set(view);
           this.view.set(view);
         },

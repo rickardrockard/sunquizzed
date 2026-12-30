@@ -1224,6 +1224,35 @@
     "right": "Rätt svar: {{name}}",
     "away": "Din nål är {{distance}} km bort.",
     "hits": "{{right}} av {{count}} hade rätt",
-    "placeFirst": "Sätt nålen på kartan"
+    "placeFirst": "Sätt nålen på kartan",
+    "name": "Karta med det som är markerat. Tryck på ett för att namnge det, eller använd knappen Nästa. Piltangenterna flyttar kartan, plus och minus zoomar, Enter väljer mitten."
+  },
+  "parts": {
+    "done": "Klar, {{done}} av {{count}}",
+    "sendAnyway": "Skicka fast {{missing}} saknas?",
+    "tally": "{{right}} rätt, {{wrong}} fel, {{missed}} missade",
+    "nameFirst": "Skriv vad det heter",
+    "typeFirst": "Skriv ditt svar",
+    "answer": "Ditt svar",
+    "pick": "Skriv och välj",
+    "more": "Skriv en bokstav till…",
+    "noneInList": "Finns inte i listan.",
+    "listFailed": "Listan kunde inte hämtas.",
+    "number": "Skriv ett tal.",
+    "close": "Nära",
+    "none": "Inget svar",
+    "onPhones": "Skrivs på telefonerna",
+    "nearest": "Närmast:",
+    "press": "Tryck på något som är markerat",
+    "allNamed": "Alla har fått ett namn. Tryck på ett om du vill ändra.",
+    "next": "Nästa",
+    "unname": "Ta bort namnet",
+    "back": "Tillbaka till kartan",
+    "wrong": "Fel:",
+    "youWrote": "du skrev {{name}}",
+    "missed": "Missade:",
+    "knew": "{{count}} av {{total}} visste att det är {{name}}",
+    "hardest": "Svårast (rätt av {{total}}):",
+    "field": "Fält {{number}}"
   }
 }
