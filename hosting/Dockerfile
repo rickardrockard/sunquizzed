@@ -45,7 +45,7 @@ RUN mkdir /out && node /in/realm.mjs /in/realm.json /in/lock-settings /out/realm
 # Files with their modes, which the last stage cannot set without running something.
 FROM --platform=${BUILDPLATFORM:-linux/amd64} node:26.15.1-trixie-slim AS files
 COPY LICENSE hosting/NOTICE /root-fs/usr/share/doc/sunquizzed/
-COPY frontend/nginx/0*.sh /root-fs/docker-entrypoint.d/
+COPY frontend/nginx/0*sh /root-fs/docker-entrypoint.d/
 COPY hosting/start /root-fs/usr/local/bin/sunquizzed-start
 COPY frontend/nginx/nginx.conf frontend/nginx/client-network.js /root-fs/etc/nginx/
 COPY frontend/nginx/default.conf.template /root-fs/etc/nginx/templates/
@@ -61,6 +61,7 @@ FROM nginx:1.30.9-trixie
 # makes.
 ENV JAVA_HOME=/opt/java/openjdk \
     KEYCLOAK_URL=http://keycloak:8080 \
+    KEYCLOAK_REALM=sunquizzed \
     PUBLIC_URL="" \
     TRUSTED_PROXY="" \
     MEDIA_IMAGE_MB=5 \
@@ -69,7 +70,7 @@ ENV JAVA_HOME=/opt/java/openjdk \
     JAVA_HEAP="" \
     MALLOC_ARENA_MAX=2 \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
-    NGINX_ENVSUBST_FILTER="^NGINX_LOCAL_RESOLVERS$" \
+    NGINX_ENVSUBST_FILTER="^(NGINX_LOCAL_RESOLVERS|KEYCLOAK_REALM)$" \
     NGINX_ENVSUBST_OUTPUT_DIR=/tmp
 COPY --from=java /opt/java/openjdk /opt/java/openjdk
 # Most stable layers first.

@@ -57,7 +57,7 @@ class KeycloakDiagnosisTest {
 	}
 
 	private KeycloakDiagnosis.Fault fault(String url, String secret) {
-		var fault = new KeycloakDiagnosis(url, secret).diagnose().orElseThrow();
+		var fault = new KeycloakDiagnosis(url, "sunquizzed", secret).diagnose().orElseThrow();
 		assertThat(fault.line()).doesNotContain("a-secret").doesNotContain("\n");
 		return fault;
 	}
@@ -74,8 +74,22 @@ class KeycloakDiagnosisTest {
 	}
 
 	@Test
+	void anotherRealmIsAskedForAndNamed() {
+		var diagnosis = new KeycloakDiagnosis(address, "quiz-test", SECRET);
+		assertThat(diagnosis.diagnose().orElseThrow().line()).contains("no realm quiz-test");
+
+		replies.put("GET /auth/realms/quiz-test", new Reply(200, "{\"realm\":\"quiz-test\"}"));
+		replies.put("POST /auth/realms/quiz-test/protocol/openid-connect/token",
+				new Reply(200, "{\"access_token\":\"t\"}"));
+		replies.put("DELETE /auth/admin/realms/quiz-test/sessions/" + KeycloakDiagnosis.NO_SESSION,
+				new Reply(404, "{}"));
+		replies.put("GET /auth/admin/realms/quiz-test", new Reply(200, "{\"bruteForceProtected\":true}"));
+		assertThat(diagnosis.diagnose()).isEmpty();
+	}
+
+	@Test
 	void nothingIsWrong() {
-		assertThat(new KeycloakDiagnosis(address, SECRET).diagnose()).isEmpty();
+		assertThat(new KeycloakDiagnosis(address, "sunquizzed", SECRET).diagnose()).isEmpty();
 	}
 
 	@Test
