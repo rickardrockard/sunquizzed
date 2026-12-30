@@ -12,3 +12,15 @@ nginx and the backend in one container (ADR 0026), beside a PostgreSQL 14-18 and
 | `realm.mjs` | Makes the realm file from `keycloak/realm.json`, while building |
 
 `e2e/hosting-test.sh` tests all of it.
+
+## Test versions
+
+A branch as an image, `:preview` and `:preview-<commit>`, never `latest` or a version. In GitHub: Actions, **Publish**, **Run workflow**, choose the branch and `preview`, or:
+
+```sh
+gh workflow run publish.yml --ref <branch> -f what=preview
+```
+
+The branch must have this way of publishing: merge `main` into an older one. Checks that have passed for the commit, such as those of its pull request, are not run again. How to run one is in [step 15](../docs/going-online.md#15-try-unfinished-work-beside-it).
+
+**Old ones** stay until removed, at no cost for a public package. To remove one, open the package `sunquizzed` on GitHub and delete the version tagged `preview-<commit>`. It also has an untagged version for each processor, which releases have too: delete only those whose digest `docker buildx imagetools inspect ghcr.io/rickardrockard/sunquizzed:preview-<commit>` listed before.
