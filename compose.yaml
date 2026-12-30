@@ -23,7 +23,8 @@ x-logging: &logging
 # needs is not there yet; what you stopped stays stopped.
 services:
   # Refuses an https PUBLIC_URL, an app that is online, with any secret at its development default.
-  # "up" shows what a post_start hook prints, also with -d; of a service that only fails, nothing.
+  # Some versions of "up" show what a post_start hook prints, also with -d; of a service that only
+  # fails, none shows anything. The log always has it.
   # The hook needs a running container, so each waits for the other.
   settings-check:
     image: postgres:18.7-trixie
