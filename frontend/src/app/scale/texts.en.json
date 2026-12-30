@@ -10,7 +10,6 @@
     "toward": "Towards {{end}}",
     "share": "{{percent}} % of the way from {{low}} to {{high}}",
     "said": "{{name}}: {{value}}",
-    "unplaced": "{{name}}, not placed",
     "line": "Scale from {{low}} to {{high}}",
     "yours": "You: {{value}}",
     "right": "Right: {{value}}",

@@ -1151,7 +1151,6 @@
     "toward": "Mot {{end}}",
     "share": "{{percent}} % av vägen från {{low}} till {{high}}",
     "said": "{{name}}: {{value}}",
-    "unplaced": "{{name}}, inte placerad",
     "line": "Skala från {{low}} till {{high}}",
     "yours": "Du: {{value}}",
     "right": "Rätt: {{value}}",

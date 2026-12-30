@@ -13,7 +13,6 @@ import { ThingName } from './thing-name';
   selector: 'app-scale-board',
   imports: [ThingName, TranslatePipe],
   template: `
-    @let measure = ruler();
     <div class="board">
       @if (closed()) {
         <ul class="rows">
