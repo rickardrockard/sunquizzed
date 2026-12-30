@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -38,7 +38,9 @@ public final class Asks {
 	static final int MAX_AREAS_IN_ROW = 3;
 	static final int MAX_AREAS = 8;
 	static final int MAX_BLOCKS = 30;
-	static final int ASKS = 1;
+	static final int MAX_ASKS = 4;
+	static final int MAX_PARTS = 250;
+	static final int MAX_MINUS = 2000;
 
 	private static final Pattern ID = Pattern.compile("[a-z0-9-]{1,36}");
 
@@ -130,7 +132,8 @@ public final class Asks {
 		ObjectNode shown = (ObjectNode) design.deepCopy();
 		var telling = new LinkedHashSet<String>();
 		if (!closed) {
-			design.path("asks").forEach(ask -> telling.addAll(kind(ask).telling(ask)));
+			Map<String, JsonNode> content = content(design);
+			design.path("asks").forEach(ask -> telling.addAll(kind(ask).telling(ask, content)));
 		}
 		shown.path("asks").forEach(ask -> ((ObjectNode) ask).remove("right"));
 		Set<String> asked = reading ? asked(design) : Set.of();
@@ -149,31 +152,65 @@ public final class Asks {
 		return shown;
 	}
 
+	/** A checked design as a game plays it: each set by rule as the marks that it stands for now. */
+	public JsonNode expanded(JsonNode design) {
+		ObjectNode expanded = (ObjectNode) design.deepCopy();
+		expanded.path("rows").forEach(row -> row.forEach(area -> {
+			var content = (ArrayNode) area.path("blocks");
+			for (int i = 0; i < content.size(); i++) {
+				var block = (ObjectNode) content.get(i);
+				content.set(i, blocks.get(block.path("block").asString()).expanded(block));
+			}
+		}));
+		return expanded;
+	}
+
 	/** Whether reading would show nothing, as every block is one to answer with. */
 	public boolean hidesAll(JsonNode design) {
 		return asked(design).containsAll(blocksOf((ObjectNode) design).keySet());
 	}
 
+	/** How many parts a checked design has (ADR 0029). */
+	public int parts(JsonNode design) {
+		Map<String, JsonNode> content = content(design);
+		return design.path("asks").valueStream().mapToInt(ask -> kind(ask).partCount(ask, content)).sum();
+	}
+
 	/**
-	 * Checks what a player answered, adding every fault.
+	 * Checks what a player answered, adding every fault. With several parts, asks may be left out,
+	 * but not all of them.
 	 *
 	 * @param answer null if the player sent none
 	 * @return the answer to keep and judge, the same for equal answers; or null if {@code errors} is
 	 * not empty afterwards
 	 */
 	public JsonNode checkAnswer(JsonNode design, JsonNode answer, List<FieldError> errors) {
+		ObjectNode kept = checkDraft(design, answer, errors);
+		if (kept != null && kept.isEmpty()) {
+			errors.add(FieldError.required("/answer"));
+			return null;
+		}
+		return kept;
+	}
+
+	/** As {@link #checkAnswer}, for what is filled in so far, which may be nothing. */
+	public ObjectNode checkDraft(JsonNode design, JsonNode answer, List<FieldError> errors) {
 		ObjectNode sent = object(answer);
 		if (sent == null) {
 			errors.add(FieldError.required("/answer"));
 			return null;
 		}
-		List<String> order = List.copyOf(blocksOf((ObjectNode) design).keySet());
+		Map<String, JsonNode> content = content(design);
+		boolean several = parts(design) > 1;
 		ObjectNode kept = json.createObjectNode();
 		var ids = new LinkedHashSet<String>();
 		for (JsonNode ask : design.path("asks")) {
 			String id = ask.path("id").asString();
 			ids.add(id);
-			JsonNode value = kind(ask).checkAnswer(ask, sent.get(id), "/answer/" + id, order, errors);
+			if (several && !sent.hasNonNull(id)) {
+				continue;
+			}
+			JsonNode value = kind(ask).checkAnswer(ask, content, sent.get(id), "/answer/" + id, errors);
 			if (value != null) {
 				kept.set(id, value);
 			}
@@ -182,43 +219,163 @@ public final class Asks {
 		return errors.isEmpty() ? kept : null;
 	}
 
+	/** As {@link #judge(JsonNode, List, Map)} without rulings. */
+	public List<Verdict> judge(JsonNode design, List<Answer> answers) {
+		return judge(design, answers, Map.of());
+	}
+
 	/**
-	 * One verdict per answer, in the same order: the share of the ask that is least right.
+	 * One verdict per answer, in the same order.
 	 *
 	 * @param answers with values from {@link #checkAnswer} for this design
+	 * @param rulings the host's, by the keys of {@link #keys}
 	 */
-	public List<Verdict> judge(JsonNode design, List<Answer> answers) {
-		return answers.stream().map(answer -> {
-			double least = design.path("asks").valueStream()
-					.mapToDouble(ask -> kind(ask).share(ask, answer.value().path(ask.path("id").asString())))
-					.min()
-					.orElseThrow();
-			return new Verdict(least);
-		}).toList();
+	public List<Verdict> judge(JsonNode design, List<Answer> answers, Map<String, Boolean> rulings) {
+		Map<String, JsonNode> content = content(design);
+		return answers.stream().map(answer -> verdict(design, content, answer.value(), rulings)).toList();
+	}
+
+	private Verdict verdict(JsonNode design, Map<String, JsonNode> content, JsonNode answer,
+			Map<String, Boolean> rulings) {
+		var parts = new ArrayList<Part>();
+		for (JsonNode ask : design.path("asks")) {
+			parts.addAll(partsOf(ask, content, answer, rulings));
+		}
+		boolean waits = parts.stream().anyMatch(part -> part.share() == null);
+		if (parts.size() == 1) {
+			return new Verdict(parts.getFirst().share());
+		}
+		if (waits) {
+			return new Verdict(null);
+		}
+		int right = (int) parts.stream().filter(part -> part.share() > 0).count();
+		int missed = (int) parts.stream().filter(part -> !part.filled()).count();
+		double sum = parts.stream().mapToDouble(Part::share).sum();
+		return new Verdict(Math.min(1, sum / parts.size()),
+				new Tally(right, parts.size() - right - missed, missed, sum));
+	}
+
+	private List<Part> partsOf(JsonNode ask, Map<String, JsonNode> content, JsonNode answer,
+			Map<String, Boolean> rulings) {
+		AskKind kind = kind(ask);
+		JsonNode value = answer.get(ask.path("id").asString());
+		Boolean ruling = value != null && kind.ruledByHost(ask, content) ? rulings.get(key(ask, value)) : null;
+		return kind.parts(ask, content, value, ruling);
+	}
+
+	/** How right an answer is at one ask, or null while it waits for the host. */
+	public Double share(JsonNode design, String ask, JsonNode answer, Map<String, Boolean> rulings) {
+		Map<String, JsonNode> content = content(design);
+		List<Part> parts = partsOf(ask(design, ask), content, answer, rulings);
+		return parts.stream().anyMatch(part -> part.share() == null) ? null
+				: parts.stream().mapToDouble(Part::share).sum() / parts.size();
+	}
+
+	/** Whether the host rules on texts that are typed in this design. */
+	public boolean ruledByHost(JsonNode design) {
+		Map<String, JsonNode> content = content(design);
+		return design.path("asks").valueStream().anyMatch(ask -> kind(ask).ruledByHost(ask, content));
+	}
+
+	/**
+	 * What the host rules on an answer by, one for each ask that the host rules on and that is filled
+	 * in: {@code <ask id>:<the text, without case>}.
+	 */
+	public List<String> keys(JsonNode design, JsonNode answer) {
+		Map<String, JsonNode> content = content(design);
+		return design.path("asks")
+				.valueStream()
+				.filter(ask -> answer.has(ask.path("id").asString()) && kind(ask).ruledByHost(ask, content))
+				.map(ask -> key(ask, answer.get(ask.path("id").asString())))
+				.toList();
+	}
+
+	private static String key(JsonNode ask, JsonNode value) {
+		return ask.path("id").asString() + ":" + TypedText.key(value.asString());
+	}
+
+	/** Whether two answers are the same, typed texts that the host rules on also in another case. */
+	public boolean same(JsonNode design, JsonNode first, JsonNode second) {
+		if (!first.propertyNames().equals(second.propertyNames())) {
+			return false;
+		}
+		return keys(design, first).equals(keys(design, second)) && first.propertyNames()
+				.stream()
+				.allMatch(id -> first.get(id).equals(second.get(id))
+						|| kind(ask(design, id)).ruledByHost(ask(design, id), content(design)));
+	}
+
+	private static JsonNode ask(JsonNode design, String id) {
+		return design.path("asks")
+				.valueStream()
+				.filter(ask -> ask.path("id").asString().equals(id))
+				.findFirst()
+				.orElseThrow();
 	}
 
 	/** The right answer, by ask. */
 	public JsonNode solution(JsonNode design) {
-		List<String> order = List.copyOf(blocksOf((ObjectNode) design.deepCopy()).keySet());
+		return solution(design, Map.of(), Map.of());
+	}
+
+	/**
+	 * The right answer, by ask, with what the host has ruled on typed texts.
+	 *
+	 * @param correct the accepted texts: by the key of {@link #keys}, the text
+	 * @param rulings the host's, by those keys
+	 */
+	public JsonNode solution(JsonNode design, Map<String, String> correct, Map<String, Boolean> rulings) {
+		Map<String, JsonNode> content = content(design);
 		ObjectNode solution = json.createObjectNode();
-		design.path("asks")
-				.forEach(ask -> solution.set(ask.path("id").asString(), kind(ask).solution(ask, order)));
+		design.path("asks").forEach(ask -> {
+			String id = ask.path("id").asString();
+			JsonNode right = kind(ask).solution(ask, content);
+			if (kind(ask).ruledByHost(ask, content)) {
+				rule((ObjectNode) right, id + ":", correct, rulings);
+			}
+			solution.set(id, right);
+		});
 		return solution;
 	}
 
-	/** By ask, how many answered with each block, 0 included. An ask that is not counted is left out. */
+	/** Takes refused texts from those that are listed, and adds the accepted ones. */
+	private static void rule(ObjectNode right, String prefix, Map<String, String> correct,
+			Map<String, Boolean> rulings) {
+		var texts = new LinkedHashMap<String, String>();
+		right.path("texts").forEach(text -> texts.put(prefix + TypedText.key(TypedText.normalize(text.asString())),
+				text.asString()));
+		correct.forEach((key, text) -> {
+			if (key.startsWith(prefix)) {
+				texts.putIfAbsent(key, text);
+			}
+		});
+		ArrayNode listed = right.putArray("texts");
+		texts.forEach((key, text) -> {
+			if (!Boolean.FALSE.equals(rulings.get(key))) {
+				listed.add(text);
+			}
+		});
+	}
+
+	/**
+	 * By ask, how many answered in each way, 0 included. An ask that is not counted is left out.
+	 */
 	public Map<String, Map<String, Integer>> counts(JsonNode design, List<JsonNode> answers) {
 		var counts = new LinkedHashMap<String, Map<String, Integer>>();
-		List<String> order = List.copyOf(blocksOf((ObjectNode) design.deepCopy()).keySet());
+		Map<String, JsonNode> content = content(design);
 		for (JsonNode ask : design.path("asks")) {
 			String id = ask.path("id").asString();
-			Map<String, Integer> counted = kind(ask)
-					.counts(ask, answers.stream().map(answer -> answer.path(id)).toList(), order);
+			Map<String, Integer> counted = kind(ask).counts(ask, content,
+					answers.stream().filter(answer -> answer.has(id)).map(answer -> answer.path(id)).toList());
 			if (counted != null) {
 				counts.put(id, counted);
 			}
 		}
 		return counts;
+	}
+
+	private static Map<String, JsonNode> content(JsonNode design) {
+		return new LinkedHashMap<String, JsonNode>(blocksOf((ObjectNode) design));
 	}
 
 	private AskKind kind(JsonNode ask) {
@@ -251,28 +408,80 @@ public final class Asks {
 			errors.add(FieldError.required("/design"));
 			return;
 		}
-		refuseOthers(design, Set.of("rows", "asks"), "/design", errors);
+		refuseOthers(design, Set.of("rows", "asks", "minus"), "/design", errors);
+		checkMinus(object(design.get("minus")), errors);
 		var ids = new LinkedHashSet<String>();
 		checkRows(array(design.get("rows")), type, ids, errors);
 		// Every block as sent, so that a fault in the rows does not make those of an ask unknown.
-		var named = new HashMap<String, String>();
+		var content = new LinkedHashMap<String, JsonNode>();
 		design.path("rows").valueStream()
 				.flatMap(row -> row.valueStream())
 				.flatMap(area -> area.path("blocks").valueStream())
-				.forEach(block -> named.putIfAbsent(block.path("id").asString(""), block.path("block").asString("")));
+				.forEach(block -> content.putIfAbsent(block.path("id").asString(""), block));
 		ArrayNode asks = array(design.get("asks"));
 		if (asks == null) {
 			errors.add(FieldError.required("/design/asks"));
 		}
-		else if (asks.size() < ASKS) {
-			errors.add(FieldError.tooFew("/design/asks", ASKS));
+		else if (asks.isEmpty()) {
+			errors.add(FieldError.tooFew("/design/asks", 1));
 		}
-		else if (asks.size() > ASKS) {
-			errors.add(FieldError.tooMany("/design/asks", ASKS));
+		else if (asks.size() > MAX_ASKS) {
+			errors.add(FieldError.tooMany("/design/asks", MAX_ASKS));
 		}
 		else {
+			var asked = new HashSet<String>();
 			for (int i = 0; i < asks.size(); i++) {
-				checkAsk(asks.get(i), "/design/asks/" + i, type, ids, named, errors);
+				checkAsk(asks.get(i), "/design/asks/" + i, type, ids, content, errors);
+				// A block is in at most one ask.
+				JsonNode members = asks.get(i).path("blocks");
+				var own = new HashSet<String>();
+				for (int j = 0; j < members.size(); j++) {
+					String id = members.get(j).asString("");
+					if (content.containsKey(id) && asked.contains(id)) {
+						errors.add(FieldError.duplicate("/design/asks/" + i + "/blocks/" + j));
+					}
+					own.add(id);
+				}
+				asked.addAll(own);
+			}
+			checkAsked(design, asked, errors);
+			// How many parts an ask has can only be told of one without faults.
+			if (errors.isEmpty() && parts(design) > MAX_PARTS) {
+				errors.add(FieldError.tooMany("/design/asks", MAX_PARTS));
+			}
+		}
+	}
+
+	private void checkAsked(JsonNode design, Set<String> asked, List<FieldError> errors) {
+		int row = 0;
+		for (JsonNode areas : design.path("rows")) {
+			int area = 0;
+			for (JsonNode each : areas) {
+				int index = 0;
+				for (JsonNode block : each.path("blocks")) {
+					ContentBlock kind = blocks.get(block.path("block").asString(""));
+					if (kind != null && kind.mustBeAsked() && !asked.contains(block.path("id").asString(""))) {
+						errors.add(FieldError.invalid("/design/rows/" + row + "/" + area + "/blocks/" + index));
+					}
+					index++;
+				}
+				area++;
+			}
+			row++;
+		}
+	}
+
+	private static void checkMinus(ObjectNode minus, List<FieldError> errors) {
+		if (minus == null) {
+			return;
+		}
+		refuseOthers(minus, Set.of("wrong", "missed"), "/design/minus", errors);
+		for (String field : List.of("wrong", "missed")) {
+			if (minus.hasNonNull(field)) {
+				Double points = Spots.number(minus, field, "/design/minus", 0, MAX_MINUS, errors);
+				if (points != null && points != Math.floor(points)) {
+					errors.add(FieldError.invalid("/design/minus/" + field));
+				}
 			}
 		}
 	}
@@ -386,7 +595,7 @@ public final class Asks {
 		}
 	}
 
-	private void checkAsk(JsonNode sent, String pointer, boolean type, Set<String> ids, Map<String, String> named,
+	private void checkAsk(JsonNode sent, String pointer, boolean type, Set<String> ids, Map<String, JsonNode> content,
 			List<FieldError> errors) {
 		ObjectNode ask = object(sent);
 		if (ask == null) {
@@ -407,7 +616,7 @@ public final class Asks {
 			fields.add("id");
 			fields.add("do");
 			refuseOthers(ask, fields, pointer, errors);
-			kind.check(ask, pointer, named, type, errors);
+			kind.check(ask, pointer, content, type, errors);
 		}
 	}
 
@@ -460,6 +669,9 @@ public final class Asks {
 				}
 			});
 			kind(ask).layout(ask, newAsk);
+		}
+		if (design.hasNonNull("minus")) {
+			layout.set("minus", design.get("minus").deepCopy());
 		}
 		return layout;
 	}

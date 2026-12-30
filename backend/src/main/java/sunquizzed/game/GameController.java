@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -59,15 +60,20 @@ class GameController {
 	@ResponseStatus(HttpStatus.CREATED)
 	CreatedGame create(@RequestBody NewGame request) {
 		UUID account = accounts.current();
-		UUID quizId = required(request.quizId(), "/quizId");
+		boolean ready = request.readyId() != null;
+		if (ready && request.quizId() != null) {
+			throw new ValidationFailedException(List.of(FieldError.invalid("/readyId")));
+		}
+		UUID quizId = ready ? null : required(request.quizId(), "/quizId");
 		boolean trial = Boolean.TRUE.equals(request.trial());
-		if (trial && account == null) {
+		if ((trial || ready) && account == null) {
 			throw new ApiException(ErrorCode.LOGIN_REQUIRED);
 		}
 		String name = trial ? accounts.playerName() : null;
 		// Until the game is there to say that it holds them, no file of the quiz may be removed.
 		return media.holding(() -> {
-			var copy = quizzes.playableCopy(quizId, account);
+			var copy = ready ? quizzes.readyCopy(request.readyId(), request.language())
+					: quizzes.playableCopy(quizId, account);
 			if (!trial) {
 				Game game = games.create(copy, account);
 				return new CreatedGame(game.pin, game.host.token, null);
@@ -132,6 +138,16 @@ class GameController {
 		games.answer(pin, token, request.questionNumber(), request.answer());
 	}
 
+	@PutMapping("/{pin}/draft")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void draft(@PathVariable String pin, @RequestBody SentAnswer request,
+			@RequestHeader(name = TOKEN_HEADER, required = false) String token) {
+		if (request.questionNumber() == null) {
+			throw new ValidationFailedException(List.of(FieldError.required("/questionNumber")));
+		}
+		games.draft(pin, token, request.questionNumber(), request.answer());
+	}
+
 	@PostMapping("/{pin}/advance")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void advance(@PathVariable String pin, @RequestBody Advance request,
@@ -187,7 +203,7 @@ class GameController {
 					errors.add(FieldError.required(at + "/correct"));
 				}
 				else {
-					rulings.add(new GameService.Ruling(ruling.key(), ruling.correct()));
+					rulings.add(new GameService.Ruling(ruling.ask(), ruling.key(), ruling.correct()));
 				}
 			}
 		}
@@ -225,7 +241,7 @@ class GameController {
 		return id;
 	}
 
-	record NewGame(JsonNode quizId, Boolean trial) {
+	record NewGame(JsonNode quizId, String readyId, String language, Boolean trial) {
 	}
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
@@ -250,6 +266,6 @@ class GameController {
 	record SentRulings(Integer questionNumber, List<SentRuling> rulings) {
 	}
 
-	record SentRuling(String key, Boolean correct) {
+	record SentRuling(String ask, String key, Boolean correct) {
 	}
 }

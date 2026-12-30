@@ -11,6 +11,7 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -57,6 +58,9 @@ class QuestionTypeUpgradeTest extends PostgresTest {
 	@Autowired
 	private MutableClock clock;
 
+	@Autowired
+	private JdbcClient jdbc;
+
 	@DynamicPropertySource
 	static void settings(DynamicPropertyRegistry registry) {
 		databaseSettings(registry, postgres);
@@ -71,7 +75,9 @@ class QuestionTypeUpgradeTest extends PostgresTest {
 		anna.logIn("anna");
 
 		var types = json(anna.get("/api/question-types"), 200).path("questionTypes");
-		assertThat(types).hasSize(15).allSatisfy(type -> {
+		assertThat(types)
+				.hasSize(jdbc.sql("SELECT count(*) FROM question_type").query(Integer.class).single())
+				.allSatisfy(type -> {
 			assertThat(type.path("own").asBoolean()).isFalse();
 			assertThat(type.path("hidden").asBoolean()).isFalse();
 		});

@@ -294,7 +294,8 @@ class AdminUsersTest extends AdminTest {
 		assertThat(own.path("maker").asString()).isEqualTo(user.subject());
 		assertThat(own.path("builtIn").asBoolean()).isFalse();
 		assertThat(own.has("own")).isFalse();
-		assertThat(types.valueStream().filter(type -> type.path("builtIn").asBoolean())).hasSize(15)
+		assertThat(types.valueStream().filter(type -> type.path("builtIn").asBoolean()))
+				.hasSize(jdbc.sql("SELECT count(*) FROM question_type WHERE built_in").query(Integer.class).single())
 				.allMatch(type -> !type.has("maker"));
 
 		var changed = body(admin.change("PATCH", "/api/admin/question-types/" + id,

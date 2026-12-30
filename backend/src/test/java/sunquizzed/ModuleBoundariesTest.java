@@ -53,6 +53,7 @@ class ModuleBoundariesTest {
 			"sunquizzed.questiontype.QuestionTypes",
 			"sunquizzed.questiontype.QuestionValues",
 			"sunquizzed.questiontype.Timing",
+			"sunquizzed.questiontype.Tally",
 			"sunquizzed.questiontype.Verdict",
 			"sunquizzed.quiz.OwnedQuizzes",
 			"sunquizzed.quiz.QuizCopies",
