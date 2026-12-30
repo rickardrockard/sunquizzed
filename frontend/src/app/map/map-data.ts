@@ -3,7 +3,7 @@ import { Service, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { Area, Found, Pin } from './map';
-import { Shape, Topology, areaShapes, inside, lines } from './shapes';
+import { Shape, Topology, areaShapes, inside, isletRings, lines } from './shapes';
 
 /** The files are large, and a phone may be slow. */
 const TIMEOUT = 30_000;
@@ -45,23 +45,26 @@ export class MapData {
   private readonly translate = inject(TranslateService);
   private readonly fetches = new Map<string, Promise<unknown>>();
   private countryShapes: Shape[] = [];
+  private isletList: Float32Array[] = [];
   private readonly regionShapes = new Map<string, Shape[]>();
   private placeList: Place[] = [];
   private waterLines: Water | null = null;
   private names: RegionName[] = [];
+  /** The countries that have a file of regions. */
+  private divided = new Set<string>();
 
   /** The countries, and with `country` its regions. */
   async load(country?: string): Promise<void> {
     await Promise.all([
       this.once('countries.json', (file: Topology) => {
         this.countryShapes = areaShapes(file);
+        this.isletList = isletRings(file);
       }),
       country &&
         this.once(
           `regions/${country}.json`,
           (file: Topology) => this.regionShapes.set(country, areaShapes(file)),
-          // A country with less than two regions has no file.
-          true,
+          () => this.undivided(country),
         ),
     ]);
   }
@@ -88,12 +91,18 @@ export class MapData {
 
   loadRegionNames(): Promise<void> {
     return this.once('regions.json', (names: RegionName[]) => {
+      this.divided = new Set(names.map(([id]) => countryOf(id)!));
       this.names = names.filter(([, sv, en]) => sv && en);
     });
   }
 
   countries(): Shape[] {
     return this.countryShapes;
+  }
+
+  /** The islands of the countries that are drawn as a line around them. */
+  islets(): Float32Array[] {
+    return this.isletList;
   }
 
   regions(country: string): Shape[] {
@@ -209,19 +218,43 @@ export class MapData {
     return { id: shape.id, name: this.name(shape), box: shape.view };
   }
 
-  private once<T>(file: string, keep: (body: T) => unknown, mayMiss = false): Promise<void> {
+  /** A country with less than two regions has no file of them. */
+  private async undivided(country: string): Promise<boolean> {
+    await this.loadRegionNames();
+    return !this.divided.has(country);
+  }
+
+  /** `mayMiss` says whether a file that is not there is meant not to be. */
+  private once<T>(
+    file: string,
+    keep: (body: T) => unknown,
+    mayMiss?: () => Promise<boolean>,
+  ): Promise<void> {
     let fetch = this.fetches.get(file);
     if (!fetch) {
+      const get = async (version: string) => {
+        const url = `/api/map/${version}/${file}`;
+        await firstValueFrom(this.http.get<T>(url, { timeout: TIMEOUT })).then(keep);
+      };
       fetch = this.version()
-        .then((version) =>
-          firstValueFrom(
-            this.http.get<T>(`/api/map/${version}/${file}`, { timeout: TIMEOUT }),
-          ).then(keep),
-        )
-        .catch((error: unknown) => {
-          if (mayMiss && (error as { status?: number }).status === 404) {
-            return;
+        .then(async (version) => {
+          try {
+            await get(version);
+          } catch (error) {
+            if ((error as { status?: number }).status !== 404) {
+              throw error;
+            }
+            // An upgrade may have changed the map files under an open page.
+            this.fetches.delete('version');
+            const latest = await this.version();
+            if (latest !== version) {
+              await get(latest);
+            } else if (!(await mayMiss?.())) {
+              throw error;
+            }
           }
+        })
+        .catch((error: unknown) => {
           this.fetches.delete(file);
           // A new version of the app has another map: asked for again the next time.
           this.fetches.delete('version');

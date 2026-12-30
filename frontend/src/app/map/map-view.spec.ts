@@ -7,7 +7,7 @@ import {
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { provideTranslations } from '../i18n/provide-translations';
-import { COUNTRIES, useFakeCanvas } from '../testing/map';
+import { COUNTRIES, square, topology, useFakeCanvas } from '../testing/map';
 import { Pin, View } from './map';
 import { MapData } from './map-data';
 import { MapView } from './map-view';
@@ -173,5 +173,101 @@ describe('the map’s data', () => {
       ['Large', null],
       ['Larnaca', 'Large'],
     ]);
+  });
+});
+
+describe('a group of tiny islands', () => {
+  it('is the country anywhere inside its line, also between the islands', async () => {
+    const data = TestBed.inject(MapData);
+    const loaded = data.load();
+    const file = topology(square('AA', 'Large', -20, -20, 40), square('MV', 'Maldives', 70, 0, 6));
+    file.objects['areas'].geometries[1].properties!.group = true;
+    file.arcs.push([
+      [72, 2],
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ]);
+    file.objects['islets'] = { geometries: [{ type: 'Polygon', id: 'MV', arcs: [[2]] }] };
+    (await fetched('/api/info')).flush({ mapVersion: 'v1' });
+    (await fetched('/api/map/v1/countries.json')).flush(file);
+    await loaded;
+    expect(data.areaAt({ lat: 5, lon: 75 })?.id).toBe('MV');
+    expect(data.areas().map(({ id }) => id)).toEqual(['AA', 'MV']);
+    expect(data.islets()).toHaveLength(1);
+  });
+});
+
+describe('a map in a box of another size', () => {
+  it('keeps what has been zoomed to, as when the phone is turned', async () => {
+    let resized: () => void = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    await shown({ use: 'press' });
+    const perDegree = async () => {
+      await tap(100, 150);
+      await tap(200, 150);
+      return pins.at(-1)!.lon - pins.at(-2)!.lon;
+    };
+    zoomButton('Closer')!.click();
+    zoomButton('Closer')!.click();
+    const zoomed = await perDegree();
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(640);
+    resized();
+    expect(await perDegree()).toBeCloseTo(zoomed, 5);
+  });
+});
+
+describe('a file of regions that is not there', () => {
+  const missing = { status: 404, statusText: 'Not Found' };
+  const AA = topology(square('AA-X', 'North', -20, 0, 20), square('AA-Y', 'South', -20, -20, 20));
+
+  async function load(): Promise<{ data: MapData; loaded: Promise<void> }> {
+    const data = TestBed.inject(MapData);
+    const loaded = data.load('AA');
+    await send();
+    (await fetched('/api/map/v1/regions/AA.json')).flush('', missing);
+    return { data, loaded };
+  }
+
+  it('is fetched from the new version, after an upgrade', async () => {
+    const { data, loaded } = await load();
+    (await fetched('/api/info')).flush({ mapVersion: 'v2' });
+    (await fetched('/api/map/v2/regions/AA.json')).flush(AA);
+    await loaded;
+    expect(data.regions('AA')).toHaveLength(2);
+  });
+
+  it('fails, and can be fetched again, when the country has regions', async () => {
+    const { data, loaded } = await load();
+    const failed = expect(loaded).rejects.toBeTruthy();
+    (await fetched('/api/info')).flush({ mapVersion: 'v1' });
+    (await fetched('/api/map/v1/regions.json')).flush([
+      ['AA-X', 'Norr', 'North'],
+      ['AA-Y', 'Syd', 'South'],
+    ]);
+    await failed;
+    const again = data.load('AA');
+    (await fetched('/api/info')).flush({ mapVersion: 'v1' });
+    (await fetched('/api/map/v1/regions/AA.json')).flush(AA);
+    await again;
+    expect(data.regions('AA')).toHaveLength(2);
+  });
+
+  it('means no regions, for a country without them', async () => {
+    const { data, loaded } = await load();
+    (await fetched('/api/info')).flush({ mapVersion: 'v1' });
+    (await fetched('/api/map/v1/regions.json')).flush([]);
+    await loaded;
+    expect(data.regions('AA')).toEqual([]);
   });
 });

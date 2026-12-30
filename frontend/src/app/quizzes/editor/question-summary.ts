@@ -169,10 +169,12 @@ export class QuestionSummary {
     }
     const ask = design.asks[0];
     const all = design.rows.flat().flatMap((area) => area.blocks);
+    // With a pin the answer is a place on the map, not a list of blocks: there is nothing to tick.
+    const picked = ask.do === 'click';
     return {
       shown: all.filter((block) => !ask.blocks.includes(block.id)),
-      chosen: all.filter((block) => ask.blocks.includes(block.id)),
-      right: (ask.right ?? []) as string[],
+      chosen: picked ? all.filter((block) => ask.blocks.includes(block.id)) : [],
+      right: picked ? ((ask.right ?? []) as string[]) : [],
     };
   });
 
