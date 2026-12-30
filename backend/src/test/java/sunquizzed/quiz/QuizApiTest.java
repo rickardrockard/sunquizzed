@@ -178,7 +178,11 @@ class QuizApiTest extends PostgresTest {
 				 {"id":"a1f5c8d2-6b3e-4a97-8c41-2d9e7f0b5a16","name":"Place on a scale","own":false,"hidden":false,
 				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"scale","min":0.0,"max":100.0},{"id":"b3","block":"text"},{"id":"b4","block":"text"},{"id":"b5","block":"text"}]}]],"asks":[{"id":"k1","do":"place","blocks":["b3","b4","b5"],"rule":"near","on":"b2"}]}},
 				 {"id":"c7e2a4b9-1d58-4f36-9a0e-5b8c3f6d2e71","name":"Clues","own":false,"hidden":false,
-				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"},{"id":"b2","block":"text","step":2},{"id":"b3","block":"text","step":3},{"id":"b4","block":"text","step":4}]}],[{"id":"a2","blocks":[{"id":"b5","block":"field"}]}]],"asks":[{"id":"k1","do":"type","blocks":["b5"]}]}}]}"""));
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"},{"id":"b2","block":"text","step":2},{"id":"b3","block":"text","step":3},{"id":"b4","block":"text","step":4}]}],[{"id":"a2","blocks":[{"id":"b5","block":"field"}]}]],"asks":[{"id":"k1","do":"type","blocks":["b5"]}]}},
+				 {"id":"e4b7c1a3-92d5-4f08-b6e7-3a1c5d8f0b24","name":"Match pairs","own":false,"hidden":false,
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"text"},{"id":"b3","block":"text"},{"id":"b4","block":"text"}]},{"id":"a3","blocks":[{"id":"b5","block":"text"},{"id":"b6","block":"text"},{"id":"b7","block":"text"}]}]],"asks":[{"id":"k1","do":"drag","blocks":["b5","b6","b7"],"to":["b2","b3","b4"]}]}},
+				 {"id":"8d3f6a92-5c1b-4e7d-a2f4-6b9e0c3d7a15","name":"Sort into groups","own":false,"hidden":false,
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"text"}]},{"id":"a3","blocks":[{"id":"b3","block":"text"}]}],[{"id":"a4","blocks":[{"id":"b4","block":"text"},{"id":"b5","block":"text"},{"id":"b6","block":"text"},{"id":"b7","block":"text"}]}]],"asks":[{"id":"k1","do":"drag","blocks":["b4","b5","b6","b7"],"to":["a2","a3"]}]}}]}"""));
 	}
 
 	@Test

@@ -72,7 +72,7 @@ class DesignTest {
 			"\"text\":\"Which?\";\"text\":\"Which?\",\"file\":\"f.jpg\";/design/rows/0/0/blocks/0/file;unknown",
 			"\"text\":\"Which?\";\"text\":\"Which?\",\"a/b\":1;/design/rows/0/0/blocks/0/a~1b;unknown",
 			"\"file\":\"f.jpg\",;;/design/rows/1/0/blocks/0/file;required",
-			"\"do\":\"click\";\"do\":\"drag\";/design/asks/0/do;unknown",
+			"\"do\":\"click\";\"do\":\"paint\";/design/asks/0/do;unknown",
 			"\"do\":\"click\",;;/design/asks/0/do;required",
 			"\"do\":\"click\",;\"do\":\"click\",\"fit\":1,;/design/asks/0/fit;unknown",
 			"\"id\":\"k1\";\"id\":\"b1\";/design/asks/0/id;duplicate",

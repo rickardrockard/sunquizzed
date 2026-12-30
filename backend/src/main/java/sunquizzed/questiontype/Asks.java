@@ -509,6 +509,17 @@ public final class Asks {
 					}
 				}
 			}
+			Set<String> areas = design.path("rows").valueStream()
+					.flatMap(row -> row.valueStream())
+					.map(area -> area.path("id").asString(""))
+					.collect(Collectors.toSet());
+			for (int i = 0; i < asks.size(); i++) {
+				AskKind kind = kinds.get(asks.get(i).path("do").asString(""));
+				if (kind != null) {
+					kind.checkTargets((ObjectNode) asks.get(i), "/design/asks/" + i, content, areas, asked, type,
+							errors);
+				}
+			}
 			checkAsked(design, used, errors);
 			checkSteps(design, type, errors);
 			// How many parts an ask has can only be told of one without faults.
@@ -809,6 +820,7 @@ public final class Asks {
 			ArrayNode newRow = rows.addArray();
 			for (JsonNode area : row) {
 				ObjectNode newArea = newRow.addObject().put("id", "a" + ++areas);
+				renamed.put(area.path("id").asString(), "a" + areas);
 				ArrayNode content = newArea.putArray("blocks");
 				String earlier = null;
 				for (JsonNode block : area.path("blocks")) {
@@ -821,10 +833,10 @@ public final class Asks {
 					}
 					String empty = newBlock.size() > 2 ? null
 							: name + design.path("asks").valueStream()
-									.map(ask -> String.valueOf(Stream
-											.concat(ask.path("blocks").valueStream().map(JsonNode::asString),
-													kind(ask).uses(ask).stream())
-											.anyMatch(id::equals)))
+									.map(ask -> Stream.of("blocks", "to")
+											.map(field -> String.valueOf(ask.path(field).valueStream()
+													.anyMatch(named -> named.asString().equals(id))))
+											.collect(Collectors.joining(",")))
 									.collect(Collectors.joining(","));
 					if (collapsed && empty != null && Objects.equals(empty, earlier)) {
 						continue;

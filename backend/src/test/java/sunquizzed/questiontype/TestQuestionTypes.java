@@ -18,6 +18,6 @@ public final class TestQuestionTypes {
 						new ScaleBlock()),
 				List.of(new ChoiceBlock(), new FreeTextBlock(), new PairingBlock()),
 				List.of(new ChoiceMatchBlock(), new TextMatchBlock(), new PairMatchBlock()), List.of(new ClickAsk(), new PinAsk(OUTLINES), new TypeAsk(OUTLINES),
-						new PlaceAsk()));
+						new PlaceAsk(), new DragAsk()));
 	}
 }

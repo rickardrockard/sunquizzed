@@ -44,6 +44,16 @@ interface AskKind {
 	default void rename(JsonNode ask, ObjectNode layout, Map<String, String> renamed) {
 	}
 
+	/**
+	 * Checks what the ask names that is no block to answer with, once all asks are known.
+	 *
+	 * @param areas the ids of the areas
+	 * @param asked the ids of the blocks that are in an ask
+	 */
+	default void checkTargets(ObjectNode ask, String pointer, Map<String, JsonNode> blocks, Set<String> areas,
+			Set<String> asked, boolean type, List<FieldError> errors) {
+	}
+
 	/** Adds what the layout of a type keeps of the ask, besides {@code blocks}. */
 	default void layout(JsonNode ask, ObjectNode layout) {
 	}

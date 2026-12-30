@@ -130,6 +130,21 @@ class CluesGameTest {
 	}
 
 	@Test
+	void aTrialHasTheSameStepsAndTellsAsLittle() {
+		var question = new QuizCopy.Question(null, Timing.LIMIT, 10, 0, 1000, null, Games.json(DESIGN));
+		var trial = games.createTrial(new QuizCopy(UUID.randomUUID(), 1, "Clues", QuizCopy.Playback.HOST,
+				List.of(question)), UUID.randomUUID(), "Anna");
+		game = trial.game();
+		games.advance(game.pin, game.host.token, game.phase, 0);
+
+		assertThat(view(trial.player()).toString()).doesNotContain("Wellington", "secret");
+		press(1);
+		answer(trial.player(), RIGHT);
+
+		assertThat(view(trial.player()).at("/result/points").asInt()).isEqualTo(600);
+	}
+
+	@Test
 	void theHostBringsTheNextStepAndAPressThatArrivesTwiceMovesOne() {
 		Player anna = started(Timing.NONE, DESIGN, "Bo");
 
