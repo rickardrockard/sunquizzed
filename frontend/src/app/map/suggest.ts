@@ -6,8 +6,10 @@ export interface ListItem {
   name: string;
   /** The name in the other language, and others that may be typed. */
   also?: string[];
-  /** What tells two of the same name apart. */
+  /** What tells two of the same name apart. It can be typed after the name. */
   where?: string;
+  /** Comes first of those with the same name. */
+  capital?: boolean;
 }
 
 /** Letters that are not a letter with an accent. */
@@ -48,7 +50,12 @@ export function suggest(
     let matched = '';
     for (const name of [item.name, ...(item.also ?? [])]) {
       const text = plain(name);
-      const own = text.startsWith(sought) ? 2 : ` ${text}`.includes(` ${sought}`) ? 1 : 0;
+      // With many of one name, only four fit: the country written after it picks one.
+      const placed =
+        item.where &&
+        sought.startsWith(`${text} `) &&
+        `${text} ${plain(item.where)}`.startsWith(sought);
+      const own = placed || text.startsWith(sought) ? 2 : ` ${text}`.includes(` ${sought}`) ? 1 : 0;
       if (own > rank) {
         rank = own;
         matched = name;
@@ -64,6 +71,7 @@ export function suggest(
       (a, b) =>
         b.rank - a.rank ||
         order.compare(a.item.name, b.item.name) ||
+        Number(!!b.item.capital) - Number(!!a.item.capital) ||
         order.compare(a.item.where ?? '', b.item.where ?? ''),
     )
     .slice(0, MOST)

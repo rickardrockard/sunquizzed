@@ -453,12 +453,13 @@ export class MapView {
         return;
       }
     } else if (resized) {
-      // As when the phone is turned: what the player has zoomed to stays.
-      // The mark being named stays in the middle also when an on-screen keyboard takes room.
+      // As when the phone is turned: what the player has zoomed to stays. A mark that is being
+      // named is framed anew, also when an on-screen keyboard takes room.
       const spot = this.attended ? this.data.position(this.attended) : null;
-      this.camera =
-        this.own && this.camera
-          ? this.limit(spot ? { ...this.camera, x: spot.lon, y: mercator(spot.lat) } : this.camera)
+      this.camera = spot
+        ? this.closeTo(this.attended!, spot)
+        : this.own && this.camera
+          ? this.limit(this.camera)
           : this.home();
     }
     this.draw();
@@ -482,21 +483,29 @@ export class MapView {
       }
       return;
     }
-    const shape = this.data.shape(id);
-    const size = shape
-      ? Math.max(shape.main[2] - shape.main[0], shape.main[3] - shape.main[1]) * camera.s
-      : 0;
-    const x = (spot.lon - camera.x) * camera.s + this.width / 2;
-    const y = (camera.y - mercator(spot.lat)) * camera.s + this.height / 2;
-    const seen = x > 40 && y > 40 && x < this.width - 40 && y < this.height - 40;
-    if (seen && size >= 44) {
-      return;
-    }
-    const closer = shape ? Math.min(8, 60 / Math.max(size, 1)) : 3;
-    const s = Math.max(camera.s, Math.min(Math.max(NEAR, camera.s), camera.s * closer));
     this.back ??= { ...camera };
-    this.own = true;
-    this.fly({ x: spot.lon, y: mercator(spot.lat), s });
+    this.fly(this.closeTo(id, spot));
+  }
+
+  /**
+   * The mark in the middle, so large that it is told from its neighbours, also in the little that
+   * a keyboard leaves. A small one has its ring, and some land around it.
+   */
+  private closeTo(id: string, spot: Pin): Camera {
+    const shape = this.data.shape(id);
+    const whole = this.home().s;
+    let s = whole * 3;
+    if (shape) {
+      const [west, south, east, north] = shape.main;
+      const fill =
+        0.4 *
+        Math.min(
+          this.width / Math.max(east - west, 1e-6),
+          this.height / Math.max(mercator(north) - mercator(south), 1e-6),
+        );
+      s = Math.min(Math.max(fill, whole), whole * 8);
+    }
+    return this.limit({ x: spot.lon, y: mercator(spot.lat), s });
   }
 
   /** What a finger means: a small mark by its ring, then what it is in, then what is near. */

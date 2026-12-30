@@ -28,7 +28,7 @@ export interface Water {
 
 type PlaceRow = [string, string, string, number, number, number, number, string?];
 /** Of the facts about countries, what typing needs. */
-type Facts = Record<string, { also?: string[] }>;
+type Facts = Record<string, { also?: string[]; capitalAlso?: string[] }>;
 type RegionName = [id: string, sv: string, en: string];
 
 /** A region's country is what is before the dash of its id; null for a country. */
@@ -128,10 +128,12 @@ export class MapData {
           return this.countryShapes.map((shape) => this.item(shape, this.facts[shape.id]?.also));
         }
         if (list === 'places') {
-          await Promise.all([this.load(), this.loadPlaces()]);
+          await Promise.all([this.load(), this.loadPlaces(), this.loadFacts()]);
           return this.placeList.map((place) => {
             const country = this.shape(place.country);
-            return { ...this.item(place), where: country && this.name(country) };
+            const where = country && this.name(country);
+            const also = place.capital ? this.facts[place.country]?.capitalAlso : [];
+            return { ...this.item(place, also), where, capital: place.capital };
           });
         }
         await this.loadRegionNames();

@@ -20,6 +20,7 @@ const COUNTRIES = topology(
 const PLACES = [
   ['Springfield', 'Springfield', 'MM', -30, 0, 100, 0, 'p1'],
   ['Springfield', 'Springfield', 'BF', 10, 0, 90, 0, 'p2'],
+  ['Naypyidaw', 'Naypyidaw', 'MM', -20, 0, 80, 1, 'p3'],
 ];
 
 const view = { west: -60, south: -40, east: 90, north: 40 };
@@ -88,7 +89,7 @@ async function serve(check: () => void): Promise<void> {
   const files: Record<string, unknown> = {
     'countries.json': COUNTRIES,
     'places.json': PLACES,
-    'facts.json': { MM: { also: ['Burma'] } },
+    'facts.json': { MM: { also: ['Burma'], capitalAlso: ['Rangoon'] } },
   };
   await until(() => {
     for (const sent of http.match((r) => r.url === '/api/info' || r.url.startsWith('/api/map/'))) {
@@ -177,6 +178,20 @@ describe('suggestions while typing', () => {
     expect(suggest(long, 'al', 'sv')).toHaveLength(4);
   });
 
+  it('reaches each of five places called Victoria', () => {
+    const countries = ['Argentina', 'Kanada', 'Malta', 'Mexiko', 'Seychellerna'];
+    const places = countries.map((where) => ({
+      id: where,
+      name: 'Victoria',
+      where,
+      capital: where === 'Seychellerna',
+    }));
+    const found = (typed: string) => suggest(places, typed, 'sv').map(({ id }) => id);
+    expect(found('victoria')).toEqual(['Seychellerna', 'Argentina', 'Kanada', 'Malta']);
+    expect(found('victoria mex')).toEqual(['Mexiko']);
+    expect(found('Victoria, Kanada')).toEqual(['Kanada']);
+  });
+
   it('reads a number with a comma or spaces', () => {
     expect(numberOf('2 097,5')).toBe(2097.5);
     expect(numberOf('2,1,1')).toBeNull();
@@ -257,6 +272,9 @@ describe('typing', () => {
     };
     await playing(places);
     await serve(() => expect(inputs()).toHaveLength(1));
+    // Another spelling of a capital finds it.
+    await write(inputs()[0], 'rang');
+    expect(suggestions()).toEqual(['Naypyidaw Myanmar']);
     await write(inputs()[0], 'spring');
     expect(suggestions()).toEqual(['Springfield Burkina Faso', 'Springfield Myanmar']);
     page.querySelectorAll<HTMLButtonElement>('.d-suggestion')[1].click();
