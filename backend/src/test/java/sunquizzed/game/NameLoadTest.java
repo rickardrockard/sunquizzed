@@ -40,6 +40,8 @@ class NameLoadTest {
 		List<String> players = IntStream.range(0, 200)
 				.mapToObj(i -> games.join(game.pin, UUID.randomUUID(), "p" + i, "a" + i))
 				.toList();
+		games.connect("host", game.host.token);
+		IntStream.range(0, 200).forEach(i -> games.connect("s" + i, players.get(i)));
 		String answer = "{\"k1\":{%s}}".formatted(marks.stream()
 				.map(mark -> "\"%s\":\"%s\"".formatted(mark, mark))
 				.collect(Collectors.joining(",")));
