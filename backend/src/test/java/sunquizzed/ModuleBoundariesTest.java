@@ -42,6 +42,7 @@ class ModuleBoundariesTest {
 			"sunquizzed.account.Invites",
 			"sunquizzed.account.Registration",
 			"sunquizzed.account.Users",
+			"sunquizzed.map.MapFiles",
 			"sunquizzed.media.MediaHolders",
 			"sunquizzed.media.MediaLibrary",
 			"sunquizzed.media.MediaUsers",

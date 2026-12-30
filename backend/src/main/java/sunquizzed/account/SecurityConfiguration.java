@@ -112,6 +112,8 @@ class SecurityConfiguration {
 				open(GET, "/actuator/prometheus"),
 				open(GET, "/api/info"),
 				open(GET, "/api/registration"),
+				open(GET, "/api/map/{version}/{name}"),
+				open(GET, "/api/map/{version}/regions/{country}"),
 				open(POST, "/api/invite"),
 				open(POST, "/api/invite-requests"),
 				login(GET, "/api/invites"),
