@@ -26,6 +26,7 @@ export interface ListedGame extends Game {
 
 export interface PlayedQuestion {
   number: number;
+  /** With clues, that of the step at which the player answered. */
   maxPoints: number;
   /** A question has either `design`, or `content` and `input`. */
   design?: Design;

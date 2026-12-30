@@ -90,6 +90,8 @@ export interface GameState {
     right?: number;
     wrong?: number;
     missed?: number;
+    /** What a right part gave at the step at which the player answered. */
+    maxPoints?: number;
     /** With several parts: how right each is, by ask and then by block. */
     shares?: Record<string, Record<string, number>>;
   };

@@ -91,7 +91,7 @@ const ICONS = {
         [solution]="solution()"
         [pending]="!state.result"
         [result]="state.result"
-        [maxPoints]="state.question!.maxPoints"
+        [maxPoints]="state.result?.maxPoints ?? state.question!.maxPoints"
         [locked]="true"
         [sent]="true"
       />
