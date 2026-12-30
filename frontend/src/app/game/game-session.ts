@@ -12,6 +12,9 @@ function deadlineIn(millis: number | undefined): number | null {
  * The game that a page takes part in: what the server last sent, and whether it can send more.
  * Provided by the page's component, so that the connection ends when the page goes away.
  */
+/** Which question, and which of its clues. */
+export const moment = (state: GameState) => `${state.questionNumber} ${state.question?.step ?? 1}`;
+
 @Injectable()
 export class GameSession {
   private readonly connection = inject(LiveConnection);
@@ -19,6 +22,8 @@ export class GameSession {
 
   /** Kept while the connection is away. */
   readonly state = signal<GameState | null>(null);
+  /** The question and step that were under way when the page first heard of the game. */
+  found: string | null = null;
   readonly status = signal<'connecting' | 'live' | 'lost'>('connecting');
   /**
    * When the open question's time is up, by this device's clock: the time left that the server
@@ -65,6 +70,7 @@ export class GameSession {
         const question = event.state.question;
         this.deadline.set(deadlineIn(question?.timeLeftMillis));
         this.readingDeadline.set(deadlineIn(question?.readingTimeLeftMillis));
+        this.found ??= moment(event.state);
         this.state.set(event.state);
         this.status.set('live');
       } else if (event.kind === 'lost') {
@@ -90,6 +96,7 @@ export class GameSession {
   reset(): void {
     this.leave();
     this.state.set(null);
+    this.found = null;
     this.deadline.set(null);
     this.readingDeadline.set(null);
     this.status.set('connecting');

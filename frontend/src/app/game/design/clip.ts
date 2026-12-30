@@ -248,8 +248,7 @@ export class DesignClip {
   }
 
   private byItself(): void {
-    // Not after a reload, when nothing has been pressed yet.
-    if (!this.autoplay() || navigator.userActivation?.hasBeenActive === false) {
+    if (!this.autoplay()) {
       return;
     }
     const groups = this.groups();

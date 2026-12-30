@@ -56,6 +56,7 @@ async function playing(
   localStorage.setItem(`sunquizzed.token.${role}.${PIN}`, 'secret');
   await open(`/${role === 'host' ? 'host' : 'play'}/${PIN}`);
   await accept();
+  await show({ state: 'LOBBY', questionNumber: 0 }, role);
   await show(
     {
       question: { design: design(media), timing: 'none', maxPoints: 100, ...question },
@@ -171,15 +172,34 @@ describe('sound and video of a design in a game', () => {
     expect(page.querySelector('app-design-clip button')!.classList).toContain('primary');
   });
 
-  it('starts nothing by itself after a reload, when nothing has been pressed', async () => {
-    Object.defineProperty(navigator, 'userActivation', {
-      value: { hasBeenActive: false },
-      configurable: true,
-    });
-    await playing(song(), 'host', { playback: 'host' });
-    await render();
+  it('starts nothing by itself after a reload, until the next clue comes', async () => {
+    const question = { playback: 'host', step: 1, stepCount: 2 };
+    localStorage.setItem(`sunquizzed.token.host.${PIN}`, 'secret');
+    await open(`/host/${PIN}`);
+    await accept();
+    // The first that the page hears is a question under way.
+    const under = (step: number, parts: DesignBlock['parts']) =>
+      show(
+        {
+          question: {
+            ...question,
+            step,
+            design: design(song({ parts })),
+            timing: 'none',
+            maxPoints: 100,
+          },
+        } as Partial<GameState>,
+        'host',
+      );
+    await under(1, CLUES);
+    await until(() => expect(buttons()).toEqual(['Clue 1', 'Clue 2']));
     expect(played).toEqual([]);
-    Reflect.deleteProperty(navigator, 'userActivation');
+
+    await under(2, [
+      { from: 0, to: 10 },
+      { from: 62.5, to: 75, step: 2 },
+    ]);
+    await until(() => expect(played).toEqual(['/media/song.m4a at 62.5']));
   });
 
   it('plays nothing on the big screen when the players do', async () => {
