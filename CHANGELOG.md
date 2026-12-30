@@ -19,6 +19,11 @@ Limits for size and connections:
 - A player whose phone has not connected within 30 seconds gives the place back and can join again. One address can add 240 new players a minute, which a school class is well within.
 - Invisible characters are taken out of nicknames.
 
+Also:
+
+- A video may now be 50 MB. **If you have a proxy in front of the app, raise its limit for a request to 60 MB** (nginx: `client_max_body_size 60m;`). Until then it refuses larger files than its limit.
+- In the studio, what is dragged in the preview of the phone stays where it is dropped, and pairs and sorting are explained better.
+
 **Docker Compose:** upgrade as usual.
 
 **Without Compose, or on Unraid:** upgrade as usual, with its `keycloak-update` line. Then, once:
