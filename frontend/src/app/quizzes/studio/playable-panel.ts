@@ -110,6 +110,11 @@ export class StudioPlayable {
     return seconds === null ? '–' : formatTime(seconds, this.language() ?? 'en');
   }
 
+  /** While listening a tenth is exact enough. */
+  protected clock(seconds: number | null): string {
+    return this.time(seconds === null ? null : tenth(seconds));
+  }
+
   protected firstStep(): number {
     return this.block().step ?? 1;
   }

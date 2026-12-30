@@ -55,7 +55,7 @@
       </button>
       <span class="small number clock">{{
         'studio.playable.position'
-          | translate: { time: time(shown.time()), length: time(shown.duration()) }
+          | translate: { time: clock(shown.time()), length: clock(shown.duration()) }
       }}</span>
       <input
         type="range"
