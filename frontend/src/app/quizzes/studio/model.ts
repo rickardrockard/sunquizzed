@@ -375,9 +375,7 @@ export function canOpen({ rows, asks }: Design): boolean {
   const found = new Map(
     all.flatMap((area) => area.blocks as StoredBlock[]).map((block) => [block.id, block]),
   );
-  const unknown = [...found.values()].some(
-    (block) => !KNOWN.includes(block.block) || block.step || block.layerSteps,
-  );
+  const unknown = [...found.values()].some((block) => !KNOWN.includes(block.block));
   const asked = new Set(asks.flatMap((ask) => ask.blocks));
   if (unknown || asks.filter((ask) => ask.do === 'click').length > 1) {
     return false;

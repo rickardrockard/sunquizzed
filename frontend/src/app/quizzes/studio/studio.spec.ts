@@ -1256,3 +1256,30 @@ describe('A list of one’s own, and the order of what is marked', () => {
     ]);
   });
 });
+
+describe('A stored question with clues', () => {
+  it('opens to be changed, and is saved as it was', async () => {
+    const [[text], answers] = stored.design.rows;
+    const design = {
+      ...stored.design,
+      rows: [
+        [
+          {
+            ...text,
+            blocks: [...text.blocks, { id: 'u', block: 'text', text: 'In the north', step: 2 }],
+          },
+        ],
+        answers,
+      ],
+      stepPoints: [200],
+    };
+    await start('one', [trueFalse], { ...stored, design });
+
+    const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+
+    expect(sent.request.body.design).toEqual(design);
+    expect(sent.request.body.maxPoints).toBe(500);
+    expect(sent.request.body.timeLimitSeconds).toBe(30);
+    await saved(sent);
+  });
+});
