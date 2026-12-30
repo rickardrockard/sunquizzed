@@ -27,6 +27,23 @@ interface AskKind {
 	 */
 	void check(ObjectNode ask, String pointer, Map<String, JsonNode> blocks, boolean type, List<FieldError> errors);
 
+	/** The other blocks that the ask takes for itself, as the scale that things are placed on. */
+	default List<String> uses(JsonNode ask) {
+		return List.of();
+	}
+
+	/**
+	 * Whether the order of the blocks in the design may tell what is right, so that it is not shown
+	 * before the question is closed.
+	 */
+	default boolean hidesOrder() {
+		return false;
+	}
+
+	/** Adds to the layout of a type the ids that the ask names besides {@code blocks}, as renamed. */
+	default void rename(JsonNode ask, ObjectNode layout, Map<String, String> renamed) {
+	}
+
 	/** Adds what the layout of a type keeps of the ask, besides {@code blocks}. */
 	default void layout(JsonNode ask, ObjectNode layout) {
 	}

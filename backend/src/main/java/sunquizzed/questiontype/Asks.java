@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -20,6 +21,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import sunquizzed.error.FieldError;
 import sunquizzed.error.TextChecks;
@@ -70,11 +72,24 @@ public final class Asks {
 			return null;
 		}
 		ObjectNode stored = (ObjectNode) design.deepCopy();
+		dropNulls(stored);
 		blocksOf(stored).values().forEach(block -> {
 			block.remove("width");
 			block.remove("height");
 		});
 		return stored;
+	}
+
+	/** A field that is null counts as left out, so it is not stored. */
+	private static void dropNulls(JsonNode value) {
+		if (value instanceof ObjectNode object) {
+			object.propertyNames()
+					.stream()
+					.filter(name -> object.get(name).isNull())
+					.toList()
+					.forEach(object::remove);
+		}
+		value.forEach(Asks::dropNulls);
 	}
 
 	/** A type's layout as it is stored, and what is the same for equal layouts. */
@@ -136,6 +151,9 @@ public final class Asks {
 			design.path("asks").forEach(ask -> telling.addAll(kind(ask).telling(ask, content)));
 		}
 		shown.path("asks").forEach(ask -> ((ObjectNode) ask).remove("right"));
+		if (!closed) {
+			hideOrder(shown);
+		}
 		Set<String> asked = reading ? asked(design) : Set.of();
 		blocksOf(shown).forEach((id, block) -> {
 			ContentBlock kind = blocks.get(block.path("block").asString(""));
@@ -150,6 +168,39 @@ public final class Asks {
 			}
 		});
 		return shown;
+	}
+
+	/**
+	 * Puts the blocks of the asks whose order may tell what is right in the order of their ids,
+	 * which are random: among themselves in each area, and in the ask.
+	 */
+	private void hideOrder(ObjectNode design) {
+		for (JsonNode ask : design.path("asks")) {
+			if (!kind(ask).hidesOrder()) {
+				continue;
+			}
+			ArrayNode members = (ArrayNode) ask.path("blocks");
+			List<String> ids = members.valueStream().map(JsonNode::asString).sorted().toList();
+			members.removeAll();
+			ids.forEach(members::add);
+			for (JsonNode row : design.path("rows")) {
+				for (JsonNode area : row) {
+					ArrayNode content = (ArrayNode) area.path("blocks");
+					var places = new ArrayList<Integer>();
+					var found = new ArrayList<JsonNode>();
+					for (int i = 0; i < content.size(); i++) {
+						if (ids.contains(content.get(i).path("id").asString())) {
+							places.add(i);
+							found.add(content.get(i));
+						}
+					}
+					found.sort(Comparator.comparing((JsonNode block) -> block.path("id").asString()));
+					for (int i = 0; i < places.size(); i++) {
+						content.set((int) places.get(i), found.get(i));
+					}
+				}
+			}
+		}
 	}
 
 	/** Whether reading would show nothing, as every block is one to answer with. */
@@ -422,7 +473,8 @@ public final class Asks {
 				// A block is in at most one ask.
 				JsonNode members = asks.get(i).path("blocks");
 				var own = new HashSet<String>();
-				for (int j = 0; j < members.size(); j++) {
+				// Not a list where the ask has a fault of its own.
+				for (int j = 0; members.isArray() && j < members.size(); j++) {
 					String id = members.get(j).asString("");
 					if (content.containsKey(id) && asked.contains(id)) {
 						errors.add(FieldError.duplicate("/design/asks/" + i + "/blocks/" + j));
@@ -431,7 +483,17 @@ public final class Asks {
 				}
 				asked.addAll(own);
 			}
-			checkAsked(design, asked, errors);
+			var used = new HashSet<String>(asked);
+			for (int i = 0; i < asks.size(); i++) {
+				AskKind kind = kinds.get(asks.get(i).path("do").asString(""));
+				for (String id : kind == null ? List.<String>of() : kind.uses(asks.get(i))) {
+					// Only the scale of `place` so far, which is in one ask.
+					if (content.containsKey(id) && !used.add(id)) {
+						errors.add(FieldError.duplicate("/design/asks/" + i + "/on"));
+					}
+				}
+			}
+			checkAsked(design, used, errors);
 			// How many parts an ask has can only be told of one without faults.
 			if (errors.isEmpty() && parts(design) > MAX_PARTS) {
 				errors.add(FieldError.tooMany("/design/asks", MAX_PARTS));
@@ -632,8 +694,10 @@ public final class Asks {
 					blocks.get(name).layout(block, newBlock);
 					String empty = newBlock.size() > 2 ? null
 							: name + design.path("asks").valueStream()
-									.map(ask -> String.valueOf(ask.path("blocks").valueStream()
-											.anyMatch(asked -> asked.asString().equals(id))))
+									.map(ask -> String.valueOf(Stream
+											.concat(ask.path("blocks").valueStream().map(JsonNode::asString),
+													kind(ask).uses(ask).stream())
+											.anyMatch(id::equals)))
 									.collect(Collectors.joining(","));
 					if (collapsed && empty != null && Objects.equals(empty, earlier)) {
 						continue;
@@ -656,9 +720,11 @@ public final class Asks {
 				}
 			});
 			kind(ask).layout(ask, newAsk);
+			kind(ask).rename(ask, newAsk, renamed);
 		}
 		if (design.hasNonNull("minus")) {
 			layout.set("minus", design.get("minus").deepCopy());
+			dropNulls(layout.get("minus"));
 		}
 		return layout;
 	}
