@@ -706,14 +706,39 @@ async function tryPin(lat: number, lon: number) {
 }
 
 describe('A map in the studio', () => {
-  it('says when players see what is chosen, for both ways of choosing', async () => {
-    await start('new', [pinType]);
+  it('has a part for what is right and one for what is marked, and chooses for one at a time', async () => {
+    await startMap();
     await begin(texts.questionType[PIN].name);
-    await sendsFacts();
-    const say = () => page.querySelector('.choose-say')!.textContent!.trim();
-    expect(say()).toBe(studio.map.rightSay);
-    await press(studio.map.mark);
-    expect(say()).toBe(studio.map.markSay);
+    const line = () => page.querySelector('.chooser .line')!.textContent!.trim();
+    const pressed = (label: string) => button(label).getAttribute('aria-pressed');
+    expect(line()).toBe(studio.map.lineCountry);
+    expect(pressed(studio.map.rightPick)).toBe('true');
+
+    await press(studio.map.markPick);
+    expect(line()).toBe(studio.map.lineMark);
+    expect(pressed(studio.map.rightPick)).toBe('false');
+    await find('Bur');
+    await choose('Burkina Faso');
+    expect(page.querySelector('.marks .chip')!.textContent).toContain('Burkina Faso');
+    expect(page.querySelector('.answer')).toBeNull();
+
+    await press(studio.map.rightPick);
+    await press(studio.map.pressPlace);
+    expect(line()).toBe(studio.map.linePlace);
+  });
+
+  it('takes no press on the map of a saved question until a part is chosen', async () => {
+    const design = structuredClone(pinType.design) as Design;
+    design.rows[0][0].blocks[0].text = 'Where?';
+    design.asks[0].right = { area: 'BF' };
+    await startMap('one', { ...stored, design });
+    expect(page.querySelector('.chooser .line')!.textContent).toContain(studio.map.lineIdle);
+    await pressMap(30, 10);
+    expect(page.querySelector('.answer')!.textContent).toContain('Burkina Faso');
+
+    await press(studio.map.change);
+    await pressMap(30, 10);
+    expect(page.querySelector('.answer')!.textContent).toContain(studio.map.point);
   });
 
   it('asks where Burkina Faso is, with a sentence and a search', async () => {
@@ -752,7 +777,7 @@ describe('A map in the studio', () => {
     await add(studio.addMap);
     await find('Bur');
     await choose('Burkina Faso');
-    expect(page.querySelector('.marks-say')!.textContent).toContain(studio.map.marksSay);
+    expect(page.querySelector('.marks-say')!.textContent).toContain(studio.map.markSay);
 
     await press(studio.areaUnder);
     page.querySelectorAll<HTMLInputElement>('app-studio-areas [role=switch]')[1].click();
@@ -776,7 +801,7 @@ describe('A map in the studio', () => {
     // A press on what is marked takes the mark away.
     await press(studio.keepChanging);
     await pressMap(12, -1.5);
-    expect(page.querySelector('.marks')).toBeNull();
+    expect(page.querySelector('.marks .chip')).toBeNull();
   });
 
   it('takes a place with its two distances, and only one when a part of a point is none', async () => {

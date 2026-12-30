@@ -92,6 +92,33 @@
   overflow-y: auto;
 }
 
+/* The part that is chosen for now has a heavier edge, as has the map it is done on. */
+.role,
+.chooser {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-medium);
+}
+.role.active,
+.chooser.active {
+  border-width: 3px;
+  border-color: var(--color-accent);
+}
+.role > .button {
+  align-self: flex-start;
+}
+.role > .button[aria-pressed='true'] {
+  background: var(--color-accent-wash);
+}
+h4 {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
 .pair {
   display: flex;
   flex-wrap: wrap;

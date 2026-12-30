@@ -181,7 +181,7 @@ test('maps made in the studio are played by two phones', async ({ browser, page 
       await page.getByRole('button', { name: 'Add question' }).click();
       await page.getByRole('button', { name: /^Pin on the map A question/ }).click();
       await sentence.fill(question);
-      await find(/What is right/, answer, hit);
+      await find(/Search the map/, answer, hit);
       await page.getByRole('button', { name: layer }).click();
       await save();
     }
@@ -193,7 +193,7 @@ test('maps made in the studio are played by two phones', async ({ browser, page 
     const added = page.locator('section.area').last();
     await added.getByRole('button', { name: 'Add', exact: true }).click();
     await page.getByRole('menuitem', { name: /^Map/ }).click();
-    await find(/Mark something/, 'Norway', /^Norway Country/);
+    await find(/Search the map/, 'Norway', /^Norway Country/);
     await page.getByRole('button', { name: 'Names of countries' }).click();
     const answers = page.locator('section.area.click textarea');
     for (const [index, name] of ['Norway', 'Sweden', 'Finland', 'Iceland'].entries()) {
