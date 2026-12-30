@@ -23,6 +23,8 @@
     <div class="answer">
       <app-icon name="check" />
       <strong>{{ nameOf(right) }}</strong>
+      @let kind = kindOf(right);
+      <span class="small">{{ kind.key | translate: kind }}</span>
       <button type="button" class="button clear" (click)="clear()">
         {{ 'studio.map.change' | translate }}
       </button>
@@ -71,40 +73,43 @@
   }
 }
 
-<div class="field">
-  <label [for]="'find-' + at">{{
-    (marking() ? 'studio.map.findMark' : 'studio.map.findRight') | translate
-  }}</label>
-  <input
-    class="input find"
-    [id]="'find-' + at"
-    autocomplete="off"
-    [placeholder]="'studio.map.findHint' | translate"
-    [value]="written()"
-    (input)="search($any($event.target).value)"
-    (keydown.enter)="$event.preventDefault(); found()?.length && take(found()![0])"
-  />
-  <ul class="found">
-    @for (hit of found() ?? []; track $index) {
-      <li>
-        <button type="button" [attr.aria-pressed]="isMarked(hit)" (click)="take(hit)">
-          <strong>{{ hit.name }}</strong>
-          <span class="small soft">{{ hit.within }}</span>
-          @if (isMarked(hit)) {
-            <span class="small"
-              ><app-icon name="check" />{{ 'studio.map.marked' | translate }}</span
-            >
-          }
-        </button>
-      </li>
-    }
-  </ul>
-  <p class="small soft" role="status">
-    @if (found()?.length === 0) {
-      {{ 'studio.map.nothing' | translate }}
-    }
-  </p>
-</div>
+@if (marking() || !ask()?.right) {
+  <div class="field">
+    <label [for]="'find-' + at">{{
+      (marking() ? 'studio.map.findMark' : 'studio.map.findRight') | translate
+    }}</label>
+    <input
+      class="input find"
+      [id]="'find-' + at"
+      autocomplete="off"
+      [placeholder]="'studio.map.findHint' | translate"
+      [value]="written()"
+      (input)="search($any($event.target).value)"
+      (keydown.enter)="$event.preventDefault(); found()?.length && take(found()![0])"
+    />
+    <ul class="found">
+      @for (hit of found() ?? []; track $index) {
+        <li>
+          <button type="button" [attr.aria-pressed]="isMarked(hit)" (click)="take(hit)">
+            <strong>{{ hit.name }}</strong>
+            @let kind = kindOf(hit, hit.within);
+            <span class="small soft">{{ kind.key | translate: kind }}</span>
+            @if (isMarked(hit)) {
+              <span class="small"
+                ><app-icon name="check" />{{ 'studio.map.marked' | translate }}</span
+              >
+            }
+          </button>
+        </li>
+      }
+    </ul>
+    <p class="small soft" role="status">
+      @if (found()?.length === 0) {
+        {{ 'studio.map.nothing' | translate }}
+      }
+    </p>
+  </div>
+}
 
 <div class="ask" role="group" [attr.aria-label]="'studio.map.press' | translate">
   <span class="strong">{{ 'studio.map.press' | translate }}</span>

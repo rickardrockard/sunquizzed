@@ -212,6 +212,17 @@ export class StudioMap {
     );
   }
 
+  /** What a thing on the map is, as the key of a text and the country it names. */
+  protected kindOf(target: Target, within?: string | null): { key: string; name: string } {
+    if (!('area' in target)) {
+      return { key: within ? 'studio.map.townIn' : 'studio.map.place', name: within ?? '' };
+    }
+    const country = countryOf(target.area);
+    return country
+      ? { key: 'studio.map.regionIn', name: this.nameOf({ area: country }) }
+      : { key: 'studio.map.country', name: '' };
+  }
+
   protected isMarked(found: Found): boolean {
     return this.marking() && this.marks().some((mark) => this.alike(mark, found));
   }

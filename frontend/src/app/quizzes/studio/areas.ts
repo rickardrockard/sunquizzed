@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -42,7 +43,7 @@ type What = 'answer' | 'text' | 'picture' | 'map';
 /** The areas of the question as the host builds them. */
 @Component({
   selector: 'app-studio-areas',
-  imports: [AnswerMark, BlockMenu, Icon, StudioMap, TranslatePipe],
+  imports: [AnswerMark, BlockMenu, Icon, NgTemplateOutlet, StudioMap, TranslatePipe],
   templateUrl: './areas.html',
   styleUrls: ['./areas.css', './seg.css', './switch.css'],
 })

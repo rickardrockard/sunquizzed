@@ -380,7 +380,7 @@
       "insideOnly": "Only a pin inside the border counts.",
       "findRight": "What is right?",
       "findMark": "Mark something on the map (if you like)",
-      "findHint": "Search for a country, region or town, or press the map",
+      "findHint": "Country, region or town",
       "marked": "Marked. Press to unmark.",
       "nothing": "Nothing has that name. Press the map instead.",
       "press": "A press on land chooses",
@@ -422,7 +422,11 @@
         "townNames": "Names of towns",
         "water": "Rivers and lakes",
         "around": "The countries around"
-      }
+      },
+      "country": "Country",
+      "regionIn": "Region in {{name}}",
+      "townIn": "Town in {{name}}",
+      "place": "Place"
     }
   },
   "trial": {

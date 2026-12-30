@@ -677,6 +677,8 @@ describe('A map in the studio', () => {
     await choose('Burkina Faso');
     expect(todo()).toContain(studio.ready);
     expect(page.textContent).toContain(studio.map.insideOnly);
+    expect(page.querySelector('.answer')!.textContent).toContain(studio.map.country);
+    expect(page.querySelector('.find')).toBeNull();
 
     const sent = await sentQuestion();
     const { rows, asks } = sent.request.body.design;

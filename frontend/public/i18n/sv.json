@@ -1145,7 +1145,7 @@
       "insideOnly": "Bara en nål innanför gränsen räknas.",
       "findRight": "Vad är rätt?",
       "findMark": "Markera något på kartan (om du vill)",
-      "findHint": "Sök land, region eller stad, eller klicka på kartan",
+      "findHint": "Land, region eller stad",
       "marked": "Markerad. Tryck för att avmarkera.",
       "nothing": "Hittar inget med det namnet. Klicka på kartan i stället.",
       "press": "Ett klick på land väljer",
@@ -1187,7 +1187,11 @@
         "townNames": "Städers namn",
         "water": "Floder och sjöar",
         "around": "Länderna runt om"
-      }
+      },
+      "country": "Land",
+      "regionIn": "Region i {{name}}",
+      "townIn": "Stad i {{name}}",
+      "place": "Plats"
     }
   },
   "trial": {

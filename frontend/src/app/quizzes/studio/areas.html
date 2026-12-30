@@ -71,6 +71,33 @@
             [class.mapped]="block.block === 'map'"
             [attr.data-block]="block.id"
           >
+            <ng-template #acts>
+              <span class="acts">
+                @if (area.blocks.length > 1) {
+                  <button
+                    type="button"
+                    class="tool up"
+                    [attr.aria-label]="'studio.' + what + 'Up' | translate: params"
+                    [attr.aria-disabled]="i === 0"
+                    (click)="blockUp(block)"
+                  >
+                    <app-icon name="up" />
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="tool remove"
+                  [attr.aria-label]="'studio.' + what + 'Remove' | translate: params"
+                  (click)="removeBlock(area, block)"
+                >
+                  <app-icon name="cross" />
+                </button>
+              </span>
+            </ng-template>
+            @if (block.block === 'map') {
+              <span class="kind"><app-icon name="map" />{{ 'studio.addMap' | translate }}</span>
+              <ng-container [ngTemplateOutlet]="acts" />
+            }
             @if (picks(area)) {
               <app-answer-mark [index]="k" />
             }
@@ -132,27 +159,9 @@
                 <span class="ring"><app-icon name="check" /></span>{{ 'studio.right' | translate }}
               </button>
             }
-            <span class="acts">
-              @if (area.blocks.length > 1) {
-                <button
-                  type="button"
-                  class="tool up"
-                  [attr.aria-label]="'studio.' + what + 'Up' | translate: params"
-                  [attr.aria-disabled]="i === 0"
-                  (click)="blockUp(block)"
-                >
-                  <app-icon name="up" />
-                </button>
-              }
-              <button
-                type="button"
-                class="tool remove"
-                [attr.aria-label]="'studio.' + what + 'Remove' | translate: params"
-                (click)="removeBlock(area, block)"
-              >
-                <app-icon name="cross" />
-              </button>
-            </span>
+            @if (block.block !== 'map') {
+              <ng-container [ngTemplateOutlet]="acts" />
+            }
           </div>
         } @empty {
           <p class="soft">{{ 'studio.emptyArea' | translate }}</p>
