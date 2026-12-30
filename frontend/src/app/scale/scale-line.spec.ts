@@ -130,6 +130,18 @@ describe('a scale on a phone', () => {
     expect(sent).toEqual([]);
   });
 
+  it('offers nothing to take while the question is read', async () => {
+    await show({ locked: false });
+    fixture.componentRef.setInput(
+      'things',
+      things.map(({ id }) => ({ id, hidden: true })),
+    );
+    await fixture.whenStable();
+
+    expect(page.querySelector('.held .thing')).toBeNull();
+    expect(page.textContent).not.toContain('All are placed.');
+  });
+
   it('keeps a draft that comes from the server', async () => {
     await show({ places: { b: 1989 } });
 

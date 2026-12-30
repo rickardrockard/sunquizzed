@@ -61,6 +61,8 @@
 .line {
   position: relative;
   cursor: pointer;
+  /* A tap would otherwise shade the whole line. */
+  -webkit-tap-highlight-color: transparent;
 }
 svg {
   display: block;

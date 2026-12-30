@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { close, open, page, render, request, until } from '../../testing/harness';
 import { accept, send, useFakeSockets } from '../../testing/live-server';
 import { GameState } from '../game-state';
-import { GLANCE } from '../settle';
 import { Design } from './design';
 
 const PIN = '482913';

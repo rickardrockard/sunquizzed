@@ -21,17 +21,12 @@
             <app-thing-name [thing]="thing" [number]="number(thing)" />
           </button>
           @if (left() > 1) {
-            <button
-              type="button"
-              class="button another"
-              (pointerup)="button($event, another)"
-              (click)="button($event, another)"
-            >
+            <button type="button" class="button another" (click)="another()">
               {{ 'scale.another' | translate }}
             </button>
           }
         }
-      } @else {
+      } @else if (!reading()) {
         <p class="soft">{{ 'scale.allPlaced' | translate }}</p>
       }
     </div>
@@ -56,8 +51,7 @@
               ? ('scale.toward' | translate: { end: scale().low })
               : ('scale.lower' | translate)
           "
-          (pointerup)="button($event, lower)"
-          (click)="button($event, lower)"
+          (click)="nudge(-1)"
         >
           <app-icon name="minus" />
         </button>
@@ -80,8 +74,7 @@
               ? ('scale.toward' | translate: { end: scale().high })
               : ('scale.higher' | translate)
           "
-          (pointerup)="button($event, higher)"
-          (click)="button($event, higher)"
+          (click)="nudge(1)"
         >
           <app-icon name="plus" />
         </button>

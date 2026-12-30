@@ -574,3 +574,35 @@ describe('A free text question in the history', () => {
     expect(pairs[1]).toBe(`Sweden ${en.board.goesWith} Stockholm You had: Copenhagen`);
   });
 });
+
+describe('A scale in a played game', () => {
+  it('shows where one placed, what is right and, where saved, the points', async () => {
+    await open('/history/played/g22');
+    await answer('GET', '/api/results/played/g22', {
+      ...game(22),
+      questions: [
+        {
+          number: 1,
+          maxPoints: 100,
+          design: {
+            rows: [
+              [{ id: 'a1', blocks: [{ id: 's', block: 'scale', min: 1900, max: 2000 }] }],
+              [{ id: 'a2', blocks: [{ id: 'b1', block: 'text', text: 'Moon landing' }] }],
+            ],
+            asks: [{ id: 'k1', do: 'place', blocks: ['b1'], on: 's', rule: 'near' }],
+          },
+          solution: { k1: { b1: 1969 } },
+          answer: { k1: { b1: 1967 } },
+          share: 0.9,
+          points: 90,
+        },
+      ],
+    });
+    await answerTypes();
+    await until(() => expect(page.querySelector('app-scale-line')).not.toBeNull());
+
+    expect(page.querySelector('app-scale-line')!.textContent!.replace(/\s+/g, ' ')).toContain(
+      'Right: 1969 You: 1967 2 off +90',
+    );
+  });
+});

@@ -69,10 +69,7 @@ export class ScaleLine {
   private readonly em = signal(16);
   protected readonly said = signal('');
   private drag: Drag | null = null;
-  /**
-   * Where a finger or button went down on the line. Presses are told by `pointerup`, as Chromium
-   * may drop the `click` of a tap that comes soon after a drag by touch.
-   */
+  /** Where a finger or button went down on the line: not a press if it moves, as to scroll. */
   private tapped: { pointer: number; x: number; y: number } | null = null;
 
   protected readonly ruler = computed(() => ruler(this.scale()));
@@ -82,10 +79,12 @@ export class ScaleLine {
     this.things().filter((thing) => this.current()[thing.id] === undefined),
   );
   protected readonly left = computed(() => this.unplaced().length);
+  /** While the question is read, there is nothing to take yet. */
+  protected readonly reading = computed(() => this.things().some((thing) => thing.hidden));
   protected readonly held = computed(() => {
     const unplaced = this.unplaced();
     const picked = this.things().find((thing) => thing.id === this.picked());
-    return picked ?? unplaced[this.skipped() % unplaced.length] ?? null;
+    return this.reading() ? null : (picked ?? unplaced[this.skipped() % unplaced.length] ?? null);
   });
   protected readonly fine = computed(() => {
     const id = this.last();
@@ -246,34 +245,10 @@ export class ScaleLine {
     }
   }
 
-  /**
-   * A button's press: by `pointerup`, for the same reason as on the line, and by the `click` without
-   * a pointer of the keyboard and screen readers.
-   */
-  protected button(event: MouseEvent, action: () => void): void {
-    if (event.type === 'click' ? event.detail !== 0 : event.button) {
-      return;
-    }
-    const box = (event.currentTarget as Element).getBoundingClientRect();
-    // A finger that has slid off the button does not press it.
-    const off =
-      event.type === 'pointerup' &&
-      box.width > 0 &&
-      (event.clientX < box.left ||
-        event.clientX > box.right ||
-        event.clientY < box.top ||
-        event.clientY > box.bottom);
-    if (!off) {
-      action();
-    }
-  }
-
-  protected readonly another = (): void => {
+  protected another(): void {
     this.picked.set(null);
     this.skipped.update((count) => count + 1);
-  };
-  protected readonly lower = (): void => this.nudge(-1);
-  protected readonly higher = (): void => this.nudge(1);
+  }
 
   /** A press on a thing takes it up, or puts it down again. */
   private pick(id: string): void {
@@ -324,7 +299,7 @@ export class ScaleLine {
     this.say(thing.id);
   }
 
-  private nudge(steps: number): void {
+  protected nudge(steps: number): void {
     const fine = this.fine();
     if (fine) {
       this.set(fine.thing.id, this.ruler().step(fine.value, steps));
