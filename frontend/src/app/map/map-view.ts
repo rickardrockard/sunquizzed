@@ -21,6 +21,9 @@ import { useMapTexts } from './texts';
 
 /** Pixels per degree from which a press places a pin well enough, away from a border. */
 const NEAR = 44;
+/** A map lower than this has its buttons in a row, see the styles; and how much they cover. */
+const LOW = 176;
+const BUTTONS = 56;
 /** How near a border must be to the finger for a press to come closer still, in pixels. */
 const FINGER = 24;
 /** No map comes closer than this across its width, in km. */
@@ -281,7 +284,9 @@ export class MapView {
       countries: [...new Set([...(country ? [country] : []), ...areas])],
       places:
         layers.some((layer) => ['capitals', 'towns', 'townNames'].includes(layer)) ||
-        chosen.some((id) => /^p\d/.test(id)),
+        chosen.some((id) => /^p\d/.test(id)) ||
+        // Their names are looked up by id, not taken from the mark.
+        (!!Object.keys(this.looks()).length && !!marks?.some((mark) => 'place' in mark)),
       water: layers.includes('water'),
       names: layers.includes('townNames') && (asked || !!marks?.length),
     });
@@ -569,12 +574,11 @@ export class MapView {
   /** What is shown from the start: the map's view, or what is right and most pins. */
   private home(): Camera {
     const right = untracked(this.right);
-    if (!right || untracked(this.use) === 'press') {
-      return this.fit(untracked(this.map).view);
-    }
-    const area = 'area' in right ? this.data.shape(right.area) : undefined;
-    if ('area' in right && !area) {
-      return this.fit(untracked(this.map).view);
+    const area = right && 'area' in right ? this.data.shape(right.area) : undefined;
+    if (!right || untracked(this.use) === 'press' || ('area' in right && !area)) {
+      // In a low map the three buttons lie in a row at the top: what is shown goes below them.
+      const low = untracked(this.use) !== 'still' && this.height < LOW;
+      return this.fit(untracked(this.map).view, 0, low ? BUTTONS : 0);
     }
     const centre = 'area' in right ? { lon: area!.at[0], lat: area!.at[1] } : right;
     const box = area

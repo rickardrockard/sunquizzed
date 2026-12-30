@@ -447,7 +447,8 @@ export function paint(
       c.closePath();
       c.fill();
       c.stroke();
-      if (mark.name) {
+      // A mark that is named has its label from the place's id, in the player's language.
+      if (mark.name && !scene.looks[markId(mark)]) {
         write(mark.name, [ax + 14 * u, ay], 13, 700, 'left', true);
       }
     }

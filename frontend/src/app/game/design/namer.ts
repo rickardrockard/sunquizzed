@@ -115,6 +115,9 @@ import { SuggestField } from './suggest-field';
       gap: var(--space-3);
       min-height: var(--size-target);
     }
+    .d-row .button {
+      flex: none;
+    }
     app-suggest-field + .d-row {
       margin-top: var(--space-1);
     }
