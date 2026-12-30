@@ -108,6 +108,17 @@ class NameDesignTest {
 		assertThat(errors).extracting(FieldError::pointer, FieldError::code).containsExactly(tuple(pointer, code));
 	}
 
+	/** Marks with faults are not expanded beside a set. */
+	@Test
+	void tooManyFaultyMarksBesideASetAreAFault() {
+		String marks = java.util.stream.Stream.generate(() -> "{\"area\":{}}").limit(101)
+				.collect(java.util.stream.Collectors.joining(","));
+
+		assertThat(asks.check(json(set("{\"what\":\"regions\",\"of\":\"SE\"},\"marks\":[" + marks + "]")),
+				errors)).isNull();
+		assertThat(errors).extracting(FieldError::code).containsExactly("too_many");
+	}
+
 	@Test
 	void eachMarkIsAPartThatIsRightWrongOrMissed() {
 		var design = json(MARKS);
@@ -129,6 +140,8 @@ class NameDesignTest {
 			"{\"k1\":{\"SE\":\"SE\"}};/answer/k1/SE;unknown",
 			"{\"k1\":{\"BF\":\"ZZ\"}};/answer/k1/BF;unknown",
 			"{\"k1\":{\"BF\":7}};/answer/k1/BF;unknown",
+			// A place is marked, so any place may be chosen, but not the list itself.
+			"{\"k1\":{\"BF\":\"places\"}};/answer/k1/BF;unknown",
 			// No region is marked, so none can be chosen.
 			"{\"k1\":{\"BF\":\"SE-M\"}};/answer/k1/BF;unknown" })
 	void aFaultOfAnAnswerIsNamed(String answer, String pointer, String code) {
