@@ -362,10 +362,11 @@ export class PracticePage {
   }
 
   protected pick(answer: DesignAnswer): void {
-    if (this.busy() || this.entry()?.sent || this.tooSoon()) {
+    const send = !this.designButton() && !this.many();
+    // What is typed is kept at once; only a press that answers may have been meant for something else.
+    if (this.busy() || this.entry()?.sent || (send && this.tooSoon())) {
       return;
     }
-    const send = !this.designButton() && !this.many();
     this.change({ answer });
     if (send) {
       this.judge();

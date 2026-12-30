@@ -115,6 +115,17 @@
             />
           }
         }
+        <!-- Under the question, where it takes no room from what answers it. -->
+        @if (question() && !entry()!.sent) {
+          <button
+            type="button"
+            class="button quiet show"
+            [attr.aria-disabled]="!!busy()"
+            (click)="show()"
+          >
+            {{ 'practice.show' | translate }}
+          </button>
+        }
       }
     </div>
     <div class="bar">
@@ -213,21 +224,16 @@
           {{ (last() ? 'practice.result' : 'practice.next') | translate }}
         </button>
       } @else if (question() && !entry()!.sent) {
-        <div class="pair">
-          @if (question()!.stepCount; as count) {
-            <button
-              type="button"
-              class="button"
-              [attr.aria-disabled]="entry()!.step >= count || !!busy()"
-              (click)="nextClue()"
-            >
-              {{ 'practice.clue' | translate }}
-            </button>
-          }
-          <button type="button" class="button" [attr.aria-disabled]="!!busy()" (click)="show()">
-            {{ 'practice.show' | translate }}
+        @if (question()!.stepCount; as count) {
+          <button
+            type="button"
+            class="button wide"
+            [attr.aria-disabled]="entry()!.step >= count || !!busy()"
+            (click)="nextClue()"
+          >
+            {{ 'practice.clue' | translate }}
           </button>
-        </div>
+        }
         @if (submit(); as button) {
           <button
             type="button"
