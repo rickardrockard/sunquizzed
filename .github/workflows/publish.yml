@@ -16,6 +16,7 @@ permissions:
 jobs:
   # main is not tested after a merge, so the tagged commit is tested here.
   checks:
+    if: github.event_name != 'pull_request'
     uses: ./.github/workflows/ci.yml
     with:
       release: true
