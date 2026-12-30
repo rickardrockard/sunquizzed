@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { test } from '../host';
 
-const TRUE_OR_FALSE = 'aa69e2f4-b35f-41c8-ab8b-4b4d17367812';
+const MULTIPLE_CHOICE = '0d7835a3-52f2-4291-9a76-09498e903d3f';
 
 /** A question of a type, and one with a design. */
 let quiz: { id: string; title: string };
@@ -18,10 +18,17 @@ test.beforeEach(async ({ request }) => {
     {
       ...timing,
       id: randomUUID(),
-      typeId: TRUE_OR_FALSE,
-      content: [{ text: 'Vänern is the larger lake.' }],
-      input: {},
-      scoring: { correct: ['true'] },
+      typeId: MULTIPLE_CHOICE,
+      content: [{ text: 'Which are capitals?' }],
+      input: {
+        options: [
+          { id: 'a', text: 'Oslo' },
+          { id: 'b', text: 'Bergen' },
+          { id: 'c', text: 'Stockholm' },
+          { id: 'd', text: 'Gothenburg' },
+        ],
+      },
+      scoring: { correct: ['a', 'c'] },
     },
     {
       ...timing,
@@ -58,12 +65,13 @@ test.afterEach(async ({ request }) => {
 });
 
 test('a host tries a whole quiz alone, and nothing of it stays', async ({ page, request }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await // Taller than the phone's frame: what a page takes from the window must not reach into it.
+  await page.setViewportSize({ width: 1920, height: 1200 });
   await page.goto(`/quizzes/${quiz.id}`);
   await page.getByRole('button', { name: 'Try', exact: true }).click();
 
-  const phone = page.frameLocator('iframe.phone');
-  const screen = page.frameLocator('iframe.screen');
+  const phone = page.frameLocator('iframe[data-side="phone"]');
+  const screen = page.frameLocator('iframe[data-side="screen"]');
   // A button that has just appeared takes no press for a moment.
   const press = async (button: ReturnType<typeof screen.getByRole>) => {
     await expect(button).toBeVisible();
@@ -71,7 +79,11 @@ test('a host tries a whole quiz alone, and nothing of it stays', async ({ page, 
     await button.click();
   };
 
-  await press(phone.getByRole('button', { name: /True/ }));
+  await press(phone.getByRole('button', { name: /Oslo/ }));
+  await expect(page.locator('iframe[data-side="phone"]')).toBeInViewport({ ratio: 1 });
+  const send = phone.getByRole('button', { name: 'Send 1 answer' });
+  await expect(send).toBeInViewport({ ratio: 1 });
+  await press(send);
   await press(screen.getByRole('button', { name: 'Show the leaderboard' }));
   await press(screen.getByRole('button', { name: 'Next question' }));
   await press(phone.getByRole('button', { name: /Norway/ }));
@@ -86,7 +98,7 @@ test('a host tries a whole quiz alone, and nothing of it stays', async ({ page, 
   );
 
   await page.getByRole('button', { name: 'Start over' }).click();
-  await expect(phone.getByRole('button', { name: /True/ })).toBeVisible();
+  await expect(phone.getByRole('button', { name: /Oslo/ })).toBeVisible();
   await page.getByRole('link', { name: 'Back to the quiz' }).click();
   await expect(page).toHaveURL(`${new URL(page.url()).origin}/quizzes/${quiz.id}`);
   await expect(page.getByRole('heading', { level: 1, name: quiz.title })).toBeVisible();
@@ -94,7 +106,7 @@ test('a host tries a whole quiz alone, and nothing of it stays', async ({ page, 
   // On a phone the bar is one row.
   await page.setViewportSize({ width: 320, height: 568 });
   await page.getByRole('button', { name: 'Try', exact: true }).click();
-  await expect(phone.getByRole('button', { name: /True/ })).toBeVisible();
+  await expect(phone.getByRole('button', { name: /Oslo/ })).toBeVisible();
   const tops = await page
     .locator('app-trial header .button:visible')
     .evaluateAll((buttons) =>
