@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 import org.springframework.stereotype.Component;
 
@@ -72,6 +73,11 @@ class NameAsk implements AskKind {
 	}
 
 	@Override
+	public List<String> partIds(JsonNode ask, Map<String, JsonNode> blocks) {
+		return marks(ask, blocks).stream().map(MapBlock::markId).toList();
+	}
+
+	@Override
 	public int partCount(JsonNode ask, Map<String, JsonNode> blocks) {
 		return marks(ask, blocks).size();
 	}
@@ -88,7 +94,8 @@ class NameAsk implements AskKind {
 			return null;
 		}
 		List<JsonNode> marks = marks(ask, blocks);
-		var ids = new LinkedHashSet<String>();
+		// By id, as for `place`.
+		var ids = new TreeSet<String>();
 		marks.forEach(mark -> ids.add(MapBlock.markId(mark)));
 		int faults = errors.size();
 		refuseOthers(sent, ids, pointer, errors);

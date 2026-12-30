@@ -32,7 +32,7 @@ final class Results {
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record PlayedQuestion(int number, int maxPoints, List<JsonNode> content, JsonNode input, JsonNode design,
 			JsonNode solution, JsonNode answer, Double share, Integer points, Integer right, Integer wrong,
-			Integer missed) {
+			Integer missed, JsonNode shares) {
 	}
 
 	record Hosted(UUID gameId, Instant finishedAt, String quizTitle, int playerCount, int questionsPlayed,

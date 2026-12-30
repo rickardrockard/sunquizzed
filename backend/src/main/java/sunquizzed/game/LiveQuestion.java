@@ -77,10 +77,20 @@ record LiveQuestion(UUID typeId, Timing timing, Duration timeLimit, Duration rea
 		return design != null ? types.asks().judge(design, answers, rulings) : types.judge(input, scoring, answers);
 	}
 
-	/** The points for an answer that has been judged. */
-	int points(QuestionTypes types, Verdict verdict, Duration elapsed) {
-		return verdict.tally() != null ? types.points(maxPoints, verdict.tally(), design.path("minus"))
-				: types.points(maxPoints, verdict.share(), timing, elapsed, timeLimit, 0);
+	/** At how many steps it comes: more than 1 only for a design with clues (ADR 0029). */
+	int steps(QuestionTypes types) {
+		return design != null ? types.asks().steps(design) : 1;
+	}
+
+	/** What a right part, or a right answer, gives at a step. */
+	int maxPoints(int step) {
+		return step > 1 ? design.path("stepPoints").path(step - 2).asInt() : maxPoints;
+	}
+
+	/** The points for an answer that has been judged, which arrived at {@code step}. */
+	int points(QuestionTypes types, Verdict verdict, Duration elapsed, int step) {
+		return verdict.tally() != null ? types.points(maxPoints(step), verdict.tally(), design.path("minus"))
+				: types.points(maxPoints(step), verdict.share(), timing, elapsed, timeLimit, 0);
 	}
 
 	boolean ruledByHost(QuestionTypes types) {

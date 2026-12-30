@@ -185,6 +185,26 @@ class PartsTest {
 		assertThat(json(stored.design()).path("minus")).isEqualTo(json("{\"wrong\":10,\"missed\":5}"));
 	}
 
+	@ParameterizedTest
+	@CsvSource({ "best", "''" })
+	void anAskThatIsNotKnownIsAFaultWhateverItsBlocksAre(String kind) {
+		String design = DESIGN.replace("\"id\":\"k1\",\"do\":\"type\",\"blocks\":[\"f\"]",
+				"\"id\":\"k1\",\"do\":\"%s\",\"blocks\":{\"a\":1}".formatted(kind));
+
+		asks.check(json(design), errors);
+
+		assertThat(errors).extracting(FieldError::pointer).contains("/design/asks/0/do");
+	}
+
+	@Test
+	void aFieldThatIsNullIsNotStored() {
+		JsonNode stored = asks.check(json(DESIGN.replace("\"minus\":{\"wrong\":10,\"missed\":5}", "\"minus\":null")
+				.replace("\"unit\":\"metres\"", "\"unit\":null,\"list\":null")), errors);
+
+		assertThat(errors).isEmpty();
+		assertThat(stored.toString()).doesNotContain("null", "minus");
+	}
+
 	@Test
 	void atMost250Parts() {
 		AskKind many = new ClickAsk() {

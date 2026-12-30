@@ -152,11 +152,11 @@ class NameDesignTest {
 
 	@Test
 	void theNamesOfWhatIsMarkedAreHiddenUntilTheQuestionIsClosed() {
-		var open = asks.shown(json(MARKS), false, false).at("/rows/0/0/blocks/0");
+		var open = asks.shown(json(MARKS), false, false, 1).at("/rows/0/0/blocks/0");
 
 		assertThat(open.path("layers").toString()).isEqualTo("[\"borders\"]");
 		assertThat(open.path("marks").toString()).doesNotContain("Town");
-		assertThat(asks.shown(json(MARKS), false, true).toString()).contains("\"names\"", "townNames", "Town");
+		assertThat(asks.shown(json(MARKS), false, true, 1).toString()).contains("\"names\"", "townNames", "Town");
 	}
 
 	@Test
