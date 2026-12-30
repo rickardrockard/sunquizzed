@@ -1,5 +1,6 @@
 import type { Pin, Target, View } from '../../map/map';
 import type { Places } from '../../scale/scale';
+import type { Part } from '../blocks/parts-player';
 
 /** A question's design as the server stores and sends it, see docs/contracts/studio.md. */
 
@@ -19,6 +20,13 @@ export interface DesignBlock {
   file?: string;
   width?: number;
   height?: number;
+  /** Of a sound or video, set by the server; a picture has none. */
+  kind?: 'sound' | 'video';
+  /**
+   * The parts that are played, in this order; without any, all of the file. One still to come as a
+   * clue has `step` and `hidden`, and no times.
+   */
+  parts?: (Partial<Part> & { step?: number; hidden?: boolean })[];
   /** A map, see `MapBlock`. */
   view?: View;
   country?: string;
