@@ -2,22 +2,9 @@
 
 Notes for planned milestones, and ideas that are not planned. The user decides when an idea moves to the roadmap.
 
-## Turn GitHub's checks on: when the repository is public
-
-Decided by the user (2026-12-30). At the same time, turn on "Private vulnerability reporting" (Settings, Security), which `SECURITY.md` refers to.
-
-1. `gh api -X PUT repos/rickardrockard/sunquizzed/actions/permissions -F enabled=true -f allowed_actions=all`
-2. Make a ruleset "main: green checks" for `main`, active: changes only by pull request, squash merges, no force-push or deletion, and every job of `ci.yml` as a required check, on an up-to-date branch.
-3. `gh workflow run ci.yml` runs all jobs on `main`. `images` must pass with Buildx.
-4. Verify with small pull requests:
-   - A draft runs nothing. Marked ready, it cannot be merged until the new checks finish.
-   - A change in `docs/` runs only `check`, and can be merged. One in only `frontend/README.md` runs `frontend`.
-   - A failed job blocks the merge, and so does a failed `check`.
-   - A merge runs no tests on `main`, and the next pull request finds its caches.
-5. In `docs/process.md`: remove the section on tests that run locally. GitHub then makes the one full run instead of the reviewer. Authors open pull requests as drafts, and mark them ready when they want the checks: a full run takes about 20 minutes of machine time.
-
 ## Notes for later milestones
 
+- From the review of M10-15 (rare): two requests for an invite at the moment their account is deleted could deadlock; PostgreSQL ends one, and it can be sent again (`Invites.createOwn`).
 - From going online (M9), not planned:
   - the upload speed at home: a 300 kB image to 200 players takes about 5 s at 100 Mbit/s and 24 s at 20 Mbit/s. A smaller copy for phones can be made from the stored image
   - worth a review of their own: attacks from very many addresses; keeping system packages in the images up to date; unusual sound and video files; privacy law, which matters if a school uses the app
