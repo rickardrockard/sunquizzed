@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -24,13 +25,22 @@ class MediaCleanup {
 	private final ScheduledExecutorService worker = Executors
 			.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("media-cleanup").daemon().factory());
 
-	MediaCleanup(MediaService media) {
+	private final boolean enabled;
+
+	/**
+	 * @param enabled always, except in tests: several applications there share a database and not a
+	 * folder, so that one would remove the rows of another's files
+	 */
+	MediaCleanup(MediaService media, @Value("${sunquizzed.media.tidy:true}") boolean enabled) {
 		this.media = media;
+		this.enabled = enabled;
 	}
 
 	@EventListener(ApplicationReadyEvent.class)
 	void start() {
-		worker.scheduleWithFixedDelay(this::run, 0, INTERVAL.toSeconds(), TimeUnit.SECONDS);
+		if (enabled) {
+			worker.scheduleWithFixedDelay(this::run, 0, INTERVAL.toSeconds(), TimeUnit.SECONDS);
+		}
 	}
 
 	private void run() {

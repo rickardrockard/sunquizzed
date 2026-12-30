@@ -27,6 +27,33 @@ interface AskKind {
 	 */
 	void check(ObjectNode ask, String pointer, Map<String, JsonNode> blocks, boolean type, List<FieldError> errors);
 
+	/** The other blocks that the ask takes for itself, as the scale that things are placed on. */
+	default List<String> uses(JsonNode ask) {
+		return List.of();
+	}
+
+	/**
+	 * Whether the order of the blocks in the design may tell what is right, so that it is not shown
+	 * before the question is closed.
+	 */
+	default boolean hidesOrder() {
+		return false;
+	}
+
+	/** Adds to the layout of a type the ids that the ask names besides {@code blocks}, as renamed. */
+	default void rename(JsonNode ask, ObjectNode layout, Map<String, String> renamed) {
+	}
+
+	/**
+	 * Checks what the ask names that is no block to answer with, once all asks are known.
+	 *
+	 * @param areas the ids of the areas
+	 * @param asked the ids of the blocks that are in an ask
+	 */
+	default void checkTargets(ObjectNode ask, String pointer, Map<String, JsonNode> blocks, Set<String> areas,
+			Set<String> asked, boolean type, List<FieldError> errors) {
+	}
+
 	/** Adds what the layout of a type keeps of the ask, besides {@code blocks}. */
 	default void layout(JsonNode ask, ObjectNode layout) {
 	}
@@ -43,6 +70,14 @@ interface AskKind {
 	/** How many parts the ask has, at least 1, whatever is answered. */
 	default int partCount(JsonNode ask, Map<String, JsonNode> blocks) {
 		return 1;
+	}
+
+	/**
+	 * What the answer calls each of the {@link #parts}, in their order, or null for an ask whose
+	 * answer is one value, which is one part.
+	 */
+	default List<String> partIds(JsonNode ask, Map<String, JsonNode> blocks) {
+		return null;
 	}
 
 	/**

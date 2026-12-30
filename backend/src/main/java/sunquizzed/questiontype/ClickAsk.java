@@ -43,7 +43,7 @@ class ClickAsk implements AskKind {
 	public void check(ObjectNode ask, String pointer, Map<String, JsonNode> blocks, boolean type, List<FieldError> errors) {
 		Set<String> asked = ids(array(ask.get("blocks")), pointer + "/blocks", MIN_BLOCKS, blocks.keySet(), errors);
 		if (asked != null && asked.stream().anyMatch(id -> blocks.containsKey(id)
-				&& blocks.get(id).path("block").asString("").equals("field"))) {
+				&& Set.of("field", "scale").contains(blocks.get(id).path("block").asString("")))) {
 			errors.add(FieldError.invalid(pointer + "/blocks"));
 		}
 		String pick = string(ask.get("pick"));

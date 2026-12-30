@@ -124,24 +124,24 @@ class MapDesignTest {
 		String layers = "[\"borders\",\"names\",\"townNames\",\"regionNames\",\"capitals\"]";
 		String design = DESIGN.replace("[\"borders\",\"regions\"]", layers);
 
-		assertThat(asks.shown(json(design), true, false).at("/rows/0/0/blocks/1"))
+		assertThat(asks.shown(json(design), true, false, 1).at("/rows/0/0/blocks/1"))
 				.isEqualTo(json("{\"id\":\"m\",\"block\":\"map\",\"hidden\":true}"));
 		assertThat(asks.hidesAll(json(design))).isFalse();
 		for (var told : List.of(List.of("{\"area\":\"BF\"}", "names"), List.of("{\"area\":\"SE-M\"}", "regionNames"),
 				List.of(PLACE, "townNames"))) {
-			JsonNode open = asks.shown(json(design.replace("{\"area\":\"BF\"}", told.get(0))), false, false);
+			JsonNode open = asks.shown(json(design.replace("{\"area\":\"BF\"}", told.get(0))), false, false, 1);
 			assertThat(open.at("/rows/0/0/blocks/1/layers").valueStream().map(JsonNode::asString))
 					.hasSize(4)
 					.doesNotContain(told.get(1));
 			assertThat(open.toString()).doesNotContain("\"right\"", "Stockholm", "Sofia");
 		}
-		JsonNode closed = asks.shown(json(design), false, true);
+		JsonNode closed = asks.shown(json(design), false, true, 1);
 		assertThat(closed.toString()).contains(layers, "Stockholm").doesNotContain("\"right\"");
 
 		// Marks alone have their names kept too, whatever is asked.
 		String clicked = design.replace("\"do\":\"pin\",\"blocks\":[\"m\"],\"right\":{\"area\":\"BF\"}",
 				"\"do\":\"click\",\"blocks\":[\"t\",\"m\"],\"pick\":\"one\",\"right\":[\"t\"]");
-		assertThat(asks.shown(json(clicked), false, false).toString()).contains("SE-M").doesNotContain("Stockholm");
+		assertThat(asks.shown(json(clicked), false, false, 1).toString()).contains("SE-M").doesNotContain("Stockholm");
 	}
 
 	@Test

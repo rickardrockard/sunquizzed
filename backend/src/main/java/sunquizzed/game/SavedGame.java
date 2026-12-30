@@ -120,6 +120,10 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 		game.phase = progress.phase();
 		game.questionNumber = progress.questionNumber();
 		game.optionsShownFor = progress.questionNumber();
+		// At rest, a question that has been shown is closed, with all its clues seen.
+		if (game.questionNumber > 0) {
+			game.step = game.question().design() == null ? 1 : Integer.MAX_VALUE;
+		}
 		game.questionsClosed = progress.questionsClosed();
 		game.lastClosedAt = progress.lastClosedAt();
 		game.finishedAt = progress.finishedAt();
