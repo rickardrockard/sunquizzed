@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import sunquizzed.account.Accounts;
 import sunquizzed.account.Invites;
 import sunquizzed.account.Registration;
 import sunquizzed.media.OwnedFiles;
@@ -17,7 +18,10 @@ class OverviewController {
 	private final Invites invites;
 	private final OwnedFiles files;
 
-	OverviewController(Registration registration, Invites invites, OwnedFiles files) {
+	private final Accounts accounts;
+
+	OverviewController(Registration registration, Invites invites, OwnedFiles files, Accounts accounts) {
+		this.accounts = accounts;
 		this.registration = registration;
 		this.invites = invites;
 		this.files = files;
@@ -26,10 +30,11 @@ class OverviewController {
 	@GetMapping("/api/admin/overview")
 	Overview overview() {
 		return new Overview(registration.mode().code(), registration.online(), registration.publicUrl(),
-				invites.requests(), files.used(), files.max());
+				invites.requests(), files.used(), files.max(), accounts.administratorByOwnLogin() ? true : null);
 	}
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Overview(String registration, boolean online, String publicUrl, int requests, long used, long max) {
+	record Overview(String registration, boolean online, String publicUrl, int requests, long used, long max,
+			Boolean ownLogin) {
 	}
 }

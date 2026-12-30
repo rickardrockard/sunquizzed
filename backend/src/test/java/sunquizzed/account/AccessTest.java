@@ -30,7 +30,9 @@ class AccessTest extends AdminTest {
 	private static final String ID = "00000000-0000-0000-0000-000000000000";
 
 	private enum Who {
-		GUEST, LAPSED, LOGGED_IN, ADMINISTRATOR
+		GUEST, LAPSED, LOGGED_IN, ADMINISTRATOR,
+		/** A user whose account has the administrator's mark. */
+		MARKED
 	}
 
 	private enum Needs {
@@ -99,6 +101,7 @@ class AccessTest extends AdminTest {
 		PATHS.put("POST /api/admin/users/{id}/password", Needs.ADMIN);
 		PATHS.put("POST /api/admin/users/{id}/unlock", Needs.ADMIN);
 		PATHS.put("PUT /api/admin/users/{id}/invites", Needs.ADMIN);
+		PATHS.put("PUT /api/admin/users/{id}/administrator", Needs.ADMIN);
 		PATHS.put("GET /api/admin/quizzes/{id}", Needs.ADMIN);
 		PATHS.put("DELETE /api/admin/quizzes/{id}", Needs.ADMIN);
 		PATHS.put("DELETE /api/admin/media/{file}", Needs.ADMIN);
@@ -144,7 +147,10 @@ class AccessTest extends AdminTest {
 					everywhere(browser);
 				}
 				else if (who != Who.GUEST) {
-					browser.logIn("access-" + who);
+					var user = browser.logIn("access-" + who);
+					if (who == Who.MARKED) {
+						mark(user);
+					}
 				}
 				if (who == Who.LAPSED) {
 					pass(Duration.ofHours(12));
@@ -152,10 +158,10 @@ class AccessTest extends AdminTest {
 				var response = call(browser, path);
 
 				String as = who + " " + path + ": " + response.statusCode() + " " + response.body();
-				if (needs == Needs.LOGIN && who != Who.LOGGED_IN) {
+				if (needs == Needs.LOGIN && who != Who.LOGGED_IN && who != Who.MARKED) {
 					assertProblem(response, 401, "Unauthorized", "login_required");
 				}
-				else if (needs == Needs.ADMIN && who != Who.ADMINISTRATOR) {
+				else if (needs == Needs.ADMIN && who != Who.ADMINISTRATOR && who != Who.MARKED) {
 					assertProblem(response, 401, "Unauthorized", "admin_login_required");
 				}
 				else if (!path.equals("POST /api/admin/login")) {
@@ -166,6 +172,11 @@ class AccessTest extends AdminTest {
 				}
 			});
 		}
+	}
+
+	private void mark(User user) {
+		done(administrator().change("PUT", "/api/admin/users/" + user.subject() + "/administrator",
+				"{\"administrator\":true}"));
 	}
 
 	/** Both logins in one browser: each opens its own paths and no other. */

@@ -37,13 +37,16 @@ class SessionLimitFilter extends OncePerRequestFilter {
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
 		Authentication login = login();
-		if (login != null && login.getPrincipal() instanceof AccountUser user
-				&& (!clock.instant().isBefore(user.loggedInAt().plus(limit)) || deleted.hasAccount(user.accountId())
-						|| resets.isOver(user.getName(), user.seen()))) {
+		if (login != null && login.getPrincipal() instanceof AccountUser user && isOver(user)) {
 			Sessions.end(request);
 			SecurityContextHolder.clearContext();
 		}
 		chain.doFilter(request, response);
+	}
+
+	boolean isOver(AccountUser user) {
+		return !clock.instant().isBefore(user.loggedInAt().plus(limit)) || deleted.hasAccount(user.accountId())
+				|| resets.isOver(user.getName(), user.seen());
 	}
 
 	/**
