@@ -44,6 +44,14 @@ public class Accounts {
 		return nickname != null ? nickname : user.username();
 	}
 
+	/**
+	 * Whether the current request is an administrator's by a user's own login, which the
+	 * administrator's page does not log out.
+	 */
+	public boolean administratorByOwnLogin() {
+		return Administrator.byAccount();
+	}
+
 	/** The user's id, which is Keycloak's, for each of these accounts that there is. */
 	public Map<UUID, String> userIds(Collection<UUID> accountIds) {
 		return repository.subjects(accountIds);

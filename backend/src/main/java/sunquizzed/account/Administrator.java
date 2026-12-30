@@ -50,8 +50,12 @@ class Administrator {
 
 		private static final long serialVersionUID = 1L;
 
-		private Login() {
+		/** Whether it is a user's own login, of an account with the mark (ADR 0031). */
+		private final boolean ofAccount;
+
+		private Login(boolean ofAccount) {
 			super(AuthorityUtils.NO_AUTHORITIES);
+			this.ofAccount = ofAccount;
 			setAuthenticated(true);
 		}
 
@@ -112,8 +116,13 @@ class Administrator {
 		return SecurityContextHolder.getContext().getAuthentication() instanceof Login;
 	}
 
-	static Authentication login() {
-		return new Login();
+	/** Whether the current request is an administrator's by a user's own login. */
+	static boolean byAccount() {
+		return SecurityContextHolder.getContext().getAuthentication() instanceof Login login && login.ofAccount;
+	}
+
+	static Authentication login(boolean ofAccount) {
+		return new Login(ofAccount);
 	}
 
 	/**

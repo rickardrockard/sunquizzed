@@ -427,3 +427,20 @@ describe('Deleting the account', () => {
     expect(() => button(lazy.myAccount.delete)).toThrow();
   });
 });
+
+describe('The way to the administration', () => {
+  it('is there for an administrator and for no other user', async () => {
+    signedIn(anna);
+    await open('/account');
+    expect(text()).not.toContain(lazy.myAccount.administration);
+    close();
+
+    TestBed.resetTestingModule();
+    signedIn({ ...anna, administrator: true });
+    await open('/account');
+
+    expect(page.querySelector('a[href="/admin"]')!.textContent).toContain(
+      lazy.myAccount.administration,
+    );
+  });
+});

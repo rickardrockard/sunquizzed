@@ -98,6 +98,11 @@ export type Owned = Pick<User, 'quizzes' | 'files' | 'bytes'>;
                   <p>{{ 'admin.user.noAccountText' | translate }}</p>
                 </div>
               }
+              @if (detail.administrator) {
+                <p class="tag">
+                  <app-icon name="check" />{{ 'admin.users.administrator' | translate }}
+                </p>
+              }
               <p class="tag">
                 <app-icon [name]="detail.locked ? 'alert' : 'check'" />
                 {{ (detail.locked ? 'admin.user.locked' : 'admin.user.notLocked') | translate }}
@@ -131,6 +136,21 @@ export type Owned = Pick<User, 'quizzes' | 'files' | 'bytes'>;
                 >
                   {{ 'admin.user.unlock' | translate }}
                 </button>
+                @if (detail.account) {
+                  <button
+                    type="button"
+                    class="button mark"
+                    [attr.aria-disabled]="pending()"
+                    (click)="mark(!detail.administrator)"
+                  >
+                    {{
+                      (detail.administrator
+                        ? 'admin.user.removeAdministrator'
+                        : 'admin.user.makeAdministrator'
+                      ) | translate
+                    }}
+                  </button>
+                }
               }
               <button
                 type="button"
@@ -368,6 +388,8 @@ export class AdminUserDialog implements OnInit {
   readonly closed = output();
   /** What the user has left after something of theirs was deleted. */
   readonly owns = output<Owned>();
+  /** The user has become an administrator, or stopped being one. */
+  readonly marked = output<boolean>();
 
   private readonly api = inject(AdminApi);
   private readonly panel = inject(AdminPanel);
@@ -550,7 +572,9 @@ export class AdminUserDialog implements OnInit {
   protected reset(): void {
     this.change(this.api.resetPassword(this.user().id), (password) => {
       this.password.set(password);
-      this.detail.update((detail) => detail && { ...detail, locked: false });
+      // A reset takes the mark too.
+      this.detail.update((detail) => detail && { ...detail, locked: false, administrator: false });
+      this.marked.emit(false);
       this.passwordShown = performance.now();
       this.arriving.set(true);
       setTimeout(() => this.arriving.set(false), SETTLE);
@@ -573,6 +597,13 @@ export class AdminUserDialog implements OnInit {
     this.change(this.api.setInvites(this.user().id, left), () => {
       this.detail.update((detail) => detail && { ...detail, invitesLeft: left });
       this.notice.set('admin.userInvites.saved');
+    });
+  }
+
+  protected mark(administrator: boolean): void {
+    this.change(this.api.setAdministrator(this.user().id, administrator), () => {
+      this.detail.update((detail) => detail && { ...detail, administrator });
+      this.marked.emit(administrator);
     });
   }
 

@@ -9,7 +9,7 @@ ADR 0009-0013. With a session cookie, changes without `Game-Token` need Angular'
 ```
 GET    /api/login/keycloak?returnTo=/quizzes&language=sv   opened as a page
 GET    /api/logged-in  Keycloak's way back
-GET    /api/account    200 {"username":"anna","nickname":"Åsa"}, {"lapsed":true}; guest 204
+GET    /api/account    200 {"username":"anna","nickname":"Åsa","administrator":true}, {"lapsed":true}; guest 204
 DELETE /api/account    204
 POST   /api/logout     204
 GET    /api/games      200 {"games":[{"pin":"482913","role":"host","token":"...","quizTitle":"..."}]}
