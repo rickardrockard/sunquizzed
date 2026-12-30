@@ -18,7 +18,11 @@ class LoginResolver implements OAuth2AuthorizationRequestResolver {
 
 	private final OAuth2AuthorizationRequestResolver standard;
 
-	LoginResolver(ClientRegistrationRepository registrations) {
+	/** The path of the realm's page where one logs in. */
+	private final String page;
+
+	LoginResolver(ClientRegistrationRepository registrations, String realmPath) {
+		this.page = realmPath + "/protocol/openid-connect/auth";
 		this.standard = new DefaultOAuth2AuthorizationRequestResolver(registrations, "/api/login");
 	}
 
@@ -32,7 +36,7 @@ class LoginResolver implements OAuth2AuthorizationRequestResolver {
 		return complete(standard.resolve(request, registration), request);
 	}
 
-	private static OAuth2AuthorizationRequest complete(OAuth2AuthorizationRequest login,
+	private OAuth2AuthorizationRequest complete(OAuth2AuthorizationRequest login,
 			HttpServletRequest request) {
 		if (login == null) {
 			return null;
@@ -55,7 +59,7 @@ class LoginResolver implements OAuth2AuthorizationRequestResolver {
 				// A path, so that the browser stays on the address that it is on.
 				.authorizationRequestUri(uri -> {
 					var full = uri.build();
-					return URI.create(Keycloak.REALM + "/protocol/openid-connect/auth?" + full.getRawQuery());
+					return URI.create(page + "?" + full.getRawQuery());
 				})
 				.build();
 	}

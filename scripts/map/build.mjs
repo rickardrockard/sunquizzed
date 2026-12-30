@@ -250,22 +250,47 @@ const topojson = ['format=topojson', 'id-field=id'];
 // for a country of one km.
 run('-i', `${work}/countries.json`, '-dissolve', 'id', 'copy-fields=sv,en,at,rank',
   '-simplify', 'variable', 'interval=this.area < 1.5e9 ? 0 : 1000', 'keep-shapes',
+  '-each', 'inner=[+this.innerX.toFixed(4), +this.innerY.toFixed(4)]',
   '-o', ...topojson, 'quantization=100000', `${work}/countries.topo`);
 // Simplified all at once, so that neighbours keep one border.
 run('-i', `${work}/regions.json`, '-dissolve', 'id', 'copy-fields=country,sv,en,rank',
   '-simplify', '25%', 'keep-shapes',
-  '-each', 'at=[+this.innerX.toFixed(2), +this.innerY.toFixed(2)]',
+  '-each', 'at=[+this.innerX.toFixed(4), +this.innerY.toFixed(4)]',
   '-split', 'country', '-o', ...topojson, 'quantization=40000', 'singles', `${work}/regions/`);
 run('-i', `${work}/rivers.json`, `${work}/lakes.json`, 'combine-files',
   '-o', 'format=topojson', 'quantization=40000', `${work}/water.topo`);
+
+/** Whether a position is inside the rings that the arcs of a geometry make. */
+function holds({ type, arcs }, { arcs: stored, transform: { scale, translate } }, [lon, lat]) {
+  let inside = false;
+  for (const ring of (type === 'Polygon' ? [arcs] : arcs).flat()) {
+    const points = ring.flatMap((index) => {
+      let x = 0;
+      let y = 0;
+      const arc = stored[index < 0 ? ~index : index].map(([dx, dy]) => {
+        x += dx;
+        y += dy;
+        return [x * scale[0] + translate[0], y * scale[1] + translate[1]];
+      });
+      return index < 0 ? arc.reverse() : arc;
+    });
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      const [[ax, ay], [bx, by]] = [points[i], points[j]];
+      if (ay > lat !== by > lat && lon < ((bx - ax) * (lat - ay)) / (by - ay) + ax) inside = !inside;
+    }
+  }
+  return inside;
+}
 
 /** The areas of a file of mapshaper's, in the order of their ids and with these values only. */
 function areas(file) {
   const topology = JSON.parse(readFileSync(file));
   const [{ geometries }] = Object.values(topology.objects);
-  const list = geometries.map(({ type, arcs, id, properties: { sv, en, at, rank } }) => {
+  const list = geometries.map(({ type, arcs, id, properties: { sv, en, at, inner, rank } }) => {
     if (!type) fail(`${id} lost its shape`);
-    return { type, id, properties: { sv, en, at, rank }, arcs };
+    // A name is drawn inside what it names: where Natural Earth's spot is not, another.
+    const spot = inner && !holds({ type, arcs }, topology, at) ? inner : at;
+    return { type, id, properties: { sv, en, at: spot, rank }, arcs };
   });
   list.sort((a, b) => (a.id < b.id ? -1 : 1));
   return {

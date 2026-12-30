@@ -225,6 +225,40 @@ class SavedGameTest extends PostgresTest {
 				.isEqualTo(Games.json(kept));
 	}
 
+	@Test
+	void aMapWithMarksAndAPinIsSavedAndPlayedAfterARestart() {
+		var design = Games.json("""
+				{"rows":[[{"id":"a1","blocks":[{"id":"m","block":"map",
+				  "view":{"west":-25,"south":34,"east":45,"north":71},"layers":["borders","townNames"],
+				  "marks":[{"area":"SE"},{"lat":59.33,"lon":18.07,"name":"Stockholm"}]}]}]],
+				 "asks":[{"id":"k1","do":"pin","blocks":["m"],
+				  "right":{"lat":42.7,"lon":23.32,"name":"Sofia","full":50,"none":1000}}]}""");
+		var question = new QuizCopy.Question(null, Timing.LIMIT, 20, 0, 1000, null, design);
+		var results = new Kept();
+		var first = new Instance(results);
+		Game game = first.games.create(new QuizCopy(UUID.randomUUID(), 1, "Mapped", QuizCopy.Playback.HOST,
+				List.of(question)), account());
+		String anna = first.games.join(game.pin, UUID.randomUUID(), "Anna", "a");
+		first.saver.save();
+
+		var second = first.restarted(results);
+		second.games.advance(game.pin, game.host.token, Phase.LOBBY, 0);
+		String open = shown(second.game(game.pin), second.game(game.pin).host);
+		assertThat(open).contains("\"marks\"", "borders").doesNotContain("Sofia", "Stockholm", "townNames");
+		// About 500 km north of Sofia: between all and nothing.
+		second.games.answer(game.pin, anna, 1, Games.json("{\"k1\":{\"lat\":47.1966,\"lon\":23.32}}"));
+		second.saver.save();
+
+		var third = second.restarted(results);
+		var host = Games.json(shown(third.game(game.pin), third.game(game.pin).host));
+		assertThat(host.at("/solution/k1/name").asString()).isEqualTo("Sofia");
+		assertThat(host.at("/answers/given/k1/0/nickname").asString()).isEqualTo("Anna");
+		assertThat(host.at("/question/design").toString()).contains("Stockholm", "townNames");
+		assertThat(third.game(game.pin).players.values()).extracting(player -> player.points).containsExactly(526);
+		third.games.finish(game.pin, game.host.token);
+		assertThat(results.saved.getFirst().questions().getFirst().design()).isEqualTo(design);
+	}
+
 	private String shown(Game game, Participant participant) {
 		game.lock.lock();
 		try {

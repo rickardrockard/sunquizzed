@@ -217,13 +217,117 @@ class DesignApiTest extends AccountTest {
 				.toList();
 
 		assertThat(types).extracting(type -> type.path("name").asString()).containsExactly("True or false",
-				"Pick the right answer", "Pick the right picture", "Picture beside the answers");
+				"Pick the right answer", "Pick the right picture", "Picture beside the answers", "Pin on the map");
 		assertThat(types.getFirst().path("id").asString()).isEqualTo(TRUE_OR_FALSE);
 		for (JsonNode type : types) {
 			var found = json(make(anna, "Again", type.path("design").toString()), 200);
 			assertThat(found.path("id")).isEqualTo(type.path("id"));
 			assertThat(found.path("design")).isEqualTo(type.path("design"));
 		}
+	}
+
+	/** A marked map with names to pin Burkina Faso on. */
+	private static final String PIN_ON_BF = """
+			{"rows":[[{"id":"a1","blocks":[{"id":"q","block":"text","text":"Where?"}]}],
+			  [{"id":"a2","blocks":[{"id":"m","block":"map","view":{"west":-25,"south":34,"east":45,"north":71},
+			    "country":"SE","layers":["borders","names","townNames","regionNames"],
+			    "marks":[{"area":"SE-M"},{"lat":59.33,"lon":18.07,"name":"Stockholm"}]}]}]],
+			 "asks":[{"id":"k1","do":"pin","blocks":["m"],"right":{"area":"BF"}}]}""";
+
+	private static HttpResponse<String> pin(Browser browser, Player.Hosted game, String token, String answer) {
+		return browser.send("POST", "/api/games/" + game.pin() + "/answers",
+				"{\"questionNumber\":1,\"answer\":%s}".formatted(answer), "Game-Token", token, "X-XSRF-TOKEN",
+				browser.cookie("XSRF-TOKEN"));
+	}
+
+	/** What holds while the question is not closed, for the whole of what one participant is sent. */
+	private static void assertKept(JsonNode state) {
+		assertThat(state.toString()).doesNotContain("\"right\"", "solution", "BF", "\"names\"", "Stockholm", "given");
+	}
+
+	@Test
+	void aPinIsPlayedWithoutGivingAnythingAwayAndIsInTheHistory() throws Exception {
+		String quiz = quiz(anna);
+		json(add(anna, quiz, 1, question(UUID.randomUUID().toString(), PIN_ON_BF)), 201);
+		var game = host(anna, quiz);
+		var bo = loggedIn("bo");
+		String token = join(bo, game, "Bo");
+		var cleo = loggedIn("cleo");
+		String second = join(cleo, game, "Cleo");
+
+		try (var host = LiveClient.subscribed(port(), game.token());
+				var player = LiveClient.subscribed(port(), token)) {
+			game.advance("LOBBY", 0);
+			for (var client : List.of(host, player)) {
+				var reading = client.stateWhere(state -> state.path("state").asString().equals("QUESTION_READING"));
+				assertKept(reading);
+				assertThat(reading.at("/question/design/rows/1/0/blocks/0").toString())
+						.isEqualTo("{\"id\":\"m\",\"block\":\"map\",\"hidden\":true}");
+			}
+			clock.advance(Duration.ofSeconds(3));
+			for (var client : List.of(host, player)) {
+				var open = client.stateWhere(state -> state.path("state").asString().equals("QUESTION_OPEN"));
+				assertKept(open);
+				var map = open.at("/question/design/rows/1/0/blocks/0");
+				// A country is asked for: its names go, those of regions and towns stay.
+				assertThat(map.path("layers").toString()).isEqualTo("[\"borders\",\"townNames\",\"regionNames\"]");
+				assertThat(map.path("marks").toString())
+						.isEqualTo("[{\"area\":\"SE-M\"},{\"lat\":59.33,\"lon\":18.07}]");
+			}
+			assertFault(pin(bo, game, token, "{\"k1\":{\"lat\":91,\"lon\":0}}"), "/answer/k1/lat", "out_of_range");
+			// In Ghana, and then in Ouagadougou.
+			assertThat(pin(bo, game, token, "{\"k1\":{\"lat\":7.0,\"lon\":-1.0}}").statusCode()).isEqualTo(204);
+			assertKept(player.stateWhere(state -> state.has("answer")));
+			assertThat(pin(cleo, game, second, "{\"k1\":{\"lat\":12.37,\"lon\":-1.52}}").statusCode())
+					.isEqualTo(204);
+
+			var closed = host.stateWhere(state -> state.path("state").asString().equals("QUESTION_CLOSED"));
+			assertThat(closed.path("solution").toString()).isEqualTo("{\"k1\":{\"area\":\"BF\"}}");
+			assertThat(closed.at("/question/design").toString()).contains("\"names\"", "Stockholm")
+					.doesNotContain("\"right\"");
+			assertThat(closed.at("/answers/given/k1").toString()).isEqualTo(
+					"[{\"answer\":{\"lat\":12.37,\"lon\":-1.52},\"nickname\":\"Cleo\",\"share\":1.0},"
+							+ "{\"answer\":{\"lat\":7.0,\"lon\":-1.0},\"nickname\":\"Bo\",\"share\":0.0}]");
+			assertThat(closed.path("answers").has("counts")).isFalse();
+			var bos = player.stateWhere(state -> state.path("state").asString().equals("QUESTION_CLOSED"));
+			assertThat(bos.has("answers")).isFalse();
+			assertThat(bos.at("/result/points").asInt()).isZero();
+		}
+		game.finish();
+
+		var played = history(bo);
+		assertThat(played.path("design").toString()).contains("Stockholm", "\"names\"").doesNotContain("\"right\"");
+		assertThat(played.path("solution").toString()).isEqualTo("{\"k1\":{\"area\":\"BF\"}}");
+		assertThat(played.path("answer").toString()).isEqualTo("{\"k1\":{\"lat\":7.0,\"lon\":-1.0}}");
+	}
+
+	@Test
+	void aTrialGameHoldsAMapAndItsMarks() throws Exception {
+		String quiz = quiz(anna);
+		json(add(anna, quiz, 1, question(UUID.randomUUID().toString(), PIN_ON_BF)
+				.replace("\"readingTimeSeconds\":3", "\"readingTimeSeconds\":0")), 201);
+		var trial = json(anna.change("POST", "/api/games", "{\"quizId\":\"%s\",\"trial\":true}".formatted(quiz)), 201);
+		var game = new Player.Hosted(anna, trial.path("pin").asString(), trial.path("token").asString());
+		game.advance("LOBBY", 0);
+
+		try (var player = LiveClient.subscribed(port(), trial.path("playerToken").asString())) {
+			var open = player.state();
+			assertKept(open);
+			assertThat(open.at("/question/design/rows/1/0/blocks/0/marks")).hasSize(2);
+		}
+	}
+
+	private JsonNode history(Browser browser) throws InterruptedException {
+		long until = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+		JsonNode games;
+		do {
+			assertThat(System.nanoTime()).isLessThan(until);
+			Thread.sleep(20);
+			games = json(browser.get("/api/results/played"), 200).path("games");
+		}
+		while (games.isEmpty());
+		return json(browser.get("/api/results/played/" + games.get(0).path("gameId").asString()), 200)
+				.at("/questions/0");
 	}
 
 	@Test
@@ -246,16 +350,7 @@ class DesignApiTest extends AccountTest {
 				bo.cookie("XSRF-TOKEN")).statusCode()).isEqualTo(204);
 		game.finish();
 
-		long until = System.nanoTime() + Duration.ofSeconds(15).toNanos();
-		JsonNode games;
-		do {
-			assertThat(System.nanoTime()).isLessThan(until);
-			Thread.sleep(20);
-			games = json(bo.get("/api/results/played"), 200).path("games");
-		}
-		while (games.isEmpty());
-		var played = json(bo.get("/api/results/played/" + games.get(0).path("gameId").asString()), 200)
-				.at("/questions/0");
+		var played = history(bo);
 		assertThat(played.path("design").toString()).contains("Which?").doesNotContain("right");
 		assertThat(played.path("solution").toString()).isEqualTo("{\"k1\":[\"b1\"]}");
 		assertThat(played.path("answer").toString()).isEqualTo("{\"k1\":[\"b1\"]}");

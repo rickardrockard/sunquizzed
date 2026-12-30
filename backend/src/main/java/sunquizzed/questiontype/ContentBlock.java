@@ -1,6 +1,11 @@
 package sunquizzed.questiontype;
 
+import java.util.List;
+import java.util.Set;
+
+import sunquizzed.error.FieldError;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** A block that a question shows. */
 interface ContentBlock {
@@ -21,5 +26,32 @@ interface ContentBlock {
 	 */
 	default String file(JsonNode value) {
 		return null;
+	}
+
+	/** The fields of such a block in a design, besides {@code id} and {@code block}. */
+	Set<String> fields();
+
+	/**
+	 * Checks such a block of a design, adding every fault.
+	 *
+	 * @param type whether it is the layout of a type, which holds less
+	 */
+	void checkDesign(ObjectNode block, String pointer, boolean type, ValueReader reader, List<FieldError> errors);
+
+	/** Adds what the layout of a type keeps of the block. A block that adds nothing is empty. */
+	default void layout(JsonNode block, ObjectNode layout) {
+	}
+
+	/** What of a block to answer with may be seen while it is read, besides {@code id} and {@code block}. */
+	default Set<String> shownWhileHidden() {
+		return Set.of();
+	}
+
+	/**
+	 * Takes away what would tell the answer, while the question is not closed.
+	 *
+	 * @param telling what the asks of the design say would tell it, see {@link AskKind#telling}
+	 */
+	default void conceal(ObjectNode block, Set<String> telling) {
 	}
 }

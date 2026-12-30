@@ -17,13 +17,14 @@ interface AskKind {
 	Set<String> fields();
 
 	/**
-	 * @param blockIds of the whole design
+	 * @param blocks of the whole design: the name of each, by its id
 	 * @param type whether it is the layout of a type, which holds no right answer
 	 */
-	void check(ObjectNode ask, String pointer, Set<String> blockIds, boolean type, List<FieldError> errors);
+	void check(ObjectNode ask, String pointer, Map<String, String> blocks, boolean type, List<FieldError> errors);
 
 	/** Adds what the layout of a type keeps of the ask, besides {@code blocks}. */
-	void layout(JsonNode ask, ObjectNode layout);
+	default void layout(JsonNode ask, ObjectNode layout) {
+	}
 
 	/**
 	 * @param value what the player sent for this ask, or null
@@ -32,10 +33,24 @@ interface AskKind {
 	 */
 	JsonNode checkAnswer(JsonNode ask, JsonNode value, String pointer, List<String> order, List<FieldError> errors);
 
-	/** @param answer from {@link #checkAnswer} */
-	boolean right(JsonNode ask, JsonNode answer);
+	/**
+	 * @param answer from {@link #checkAnswer}
+	 * @return how right it is, from 0 to 1
+	 */
+	double share(JsonNode ask, JsonNode answer);
 
 	JsonNode solution(JsonNode ask, List<String> order);
 
-	Map<String, Integer> counts(JsonNode ask, List<JsonNode> answers, List<String> order);
+	/**
+	 * How many answered in each way, or null where answers cannot be counted: the host then sees each
+	 * one as it was given.
+	 */
+	default Map<String, Integer> counts(JsonNode ask, List<JsonNode> answers, List<String> order) {
+		return null;
+	}
+
+	/** The layers of maps that would name what is right, see {@link ContentBlock#conceal}. */
+	default Set<String> telling(JsonNode ask) {
+		return Set.of();
+	}
 }

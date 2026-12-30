@@ -137,7 +137,7 @@ class DesignUpgradeTest extends PostgresTest {
 		anna.returnWith(anna.callback(anna.startLogin(), ANNA));
 
 		var types = json(anna.get("/api/question-types"), 200).path("questionTypes");
-		assertThat(types).hasSize(15);
+		assertThat(types).hasSize(16);
 		var quiz = json(anna.get("/api/quizzes/" + QUIZ), 200);
 		assertThat(quiz.at("/questions/0/content/0/text").asString()).isEqualTo("Capitals?");
 		assertThat(quiz.at("/questions/0").has("design")).isFalse();

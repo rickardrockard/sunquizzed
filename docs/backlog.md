@@ -130,14 +130,14 @@ A host designs a question type in a studio:
 
 1. **The studio** with areas, text and images, clicking, and the rule "these blocks are right". Preview for phone and big screen.
 2. **Dragging** blocks to other blocks or areas, and typing, with their rules. From here on, building blocks are chosen in one menu instead of a button each (user, 2026-12-30). **2 and 3 are M12.**
-3. **Maps** and pins: see "Map answers".
-4. **Sound and video,** and content that changes over time: see "Clue questions with falling points".
+3. **Maps** and pins.
+4. **Sound and video,** and content that changes over time.
 
 **To settle with the user:**
 
 - Settled (2026-12-30): the host chooses the areas, their order and which stand side by side, and the app fits them to each screen.
 - Settled (2026-12-30): work goes on while a version waits to be tried. Test images are published from branches, never as `latest`, so that the user chooses when to take one.
-- Settled (2026-12-30): the map comes with the app, unless that has a big downside. Measured: see "Map answers".
+- Settled (2026-12-30): the map comes with the app, unless that has a big downside.
 
 ## Cluster (was M8)
 
@@ -160,55 +160,31 @@ From a tester. Ask the user after they have played.
 
 Sending an invite link by email from the app.
 
-## Clue questions with falling points
+## Larger maps
 
-Raised by the user on 2026-12-27.
+Wanted only if someone asks. Up to zoom 6, a map with streets left out but roads, water and names from [Protomaps](https://docs.protomaps.com/basemaps/downloads) (OpenStreetMap) is 45 MB; zoom 8 is 567 MB and zoom 10 3.9 GB (measured 2026-12-30). It needs [MapLibre](https://maplibre.org/), 415 kB, and the text "© OpenStreetMap". Street views as on openguessr.com are another service's pictures; the host uses own photos.
 
-A question has a topic and several clues, shown one at a time. A player locks in an answer when they think they know. Points depend on how many clues were shown, not on seconds: for example 10 after the first clue, then 8, 6, 4 and 2. The next clue comes after a set time, such as 15 seconds, or when the host decides.
+**Closest wins,** where players are ranked against each other on a map, was thought of but not asked for.
 
-**What already fits** (ADR 0006): a type holds an ordered list of 1-10 content blocks, so clues can be content blocks, later also images. The answer can be any input block.
+## Screens still to be tasks
 
-**What is missing:**
+For M12, when task files are free. Each is one task for `frontend`, game and studio together, after M12-11 and M12-12, and ends in a test image. They can be built at the same time once the first two have merged, as each has files of its own. All follow the prototype, `docs/contracts/studio.md` and the rules in M12-11: finger, keyboard, dark mode, drafts, no growth of the first download.
 
-- A question that opens in steps. The game would show content one part at a time, and send players only the clues shown so far.
-- A scoring rule with points per step instead of the time bonus.
-- Time per clue, and moving on by hand or automatically. Today a question has one time limit and one maximum.
-- Possibly a number of clues that varies between questions. Today the type fixes the number of content blocks.
+- **Scale:** upright on a phone, with names beside the line, moved by finger, by a press or by plus and minus; lying on the big screen, with everyone's marks once closed. In the studio: numbers or words, even or growing steps, near or in order, few choices to begin with. Try 12 things with long names at 360 px, and two at the same value.
+- **Clues:** a choice at each text and picture, and repeated presses at a layer of the map; points for each step, filled in evenly; host's screen and phone say "Clue 2 of 4, 650 points"; the host can bring the next. Try it with a map, a list, a scale and choices, and with 1 point.
+- **Pairs and sorting:** drag, or press the thing and then the place. A press soon after a drag must count: Chromium drops its click, and the prototype makes it itself (last lines of its script). Try six pairs at 360 px, and pictures.
 
-**Settled with the user (2026-12-30), in M12:** clues work with every kind of question, everyone gets them at the same time, and the first answer is final. The example: point out a country on a map, first from a vague clue, then from more and more, for fewer and fewer points.
+## Map quizzes that come with the app, and questions with several parts
 
-## Map answers
+The user, 2026-12-30:
 
-Raised by the user on 2026-12-27.
+> A nice extra feature could be predefined map quizzes that you can play as they are, or include as part of your own quiz. Like the one I suggested, name each country in Europe/Asia/Africa. With options to not include small island countries.
 
-**Wanted by the user (2026-12-30), in M12:** a map of the world where the host chooses what is drawn, for example country borders without names or cities. "Where is Burkina Faso?" is answered with a pin in the right country, "Where is Sofia?" with one as near as possible. This settles Q3: no streets.
+> I agree with your suggestions for questions with several parts, except it should also be settable if wrong answers (picking the wrong name of a country) and missed answers (you didn't select one of the countries in Europe at all) should cost points.
 
-**The data:** [Natural Earth](https://www.naturalearthdata.com), public domain, comes with the app. Measured: the borders of 242 countries at 1:50m, with two decimals, are 430 kB compressed; 7,342 towns with positions, 530 kB with all their fields; rivers 270 kB. Countries have names in Swedish. The detailed map below is for later, if ever.
+**Decided by the user:** a question never gives less than 0 points. No speed bonus with several parts, and what is filled in is sent when time runs out. Countries on more than one continent are listed with a switch each where the host chooses a continent, and nothing is fixed in the app; Russia and Turkey are on from the start in both Europe and Asia.
 
-The player answers by placing a pin on a map: as close as possible to a monument in a picture, or inside the country whose flag is shown.
-
-**What fits:** an input block for the pin, and a scoring block for each rule:
-
-- **Distance:** full points close to the target, falling to 0 at a distance the host sets.
-- **Area:** correct if the pin is inside the country.
-- **Closest wins:** players are ranked against each other.
-
-**What is missing:** the map itself, on phones and in the host's editor; country outlines for the area rule; and a view of everyone's pins after the question. Pictures come in M5.
-
-**The map's size** (measured 2026-12-30 with `pmtiles extract --maxzoom`, the world from [Protomaps](https://docs.protomaps.com/basemaps/downloads), built from OpenStreetMap):
-
-| Up to zoom | 4 | 5 | 6 | 7 | 8 | 10 |
-|---|---|---|---|---|---|---|
-| Size | 6 MB | 15 MB | 45 MB | 191 MB | 567 MB | 3.9 GB |
-
-- **Zoom 6 is enough** for countries, regions and towns, with names in Swedish: drawn with [MapLibre](https://maplibre.org/) in Chromium, zoomed in to 9. It shows no streets, and coasts are coarse from there on.
-- **It can come in the image** (167 MB to download today, then about 212). No downside seen, so no download of its own. A larger map can be one file that a server's owner adds; such a file can also be downloaded once.
-- **Country borders** for judging: [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), public domain, 0.2-0.9 MB compressed ([world-atlas](https://github.com/topojson/world-atlas)).
-- **In the browser** MapLibre is about 415 kB compressed, against a first download of 433: fetch it while players wait in the lobby.
-- **To check when building:** MapLibre's worker under our `Content-Security-Policy`, letters for names (served by us, not measured), WebGL on old phones, and the text "© OpenStreetMap", which the license demands. Protomaps discourages linking to its files, so we publish a copy.
-- **Street views** as on openguessr.com are another service's pictures and cannot come with the app. The host uses own photos.
-
-**To settle with the user:** absolute points by distance, or ranking between players? Should speed count too?
+**In the prototype** (`docs/examples/studio/prototype.html`): Cyprus starts on in Europe only; Kazakhstan, Georgia, Azerbaijan and Armenia in Asia only; Egypt in Africa only; Indonesia in Asia only. "Small island country" is one without a land border and under 6,000 km². Countries are the members of the UN, Vatican City, Kosovo, Palestine and Taiwan.
 
 ## Quizzes to do on your own ("async")
 

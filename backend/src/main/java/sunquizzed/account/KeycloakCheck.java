@@ -51,7 +51,7 @@ class KeycloakCheck {
 
 	@Autowired
 	KeycloakCheck(Keycloak keycloak, Clock clock) {
-		this(new KeycloakDiagnosis(keycloak.address(), keycloak.clientSecret())::diagnose, clock);
+		this(new KeycloakDiagnosis(keycloak.address(), keycloak.realm(), keycloak.clientSecret())::diagnose, clock);
 	}
 
 	KeycloakCheck(Supplier<Optional<KeycloakDiagnosis.Fault>> diagnosis, Clock clock) {

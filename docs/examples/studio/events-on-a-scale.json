@@ -1,0 +1,17 @@
+{
+  "design": {
+    "rows": [
+      [{"id": "a1", "blocks": [
+         {"id": "q", "block": "text", "text": "When did it happen?"}]}],
+      [{"id": "a2", "blocks": [
+         {"id": "s", "block": "scale", "min": 1900, "max": 2000, "growing": false},
+         {"id": "b1", "block": "text", "text": "The first landing on the Moon"},
+         {"id": "b2", "block": "text", "text": "The fall of the Berlin Wall"}]}]
+    ],
+    "asks": [
+      {"id": "k1", "do": "place", "blocks": ["b1", "b2"], "on": "s", "rule": "near",
+       "right": {"values": {"b1": 1969, "b2": 1989}, "full": 0, "none": 20}}
+    ]
+  },
+  "answer": {"k1": {"b1": 1965, "b2": 1990}}
+}

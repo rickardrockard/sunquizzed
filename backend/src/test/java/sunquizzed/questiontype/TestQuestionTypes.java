@@ -10,9 +10,12 @@ public final class TestQuestionTypes {
 	private TestQuestionTypes() {
 	}
 
+	private static final Outlines OUTLINES = new Outlines();
+
 	public static QuestionTypes create() {
-		return new QuestionTypes(null, JsonMapper.builder().build(), List.of(new TextBlock(), new MediaBlock()),
+		return new QuestionTypes(null, JsonMapper.builder().build(),
+				List.of(new TextBlock(), new MediaBlock(), new MapBlock(OUTLINES)),
 				List.of(new ChoiceBlock(), new FreeTextBlock(), new PairingBlock()),
-				List.of(new ChoiceMatchBlock(), new TextMatchBlock(), new PairMatchBlock()), List.of(new ClickAsk()));
+				List.of(new ChoiceMatchBlock(), new TextMatchBlock(), new PairMatchBlock()), List.of(new ClickAsk(), new PinAsk(OUTLINES)));
 	}
 }

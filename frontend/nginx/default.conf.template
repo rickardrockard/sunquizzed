@@ -56,7 +56,7 @@ map $uri $login_page {
 }
 map "$request_method $uri" $registration {
     default "";
-    "~^POST /auth/realms/sunquizzed/login-actions/registration" $client_network;
+    "~^POST /auth/realms/${KEYCLOAK_REALM}/login-actions/registration" $client_network;
 }
 limit_req_zone $login_page zone=login_pages:1m rate=1r/s;
 limit_req_zone $registration zone=registrations:1m rate=1r/m;
@@ -173,7 +173,7 @@ server {
     # Registration, the form and what it sends, only while one may register (ADR 0023). nginx matches
     # the path decoded and normalised, and Keycloak gets it as matched, so that no other spelling of
     # it gets past. Before the next one: of two regular expressions, the first wins.
-    location ~ "^/auth/realms/sunquizzed/login-actions/registration" {
+    location ~ "^/auth/realms/${KEYCLOAK_REALM}/login-actions/registration" {
         auth_request /registration-gate;
         # Refused; and any other answer of the backend, or none, which is a 500 here.
         error_page 403 = @registration_closed;
@@ -209,7 +209,7 @@ server {
     location @registration_closed {
         return 302 /?login=closed;
     }
-    location ~ "^/auth/(realms/sunquizzed/(protocol/openid-connect/auth\z|login-actions/)|resources/[^/]+/(common|login)/)" {
+    location ~ "^/auth/(realms/${KEYCLOAK_REALM}/(protocol/openid-connect/auth\z|login-actions/)|resources/[^/]+/(common|login)/)" {
         # Keycloak gets the path as matched here, not as it was written, so that it cannot read
         # "..%2F" its own way.
         rewrite ^ $uri break;
