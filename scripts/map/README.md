@@ -8,7 +8,7 @@ The backend serves them as `GET /api/map/<hash>/<file>`; the hash is `mapVersion
 
 | File | Holds |
 |---|---|
-| `countries.json` | TopoJSON: every country, 1:50m |
+| `countries.json` | TopoJSON: every country, 1:50m; those under 1,500 km² 1:10m, as a pin must be inside |
 | `regions/<country id>.json` | TopoJSON: its regions, 1:10m, simplified. Only a country with two or more has one |
 | `regions.json` | `[[id, sv, en], ...]`: all regions, for the search |
 | `places.json` | `[[sv, en, country id, lon, lat, thousands of people, capital 1 or 0], ...]`, capitals first, then by size |

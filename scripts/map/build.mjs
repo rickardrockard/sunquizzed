@@ -31,12 +31,31 @@ function correct(list, things) {
   }
 }
 
-// Countries: 1:50m, and from 1:10m those that are not there.
-const tenMetres = load('ne_10m_admin_0_countries');
+// Countries: 1:50m. The small ones have too few points there for a pin, and come from 1:10m.
+const SMALL_KM2 = 1500;
+function km2(geometry) {
+  let sum = 0;
+  for (const [ring] of polygons(geometry)) {
+    let twice = 0;
+    for (let i = 1; i < ring.length; i++) {
+      twice += ring[i - 1][0] * ring[i][1] - ring[i][0] * ring[i - 1][1];
+    }
+    sum += (Math.abs(twice) / 2) * 111.2 ** 2 * Math.cos((ring[0][1] * Math.PI) / 180);
+  }
+  return sum;
+}
+const tenMetres = new Map(load('ne_10m_admin_0_countries').map((f) => [f.properties.ADM0_A3, f]));
 const sourceCountries = load('ne_50m_admin_0_countries');
-for (const a3 of corrections.fromTenMetres) {
-  if (sourceCountries.some((f) => f.properties.ADM0_A3 === a3)) fail(`${a3} is at 1:50m now`);
-  sourceCountries.push(tenMetres.find((f) => f.properties.ADM0_A3 === a3) ?? fail(`no ${a3}`));
+// Gibraltar is not at 1:50m at all.
+sourceCountries.push(tenMetres.get('GIB') ?? fail('no GIB'));
+const fiftyMetres = new Map();
+for (const f of sourceCountries) {
+  const a3 = f.properties.ADM0_A3;
+  fiftyMetres.set(a3, f.geometry);
+  const small = km2(f.geometry) < SMALL_KM2 && !corrections.keepFiftyMetres.includes(a3);
+  if (small && tenMetres.has(a3)) f.geometry = tenMetres.get(a3).geometry;
+  // Where Natural Earth is wrong at both scales.
+  if (corrections.outlines[a3]) f.geometry = multi([[corrections.outlines[a3]]]);
 }
 const countries = new Map(
   sourceCountries.map((f) => {
@@ -57,6 +76,25 @@ const countries = new Map(
 );
 const country = (a3) => countries.get(a3) ?? fail(`no country ${a3}`);
 Object.keys(corrections.countryIds).forEach(country);
+
+/** Which way a ring turns. */
+const turn = (ring) =>
+  Math.sign(
+    ring.slice(1).reduce((sum, [x, y], i) => sum + (x - ring[i][0]) * (y + ring[i][1]), 0),
+  );
+// The hole around an enclave gets the enclave's new outline.
+for (const [inner, outer] of Object.entries(corrections.enclaves)) {
+  const [[before]] = polygons(fiftyMetres.get(inner) ?? fail(`no ${inner}`));
+  const [x, y] = before[0];
+  const holes = country(outer).polygons.flatMap((p) =>
+    p.slice(1).map((ring, i) => ({ p, i: i + 1, ring })),
+  );
+  const hole =
+    holes.find(({ ring }) => ring.some(([a, b]) => a === x && b === y)) ??
+    fail(`${outer} has no hole around ${inner}`);
+  const [[after]] = country(inner).polygons;
+  hole.p[hole.i] = turn(after) === turn(hole.ring) ? after : after.toReversed();
+}
 
 const { crimea } = corrections;
 const [west, south, east, north] = crimea.box;
@@ -91,18 +129,6 @@ const countryFeatures = [...countries]
   });
 
 // Regions: one level for each country.
-function area(geometry) {
-  let sum = 0;
-  for (const [ring] of polygons(geometry)) {
-    let twice = 0;
-    for (let i = 1; i < ring.length; i++) {
-      twice += ring[i - 1][0] * ring[i][1] - ring[i][0] * ring[i - 1][1];
-    }
-    sum += Math.abs(twice) * Math.cos((ring[0][1] * Math.PI) / 180);
-  }
-  return sum;
-}
-
 const admin1 = load('ne_10m_admin_1_states_provinces');
 const unused = new Map(
   Object.entries(corrections.levels).map(([a3, level]) => [a3, new Set(Object.keys(level.areas))]),
@@ -170,7 +196,7 @@ for (const a3 of Object.keys(corrections.svSuffixes)) {
 const largest = new Map();
 for (const r of regions.filter((r) => !r.id)) {
   if (!new RegExp(`^${r.country}-[A-Z0-9]{1,3}$`).test(r.code)) continue;
-  r.area = area(r.geometry);
+  r.area = km2(r.geometry);
   if (!largest.has(r.code) || largest.get(r.code).area < r.area) largest.set(r.code, r);
 }
 for (const r of regions) r.id ??= largest.get(r.code) === r ? r.code : r.own;
@@ -219,14 +245,17 @@ for (const [name, source] of [
 }
 
 const run = (...args) => execFileSync(mapshaper, ['-quiet', ...args], { stdio: ['ignore', 'inherit', 'inherit'] });
-const topojson = ['format=topojson', 'quantization=40000', 'id-field=id'];
+const topojson = ['format=topojson', 'id-field=id'];
+// The small ones keep every point; of the others, what is finer than 1 km goes. Their grid is fine,
+// for a country of one km.
 run('-i', `${work}/countries.json`, '-dissolve', 'id', 'copy-fields=sv,en,at,rank',
-  '-o', ...topojson, `${work}/countries.topo`);
+  '-simplify', 'variable', 'interval=this.area < 1.5e9 ? 0 : 1000', 'keep-shapes',
+  '-o', ...topojson, 'quantization=100000', `${work}/countries.topo`);
 // Simplified all at once, so that neighbours keep one border.
 run('-i', `${work}/regions.json`, '-dissolve', 'id', 'copy-fields=country,sv,en,rank',
   '-simplify', '25%', 'keep-shapes',
   '-each', 'at=[+this.innerX.toFixed(2), +this.innerY.toFixed(2)]',
-  '-split', 'country', '-o', ...topojson, 'singles', `${work}/regions/`);
+  '-split', 'country', '-o', ...topojson, 'quantization=40000', 'singles', `${work}/regions/`);
 run('-i', `${work}/rivers.json`, `${work}/lakes.json`, 'combine-files',
   '-o', 'format=topojson', 'quantization=40000', `${work}/water.topo`);
 

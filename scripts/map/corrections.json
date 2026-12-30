@@ -1,8 +1,62 @@
 {
  "about": "What differs from Natural Earth. build.mjs fails on an entry that no longer matches. An id is never given a new meaning (docs/tasks/M12-03.md).",
- "fromTenMetres": [
-  "GIB"
+ "keepFiftyMetres": [
+  "AND",
+  "ATC",
+  "LIE"
  ],
+ "enclaves": {
+  "SMR": "ITA",
+  "VAT": "ITA"
+ },
+ "outlines": {
+  "VAT": [
+   [
+    12.4457,
+    41.9022
+   ],
+   [
+    12.4467,
+    41.905
+   ],
+   [
+    12.4501,
+    41.9073
+   ],
+   [
+    12.4546,
+    41.9066
+   ],
+   [
+    12.4575,
+    41.904
+   ],
+   [
+    12.4584,
+    41.9021
+   ],
+   [
+    12.4571,
+    41.9008
+   ],
+   [
+    12.4533,
+    41.9009
+   ],
+   [
+    12.4509,
+    41.9001
+   ],
+   [
+    12.447,
+    41.9009
+   ],
+   [
+    12.4457,
+    41.9022
+   ]
+  ]
+ },
  "countryIds": {
   "KAS": "X~KAS",
   "IOA": "X~IOA",
