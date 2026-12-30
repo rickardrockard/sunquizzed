@@ -1,0 +1,99 @@
+<section class="screen tv" aria-labelledby="tv-heading">
+  <h2 id="tv-heading">{{ 'studio.preview.stage' | translate }}</h2>
+  <div class="frame">
+    <div class="virt" [appScaled]="1280">
+      <div class="bar">
+        <span
+          ><strong>{{ quiz() }}</strong> ·
+          {{ 'studio.preview.number' | translate: { number: number(), total: total() } }}</span
+        >
+        <span>{{ 'studio.preview.answered' | translate: { count: sent() ? 1 : 0 } }}</span>
+        <span class="clock">{{ seconds() }}</span>
+      </div>
+      <div class="main">
+        <app-design-view
+          screen="stage"
+          [design]="design()"
+          [solution]="solution()"
+          [counts]="counts()"
+          [total]="sent() ? 1 : 0"
+          [ghosts]="true"
+          [locked]="true"
+        />
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen mob" aria-labelledby="mob-heading">
+  <h2 id="mob-heading">
+    {{ 'studio.preview.phone' | translate }}
+    <span class="soft small" role="status">
+      @if (todo(); as left) {
+        @if (pressed()) {
+          {{ 'studio.preview.first' | translate }} {{ left | translate }}
+        } @else {
+          {{ 'studio.preview.later' | translate }}
+        }
+      } @else if (!sent()) {
+        {{ 'studio.preview.try' | translate }}
+      }
+    </span>
+  </h2>
+  <div class="frame">
+    <div class="virt" [appScaled]="360">
+      <div class="bar small">
+        <strong>{{ 'studio.preview.player' | translate }}</strong>
+        <span>{{ 'studio.preview.number' | translate: { number: number(), total: total() } }}</span>
+      </div>
+      <div class="main">
+        <app-design-view
+          screen="phone"
+          [design]="design()"
+          [answer]="answer()"
+          [locked]="sent()"
+          [sent]="sent()"
+          [solution]="solution()"
+          [ghosts]="true"
+          (choose)="choose($event)"
+        />
+      </div>
+      <div class="bottom">
+        @if (shown()) {
+          @if (won()) {
+            <p class="banner good">
+              <app-icon name="check" /><span
+                ><strong>{{ 'studio.preview.right' | translate }}</strong>
+                {{ 'studio.preview.award' | translate: { points: award() } }}</span
+              >
+            </p>
+          } @else {
+            <p class="banner error">
+              <app-icon name="cross" /><span>{{ 'studio.preview.wrong' | translate }}</span>
+            </p>
+          }
+          <button type="button" class="button wide" (click)="again()">
+            {{ 'studio.preview.again' | translate }}
+          </button>
+        } @else if (sent()) {
+          <p class="banner good">
+            <app-icon name="check" /><span>{{ 'studio.preview.sent' | translate }}</span>
+          </p>
+        } @else if (!todo()) {
+          @if (many()) {
+            <button
+              type="button"
+              class="button primary wide big"
+              [attr.aria-disabled]="!picked().length"
+              (click)="send()"
+            >
+              {{ 'studio.preview.send' | translate }}
+            </button>
+          } @else {
+            <p class="center soft small">{{ 'studio.preview.press' | translate }}</p>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</section>

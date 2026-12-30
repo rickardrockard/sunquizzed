@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormRoot, form } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { AccountGuard } from '../../account/account-guard';
@@ -33,7 +33,9 @@ import { Shell } from '../../ui/shell';
 import { randomUuid } from '../../uuid';
 import { canEdit, canEditQuestion, plainText } from '../blocks/registry';
 import { Uploads } from '../media/upload';
+import { NewQuestion } from '../new-question';
 import { Playback, Question, QuestionType, Quiz, QuizApi } from '../quiz-api';
+import { RETIRED_TYPES } from '../retired-types';
 import { RejectedTitle, TitleForm, titleFault } from '../title-form';
 import { QuestionDraft, canonical } from './question-draft';
 import { QuestionForm } from './question-form';
@@ -103,6 +105,8 @@ export class QuizEditor {
   private readonly api = inject(QuizApi);
   private readonly starter = inject(GameStarter);
   private readonly uploads = inject(Uploads);
+  private readonly router = inject(Router);
+  private readonly newQuestion = inject(NewQuestion);
   /** Why no game could be started. */
   protected readonly startProblem = signal<Problem | null>(null);
   private readonly destroyRef = inject(DestroyRef);
@@ -172,9 +176,26 @@ export class QuizEditor {
   protected readonly quizTiming = computed(() =>
     this.quiz.hasValue() ? this.quiz.value().timing : 'speed',
   );
-  /** The types offered for a new question. */
-  private readonly offered = computed(() => this.choices().filter((type) => !type.hidden));
-  protected readonly canAdd = computed(() => this.offered().length > 0);
+  /** What the open question can be; the studio replaces some types, except where they are. */
+  protected readonly selectable = computed(() => {
+    const own = this.draft()?.target;
+    const current = own ? this.draft()!.definition.id : null;
+    return this.choices().filter((type) => !RETIRED_TYPES.has(type.id) || type.id === current);
+  });
+  /** The types offered for a new question of the old kind. */
+  private readonly offered = computed(() =>
+    this.choices().filter((type) => !type.hidden && !RETIRED_TYPES.has(type.id)),
+  );
+  /** The studio's page asked for a question of the old kind. */
+  private readonly askedFor = effect(() => {
+    const id = this.newQuestion.type();
+    if (id !== null && this.quiz.hasValue() && this.types.hasValue()) {
+      untracked(() => {
+        this.newQuestion.type.set(null);
+        this.addOld(id);
+      });
+    }
+  });
   /** The form for a new question type is open over the question. */
   protected readonly making = signal(false);
   protected readonly full = computed(
@@ -194,9 +215,7 @@ export class QuizEditor {
     if (this.stale()) {
       return 'load-first';
     }
-    return this.types.error() || this.types.isLoading() || this.full() || !this.canAdd()
-      ? 'cannot-add'
-      : null;
+    return this.types.error() || this.types.isLoading() || this.full() ? 'cannot-add' : null;
   }
 
   protected addBlocked(): boolean {
@@ -232,25 +251,34 @@ export class QuizEditor {
   }
 
   /** Undefined while the types are not fetched, null for one the server does not list. */
-  protected definitionOf({ typeId }: Question): QuestionType | null | undefined {
+  protected definitionOf({ typeId, design }: Question): QuestionType | null | undefined {
+    if (design) {
+      return undefined;
+    }
     return this.types.hasValue()
       ? (this.types.value().find((type) => type.id === typeId) ?? null)
       : undefined;
   }
 
   protected editable(question: Question): boolean {
+    if (question.design) {
+      return true;
+    }
     const definition = this.definitionOf(question);
     return !!definition && canEditQuestion(definition, question);
   }
 
   /** Deleting it may then delete the file too. Known also while the types are not. */
-  protected hasFile({ content }: Question): boolean {
+  protected hasFile({ content, design }: Question): boolean {
+    if (design) {
+      return design.rows.flat().some((area) => area.blocks.some((block) => !!block.file));
+    }
     return content.some((value) => !!(value as { file?: unknown } | null)?.file);
   }
 
   /** Whether the host can see enough of the question to decide about deleting it. */
-  protected seen({ content }: Question): boolean {
-    return this.types.hasValue() || content.some((value) => plainText(value) !== null);
+  protected seen({ content, design }: Question): boolean {
+    return !!design || this.types.hasValue() || content.some((value) => plainText(value) !== null);
   }
 
   /** Why no game can be started now: the id of the text that says so. */
@@ -429,11 +457,7 @@ export class QuizEditor {
       'cannot-add': this.full()
         ? { key: 'editor.full', params: { max: MAX_QUESTIONS } }
         : {
-            key: this.types.isLoading()
-              ? 'editor.loadingTypes'
-              : this.types.error()
-                ? 'editor.noTypesYet'
-                : 'editor.noTypes',
+            key: this.types.isLoading() ? 'editor.loadingTypes' : 'editor.noTypesYet',
           },
       'one-at-a-time': draft
         ? {
@@ -463,14 +487,21 @@ export class QuizEditor {
     return texts[this.changing()?.what ?? 'title'];
   }
 
+  /** To the studio, which has what a question can be begun from. */
   protected add(): void {
-    const type = this.offered()[0];
     // From an outdated quiz, a question that was saved after all could be written a second time.
-    if (!type || this.addBlocked() || !this.quiz.hasValue()) {
+    if (this.addBlocked() || !this.quiz.hasValue()) {
       this.explain(this.addReason());
       return;
     }
-    this.open(QuestionDraft.blank(type, this.origin(null, null), this.handlers, this.injector));
+    void this.router.navigate(['/quizzes', this.quizId(), 'studio', 'new']);
+  }
+
+  private addOld(typeId: string): void {
+    const type = this.offered().find(({ id }) => id === typeId) ?? this.offered()[0];
+    if (type && !this.addBlocked() && this.quiz.hasValue()) {
+      this.open(QuestionDraft.blank(type, this.origin(null, null), this.handlers, this.injector));
+    }
   }
 
   protected edit(question: Question): void {
@@ -479,6 +510,10 @@ export class QuizEditor {
       return;
     }
     if (!this.editable(question) || this.pending()) {
+      return;
+    }
+    if (question.design) {
+      void this.router.navigate(['/quizzes', this.quizId(), 'studio', question.id]);
       return;
     }
     this.open(this.draftOf(question, canonical(this.definitionOf(question)!, question)));
@@ -850,7 +885,9 @@ export class QuizEditor {
     }
     const written = JSON.stringify(draft.body());
     const stored = (question: Question) =>
-      this.editable(question) ? canonical(this.definitionOf(question)!, question) : null;
+      !question.design && this.editable(question)
+        ? canonical(this.definitionOf(question)!, question)
+        : null;
     // A new question was saved if and only if its id is in the quiz.
     const id = draft.target ?? draft.newId;
     const current = quiz.questions.find((question) => question.id === id);

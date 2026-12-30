@@ -3,6 +3,7 @@ import quizTexts from '../texts.en.json';
 import {
   answer,
   button,
+  addOld,
   close,
   filled,
   http,
@@ -18,7 +19,7 @@ import { chooseFile, listed as filesListed, stubPictures, uploadOf } from '../..
 const texts = quizTexts.types;
 const editor = quizTexts.editor;
 
-const MULTIPLE = '0d7835a3-52f2-4291-9a76-09498e903d3f';
+const MULTIPLE = '5b0e6a41-9d2c-4f6e-b1a7-3c8d2e9f4a10';
 
 function made(id: string, name: string, more: object = {}) {
   return {
@@ -33,7 +34,8 @@ function made(id: string, name: string, more: object = {}) {
   };
 }
 
-const builtIn = made(MULTIPLE, 'Multiple choice', { own: false });
+const builtIn = made(MULTIPLE, 'Multiple choice with media', { own: false });
+const NAME = en.questionType[MULTIPLE].name;
 const fixed = (...options: string[]) => ({
   input: {
     block: 'choice',
@@ -98,7 +100,7 @@ describe('The page of question types', () => {
       hidden,
       theirsHidden,
     );
-    expect(headings()).toEqual(['Old kind', 'Three clues', 'Red or blue', 'Multiple choice']);
+    expect(headings()).toEqual(['Old kind', 'Three clues', 'Red or blue', NAME]);
     expect(page.textContent).toContain(filled(texts.parts.files, { count: 2 }));
     expect(page.textContent).toContain('Red, Blue');
     expect(page.textContent).not.toContain('Secret kind');
@@ -107,26 +109,47 @@ describe('The page of question types', () => {
     button(filled(texts.showNamed, { name: 'Old kind' }));
   });
 
-  it('makes a type with fixed options', async () => {
+  it('makes a type, and offers no choice among options: the studio has those', async () => {
     await start(builtIn);
     await press(texts.new);
-    await type('#type-name', ' Yes or no ');
+    expect(page.querySelector('input[type=radio][value=choice]')).toBeNull();
+    await type('#type-name', ' My pairs ');
     await check('input[type=radio][value="1"]');
-    await check('input[type=radio][value=same]');
-    await type('#type-option-1', 'Yes');
-    await type('#type-option-2', 'No');
+    await check('input[type=radio][value=pairing]');
     await press(texts.form.create);
     const sent = request('POST', '/api/question-types');
     expect(sent.request.body).toEqual({
-      name: 'Yes or no',
+      name: 'My pairs',
       content: [{ block: 'text' }, { block: 'media' }],
-      ...fixed('Yes', 'No'),
+      input: { block: 'pairing' },
     });
-    sent.flush(yesNo, { status: 201, statusText: 'Created' });
+    sent.flush(made('pairs', 'My pairs'), { status: 201, statusText: 'Created' });
     await render();
     expect(dialog()).toBeNull();
-    expect(headings()).toContain('Yes or no');
-    expect(status()).toBe(filled(texts.made, { name: 'Yes or no' }));
+    expect(headings()).toContain('My pairs');
+    expect(status()).toBe(filled(texts.made, { name: 'My pairs' }));
+  });
+
+  it('says what a layout made in the studio holds', async () => {
+    const block = (id: string, kind = 'text') => ({ id, block: kind });
+    await start({
+      id: 'layout',
+      name: 'Flags',
+      own: true,
+      hidden: false,
+      design: {
+        rows: [
+          [{ id: 'a1', blocks: [block('b1'), block('b2', 'media')] }],
+          [{ id: 'a2', blocks: [block('b3'), block('b4')] }],
+        ],
+        asks: [{ id: 'k1', do: 'click', blocks: ['b3', 'b4'], pick: 'one' }],
+      },
+    });
+    expect([...page.querySelectorAll('app-type-parts li')].map((li) => li.textContent)).toEqual([
+      'text',
+      'picture',
+      '2 answers',
+    ]);
   });
 
   it('says what to do when no more types can be made', async () => {
@@ -145,8 +168,8 @@ describe('The page of question types', () => {
     await type('#type-name', 'My own name');
     await press(texts.form.create);
     await answer('POST', '/api/question-types', builtIn, 200);
-    expect(status()).toBe(filled(texts.existed, { name: 'Multiple choice' }));
-    expect(headings()).toEqual(['Multiple choice']);
+    expect(status()).toBe(filled(texts.existed, { name: NAME }));
+    expect(headings()).toEqual([NAME]);
   });
 
   it('keeps the form and says what is missing, or what failed', async () => {
@@ -225,8 +248,8 @@ describe('Question types in the editor', () => {
       scoring: { correct: ['a'] },
     };
     await start([builtIn, redBlue, yesNo, hidden, theirsHidden], stored);
-    await press(editor.add);
-    expect(options()).toEqual(['Multiple choice', 'Yes or no', 'Red or blue']);
+    await addOld();
+    expect(options()).toEqual([NAME, 'Yes or no', 'Red or blue']);
     expect([...page.querySelectorAll('optgroup')].map((group) => group.label)).toEqual([
       texts.builtIn,
       texts.yours,
@@ -242,7 +265,7 @@ describe('Question types in the editor', () => {
 
   it('shows the fixed options of each type, not those typed for another', async () => {
     await start([builtIn, yesNo, redBlue]);
-    await press(editor.add);
+    await addOld();
     await choose('yes-no');
     await check('#question-option-a-correct');
     await choose('red-blue');
@@ -257,14 +280,11 @@ describe('Question types in the editor', () => {
 
   it('makes a type without losing the question, and chooses it', async () => {
     await start([builtIn]);
-    await press(editor.add);
+    await addOld();
     await type('#question-text', 'Is it so?');
     await type('#question-option-a', 'Perhaps');
     await press(texts.new);
     await type('#type-name', 'Yes or no');
-    await check('input[type=radio][value=same]');
-    await type('#type-option-1', 'Yes');
-    await type('#type-option-2', 'No');
     await press(texts.form.create);
     await answer('POST', '/api/question-types', yesNo, 201);
     expect(dialog()).toBeNull();
@@ -282,7 +302,7 @@ describe('Question types in the editor', () => {
       content: [{ block: 'text' }, { block: 'media' }, { block: 'media' }],
     });
     await start([two]);
-    await press(editor.add);
+    await addOld();
     // Each file of the question asks for the host's files.
     for (const sent of http.match('/api/media')) {
       sent.flush(filesListed());
@@ -322,11 +342,5 @@ describe('A new type that the server refuses', () => {
   it('asks for a reload when what was refused is no field', async () => {
     await refused('/newSetting');
     expect(page.textContent).toContain(en.errors.reload);
-  });
-
-  it('does not ask for a reload for a fixed answer', async () => {
-    await refused('/input/options/0/text');
-    expect(page.textContent).toContain(en.errors.field.invalid);
-    expect(page.textContent).not.toContain(en.errors.reload);
   });
 });

@@ -18,6 +18,9 @@ import { Question, QuestionType } from '../quiz-api';
       @if (number() !== null) {
         {{ 'editor.question' | translate: { number: number() } }} ·
       }
+      @if (question().design) {
+        {{ 'editor.designed' | translate }} ·
+      }
       @if (type) {
         @let key = 'questionType.' + type.id + '.name';
         {{ key | translate | orStored: key : type.name }} ·
@@ -72,6 +75,8 @@ import { Question, QuestionType } from '../quiz-api';
           } @else if (answer.fixed) {
             @let key = 'questionType.' + type!.id + '.options.' + answer.id;
             <span>{{ key | translate | orStored: key : answer.text }}</span>
+          } @else if (answer.file) {
+            <span class="picture"><app-media-preview [file]="answer.file" preload="none" /></span>
           } @else {
             <span class="verbatim">{{ answer.text }}</span>
           }
@@ -93,6 +98,9 @@ import { Question, QuestionType } from '../quiz-api';
     }
     .media {
       height: 9rem;
+    }
+    .picture {
+      height: 4rem;
     }
     ul {
       display: grid;
@@ -143,6 +151,9 @@ export class QuestionSummary {
   }));
 
   protected readonly partMissing = computed(() => {
+    if (this.question().design) {
+      return false;
+    }
     const definition = this.definition();
     if (definition) {
       return !canEditQuestion(definition, this.question());
@@ -150,7 +161,26 @@ export class QuestionSummary {
     return definition === null || this.texts().length < this.question().content.length;
   });
 
+  /** The blocks of a design: those that are answers, and the others. */
+  private readonly parts = computed(() => {
+    const design = this.question().design;
+    if (!design) {
+      return null;
+    }
+    const ask = design.asks[0];
+    const all = design.rows.flat().flatMap((area) => area.blocks);
+    return {
+      shown: all.filter((block) => !ask.blocks.includes(block.id)),
+      chosen: all.filter((block) => ask.blocks.includes(block.id)),
+      right: ask.right ?? [],
+    };
+  });
+
   protected readonly texts = computed(() => {
+    const parts = this.parts();
+    if (parts) {
+      return parts.shown.flatMap((block) => block.text ?? []);
+    }
     const { content } = this.question();
     const definition = this.definition();
     // Without the type, a stored text is still shown, so that the question can be told apart.
@@ -164,6 +194,10 @@ export class QuestionSummary {
   });
 
   protected readonly files = computed(() => {
+    const parts = this.parts();
+    if (parts) {
+      return parts.shown.flatMap((block) => block.file ?? []);
+    }
     const { content } = this.question();
     return (this.definition()?.content ?? []).flatMap(({ block }, i) => {
       const editor = contentBlock(block);
@@ -180,15 +214,33 @@ export class QuestionSummary {
     this.answers().length ? undefined : this.inputBlock()?.none,
   );
 
-  protected readonly answers = computed(() => {
-    const definition = this.definition();
-    const block = definition && inputBlock(definition);
-    if (!definition || !block) {
-      return [];
-    }
-    const { input, scoring } = this.question();
-    // Values of another scoring block say nothing about what is correct.
-    const known = block.scoring === definition.scoring.block ? scoring : null;
-    return block.describe(definition, block.read(definition, input, known));
-  });
+  protected readonly answers = computed(
+    (): {
+      id: string;
+      text: string;
+      file?: string;
+      correct: boolean;
+      fixed?: boolean;
+      partner?: string;
+    }[] => {
+      const parts = this.parts();
+      if (parts) {
+        return parts.chosen.map(({ id, text, file }) => ({
+          id,
+          text: text ?? '',
+          file,
+          correct: parts.right.includes(id),
+        }));
+      }
+      const definition = this.definition();
+      const block = definition && inputBlock(definition);
+      if (!definition || !block) {
+        return [];
+      }
+      const { input, scoring } = this.question();
+      // Values of another scoring block say nothing about what is correct.
+      const known = block.scoring === definition.scoring.block ? scoring : null;
+      return block.describe(definition, block.read(definition, input, known));
+    },
+  );
 }

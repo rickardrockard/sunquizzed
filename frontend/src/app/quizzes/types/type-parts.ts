@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { OrStored } from '../blocks/or-stored';
 import { QuestionType } from '../quiz-api';
+import { shapeParts } from '../studio/model';
 
 interface Part {
   key: string;
@@ -41,7 +42,13 @@ export class TypeParts {
   readonly type = input.required<QuestionType>();
 
   protected readonly parts = computed<Part[]>(() => {
-    const { content, input } = this.type();
+    const { content, input, design } = this.type();
+    if (design) {
+      return shapeParts(design).map(({ key, count }) => ({
+        key: `studio.shape.${key}${count === 1 ? '' : 's'}`,
+        params: { count },
+      }));
+    }
     const texts = content.filter(({ block }) => block === 'text').length;
     const files = content.filter(({ block }) => block === 'media').length;
     const unknown = texts + files < content.length;
