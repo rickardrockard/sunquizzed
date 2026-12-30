@@ -47,6 +47,7 @@ class ModuleBoundariesTest {
 			"sunquizzed.media.MediaUsers",
 			"sunquizzed.media.OwnedFiles",
 			"sunquizzed.questiontype.Answer",
+			"sunquizzed.questiontype.Asks",
 			"sunquizzed.questiontype.QuestionType",
 			"sunquizzed.questiontype.QuestionTypes",
 			"sunquizzed.questiontype.QuestionValues",

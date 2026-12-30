@@ -13,6 +13,6 @@ public final class TestQuestionTypes {
 	public static QuestionTypes create() {
 		return new QuestionTypes(null, JsonMapper.builder().build(), List.of(new TextBlock(), new MediaBlock()),
 				List.of(new ChoiceBlock(), new FreeTextBlock(), new PairingBlock()),
-				List.of(new ChoiceMatchBlock(), new TextMatchBlock(), new PairMatchBlock()));
+				List.of(new ChoiceMatchBlock(), new TextMatchBlock(), new PairMatchBlock()), List.of(new ClickAsk()));
 	}
 }

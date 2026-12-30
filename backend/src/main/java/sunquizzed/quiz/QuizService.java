@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,6 +24,7 @@ import sunquizzed.questiontype.QuestionType;
 import sunquizzed.questiontype.QuestionTypes;
 import sunquizzed.questiontype.QuestionValues;
 import sunquizzed.questiontype.Timing;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -196,6 +198,22 @@ class QuizService {
 	private NewQuestion check(QuestionRequest request, List<FieldError> errors) {
 		// First: a value that is no timing at all makes the request malformed.
 		Timing timing = RequestChecks.timing(request.timing());
+		boolean designed = sent(request.design());
+		boolean typed = sent(request.typeId()) || request.content() != null || sent(request.input())
+				|| sent(request.scoring());
+		// One kind or the other: with both or neither, nothing else is told apart.
+		if (designed == typed) {
+			errors.add(FieldError.invalid("/design"));
+			RequestChecks.timeAndPoints(request, errors);
+			throw new ValidationFailedException(errors);
+		}
+		if (designed) {
+			RequestChecks.timeAndPoints(request, errors);
+			JsonNode design = types.asks().check(request.design(), errors);
+			ValidationFailedException.throwIfAny(errors);
+			return new NewQuestion(null, timing, request.timeLimitSeconds(), request.readingTimeSeconds(),
+					request.maxPoints(), null, design, types.asks().files(design));
+		}
 		UUID typeId = RequestChecks.id(request.typeId());
 		QuestionType type = typeId == null ? null : types.findUsable(typeId).orElse(null);
 		if (typeId == null) {
@@ -208,8 +226,15 @@ class QuizService {
 		QuestionValues values = types.check(type,
 				new QuestionValues(request.content(), request.input(), request.scoring()), errors);
 		ValidationFailedException.throwIfAny(errors);
+		var files = new LinkedHashMap<String, String>();
+		types.files(type, request.content())
+				.forEach((index, name) -> files.put("/content/" + index + "/file", name));
 		return new NewQuestion(typeId, timing, request.timeLimitSeconds(), request.readingTimeSeconds(),
-				request.maxPoints(), values, types.files(type, request.content()));
+				request.maxPoints(), values, null, files);
+	}
+
+	private static boolean sent(JsonNode value) {
+		return value != null && !value.isNull();
 	}
 
 	/**
@@ -217,22 +242,33 @@ class QuizService {
 	 * {@link #claim}, so that every change locks the quiz before the files.
 	 */
 	private NewQuestion withFiles(NewQuestion question, UUID owner, List<FieldError> errors) {
-		var sizes = new HashMap<Integer, MediaLibrary.Size>();
-		question.named().forEach((index, name) -> media.find(name, owner).ifPresentOrElse(size -> sizes.put(index, size),
-				() -> errors.add(FieldError.unknown("/content/" + index + "/file"))));
-		return question.withValues(sized(question.values(), sizes));
+		var sizes = new LinkedHashMap<String, MediaLibrary.Size>();
+		question.named().forEach((pointer, name) -> media.find(name, owner).ifPresentOrElse(size -> {
+			// A design takes pictures only; they alone have a size.
+			if (question.design() != null && size.width() == null) {
+				errors.add(FieldError.invalid(pointer));
+			}
+			sizes.put(pointer, size);
+		}, () -> errors.add(FieldError.unknown(pointer))));
+		sizes.values().removeIf(size -> size.width() == null);
+		return sized(question, sizes);
 	}
 
 	/** With the width and height of each image, which only the server says. */
-	private static QuestionValues sized(QuestionValues values, Map<Integer, MediaLibrary.Size> sizes) {
-		var content = new ArrayList<>(values.content());
-		sizes.forEach((index, size) -> {
-			if (size.width() != null) {
-				ObjectNode value = (ObjectNode) content.get(index).deepCopy();
-				content.set(index, value.put("width", size.width()).put("height", size.height()));
-			}
+	private NewQuestion sized(NewQuestion question, Map<String, MediaLibrary.Size> sizes) {
+		if (question.design() != null) {
+			var found = new HashMap<String, int[]>();
+			sizes.forEach((pointer, size) -> found.put(pointer, new int[] { size.width(), size.height() }));
+			return question.with(null, types.asks().sized(question.design(), found));
+		}
+		var content = new ArrayList<>(question.values().content());
+		sizes.forEach((pointer, size) -> {
+			int index = Integer.parseInt(pointer.split("/")[2]);
+			ObjectNode value = (ObjectNode) content.get(index).deepCopy();
+			content.set(index, value.put("width", size.width()).put("height", size.height()));
 		});
-		return new QuestionValues(content, values.input(), values.scoring());
+		return question.with(new QuestionValues(content, question.values().input(), question.values().scoring()),
+				null);
 	}
 
 	private void claim(UUID quizId, int version, UUID owner) {
@@ -250,17 +286,22 @@ class QuizService {
 		return clock.instant().truncatedTo(ChronoUnit.MILLIS);
 	}
 
-	/** A checked question that is about to be stored. */
+	/**
+	 * A checked question that is about to be stored: with {@code values} of a type, or with a
+	 * {@code design}.
+	 *
+	 * @param named the names of the files that it uses, by where they are in the request
+	 */
 	record NewQuestion(UUID typeId, Timing timing, int timeLimitSeconds, int readingTimeSeconds, int maxPoints,
-			QuestionValues values, Map<Integer, String> named) {
+			QuestionValues values, JsonNode design, Map<String, String> named) {
 
-		/** The names of the files that it uses, by the index of their block. */
 		List<String> files() {
 			return List.copyOf(named.values());
 		}
 
-		NewQuestion withValues(QuestionValues other) {
-			return new NewQuestion(typeId, timing, timeLimitSeconds, readingTimeSeconds, maxPoints, other, named);
+		NewQuestion with(QuestionValues otherValues, JsonNode otherDesign) {
+			return new NewQuestion(typeId, timing, timeLimitSeconds, readingTimeSeconds, maxPoints, otherValues,
+					otherDesign, named);
 		}
 	}
 }

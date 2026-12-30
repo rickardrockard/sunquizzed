@@ -60,12 +60,12 @@ class HostTypes {
 	Made make(NewType request, UUID account) {
 		var errors = new ArrayList<FieldError>();
 		TextChecks.check(request.name(), "/name", MAX_NAME_LENGTH, errors);
-		String blocks = types.blocksOf(request.content(), request.input(), errors);
+		QuestionTypeRepository.Content content = contentOf(request, errors);
 		ValidationFailedException.throwIfAny(errors);
 		accounts.hold(account);
 		if (repository.countForUpdate(account) >= MAX_TYPES_PER_ACCOUNT) {
 			// Nothing is added by a type that is there to use, or by showing one's own again.
-			ListedType equal = repository.findEqualIfAny(blocks, account)
+			ListedType equal = repository.findEqualIfAny(content, account)
 					.filter(type -> type.own() || !type.hidden())
 					.orElseThrow(() -> new ApiException(ErrorCode.TOO_MANY_QUESTION_TYPES));
 			if (!equal.hidden()) {
@@ -75,11 +75,25 @@ class HostTypes {
 		UUID id = UUID.randomUUID();
 		// The database decides between two that make the same type at once: the second waits for
 		// the first, and then finds its type.
-		if (repository.insert(id, request.name(), blocks, clock.instant().truncatedTo(ChronoUnit.MILLIS), account)) {
+		if (repository.insert(id, request.name(), content, clock.instant().truncatedTo(ChronoUnit.MILLIS), account)) {
 			return new Made(repository.find(id, account).orElseThrow(), true);
 		}
-		repository.showAgain(blocks, request.name(), account);
-		return new Made(repository.findEqual(blocks, account), false);
+		repository.showAgain(content, request.name(), account);
+		return new Made(repository.findEqual(content, account), false);
+	}
+
+	/** What the request makes the type of, or null if it has faults. */
+	private QuestionTypeRepository.Content contentOf(NewType request, List<FieldError> errors) {
+		if (request.design() == null || request.design().isNull()) {
+			String blocks = types.blocksOf(request.content(), request.input(), errors);
+			return new QuestionTypeRepository.Content(blocks, null, null);
+		}
+		if (request.content() != null || request.input() != null && !request.input().isNull()) {
+			errors.add(FieldError.invalid("/design"));
+			return null;
+		}
+		Asks.Layout layout = types.asks().layout(request.design(), errors);
+		return layout == null ? null : new QuestionTypeRepository.Content(null, layout.design(), layout.key());
 	}
 
 	/** Every type with its maker, oldest first: for the administrator. */
@@ -111,7 +125,7 @@ class HostTypes {
 		return found.stream()
 				.map(made -> new AdminType(made.type().id(), made.type().name(), made.hidden(), made.builtIn(),
 						made.owner() == null ? null : makers.get(made.owner()), made.type().content(),
-						made.type().input(), made.type().scoring()))
+						made.type().input(), made.type().scoring(), made.type().design()))
 				.toList();
 	}
 

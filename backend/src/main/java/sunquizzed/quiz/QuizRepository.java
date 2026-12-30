@@ -31,6 +31,8 @@ class QuizRepository {
 
 	/** The format of the stored values, see docs/adr/0006-question-types-by-id.md. */
 	private static final int FORMAT = 1;
+	/** The format of a stored design, see docs/adr/0028-the-studio-beside-todays-types.md. */
+	private static final int DESIGN_FORMAT = 2;
 
 	private final JdbcClient jdbc;
 	private final JsonMapper json;
@@ -97,14 +99,17 @@ class QuizRepository {
 
 	private List<Question> questions(UUID quizId) {
 		return jdbc.sql("""
-				SELECT id, type_id, timing, time_limit_seconds, reading_time_seconds, max_points, block_values
+				SELECT id, type_id, timing, time_limit_seconds, reading_time_seconds, max_points, block_values, design
 				FROM question WHERE quiz_id = ? ORDER BY position""")
 				.param(quizId)
 				.query((row, number) -> {
-					QuestionValues values = json.readValue(row.getString("block_values"), QuestionValues.class);
+					String design = row.getString("design");
+					QuestionValues values = design != null ? new QuestionValues(null, null, null)
+							: json.readValue(row.getString("block_values"), QuestionValues.class);
 					return new Question(row.getObject("id", UUID.class), row.getObject("type_id", UUID.class),
 							timing(row), row.getInt("time_limit_seconds"), row.getInt("reading_time_seconds"), row.getInt("max_points"),
-							values.content(), values.input(), values.scoring());
+							values.content(), values.input(), values.scoring(),
+							design == null ? null : json.readTree(design));
 				})
 				.list();
 	}
@@ -191,10 +196,10 @@ class QuizRepository {
 	boolean insertQuestion(UUID quizId, UUID id, QuizService.NewQuestion question) {
 		return jdbc.sql("""
 				INSERT INTO question (id, quiz_id, position, type_id, timing, time_limit_seconds,
-						reading_time_seconds, max_points, block_values, format)
+						reading_time_seconds, max_points, block_values, design, format)
 				VALUES (:id, :quizId,
 						(SELECT coalesce(max(position), 0) + 1 FROM question WHERE quiz_id = :quizId),
-						:typeId, :timing, :timeLimit, :readingTime, :maxPoints, :values::jsonb, :format)
+						:typeId, :timing, :timeLimit, :readingTime, :maxPoints, :values::jsonb, :design::jsonb, :format)
 				ON CONFLICT (id) DO NOTHING""")
 				.param("id", id)
 				.param("quizId", quizId)
@@ -203,8 +208,9 @@ class QuizRepository {
 				.param("timeLimit", question.timeLimitSeconds())
 				.param("readingTime", question.readingTimeSeconds())
 				.param("maxPoints", question.maxPoints())
-				.param("values", json.writeValueAsString(question.values()))
-				.param("format", FORMAT)
+				.param("values", text(question.values()))
+				.param("design", text(question.design()))
+				.param("format", format(question))
 				.update() == 1;
 	}
 
@@ -213,11 +219,20 @@ class QuizRepository {
 		return jdbc.sql("""
 				UPDATE question
 				SET type_id = ?, timing = ?, time_limit_seconds = ?, reading_time_seconds = ?, max_points = ?,
-						block_values = ?::jsonb, format = ?
+						block_values = ?::jsonb, design = ?::jsonb, format = ?
 				WHERE quiz_id = ? AND id = ?""")
 				.params(question.typeId(), code(question.timing()), question.timeLimitSeconds(), question.readingTimeSeconds(),
-						question.maxPoints(), json.writeValueAsString(question.values()), FORMAT, quizId, id)
+						question.maxPoints(), text(question.values()), text(question.design()), format(question), quizId,
+						id)
 				.update() == 1;
+	}
+
+	private String text(Object value) {
+		return value == null ? null : json.writeValueAsString(value);
+	}
+
+	private static int format(QuizService.NewQuestion question) {
+		return question.design() == null ? FORMAT : DESIGN_FORMAT;
 	}
 
 	boolean deleteQuestion(UUID quizId, UUID id) {

@@ -292,10 +292,7 @@ class GameService implements MediaHolders {
 				if (game.ended || game.phase == GameState.Phase.FINISHED) {
 					continue;
 				}
-				game.questions.stream()
-						.flatMap(question -> question.content().stream())
-						.filter(block -> block.path("block").asString("").equals("media"))
-						.forEach(block -> held.add(block.path("file").asString("")));
+				game.questions.forEach(question -> held.addAll(question.files(types)));
 			}
 			finally {
 				game.lock.unlock();
@@ -526,12 +523,11 @@ class GameService implements MediaHolders {
 		Player.Submitted stored = player.answers.get(questionNumber);
 		if (stored != null) {
 			// Null for an invalid answer, which is then another one than the stored.
-			JsonNode value = types.checkAnswer(game.questions.get(questionNumber - 1).input(), sent,
-					new ArrayList<>());
-			JsonNode input = game.questions.get(questionNumber - 1).input();
+			LiveQuestion question = game.questions.get(questionNumber - 1);
+			JsonNode value = question.checkAnswer(types, sent, new ArrayList<>());
 			// A retry, for a typed text also one in another case.
 			if (value != null && (value.equals(stored.value())
-					|| stored.key() != null && stored.key().equals(types.key(input, value)))) {
+					|| stored.key() != null && stored.key().equals(question.key(types, value)))) {
 				return;
 			}
 			throw new ApiException(ErrorCode.ALREADY_ANSWERED);
@@ -546,11 +542,11 @@ class GameService implements MediaHolders {
 			throw new ApiException(ErrorCode.NOT_PLAYING);
 		}
 		var errors = new ArrayList<FieldError>();
-		JsonNode value = types.checkAnswer(game.question().input(), sent, errors);
+		JsonNode value = game.question().checkAnswer(types, sent, errors);
 		ValidationFailedException.throwIfAny(errors);
 		Duration elapsed = Duration.between(game.openedAt, arrived);
 		// Negative if the server's clock has been set back since the options were shown.
-		String key = types.key(game.question().input(), value);
+		String key = game.question().key(types, value);
 		player.answers.put(questionNumber,
 				new Player.Submitted(value, elapsed.isNegative() ? Duration.ZERO : elapsed, key));
 		if (key != null) {
@@ -576,12 +572,12 @@ class GameService implements MediaHolders {
 		game.earlierRulings = Map.copyOf(game.rulings);
 		game.rulings.clear();
 		// Without a time limit there is no clock to get ready for.
-		if (game.question().timing() == Timing.NONE || game.question().readingTime().isZero()) {
-			showOptions(game, now);
-		}
-		else {
+		if (game.question().isRead(types)) {
 			game.phase = GameState.Phase.QUESTION_READING;
 			game.readingSince = now;
+		}
+		else {
+			showOptions(game, now);
 		}
 	}
 
@@ -635,7 +631,7 @@ class GameService implements MediaHolders {
 		List<Player> answered = playing.stream()
 				.filter(player -> player.answers.containsKey(game.questionNumber))
 				.toList();
-		List<Verdict> verdicts = types.judge(question.input(), question.scoring(), answered.stream().map(player -> {
+		List<Verdict> verdicts = question.judge(types, answered.stream().map(player -> {
 			Player.Submitted sent = player.answers.get(game.questionNumber);
 			Boolean ruling = sent.key() == null ? null : game.rulings.get(sent.key());
 			return new Answer(sent.value(), sent.elapsed(), 0, ruling == null ? null : ruling ? 1.0 : 0.0);
@@ -707,7 +703,7 @@ class GameService implements MediaHolders {
 		var questions = game.questions.stream()
 				.map(question -> new FinishedGame.Question(question.maxPoints(), question.timing(),
 						Math.toIntExact(question.timeLimit().toSeconds()), question.content(), question.input(),
-						question.scoring()))
+						question.scoring(), question.design()))
 				.toList();
 		var players = game.players.values()
 				.stream()

@@ -40,22 +40,29 @@ public class QuestionTypes {
 	private final Map<String, ContentBlock> contentBlocks;
 	private final Map<String, InputBlock> inputBlocks;
 	private final Map<String, ScoringBlock> scoringBlocks;
+	private final Asks asks;
 
 	QuestionTypes(QuestionTypeRepository repository, JsonMapper json, List<ContentBlock> contentBlocks,
-			List<InputBlock> inputBlocks, List<ScoringBlock> scoringBlocks) {
+			List<InputBlock> inputBlocks, List<ScoringBlock> scoringBlocks, List<AskKind> askKinds) {
 		this.repository = repository;
 		this.json = json;
 		this.reader = new ValueReader(json);
 		this.contentBlocks = byName(contentBlocks, ContentBlock::name);
 		this.inputBlocks = byName(inputBlocks, InputBlock::name);
 		this.scoringBlocks = byName(scoringBlocks, ScoringBlock::name);
+		this.asks = new Asks(json, this.contentBlocks, askKinds);
 	}
 
 	private static <T> Map<String, T> byName(List<T> blocks, Function<T, String> name) {
 		return blocks.stream().collect(Collectors.toMap(name, Function.identity()));
 	}
 
-	/** The type, if it is stored and this application knows all of its blocks. */
+	/** What there is to know about questions with a design. */
+	public Asks asks() {
+		return asks;
+	}
+
+	/** The type, if it is stored, is of blocks, and this application knows all of its blocks. */
 	public Optional<QuestionType> findUsable(UUID id) {
 		return repository.find(id)
 				.filter(type -> type.content().stream().allMatch(block -> contentBlocks.containsKey(name(block)))
