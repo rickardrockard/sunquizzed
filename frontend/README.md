@@ -132,4 +132,6 @@ The language is the one chosen before, otherwise the browser's (`src/app/i18n/la
 
 ## Conventions
 
+What a player sees from the first question on is not in the first download either (`play/game-views.ts`, and the designs in `game/design/`): a player's page fetches it at once. The build fails when the first download passes its budget (`angular.json`).
+
 Forms use [Signal Forms](https://angular.dev/guide/forms/signals/overview), except the join form, which is in the first download. `src/app/api/problem.ts` turns a failed request into a translation key.

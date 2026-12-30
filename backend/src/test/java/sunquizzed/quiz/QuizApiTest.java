@@ -373,6 +373,30 @@ class QuizApiTest extends PostgresTest {
 		}
 	}
 
+	@Test
+	void aChangeOfTheTimeBonusMovesTheQuestionsThatHaveTheDefaultPoints() throws Exception {
+		String quiz = create("q");
+		String path = "/api/quizzes/" + quiz;
+		add(quiz, 1, question(UUID.randomUUID()));
+		add(quiz, 2, withTiming(question(UUID.randomUUID()).replace("1000", "500"), "\"speed\""));
+		add(quiz, 3, withTiming(question(UUID.randomUUID()), "\"speed\""));
+		add(quiz, 4, question(UUID.randomUUID()).replace("1000", "1"));
+
+		// Whatever a question's own timing is: the quiz decides.
+		assertThat(points(call("PATCH", path + "?version=5", "{\"timing\":\"limit\"}"))).containsExactly(1, 500, 1, 1);
+		// No change of the bonus, so none of the points.
+		call("PUT", path + "/questions/" + ids(json(get(path))).get(3) + "?version=6",
+				question(ids(json(get(path))).get(3)));
+		assertThat(points(call("PATCH", path + "?version=7", "{\"timing\":\"none\"}"))).containsExactly(1, 500, 1, 1000);
+		assertThat(points(call("PATCH", path + "?version=8", "{\"title\":\"t\"}"))).containsExactly(1, 500, 1, 1000);
+		assertThat(points(call("PATCH", path + "?version=9", "{\"timing\":\"speed\"}")))
+				.containsExactly(1000, 500, 1000, 1000);
+	}
+
+	private static List<Integer> points(HttpResponse<String> response) {
+		return json(response).path("questions").valueStream().map(question -> question.path("maxPoints").asInt()).toList();
+	}
+
 	private List<Timing> playedTimings(String quiz) {
 		UUID owner = jdbc.sql("SELECT owner_id FROM quiz WHERE id = ?::uuid").param(quiz).query(UUID.class).single();
 		return copies.playableCopy(UUID.fromString(quiz), owner).questions().stream()

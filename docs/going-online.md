@@ -347,6 +347,109 @@ Changes to Keycloak's realm and new Keycloak versions are told in the release no
 
 At home, `https://quiz.example.com` should work too. If it does not, your router lacks "NAT loopback". Do not use `http://192.168.1.20:8090` instead: passwords cross it unencrypted.
 
+## 15. Try unfinished work beside it
+
+A test version is unfinished work from a branch, published as `:preview` (the newest) and `:preview-<commit>`. `latest` never points to one.
+
+**Never give a test version the ordinary database.** It may change the tables, and the only way back is to restore a backup, which loses what was added since.
+
+It is a second installation, with nothing of the first one's to write to:
+
+| Of its own | Here |
+|---|---|
+| Containers | `sunquizzed-test`, `keycloak-test` |
+| Databases and roles | `sunquizzed_test`, `keycloak_test`, in the same PostgreSQL |
+| Folder for files and media | `/srv/sunquizzed-test` |
+| Address | `quiz-test.example.com`: a name of its own, not only another port, as the two would overwrite each other's login cookies |
+
+**It needs a Keycloak of its own,** even if yours serves other apps, and yours is not touched. The realm's name, `sunquizzed`, is fixed in the app, so one Keycloak cannot hold a second one. Do not let both use the same realm: they would share its users and passwords, and deleting a user in the test version would delete the user that the ordinary one logs in.
+
+Point the name `quiz-test.example.com` to your address, and add it to the proxy as in [step 8](#8-the-reverse-proxy), with a certificate, to port 8091. Then, on the server, with your PostgreSQL's name in `PG` and, as `-U`, its administrator:
+
+```sh
+mkdir -p /srv/sunquizzed-test/media && cd /srv/sunquizzed-test
+chown 10001:0 media && chmod 775 media
+PG=postgres
+IMAGE=ghcr.io/rickardrockard/sunquizzed:preview
+docker pull "$IMAGE"
+[ -e passwords ] || (
+umask 077
+for name in DB_PASSWORD KEYCLOAK_DB_PASSWORD KEYCLOAK_ADMIN_PASSWORD KEYCLOAK_CLIENT_SECRET ADMIN_PASSWORD; do
+    echo "$name=$(openssl rand -hex 24)"
+done > passwords
+)
+. ./passwords
+sed -E 's/\<(sunquizzed|keycloak)\>/\1_test/g' /srv/sunquizzed/databases.sql |
+    docker exec -i "$PG" psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+        -v app_password="$DB_PASSWORD" -v keycloak_password="$KEYCLOAK_DB_PASSWORD"
+(
+umask 077
+printf '%s\n' \
+    PUBLIC_URL=https://quiz-test.example.com \
+    "TRUSTED_PROXY=$(sed -n 's/^TRUSTED_PROXY=//p' /srv/sunquizzed/app.env)" \
+    "DB_HOST=$PG" \
+    DB_NAME=sunquizzed_test \
+    DB_USER=sunquizzed_test \
+    "DB_PASSWORD=$DB_PASSWORD" \
+    KEYCLOAK_URL=http://keycloak-test:8080 \
+    "KEYCLOAK_CLIENT_SECRET=$KEYCLOAK_CLIENT_SECRET" \
+    ADMIN_USERNAME=admin \
+    "ADMIN_PASSWORD=$ADMIN_PASSWORD" > app.env
+printf '%s\n' \
+    KC_DB=postgres \
+    "KC_DB_URL=jdbc:postgresql://$PG:5432/keycloak_test" \
+    KC_DB_USERNAME=keycloak_test \
+    "KC_DB_PASSWORD=$KEYCLOAK_DB_PASSWORD" \
+    KC_DB_POOL_MAX_SIZE=10 \
+    KC_HTTP_RELATIVE_PATH=/auth \
+    KC_HTTP_ENABLED=true \
+    KC_HOSTNAME_STRICT=false \
+    KC_PROXY_HEADERS=xforwarded \
+    KC_CACHE=local \
+    KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+    "KC_BOOTSTRAP_ADMIN_PASSWORD=$KEYCLOAK_ADMIN_PASSWORD" \
+    'JAVA_OPTS_KC_HEAP=-Xms64m -Xmx384m' \
+    MALLOC_ARENA_MAX=2 > keycloak.env
+)
+docker run --rm --user 0 -v /srv/sunquizzed-test/keycloak:/out --env-file app.env "$IMAGE" keycloak-files
+docker run -d --name keycloak-test --network quiz --memory 1g --restart unless-stopped \
+    --env-file keycloak.env \
+    -v /srv/sunquizzed-test/keycloak/import:/opt/keycloak/data/import:ro \
+    -v /srv/sunquizzed-test/keycloak/providers:/opt/keycloak/providers:ro \
+    quay.io/keycloak/keycloak:26.8.4 start --import-realm
+printf '%s\n' \
+    'docker stop sunquizzed-test 2> /dev/null; docker rm sunquizzed-test 2> /dev/null' \
+    'docker run -d --name sunquizzed-test --network quiz --memory 2g --restart unless-stopped \' \
+    '    --log-opt max-size=10m --log-opt max-file=3 --env-file /srv/sunquizzed-test/app.env \' \
+    '    -p 192.168.1.20:8091:8080 -v /srv/sunquizzed-test/media:/var/lib/sunquizzed/media ghcr.io/rickardrockard/sunquizzed:preview' \
+    > run-app.sh
+bash run-app.sh
+```
+
+Log in at `https://quiz-test.example.com/admin` with `ADMIN_PASSWORD` of **this** `passwords` file. Registration starts closed, and the accounts and quizzes are its own. If `TRUSTED_PROXY` came out empty, do [step 9](#9-trusted_proxy) for it.
+
+**A newer test version:**
+
+```sh
+cd /srv/sunquizzed-test
+docker pull ghcr.io/rickardrockard/sunquizzed:preview
+docker run --rm --user 0 -v /srv/sunquizzed-test/keycloak:/out --env-file app.env ghcr.io/rickardrockard/sunquizzed:preview keycloak-files --overwrite
+docker restart keycloak-test
+bash run-app.sh
+```
+
+`docker run --rm ghcr.io/rickardrockard/sunquizzed:preview version` and the first line of `docker logs sunquizzed-test` say which commit it is. To keep one, write `:preview-<commit>` in `run-app.sh`.
+
+**To start over,** as when a test version does not start on the data of an earlier one, or comes from a branch without what that one had; or to remove it for good:
+
+```sh
+docker rm -f sunquizzed-test keycloak-test
+for name in sunquizzed_test keycloak_test; do
+    docker exec postgres psql -U postgres -c "DROP DATABASE $name WITH (FORCE)" -c "DROP ROLE $name"
+done
+rm -rf /srv/sunquizzed-test
+```
+
 ## Settings
 
 Every setting of the app's image, as lines of `app.env`:
@@ -375,4 +478,4 @@ Beside them, for `docker run`:
 
 ## What is tried, and what is only read
 
-**Tried** with a locally built image on Linux with Docker 29 and no Compose, with a PostgreSQL 18 container that held another database and a Keycloak 26.8.4: steps 2 to 7 (both Keycloaks), backup, restore, a restore tried with Compose, the database away at start, and login, upload and games behind an HTTPS proxy with a certificate of our own, and an upgrade of the app (step 13) with Keycloak as `99:0`. **Not tried:** another processor, a second server, Let's Encrypt, a router, port forwarding, IPv6 from the internet, the crontab line, a restart of a real server, and a new version of Keycloak. **A Keycloak that exists:** the restore of one realm beside another is tried (`e2e/hosting-test.sh`); mounting the two files into a Keycloak with other apps, `KC_HOSTNAME` there, and pulling the published image are not.
+**Tried** with a locally built image on Linux with Docker 29 and no Compose, with a PostgreSQL 18 container that held another database and a Keycloak 26.8.4: steps 2 to 7 (both Keycloaks), backup, restore, a restore tried with Compose, the database away at start, and login, upload and games behind an HTTPS proxy with a certificate of our own, and an upgrade of the app (step 13) with Keycloak as `99:0`. **Not tried:** another processor, a second server, Let's Encrypt, a router, port forwarding, IPv6 from the internet, the crontab line, a restart of a real server, and a new version of Keycloak. **A Keycloak that exists:** the restore of one realm beside another is tried (`e2e/hosting-test.sh`); mounting the two files into a Keycloak with other apps, `KC_HOSTNAME` there, and pulling the published image are not. **Step 15:** its commands are tried with a locally built test image beside an installation of 1.0.0, over HTTP on one computer, and so is what two installations in one realm do to each other. A published test image and HTTPS are not.

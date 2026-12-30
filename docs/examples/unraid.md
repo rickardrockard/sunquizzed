@@ -188,6 +188,10 @@ docker restart keycloak
 
 **To go back,** **Edit** `sunquizzed`, write the version from before in Repository, such as `:1.0.0` for `:latest`, **Apply**, and restore the backup.
 
+## A test version
+
+Follow [step 15](../going-online.md#15-try-unfinished-work-beside-it) in the terminal as it is, with `/mnt/user/appdata/sunquizzed-test` for `/srv/sunquizzed-test`, `/mnt/user/appdata/sunquizzed` for `/srv/sunquizzed`, and your PostgreSQL's name and administrator. Unraid lists the two containers as "3rd Party": they have no update button, and you choose the version with the commands there.
+
 ## If the proxy runs on Unraid: SWAG
 
 Use this only if no other machine, such as your router, is the proxy. Unraid's own pages use ports 80 and 443, so map other host ports to SWAG's, such as 180 to 80 and 1443 to 443, and forward the router's 80 and 443 to those. Add `quiz` to `SUBDOMAINS` and set up the certificate as [SWAG's guide](https://docs.linuxserver.io/general/swag/) says.

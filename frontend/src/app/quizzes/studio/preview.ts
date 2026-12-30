@@ -59,6 +59,8 @@ export class StudioPreview {
   readonly todo = input.required<string | null>();
   readonly seconds = input.required<string>();
   readonly points = input.required<number>();
+  /** Whether a faster answer gives more. */
+  readonly bonus = input.required<boolean>();
   readonly quiz = input.required<string>();
   readonly number = input.required<number>();
   readonly total = input.required<number>();
@@ -95,10 +97,10 @@ export class StudioPreview {
       ? picked.length === right.length && picked.every((id) => right.includes(id))
       : right.includes(picked[0]);
   });
-  /** As for an answer given early, with the speed counted. */
-  protected readonly award = computed(() =>
-    Math.round(this.points() * 0.86).toLocaleString(this.language() ?? 'en'),
-  );
+  /** As for an answer given early, with the speed counted if it counts. */
+  private readonly awarded = computed(() => Math.round(this.points() * (this.bonus() ? 0.86 : 1)));
+  protected readonly one = computed(() => this.awarded() === 1);
+  protected readonly award = computed(() => this.awarded().toLocaleString(this.language() ?? 'en'));
   private readonly language = inject(TranslateService).currentLang;
 
   constructor() {

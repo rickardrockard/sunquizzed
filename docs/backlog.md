@@ -66,7 +66,7 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 - Rare: after scrolling down in a wide window, zooming in, scrolling to the top and zooming out, the page jumps to the old place (`ui/shell.ts`).
 - The limit of 20 characters in nicknames counts one family emoji as many.
 - Restore: a port that is taken shows only after the data is restored, with a hint about Keycloak's password; and files uploaded while a backup runs come back without a row in the database, so nothing removes them.
-- The first download is about 495 kB, and the build fails above 505. What a player does not need before the first question goes in a lazy page.
+- The first download is about 433 kB, and the build fails above 475. What a player does not need before the lobby goes in a lazy chunk.
 - Saved games: `lost-accounts.sql` does not clean `saved_game` (name and answers stay 24 hours at most); `ResultSaver.stop` still logs that results "are lost"; and after a kill within half a second of a game's end, a ruling changed at the last question does not reach the history.
 - Limits: count request bodies on all `/api` paths, not only uploads; and the README could advise a large group to register beforehand, as 60 can at the same moment from one address and then one a minute.
 - One account can take all 10 places for uploads, so others cannot upload while it keeps at it. The rest of the app goes on.
@@ -204,7 +204,7 @@ The player answers by placing a pin on a map: as close as possible to a monument
 - **Zoom 6 is enough** for countries, regions and towns, with names in Swedish: drawn with [MapLibre](https://maplibre.org/) in Chromium, zoomed in to 9. It shows no streets, and coasts are coarse from there on.
 - **It can come in the image** (167 MB to download today, then about 212). No downside seen, so no download of its own. A larger map can be one file that a server's owner adds; such a file can also be downloaded once.
 - **Country borders** for judging: [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), public domain, 0.2-0.9 MB compressed ([world-atlas](https://github.com/topojson/world-atlas)).
-- **In the browser** MapLibre is about 415 kB compressed, against a first download of 495: fetch it while players wait in the lobby.
+- **In the browser** MapLibre is about 415 kB compressed, against a first download of 433: fetch it while players wait in the lobby.
 - **To check when building:** MapLibre's worker under our `Content-Security-Policy`, letters for names (served by us, not measured), WebGL on old phones, and the text "© OpenStreetMap", which the license demands. Protomaps discourages linking to its files, so we publish a copy.
 - **Street views** as on openguessr.com are another service's pictures and cannot come with the app. The host uses own photos.
 

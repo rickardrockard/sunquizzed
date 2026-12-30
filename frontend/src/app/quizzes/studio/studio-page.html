@@ -99,7 +99,7 @@
                   {{ 'editor.noLimit' | translate }},
                 }
                 {{
-                  'editor.pointsOf'
+                  (points() === 1 ? 'editor.pointOne' : 'editor.pointsOf')
                     | translate: { points: points().toLocaleString(language() ?? 'en') }
                 }}
               </span>
@@ -285,6 +285,7 @@
             [todo]="left()"
             [seconds]="timed() ? seconds() : '∞'"
             [points]="points()"
+            [bonus]="bonus()"
             [quiz]="quiz.value()?.title ?? ''"
             [number]="number()"
             [total]="count()"

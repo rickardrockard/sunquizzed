@@ -127,6 +127,9 @@ class JudgingTest {
 		assertThat(types.points(1000, 1, Timing.SPEED, Duration.ofMillis(10), LIMIT, 0)).isEqualTo(1000);
 		// Halves go up.
 		assertThat(types.points(1, 0.5, Timing.SPEED, Duration.ZERO, LIMIT, 0)).isEqualTo(1);
+		// A right answer to a question of 1 point is worth it however late it comes.
+		assertThat(types.points(1, 1, Timing.SPEED, LIMIT, LIMIT, 0)).isEqualTo(1);
+		assertThat(types.points(1, 1, Timing.SPEED, Duration.ofHours(1), LIMIT, 0)).isEqualTo(1);
 		assertThat(types.points(1000, 0.5, Timing.SPEED, Duration.ofSeconds(10), LIMIT, 0)).isEqualTo(375);
 	}
 
