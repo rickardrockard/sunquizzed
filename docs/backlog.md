@@ -221,6 +221,13 @@ A player does a quiz alone, whenever they like, and the score is registered. Whe
 - A way to tell whether a quiz qualifies. Each scoring block must say whether it needs the host, and whether it compares players: "closest wins" on a map would change earlier players' points.
 - A way to share the quiz, such as a link, and for the host to open and close it.
 
+**The user, 2026-12-30:** "They would work great with the pre-made quizzes, you can practice your geography skills by naming countries."
+
+**Proposed by the lead, in two steps:**
+
+1. **Practice:** "Öva" beside a ready-made quiz and an own one. Alone, without a PIN or a big screen, the right answers after each question, as often as one likes, with the own best result, and again with only what was wrong or missed.
+2. **Share by a link,** with a scoreboard, as described above.
+
 **To settle with the user:**
 
 - Do results from the live game and from playing alone share one scoreboard?
