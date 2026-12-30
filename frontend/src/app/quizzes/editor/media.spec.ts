@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import en from '../../../../public/i18n/en.json';
 import editorTexts from '../texts.en.json';
 import {
+  addOld,
   answer,
   button,
   close,
@@ -74,7 +75,7 @@ async function choose(typeId: string): Promise<void> {
 
 async function newMediaQuestion(): Promise<void> {
   await start();
-  await press(texts.add);
+  await addOld();
   await choose('with-file');
   await answerFiles();
   await type('#question-text', 'Whose flag?');
@@ -104,7 +105,7 @@ describe('a question with a file', () => {
 
   it('suggests more time to read, but keeps what the host chose', async () => {
     await start();
-    await press(texts.add);
+    await addOld();
     expect(reading()).toBe('3');
 
     await choose('with-file');

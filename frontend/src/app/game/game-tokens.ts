@@ -20,7 +20,9 @@ export class GameTokens {
   get(role: Role, pin: string): string | null {
     const key = tokenKey(role, pin);
     try {
-      return localStorage.getItem(key) ?? this.memory.get(key) ?? null;
+      return (
+        localStorage.getItem(key) ?? sessionStorage.getItem(key) ?? this.memory.get(key) ?? null
+      );
     } catch {
       return this.memory.get(key) ?? null;
     }
@@ -66,6 +68,14 @@ export class GameTokens {
     const removed = new Map(this.memory);
     this.memory.clear();
     try {
+      // A trial's are not given back after a refused logout: it is started anew.
+      Object.keys(sessionStorage)
+        .filter((key) => key.startsWith(PREFIX))
+        .forEach((key) => sessionStorage.removeItem(key));
+    } catch {
+      // Nothing stored that could be removed.
+    }
+    try {
       for (let index = localStorage.length - 1; index >= 0; index--) {
         const key = localStorage.key(index);
         if (key?.startsWith(PREFIX)) {
@@ -94,8 +104,10 @@ export class GameTokens {
       this.memory.delete(key);
     }
     try {
-      if (localStorage.getItem(key) === token) {
-        localStorage.removeItem(key);
+      for (const storage of [localStorage, sessionStorage]) {
+        if (storage.getItem(key) === token) {
+          storage.removeItem(key);
+        }
       }
     } catch {
       // Nothing stored that could be removed.

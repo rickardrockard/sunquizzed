@@ -1,8 +1,8 @@
-import { Component, inject, output, viewChild } from '@angular/core';
+import { Component, computed, inject, input, output, viewChild } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LoadError } from '../../api/load-error';
 import { Dialog } from '../../ui/dialog';
-import { MediaApi, MediaFile, formatBytes } from './media-api';
+import { MediaApi, MediaFile, formatBytes, kindOf } from './media-api';
 import { MediaPreview } from './media-preview';
 
 /** The host's own files, to choose one of for a question. */
@@ -17,13 +17,24 @@ import { MediaPreview } from './media-preview';
       (closed)="closed.emit()"
       (keydown.escape)="$event.stopPropagation()"
     >
-      <h2 id="picker-heading">{{ 'editor.media.choose' | translate }}</h2>
+      <h2 id="picker-heading">
+        {{ (forPicture() ? 'studio.choosePicture' : 'editor.media.choose') | translate }}
+      </h2>
+      @if (forPicture()) {
+        <div class="row">
+          <button type="button" class="button primary" (click)="device.click()">
+            {{ 'studio.fromDevice' | translate }}
+          </button>
+          <span class="soft">{{ 'studio.orOwn' | translate }}</span>
+          <input #device hidden type="file" accept="image/*" (change)="fromDevice($event)" />
+        </div>
+      }
       <div class="list">
         @if (library.error(); as error) {
           <app-load-error role="alert" [error]="error" (retry)="library.reload()" />
         } @else if (library.hasValue()) {
           <ul class="stack">
-            @for (file of library.value().files; track file.file) {
+            @for (file of files(); track file.file) {
               <li>
                 <div class="preview">
                   <app-media-preview [file]="file.file" preload="none" />
@@ -80,11 +91,28 @@ import { MediaPreview } from './media-preview';
   `,
 })
 export class FilePicker {
+  /** For a picture: only pictures are listed, and one can also be taken from the device. */
+  readonly forPicture = input(false);
+  /** A file of the device, not yet uploaded. */
+  readonly chosen = output<File>();
   readonly picked = output<MediaFile>();
   readonly closed = output();
   protected readonly library = inject(MediaApi).list();
   private readonly dialog = viewChild.required(Dialog);
   private readonly language = inject(TranslateService).currentLang;
+  protected readonly files = computed(() => {
+    const files = this.library.hasValue() ? this.library.value().files : [];
+    return this.forPicture() ? files.filter(({ file }) => kindOf(file) === 'image') : files;
+  });
+
+  protected fromDevice(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) {
+      this.chosen.emit(file);
+      this.close();
+    }
+  }
 
   protected size({ bytes }: MediaFile): string {
     return formatBytes(bytes, this.language() ?? 'en');

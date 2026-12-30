@@ -6,6 +6,7 @@ import { Router } from '@angular/router';
 import {
   answer,
   button,
+  addOld,
   close,
   filled,
   fixture,
@@ -19,8 +20,8 @@ import {
   type,
 } from '../../testing/harness';
 
-const MULTIPLE = '0d7835a3-52f2-4291-9a76-09498e903d3f';
-const TRUE_FALSE = 'aa69e2f4-b35f-41c8-ab8b-4b4d17367812';
+const MULTIPLE = '5b0e6a41-9d2c-4f6e-b1a7-3c8d2e9f4a10';
+const TRUE_FALSE = '7a3f1c58-2e94-4b07-9c6d-1f5a8b0d3e72';
 
 const multipleChoice = {
   id: MULTIPLE,
@@ -43,7 +44,7 @@ const trueFalse = {
   },
   scoring: { block: 'choice-match' },
 };
-const PICK_ONE = '5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25';
+const PICK_ONE = '9d4b2e07-6c1a-43f8-a5e2-8b7c0d1f6a35';
 const pickOne = {
   id: PICK_ONE,
   name: 'Pick one',
@@ -196,7 +197,7 @@ describe('Question editor', () => {
 
   it('adds a multiple choice question with what the host set', async () => {
     await start();
-    await press(editorTexts.editor.add);
+    await addOld();
     expect(document.activeElement).toBe(field('#question-text'));
 
     await type('#question-text', 'Vilka är djur?');
@@ -239,7 +240,7 @@ describe('Question editor', () => {
 
   it('adds a true or false question with one correct answer', async () => {
     await start(capitals);
-    await press(editorTexts.editor.add);
+    await addOld();
     await choose(TRUE_FALSE);
     await type('#question-text', 'Sant?');
     await check('#question-option-true-correct');
@@ -264,7 +265,7 @@ describe('Question editor', () => {
 
   it('adds a pick one question, where choosing another correct answer replaces the first', async () => {
     await start();
-    await press(editorTexts.editor.add);
+    await addOld();
     await choose(PICK_ONE);
     expect(field<HTMLSelectElement>('#question-type').selectedOptions[0].textContent!.trim()).toBe(
       NAMES[PICK_ONE].name,
@@ -287,7 +288,7 @@ describe('Question editor', () => {
 
   it('keeps the answers of a type the host changes away from and back to', async () => {
     await start();
-    await press(editorTexts.editor.add);
+    await addOld();
     await type('#question-option-a', 'Kept');
 
     await choose(TRUE_FALSE);
@@ -301,7 +302,7 @@ describe('Question editor', () => {
 
   it('keeps the reading time when the type changes', async () => {
     await start();
-    await press(editorTexts.editor.add);
+    await addOld();
     await type('#question-reading', '60');
 
     for (const id of [PICK_ONE, TRUE_FALSE, MULTIPLE]) {
@@ -331,7 +332,7 @@ describe('Question editor', () => {
 
     it('keeps the answers and the mark of a new question, both ways', async () => {
       await start();
-      await press(editorTexts.editor.add);
+      await addOld();
       await type('#question-option-a', 'Oslo');
       await type('#question-option-b', 'Bergen');
       await check('#question-option-b-correct');
@@ -350,7 +351,7 @@ describe('Question editor', () => {
 
     it('takes along what was changed in an unsaved question', async () => {
       await start();
-      await press(editorTexts.editor.add);
+      await addOld();
       await choose(PICK_ONE);
       await choose(MULTIPLE);
       await type('#question-option-a', 'Oslo');
@@ -455,7 +456,7 @@ describe('Question editor', () => {
         scoring: { block: 'other-match' },
       };
       await startWith([many, one, judged]);
-      await press(editorTexts.editor.add);
+      await addOld();
       await type('#question-option-a', 'Kept');
 
       await choose(one.id);
@@ -514,7 +515,7 @@ describe('Question editor', () => {
 
   it('explains what cannot be sent next to each field and sends nothing', async () => {
     await start();
-    await press(editorTexts.editor.add);
+    await addOld();
     await type('#question-time', '4');
     await type('#question-points', '');
     await save();
@@ -614,7 +615,7 @@ describe('Question editor', () => {
 
   it('shows a server fault that belongs to no field', async () => {
     await start(capitals);
-    await press(editorTexts.editor.add);
+    await addOld();
     await type('#question-text', 'Q');
     await choose(TRUE_FALSE);
     await check('#question-option-true-correct');
@@ -764,7 +765,7 @@ describe('Question editor', () => {
 
     it('does not add a question twice when the answer to adding it was lost', async () => {
       await start(norway);
-      await press(editorTexts.editor.add);
+      await addOld();
       await choose(TRUE_FALSE);
       await type('#question-text', 'New');
       await check('#question-option-true-correct');
@@ -778,7 +779,7 @@ describe('Question editor', () => {
 
     it('does not take an older question with the same content for the new one', async () => {
       await start(norway);
-      await press(editorTexts.editor.add);
+      await addOld();
       await choose(TRUE_FALSE);
       await type('#question-text', text(norway));
       await check('#question-option-true-correct');
@@ -821,7 +822,7 @@ describe('Question editor', () => {
 
     async function write(text: string) {
       await start();
-      await press(editorTexts.editor.add);
+      await addOld();
       await choose(TRUE_FALSE);
       await type('#question-text', text);
       await check('#question-option-true-correct');
@@ -1004,7 +1005,7 @@ describe('Question editor', () => {
 
   it('keeps typing in a new question that was saved meanwhile', async () => {
     await start();
-    await press(editorTexts.editor.add);
+    await addOld();
     await choose(TRUE_FALSE);
     await type('#question-text', 'First');
     await check('#question-option-true-correct');
@@ -1246,7 +1247,7 @@ describe('Question editor', () => {
 
   it('allows no more than six answers', async () => {
     await start();
-    await press(editorTexts.editor.add);
+    await addOld();
     for (let count = 2; count < 6; count++) {
       await press(editorTexts.editor.addAnswer);
     }
@@ -1266,7 +1267,7 @@ describe('Question editor', () => {
     ['the points', '#question-points', '999.5'],
   ])('asks for a whole number when %s has decimals', async (_case, selector, value) => {
     await start();
-    await press(editorTexts.editor.add);
+    await addOld();
     await type('#question-text', 'New');
     await type('#question-option-a', 'Ja');
     await type('#question-option-b', 'Nej');
@@ -1397,7 +1398,7 @@ describe('Question editor', () => {
 
     it('lets one answer be correct when the player may pick only one', async () => {
       await startWith([single]);
-      await press(editorTexts.editor.add);
+      await addOld();
       await type('#question-text', 'Q');
       await type('#question-option-a', 'A');
       await type('#question-option-b', 'B');
@@ -1494,7 +1495,7 @@ describe('Question editor', () => {
         expect(button(named(editorTexts.editor.moveDownNamed, 1))).toBeTruthy();
         expect(button(named(editorTexts.editor.deleteNamed, 1))).toBeTruthy();
 
-        await press(editorTexts.editor.add);
+        await addOld();
         const offered = [...page.querySelectorAll('option')].map((option) => option.value);
         expect(offered).toEqual([TRUE_FALSE]);
         await press(editorTexts.editor.cancel);
@@ -1543,7 +1544,7 @@ describe('Question editor', () => {
 
     it('gives a new question another id when its own was taken over by one', async () => {
       await startWith([multipleChoice, picture]);
-      await press(editorTexts.editor.add);
+      await addOld();
       await type('#question-text', 'Mine');
       await type('#question-option-a', 'A');
       await type('#question-option-b', 'B');
@@ -1608,7 +1609,7 @@ describe('Question editor', () => {
 
     it('adds no question until the latest version is loaded, so none twice', async () => {
       await start();
-      await press(editorTexts.editor.add);
+      await addOld();
       await choose(TRUE_FALSE);
       await type('#question-text', 'New');
       await check('#question-option-true-correct');
@@ -1620,7 +1621,7 @@ describe('Question editor', () => {
       expect(add().getAttribute('aria-disabled')).toBe('true');
       expect(described(add())).toBe(editorTexts.editor.loadFirst);
       expect(document.activeElement?.hasAttribute('data-add')).toBe(true);
-      await press(editorTexts.editor.add);
+      await addOld();
       expect(page.querySelector('#question-text')).toBeNull();
 
       await loadLatest(8, { ...norway, id, content: [{ text: 'New' }] });
@@ -2063,7 +2064,7 @@ describe('Timing', () => {
     await open('/quizzes/q1');
     await answer('GET', '/api/question-types', { questionTypes });
     await answer('GET', QUIZ, withTiming(7, 'none'));
-    await press(editorTexts.editor.add);
+    await addOld();
     expect(page.querySelector('#question-time')).toBeNull();
     expect(page.querySelector('#question-reading')).toBeNull();
     expect(choices()[0]).toBe(filled(editorTexts.editor.timingQuiz, { timing: names.none }));
@@ -2103,7 +2104,7 @@ describe('A free text question', () => {
 
   it('is saved with the accepted answers, and says that the rest are judged', async () => {
     await startWith([freeTextType]);
-    await press(editorTexts.editor.add);
+    await addOld();
     expect(page.textContent).toContain(editorTexts.editor.acceptedHelp);
     await type('#question-text', 'Capital of Norway?');
     await type('#question-accepted-0', 'Oslo');

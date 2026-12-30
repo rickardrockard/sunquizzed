@@ -116,6 +116,8 @@ Editors and summaries are chosen by the block names in the question's type, in `
 
 An uploaded file is a content block like the others (`blocks/media-content.ts`), shown by `media/media-preview.ts`. The uploads under way, one for each file of the question, belong to the editor (`media/upload.ts`), so that a change of type does not stop them, and a save waits for them. Pictures become JPEG in the browser first (`media/pictures.ts`). `/files` lists the user's files. `ng serve` has no `/media/`: use the Compose stack.
 
+A question with a design has none of this: it is made and changed in the studio, `src/app/quizzes/studio/`.
+
 Hosts make types in `src/app/quizzes/types/`. A type with a `questionType.<id>.name` text counts as built in.
 
 A type's name and its fixed options are shown from the `questionType.<id>.name` and `questionType.<id>.options.<option id>` texts, and otherwise as the server stores them.

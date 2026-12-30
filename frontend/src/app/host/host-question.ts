@@ -73,7 +73,7 @@ const LONG = 125;
               <p class="soft">{{ 'game.partMissing' | translate }}</p>
             }
             <!-- Under the question, where there is room; nothing is pressed here or below it. -->
-            @if (state.answers?.groups && state.state === 'QUESTION_OPEN') {
+            @if (state.answers?.groups && state.state === 'QUESTION_OPEN' && !state.trial) {
               <div class="judge">
                 <app-qr-code [text]="judgeUrl()" label="judging.qr" />
                 <div class="how">

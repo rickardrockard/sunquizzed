@@ -1,4 +1,4 @@
-import { fetchDesignView } from '../game/design/design-slot';
+import { FETCH_DESIGN_VIEW } from '../game/design/design-slot';
 import {
   Component,
   ElementRef,
@@ -88,7 +88,9 @@ const ICONS: Partial<Record<View, string>> = {
           @case ('finished') {
             <app-language-choice />
             <app-player-final />
-            <a class="button wide foot" routerLink="/play">{{ 'final.join' | translate }}</a>
+            @if (!session.state()!.trial) {
+              <a class="button wide foot" routerLink="/play">{{ 'final.join' | translate }}</a>
+            }
           }
           @default {
             @if (me(); as me) {
@@ -137,9 +139,11 @@ const ICONS: Partial<Record<View, string>> = {
                 </button>
               }
               @case ('gone') {
-                <a class="button primary wide big foot" routerLink="/">{{
-                  'player.gone.home' | translate
-                }}</a>
+                @if (!session.state()?.trial) {
+                  <a class="button primary wide big foot" routerLink="/">{{
+                    'player.gone.home' | translate
+                  }}</a>
+                }
               }
               @case ('late') {
                 <p class="foot center soft small">{{ 'player.late.note' | translate }}</p>
@@ -218,8 +222,16 @@ export class Player implements OnInit {
     const sender = inject(AnswerSender);
     effect(() => sender.game(this.pin()));
     // Too large for the first download, and fetched as soon as the page is there: a question never
-    // waits for it. Should this fail, the question says so.
-    void fetchDesignView().catch(() => undefined);
+    // waits for it. A fetch that failed is tried again in the lobby; else the question says so.
+    const fetchDesignView = inject(FETCH_DESIGN_VIEW);
+    const fetch = () => void fetchDesignView().catch(() => undefined);
+    fetch();
+    const waiting = computed(() => this.view() === 'lobby');
+    effect(() => {
+      if (waiting()) {
+        fetch();
+      }
+    });
     // What was pressed or read is gone when the view or the question changes: on to the new
     // heading.
     const screen = computed(() => {
@@ -232,7 +244,9 @@ export class Player implements OnInit {
       const current = screen();
       const moved = last !== null && last !== current;
       last = current;
-      if (moved) {
+      // A frame of a trial must not take the focus from the one that is being used.
+      const framed = untracked(() => this.session.state()?.trial && !document.hasFocus());
+      if (moved && !framed) {
         untracked(() =>
           // Without scrolling: a long question would push the time left out of sight.
           afterNextRender(

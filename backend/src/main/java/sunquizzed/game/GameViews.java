@@ -165,6 +165,6 @@ class GameViews {
 		return new GameState(game.revision, host ? "host" : "player", game.phase, game.quiz.title(),
 				game.questionNumber, game.questions.size(), game.players.size(), question,
 				solution, me, playing, answer, result, host ? answers : null,
-				players, leaderboard);
+				players, leaderboard, game.trial ? true : null);
 	}
 }

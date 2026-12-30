@@ -90,7 +90,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 - `hosting/backup.sh` and `restore.sh` (all rare): neither compares `--postgres` with the app's `DB_HOST`, so a wrong name goes unnoticed if that server has the same databases; a nightly backup that runs during a restore can save a half restored database as a good one; and a restore drops a database before its dump is restored, so that after a failure only the backup is left.
 - From a review: with Compose, a restarted backend can give about 3 s of extra 502, on hosts whose DNS is slow to say no to unknown names (the one image is not affected); and if a later Keycloak leaves `bruteForceProtected` out of its answer, the log would wrongly say that the lock is off (`KeycloakDiagnosis.checkClient`).
 - From M10-13, not tried: restoring only our realm with the project's own Keycloak image (`--optimized`) or a Keycloak on several networks, and mounting the two files into a Keycloak that has other apps.
-- **Try a quiz** (asked for by the user, 2026-12-30): the host opens a preview of a quiz that they made and plays it as a player would, alone, without a PIN and with nothing saved. Seeing the host's screen beside the player's may be part of it. Playing alone, below, needs much of the same.
 - Licenses and icon, before images are published:
   - `scripts/ci/image_licenses.py` passes a jar under the EPL if its header is written `EPL-2.0` in capitals or is missing, and an AGPL jar that also holds an MIT text. It does not look at the packages in the browser bundle.
   - `hosting/NOTICE` could name https://snapshot.debian.org, which keeps old versions of the packages. Whether pointing to others' servers for the source of the GPL parts is enough is not beyond doubt.
@@ -107,6 +106,8 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - With ten running games, their buttons take 40 % of a phone's height on "Your quizzes".
   - Not reached by hand: the backend's own limit of 10 uploads at once, and the limit of 200 login pages.
 - Backend memory crept 5-10 MB a run over 40 runs of four games with pictures, and answers in the last four runs took up to 420 ms instead of about 100. Run longer if a server with much traffic grows.
+
+- From the review of M11-04, all rare: a list of types that failed to load while a saved question opened goes unsaid, and sharing may then show a type that the administrator hid (`studio-page.ts`); an old choice question switched to another type cannot be switched back without discarding (`quiz-editor.ts`, `selectable`); an "Other type" chosen for a quiz that then failed to load opens in the next quiz visited (`new-question.ts`); a faulty time is sent, hidden, if the quiz has no time limit. A question at the limits of length is too small to read on the big screen: the studio could warn.
 
 ## A design studio for question types
 

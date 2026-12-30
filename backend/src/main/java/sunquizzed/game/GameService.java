@@ -133,8 +133,54 @@ class GameService implements MediaHolders {
 		}
 	}
 
+	/** A trial, and who plays it. */
+	record Trial(Game game, Player player) {
+	}
+
+	/**
+	 * Opens a trial with its one player in it. It ends the account's earlier one.
+	 *
+	 * @param name of the account, which the player gets as much of as a nickname holds
+	 */
+	synchronized Trial createTrial(QuizCopy quiz, UUID account, String name) {
+		for (Game earlier : store.all()) {
+			if (earlier.trial && account.equals(earlier.host.accountId)) {
+				earlier.lock.lock();
+				try {
+					if (!earlier.ended) {
+						end(earlier);
+					}
+				}
+				finally {
+					earlier.lock.unlock();
+				}
+			}
+		}
+		String token = newToken();
+		while (true) {
+			var game = new Game(pins.get(), quiz, token, clock.instant());
+			game.host.accountId = account;
+			game.trial = true;
+			// Held before anyone can find the game, which is whole when they do.
+			game.lock.lock();
+			try {
+				var player = new Player(game, newToken(), clock.instant(), Nicknames.shortened(name));
+				if (!store.add(game)) {
+					continue;
+				}
+				game.everyone.add(player);
+				game.players.put(player.id, player);
+				store.addToken(player);
+				return new Trial(game, player);
+			}
+			finally {
+				game.lock.unlock();
+			}
+		}
+	}
+
 	private long unfinishedGamesHostedBy(UUID account) {
-		return store.all().stream().filter(game -> account.equals(game.host.accountId)).filter(game -> {
+		return store.all().stream().filter(game -> !game.trial && account.equals(game.host.accountId)).filter(game -> {
 			game.lock.lock();
 			try {
 				return !game.ended && game.phase != GameState.Phase.FINISHED;
@@ -150,7 +196,7 @@ class GameService implements MediaHolders {
 	 * would otherwise pile up. One whose results are still on their way to the history stays.
 	 */
 	private void removeOldFinishedGames(UUID account) {
-		var finished = store.all().stream().filter(game -> account.equals(game.host.accountId)).filter(game -> {
+		var finished = store.all().stream().filter(game -> !game.trial && account.equals(game.host.accountId)).filter(game -> {
 			game.lock.lock();
 			try {
 				return !game.ended && game.phase == GameState.Phase.FINISHED;
@@ -186,7 +232,8 @@ class GameService implements MediaHolders {
 	 * @param account to join as, or null to join as a guest
 	 */
 	Player join(String pin, UUID joinId, String sentNickname, String address, UUID account) {
-		Game game = throttle.lookUp(address, () -> store.findByPin(pin));
+		// A trial's PIN is as unknown as one that no game has.
+		Game game = throttle.lookUp(address, () -> store.findByPin(pin).filter(found -> !found.trial));
 		game.lock.lock();
 		try {
 			requireRunning(game);
@@ -264,7 +311,7 @@ class GameService implements MediaHolders {
 				.toList()) {
 			game.lock.lock();
 			try {
-				if (game.ended || game.phase == GameState.Phase.FINISHED) {
+				if (game.trial || game.ended || game.phase == GameState.Phase.FINISHED) {
 					continue;
 				}
 				if (account.equals(game.host.accountId)) {
@@ -311,7 +358,7 @@ class GameService implements MediaHolders {
 		for (Game game : store.all()) {
 			game.lock.lock();
 			try {
-				if (!game.ended && game.phase != GameState.Phase.FINISHED) {
+				if (!game.trial && !game.ended && game.phase != GameState.Phase.FINISHED) {
 					games++;
 					players += game.players.size();
 				}
@@ -325,7 +372,7 @@ class GameService implements MediaHolders {
 
 	/** The open WebSocket connections that a host or a player has been accepted on. */
 	int liveConnections() {
-		return connections.size();
+		return (int) connections.values().stream().filter(participant -> !participant.game.trial).count();
 	}
 
 	/** Removes a player for good. Nothing happens if the player is not in the game. */
@@ -680,7 +727,7 @@ class GameService implements MediaHolders {
 	 * an account.
 	 */
 	private void record(Game game, Instant finishedAt) {
-		if (game.recorded) {
+		if (game.recorded || game.trial) {
 			return;
 		}
 		game.recorded = true;

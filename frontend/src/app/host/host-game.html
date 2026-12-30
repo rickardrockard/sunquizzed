@@ -36,7 +36,7 @@
         </div>
       }
     }
-    @if (view() !== 'connecting') {
+    @if (view() !== 'connecting' && !session.state()?.trial) {
       <a class="button primary wide big foot" routerLink="/quizzes">
         {{ 'quiz.back' | translate }}
       </a>
@@ -72,7 +72,7 @@
           />
         </span>
         <!-- For those who come late. -->
-        <span class="join-at">
+        <span class="join-at" [class.unseen]="state.trial">
           <span>{{ address().hostname }}{{ address().portSuffix }}</span>
           <span
             >· {{ 'game.pinShort' | translate }} <span class="number">{{ shownPin() }}</span></span
@@ -82,7 +82,7 @@
       @if (view() === 'lobby' || view() === 'finished') {
         <app-language-choice class="push-end" />
       }
-      @if (view() !== 'finished') {
+      @if (view() !== 'finished' && !state.trial) {
         <button
           type="button"
           class="button quiet end"
@@ -244,7 +244,7 @@
           }
         </p>
       } @else {
-        @if (view() !== 'finished') {
+        @if (view() !== 'finished' && !state.trial) {
           <!-- At the other end from the button that takes the game on, which keeps its place. -->
           <button type="button" class="button quiet players-open" (click)="showPlayers()">
             <app-icon name="people" /><span class="name">{{ 'host.players' | translate }}</span>
@@ -293,7 +293,7 @@
               }
             </button>
           }
-        } @else {
+        } @else if (!state.trial) {
           <a class="button primary big go" [class.settling]="settling()" routerLink="/quizzes">
             <app-icon name="back" />{{ 'quiz.back' | translate }}
           </a>

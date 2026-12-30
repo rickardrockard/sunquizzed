@@ -8,6 +8,7 @@ import {
   newUser,
   refuseToTakeQuizzes,
 } from '../login';
+import { addOldQuestion } from '../studio';
 
 // The pages around logging in, as a user meets them. Each test registers a user of its own.
 const base = new URL(process.env.BASE_URL!).origin;
@@ -68,11 +69,9 @@ test('a login that ends while a quiz is edited is made in a new tab, and nothing
   await page.getByLabel('Title of a new quiz').fill(title);
   await page.getByRole('button', { name: 'Create quiz' }).click();
   await page.getByRole('link', { name: title, exact: true }).click();
-  await page.getByRole('button', { name: 'Add question' }).click();
+  await addOldQuestion(page, 'Free text');
   await page.getByLabel('Question', { exact: true }).fill('Kept while logging in?');
-  await page.getByLabel('Answer 1', { exact: true }).fill('Yes');
-  await page.getByLabel('Answer 2', { exact: true }).fill('No');
-  await page.getByLabel('Answer 1 is correct').check();
+  await page.getByRole('textbox', { name: 'Accepted answer 1' }).fill('Yes');
 
   await lapse(page);
   await page.getByRole('button', { name: 'Save question' }).click();
@@ -110,7 +109,9 @@ test('a lapsed login is offered to be renewed or left, and logging out forgets t
   await page.evaluate(() => localStorage.setItem('sunquizzed.token.player.482913', 'x'));
   await logOutButton(page).click();
   await expect(page.getByRole('status')).toHaveText('You are logged out.');
-  expect(await page.evaluate(() => localStorage.getItem('sunquizzed.token.player.482913'))).toBeNull();
+  expect(
+    await page.evaluate(() => localStorage.getItem('sunquizzed.token.player.482913')),
+  ).toBeNull();
   expect(await cookie(page, base, 'sunquizzed-login')).toBeUndefined();
 
   // The next person at the device is asked for a password.
@@ -211,5 +212,7 @@ test('a logout whose answer is lost leaves no game behind', async ({ page }) => 
   await logOutButton(page).click();
 
   await expect(page.getByRole('status')).toHaveText('You are logged out.');
-  expect(await page.evaluate(() => localStorage.getItem('sunquizzed.token.host.482913'))).toBeNull();
+  expect(
+    await page.evaluate(() => localStorage.getItem('sunquizzed.token.host.482913')),
+  ).toBeNull();
 });

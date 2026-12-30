@@ -239,7 +239,7 @@ server {
         # The app loads nothing from elsewhere. Angular adds the styles of components as <style>
         # elements. blob: is a picture that the app makes smaller before it is uploaded, and the worker that
         # times the heartbeats of the live connection.
-        add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+        add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
         add_header X-Content-Type-Options nosniff;
         add_header Referrer-Policy same-origin;
         try_files $uri /index.html;

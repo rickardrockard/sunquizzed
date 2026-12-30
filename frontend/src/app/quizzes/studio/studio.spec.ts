@@ -1,0 +1,543 @@
+import { By } from '@angular/platform-browser';
+import { Router } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+import en from '../../../../public/i18n/en.json';
+import { DesignView } from '../../game/design/design-view';
+import {
+  answer,
+  button,
+  close,
+  filled,
+  fixture,
+  loseConnection,
+  open,
+  page,
+  press,
+  render,
+  request,
+  until,
+} from '../../testing/harness';
+import { chooseFile, listed, mediaFile, stubPictures, uploadOf } from '../../testing/media';
+import texts from '../texts.en.json';
+import { CLOSES_AFTER } from './preview';
+import { UNDO_FOR } from './studio-page';
+
+const studio = texts.studio;
+
+const TRUE_FALSE = '7c1e5a90-3b64-4d2f-9e18-a05d6f2b8c31';
+const trueFalse = {
+  id: TRUE_FALSE,
+  name: 'True or false',
+  own: false,
+  hidden: false,
+  design: {
+    rows: [
+      [{ id: 'a1', blocks: [{ id: 'b1', block: 'text' }] }],
+      [{ id: 'a2', blocks: [{ id: 'b2', block: 'media' }] }],
+      [
+        {
+          id: 'a3',
+          blocks: [
+            { id: 'b3', block: 'text', text: 'True' },
+            { id: 'b4', block: 'text', text: 'False' },
+          ],
+        },
+      ],
+    ],
+    asks: [{ id: 'k1', do: 'click', blocks: ['b3', 'b4'], pick: 'one' }],
+  },
+};
+const freeText = {
+  id: 'free',
+  name: 'Free text',
+  own: false,
+  hidden: false,
+  content: [{ block: 'text' }],
+  input: { block: 'free-text' },
+  scoring: { block: 'text-match' },
+};
+const MULTIPLE = {
+  ...freeText,
+  id: '0d7835a3-52f2-4291-9a76-09498e903d3f',
+  name: 'Multiple choice',
+  input: { block: 'choice', multiple: true },
+  scoring: { block: 'choice-match' },
+};
+
+const stored = {
+  id: 'one',
+  timeLimitSeconds: 30,
+  readingTimeSeconds: 3,
+  maxPoints: 500,
+  design: {
+    rows: [
+      [{ id: 'a1', blocks: [{ id: 't', block: 'text', text: 'Which?' }] }],
+      [
+        {
+          id: 'a2',
+          blocks: [
+            { id: 'x', block: 'text', text: 'Oslo' },
+            { id: 'y', block: 'text', text: 'Bergen' },
+          ],
+        },
+      ],
+    ],
+    asks: [{ id: 'k1', do: 'click', blocks: ['x', 'y'], pick: 'one', right: ['x'] }],
+  },
+};
+
+const quiz = (version: number, ...questions: object[]) => ({
+  id: 'q1',
+  title: 'Flags',
+  version,
+  updatedAt: '2026-12-30T10:00:00Z',
+  timing: 'speed',
+  playback: 'host',
+  questions,
+});
+
+const QUIZ = '/api/quizzes/q1';
+const QUESTIONS = `${QUIZ}/questions`;
+
+async function start(url = 'new', types: object[] = [trueFalse], ...questions: object[]) {
+  stubPictures();
+  await open(`/quizzes/q1/studio/${url}`);
+  await until(() => request('GET', QUIZ).flush(quiz(7, ...questions)));
+  await answer('GET', '/api/question-types', { questionTypes: types });
+}
+
+/** The card of a suggestion, by its name. */
+async function begin(name: string) {
+  const card = [...page.querySelectorAll<HTMLButtonElement>('app-studio-starts button')].find((b) =>
+    b.textContent!.includes(name),
+  )!;
+  card.click();
+  await render();
+}
+
+const textareas = () => [...page.querySelectorAll<HTMLTextAreaElement>('textarea')];
+async function write(index: number, value: string) {
+  textareas()[index].value = value;
+  textareas()[index].dispatchEvent(new Event('input'));
+  await render();
+}
+const todo = () => page.querySelector('.status-line .todo')!.textContent!.replace(/\s+/g, ' ');
+const share = () => page.querySelector<HTMLInputElement>('.share input[role=switch]')!;
+const typeName = () => page.querySelector<HTMLInputElement>('#type-name')!;
+const views = () =>
+  fixture.debugElement
+    .queryAll(By.directive(DesignView))
+    .map((view) => view.componentInstance as DesignView);
+const phone = () => views().find((view) => view.screen() === 'phone')!;
+const rightButton = (letter: string) => button(filled(studio.rightNamed, { letter }));
+async function markRight(letter: string) {
+  rightButton(letter).click();
+  await render();
+}
+
+async function sentQuestion(method = 'POST', url = `${QUESTIONS}?version=7`) {
+  await press(studio.save);
+  return request(method, url);
+}
+
+/** Answers a save with the quiz that has what was sent. */
+async function saved(sent: ReturnType<typeof request>, version = 8) {
+  sent.flush(quiz(version, { id: sent.request.body.id ?? 'one', ...sent.request.body }));
+  await render();
+}
+
+beforeAll(() => {
+  // jsdom has no modal dialogs.
+  HTMLDialogElement.prototype.showModal ??= function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close ??= function () {
+    this.open = false;
+    this.dispatchEvent(new Event('close'));
+  };
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+  close();
+});
+
+describe('The studio', () => {
+  it('offers the types with a design, an empty question, and the old kinds still in use', async () => {
+    await start('new', [trueFalse, freeText, MULTIPLE]);
+
+    const names = [...page.querySelectorAll('app-studio-starts button')].map((b) =>
+      (b.querySelector('.name') ?? b).textContent!.trim(),
+    );
+    expect(names).toEqual([en.questionType[TRUE_FALSE].name, studio.empty, 'Free text']);
+  });
+
+  it('makes a true or false question with a picture in five presses and one sentence', async () => {
+    await start();
+    await begin(en.questionType[TRUE_FALSE].name); // 1
+    await write(0, 'Is this the flag of Sweden?');
+    page.querySelector<HTMLButtonElement>('.pic')!.click(); // 2
+    await render();
+    await answer(
+      'GET',
+      '/api/media',
+      listed(mediaFile('flag.jpg', 'flag.jpg', { width: 4, height: 3 })),
+    );
+    button(filled(texts.editor.media.useNamed, { name: 'flag.jpg' })).click(); // 3
+    await render();
+    await markRight('A'); // 4
+    const sent = await sentQuestion(); // 5
+
+    const { design, ...rest } = sent.request.body;
+    expect(rest).toEqual({
+      id: expect.any(String),
+      timing: null,
+      timeLimitSeconds: 20,
+      readingTimeSeconds: 5,
+      maxPoints: 1000,
+    });
+    expect(design.rows.map((row: { blocks: object[] }[]) => row[0].blocks)).toEqual([
+      [{ id: expect.any(String), block: 'text', text: 'Is this the flag of Sweden?' }],
+      [{ id: expect.any(String), block: 'media', file: 'flag.jpg' }],
+      [
+        { id: expect.any(String), block: 'text', text: 'True' },
+        { id: expect.any(String), block: 'text', text: 'False' },
+      ],
+    ]);
+    const answers = design.rows[2][0].blocks.map((block: { id: string }) => block.id);
+    expect(design.asks).toEqual([
+      { id: expect.any(String), do: 'click', blocks: answers, pick: 'one', right: [answers[0]] },
+    ]);
+    // An id of its own, not the type's.
+    expect(answers).not.toContain('b3');
+    await saved(sent);
+    expect(page.querySelector('dialog')!.textContent).toContain(studio.saved);
+    expect(TestBed.inject(Router).url).toBe('/quizzes/q1/studio/new');
+  });
+
+  it('uploads a picture from the device and waits for it before saving', async () => {
+    await start();
+    await begin(en.questionType[TRUE_FALSE].name);
+    await markRight('A');
+    page.querySelector<HTMLButtonElement>('.pic')!.click();
+    await render();
+    await answer('GET', '/api/media', listed());
+    await chooseFile(
+      page.querySelector<HTMLInputElement>('app-file-picker input[type=file]')!,
+      new File(['x'], 'b.png', { type: 'image/png' }),
+    );
+
+    expect(todo()).toContain(studio.todo.upload);
+    expect(button(studio.save).getAttribute('aria-disabled')).toBe('true');
+    uploadOf('b.png').flush({ file: 'new.jpg', name: 'b.png', bytes: 1, width: 4, height: 3 });
+    await render();
+
+    expect(page.querySelector('.pic img')!.getAttribute('src')).toBe('/media/new.jpg');
+    expect(todo()).toContain(studio.ready);
+  });
+
+  it('says what is left to do, and saves nothing until it is done', async () => {
+    await start();
+    await begin(studio.empty);
+    expect(todo()).toContain(studio.todo.area);
+
+    page.querySelector<HTMLInputElement>('[role=switch]')!.click();
+    await render();
+    expect(todo()).toContain(studio.todo.answers);
+    await press(studio.addAnswer);
+    await write(0, 'Yes');
+    await press(studio.addAnswer);
+    await write(1, 'No');
+    expect(todo()).toContain(studio.todo.right);
+    await press(studio.save);
+    // Nothing is sent: `close` checks that no request is left.
+
+    await markRight('A');
+    expect(todo()).toContain(studio.ready);
+  });
+
+  it('lets players pick several once two are right, unless the host has chosen', async () => {
+    await start('new');
+    await begin(en.questionType[TRUE_FALSE].name);
+    const pressed = (name: string) => button(name).getAttribute('aria-pressed');
+
+    await markRight('A');
+    await markRight('B');
+    expect(pressed(studio.pickMany)).toBe('true');
+    await press(studio.pickOne);
+    await markRight('B');
+    await markRight('B');
+    expect(pressed(studio.pickOne)).toBe('true');
+  });
+
+  it('keeps "several" from a type when the first answer is marked', async () => {
+    const design = structuredClone(trueFalse.design);
+    design.asks[0].pick = 'many';
+    await start('new', [{ ...trueFalse, design }]);
+    await begin(en.questionType[TRUE_FALSE].name);
+
+    await markRight('A');
+    expect(button(studio.pickMany).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('is not ready after a failed upload, until the box is removed', async () => {
+    await start();
+    await begin(en.questionType[TRUE_FALSE].name);
+    await markRight('A');
+    page.querySelector<HTMLButtonElement>('.pic')!.click();
+    await render();
+    await answer('GET', '/api/media', listed());
+    await chooseFile(
+      page.querySelector<HTMLInputElement>('app-file-picker input[type=file]')!,
+      new File(['x'], 'b.png', { type: 'image/png' }),
+    );
+    uploadOf('b.png').flush({ code: 'storage_full' }, { status: 409, statusText: 'Conflict' });
+    await render();
+
+    expect(todo()).toContain(studio.todo.uploadFailed);
+    await press(studio.save);
+    // Nothing is sent: `close` checks that no request is left.
+    await press(filled(studio.pictureRemove, { number: 2 }));
+    expect(todo()).toContain(studio.ready);
+  });
+
+  it('asks before another question drops what was typed during a save', async () => {
+    await start('new');
+    await begin(en.questionType[TRUE_FALSE].name);
+    await markRight('A');
+    const sent = await sentQuestion();
+    await write(0, 'Typed meanwhile');
+    await saved(sent);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    await press(studio.another);
+    expect(confirm).toHaveBeenCalled();
+    expect(textareas()[0].value).toBe('Typed meanwhile');
+  });
+
+  it('builds areas under and beside each other, moves them, and undoes a removal', async () => {
+    await start('new');
+    await begin(en.questionType[TRUE_FALSE].name);
+    const rows = () =>
+      [...page.querySelectorAll('.rowline')].map((row) => row.querySelectorAll('section').length);
+    await write(0, 'Sentence');
+
+    await press(studio.areaBeside);
+    expect(rows()).toEqual([1, 1, 2]);
+    await press(studio.ownRow);
+    expect(rows()).toEqual([1, 1, 1, 1]);
+    await press(filled(studio.areaDown, { number: 1 }));
+    // The sentence is in the second area now.
+    expect(page.querySelector('section')!.querySelector('textarea')).toBeNull();
+    await press(filled(studio.areaUp, { number: 2 }));
+    expect(textareas()[0].value).toBe('Sentence');
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    await press(filled(studio.removeArea, { number: 1 }));
+    expect(page.textContent).toContain(studio.areaRemoved);
+    await press(studio.undo);
+    expect(textareas()[0].value).toBe('Sentence');
+
+    await press(filled(studio.textRemove, { number: 1 }));
+    expect(page.querySelector('.toast')).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(UNDO_FOR);
+    await render();
+    expect(page.querySelector('.toast')).toBeNull();
+  });
+
+  it('has a live preview that can be answered, and starts over', async () => {
+    await start();
+    await begin(en.questionType[TRUE_FALSE].name);
+    await write(0, 'Live?');
+    expect(phone().design().rows[0][0].blocks[0].text).toBe('Live?');
+    const ask = phone().design().asks[0];
+    const [yes] = ask.blocks;
+
+    // Not yet: nothing is marked as right.
+    phone().choose.emit({ [ask.id]: [yes] });
+    await render();
+    expect(phone().answer()).toBeNull();
+    expect(page.textContent).toContain(studio.todo.right);
+
+    await markRight('A');
+    phone().choose.emit({ [ask.id]: [yes] });
+    await render();
+    expect(phone().sent()).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, CLOSES_AFTER + 50));
+    await render();
+    expect(phone().solution()).toEqual({ [ask.id]: [yes] });
+    expect(page.textContent).toContain(studio.preview.right);
+
+    await press(studio.preview.again);
+    expect(phone().answer()).toBeNull();
+    expect(phone().solution()).toBeUndefined();
+  });
+
+  it('shares a new layout under a name of what it is, without texts that are not ticked', async () => {
+    await start();
+    await begin(studio.empty);
+    page.querySelector<HTMLInputElement>('[role=switch]')!.click();
+    await render();
+    await press(studio.addAnswer);
+    await write(0, 'Secret one');
+    await press(studio.addAnswer);
+    await write(1, 'Secret two');
+    await markRight('A');
+
+    expect(share().checked).toBe(true);
+    expect(typeName().value).toBe('2 answers');
+    const ticks = [...page.querySelectorAll<HTMLInputElement>('.share fieldset input')];
+    expect(ticks.map((tick) => tick.checked)).toEqual([false, false]);
+    ticks[1].click();
+    await render();
+
+    const sent = await sentQuestion();
+    await saved(sent);
+    const made = request('POST', '/api/question-types');
+    const { name, design } = made.request.body;
+    expect(name).toBe('2 answers');
+    expect(design.rows[0][0].blocks).toEqual([
+      { id: expect.any(String), block: 'text' },
+      { id: expect.any(String), block: 'text', text: 'Secret two' },
+    ]);
+    expect(design.asks[0].right).toBeUndefined();
+    made.flush(
+      { id: 'new', name, own: true, hidden: false, design },
+      { status: 201, statusText: 'Created' },
+    );
+    await render();
+
+    expect(page.querySelector('dialog')!.textContent).toContain(filled(texts.types.made, { name }));
+    expect(share().checked).toBe(false);
+  });
+
+  it('leaves the switch off for a layout that exists, also with another number of answers', async () => {
+    await start();
+    await begin(en.questionType[TRUE_FALSE].name);
+    await write(0, 'Sentence');
+    expect(share().checked).toBe(false);
+    await press(studio.addAnswer);
+    await write(3, 'Maybe');
+    await markRight('A');
+    expect(share().checked).toBe(false);
+
+    // The picture box was left empty: still the same layout.
+    const sent = await sentQuestion();
+    await saved(sent);
+  });
+
+  it('says that only the type was not saved when sharing fails', async () => {
+    await start('one', [trueFalse], stored);
+    expect(share().checked).toBe(false);
+    share().click();
+    await render();
+    const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+    await saved(sent);
+    await answer('POST', '/api/question-types', { code: 'too_many_question_types' }, 409);
+
+    const dialog = page.querySelector('dialog')!.textContent!;
+    expect(dialog).toContain(studio.saved);
+    expect(dialog).toContain(studio.typeNotSaved);
+    expect(dialog).toContain(texts.errors.too_many_question_types);
+  });
+
+  it('opens a saved question, changes it, and asks before leaving with changes', async () => {
+    await start('one', [trueFalse], stored);
+    expect(textareas().map((area) => area.value)).toEqual(['Which?', 'Oslo', 'Bergen']);
+    expect(rightButton('A').getAttribute('aria-pressed')).toBe('true');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const router = TestBed.inject(Router);
+
+    await write(1, 'Lillehammer');
+    await router.navigateByUrl('/quizzes/q1');
+    expect(confirm).toHaveBeenCalledWith(texts.editor.leave);
+    expect(router.url).toBe('/quizzes/q1/studio/one');
+
+    const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+    expect(sent.request.body.design.rows[1][0].blocks[0]).toEqual({
+      id: 'x',
+      block: 'text',
+      text: 'Lillehammer',
+    });
+    expect(sent.request.body.design.asks[0].id).toBe('k1');
+    await saved(sent);
+    confirm.mockClear();
+    await press(studio.keepChanging);
+    confirm.mockReturnValue(true);
+    await write(1, 'Again');
+    await router.navigateByUrl('/quizzes/q1');
+    await until(() => request('GET', QUIZ).flush(quiz(8, stored)));
+    await answer('GET', '/api/question-types', { questionTypes: [] });
+    expect(router.url).toBe('/quizzes/q1');
+  });
+
+  it('keeps what was written when the quiz has changed, and saves it on the latest', async () => {
+    await start('one', [trueFalse], stored);
+    await write(1, 'Lillehammer');
+    (await sentQuestion('PUT', `${QUESTIONS}/one?version=7`)).flush(
+      { code: 'quiz_changed' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await render();
+    expect(page.textContent).toContain(en.errors.quiz_changed);
+
+    await press(en.quiz.loadLatest);
+    await answer('GET', QUIZ, quiz(9, stored));
+
+    expect(textareas()[1].value).toBe('Lillehammer');
+    await saved(await sentQuestion('PUT', `${QUESTIONS}/one?version=9`), 10);
+  });
+
+  it('keeps what was written when the login has ended, and offers to log in', async () => {
+    await start('one', [trueFalse], stored);
+    await write(1, 'Lillehammer');
+    (await sentQuestion('PUT', `${QUESTIONS}/one?version=7`)).flush(
+      { code: 'login_required' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+    await render();
+
+    expect(page.textContent).toContain(en.errors.login_required);
+    expect(page.querySelector('a[target=_blank][href^="/api/login"]')).not.toBeNull();
+    expect(textareas()[1].value).toBe('Lillehammer');
+  });
+
+  it('does not add a new question twice after a lost answer', async () => {
+    await start();
+    await begin(en.questionType[TRUE_FALSE].name);
+    await markRight('A');
+    const sent = await sentQuestion();
+    const body = sent.request.body;
+    sent.error(new ProgressEvent('error'));
+    await render();
+
+    await press(en.quiz.loadLatest);
+    await answer('GET', QUIZ, quiz(8, body));
+    expect(page.textContent).toContain(texts.editor.alreadySaved);
+    const again = await sentQuestion('PUT', `${QUESTIONS}/${body.id}?version=8`);
+    await saved(again, 9);
+  });
+
+  it('says so when the question cannot be fetched or is not there', async () => {
+    await open('/quizzes/q1/studio/gone');
+    await until(() => request('GET', QUIZ).flush(quiz(7)));
+    await answer('GET', '/api/question-types', { questionTypes: [] });
+    expect(page.textContent).toContain(studio.missing);
+
+    await TestBed.inject(Router).navigateByUrl('/quizzes/q2/studio/new');
+  });
+
+  it('can be tried again when the server gave no answer', async () => {
+    await open('/quizzes/q1/studio/new');
+    await until(() => request('GET', QUIZ).error(new ProgressEvent('error')));
+    await loseConnection('GET', '/api/question-types');
+    expect(page.textContent).toContain(en.errors.noAnswer);
+
+    await press(en.errors.retry);
+    await answer('GET', QUIZ, quiz(7));
+    await answer('GET', '/api/question-types', { questionTypes: [] });
+    expect(page.textContent).toContain(studio.startWith);
+  });
+});

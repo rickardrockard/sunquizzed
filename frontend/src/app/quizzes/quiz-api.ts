@@ -2,6 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { REQUEST_TIMEOUT } from '../api/problem';
+import { Design } from '../game/design/design';
 import { Timing } from '../game/game-state';
 
 export interface QuizSummary {
@@ -14,7 +15,10 @@ export interface QuizSummary {
 
 export interface Question {
   id: string;
+  /** Empty, like `content`, `input` and `scoring`, for a question with a design. */
   typeId: string;
+  /** A question made in the studio has this instead of a type and values. */
+  design?: Design;
   /** Null, or missing in a request, while the question follows its quiz. */
   timing?: Timing | null;
   /** Unused without a time limit, but always there. */
@@ -42,6 +46,12 @@ export type QuestionBody = Omit<
   maxPoints: number | null;
 };
 
+/** A question with a design as it is sent: no type and no values (docs/contracts/studio.md). */
+export type DesignQuestionBody = Pick<
+  QuestionBody,
+  'id' | 'timing' | 'timeLimitSeconds' | 'readingTimeSeconds' | 'maxPoints'
+> & { design: Design };
+
 /** A building block of a question type, with its settings. */
 export interface BlockDefinition {
   block: string;
@@ -58,10 +68,13 @@ export interface QuestionType {
   own: boolean;
   /** Its maker has taken it from the choices. Questions that have it go on as before. */
   hidden: boolean;
+  /** A layout made in the studio; `content`, `input` and `scoring` are then empty. */
+  design?: Design;
 }
 
 /** What a host sends to make a question type, see "Question types" in the authoring contract. */
-export type NewQuestionType = Pick<QuestionType, 'name' | 'content' | 'input'>;
+export type NewQuestionType =
+  Pick<QuestionType, 'name' | 'content' | 'input'> | { name: string; design: Design };
 
 /** Whose devices play the sound and video of a quiz. */
 export const PLAYBACKS = ['host', 'players'] as const;
@@ -161,7 +174,11 @@ export class QuizApi {
     return this.http.delete(quizUrl(id), { params: { version }, timeout: REQUEST_TIMEOUT });
   }
 
-  addQuestion(id: string, version: number, question: QuestionBody): Observable<Quiz> {
+  addQuestion(
+    id: string,
+    version: number,
+    question: QuestionBody | DesignQuestionBody,
+  ): Observable<Quiz> {
     return this.http
       .post(`${quizUrl(id)}/questions`, question, options(version))
       .pipe(map(parseQuiz));
@@ -171,7 +188,7 @@ export class QuizApi {
     id: string,
     version: number,
     questionId: string,
-    question: QuestionBody,
+    question: QuestionBody | DesignQuestionBody,
   ): Observable<Quiz> {
     return this.http
       .put(questionUrl(id, questionId), question, options(version))
@@ -211,19 +228,26 @@ function isQuestionType(type: Partial<QuestionType> | null): boolean {
   );
 }
 
+/** A type with a design has none of the old parts: the pages of those see it as unknown to them. */
+function withParts(type: QuestionType): QuestionType {
+  return type.design
+    ? { ...type, content: [], input: { block: 'design' }, scoring: { block: 'design' } }
+    : type;
+}
+
 export function parseQuestionTypes(body: unknown): QuestionType[] {
   const types = (body as { questionTypes?: unknown } | null)?.questionTypes;
   if (!Array.isArray(types) || !types.every(isQuestionType)) {
     throw new Error('Unexpected response from /api/question-types');
   }
-  return types;
+  return types.map(withParts);
 }
 
 export function parseQuestionType(body: unknown): QuestionType {
   if (!isQuestionType(body as QuestionType | null)) {
     throw new Error('Unexpected response for a question type');
   }
-  return body as QuestionType;
+  return withParts(body as QuestionType);
 }
 
 function quizUrl(id: string): string {
@@ -245,9 +269,14 @@ export function parseQuiz(body: unknown): Quiz {
     typeof quiz.title !== 'string' ||
     typeof quiz.version !== 'number' ||
     !Array.isArray(quiz.questions) ||
-    !quiz.questions.every((question) => Array.isArray(question?.content))
+    !quiz.questions.every((question) => Array.isArray(question?.content) || !!question?.design)
   ) {
     throw new Error('Unexpected response for a quiz');
   }
-  return quiz as Quiz;
+  return {
+    ...(quiz as Quiz),
+    questions: quiz.questions.map((question) =>
+      question.design ? { ...question, typeId: '', content: [], input: {}, scoring: {} } : question,
+    ),
+  };
 }

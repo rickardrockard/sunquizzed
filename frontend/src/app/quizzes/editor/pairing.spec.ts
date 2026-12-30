@@ -1,6 +1,7 @@
 import en from '../../../../public/i18n/en.json';
 import {
   answer,
+  addOld,
   close,
   filled,
   open,
@@ -82,7 +83,7 @@ afterEach(close);
 describe('Writing a pairing question', () => {
   it('writes pairs side by side, with random ids and the right list sorted by id', async () => {
     await start();
-    await press(texts.editor.add);
+    await addOld();
     await type('#question-text', 'Capitals?');
     expect(values('left')).toEqual(['', '']);
 

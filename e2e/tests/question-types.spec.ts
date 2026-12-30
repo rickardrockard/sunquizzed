@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { test } from '../host';
+import { addOldQuestion } from '../studio';
 
 // A host makes a question type while writing a question, and uses it.
 
@@ -23,7 +24,9 @@ test.afterEach(async ({ request }) => {
   const { questionTypes } = await (await request.get('/api/question-types')).json();
   const made = questionTypes.find((type: { name: string }) => type.name === typeName);
   if (made) {
-    await request.patch(`/api/question-types/${made.id}`, { data: { hidden: true } });
+    await request.patch(`/api/question-types/${made.id}`, {
+      data: { hidden: true },
+    });
   }
 });
 
@@ -33,32 +36,44 @@ test('a host makes a question type and uses it in a question', async ({ page }) 
   await page.getByRole('button', { name: 'Create quiz' }).click();
   await page.getByRole('link', { name: title, exact: true }).click();
 
-  await page.getByRole('button', { name: 'Add question' }).click();
+  await addOldQuestion(page, 'Free text');
   await page.getByLabel('Question', { exact: true }).fill('Flyter is?');
 
   await page.getByRole('button', { name: 'New question type' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name').fill(typeName);
-  await dialog.getByLabel('The same in every question').check();
-  // Options of this run alone, so that no equal type exists from an earlier one.
-  const yes = `Ja ${typeName.slice(-8)}`;
-  await dialog.getByLabel('Option 1', { exact: true }).fill(yes);
-  await dialog.getByLabel('Option 2', { exact: true }).fill('Nej');
+  // Two files and a written answer: no built-in type has that.
+  await dialog.getByLabel('2', { exact: true }).check();
+  await dialog.getByLabel('They write the answer').check();
   await dialog.getByRole('button', { name: 'Create type' }).click();
 
   await expect(dialog).toBeHidden();
-  await expect(page.getByLabel('Question type')).toHaveText(new RegExp(typeName));
+  // An earlier run's equal type is chosen instead, under its own name.
+  const chosen = (await page.getByLabel('Question type').locator('option:checked').textContent())!
+    .trim()
+    .replace(/ \(hidden\)$/, '');
   await expect(page.getByLabel('Question', { exact: true })).toHaveValue('Flyter is?');
-  await page.getByLabel(yes, { exact: true }).check();
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpUxAAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  for (const file of ['#question-2-file-input', '#question-3-file-input']) {
+    await page.locator(file).setInputFiles({ name: 'dot.png', mimeType: 'image/png', buffer: png });
+  }
+  await expect(page.getByRole('img', { name: 'The question’s picture' })).toHaveCount(2);
   await page.getByRole('button', { name: 'Save question' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'The question is saved.' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'The question is saved.' }),
+  ).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Flyter is?' })).toBeVisible();
-  await expect(page.getByText(typeName)).toBeVisible();
+  await expect(page.getByText(chosen)).toBeVisible();
 
   // Hidden on the page of types, it stays with the question that has it.
-  await page.goto('/question-types');
-  await page.getByRole('button', { name: `Hide ${typeName}` }).click();
-  await expect(page.getByRole('button', { name: `Show ${typeName} again` })).toBeVisible();
+  if (chosen === typeName) {
+    await page.goto('/question-types');
+    await page.getByRole('button', { name: `Hide ${typeName}` }).click();
+    await expect(page.getByRole('button', { name: `Show ${typeName} again` })).toBeVisible();
+  }
 });

@@ -33,7 +33,8 @@ class PublicUrl {
 
 	/** What to send to this participant. */
 	Object addTo(Participant participant, GameState state) {
-		return origin == null || participant instanceof Player ? state : new HostState(state, origin);
+		// Nobody else can join a trial.
+		return origin == null || participant instanceof Player || state.trial() != null ? state : new HostState(state, origin);
 	}
 
 	private static String originOf(String url) {

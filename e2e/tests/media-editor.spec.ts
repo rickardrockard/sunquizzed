@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
+import { addOldQuestion } from '../studio';
 
 // A picture from the browser into a question, and a file deleted on "Your files".
 
@@ -44,10 +45,7 @@ test('a host puts a picture in a question, and deletes a file', async ({ page })
   await page.getByRole('button', { name: 'Create quiz' }).click();
   await page.getByRole('link', { name: title, exact: true }).click();
 
-  await page.getByRole('button', { name: 'Add question' }).click();
-  await page
-    .getByLabel('Question type')
-    .selectOption({ label: 'Multiple choice with media' });
+  await addOldQuestion(page, 'Multiple choice with media');
   await expect(page.getByLabel('Delay in seconds')).toHaveValue('5');
   await page.getByLabel('Question', { exact: true }).fill('Vilken flagga?');
   await page.getByLabel('Answer 1', { exact: true }).fill('Sveriges');
@@ -62,9 +60,9 @@ test('a host puts a picture in a question, and deletes a file', async ({ page })
     await (await chooser).setFiles(file);
     await expect(page.getByText(name)).toBeVisible();
     // Made smaller in the browser and by the server.
-    await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(
-      1600,
-    );
+    await expect
+      .poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+      .toBe(1600);
   };
   await upload('Upload a file', first);
   // Replaced before saving, so that no question ever uses the first one.

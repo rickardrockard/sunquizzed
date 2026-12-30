@@ -39,13 +39,13 @@ async function press(phone: Page, option: RegExp) {
 
 async function addQuestion(page: Page, text: string, answers: [string, string]) {
   await page.getByRole('button', { name: 'Add question' }).click();
-  await page.getByLabel('Question type').selectOption({ label: 'Pick one' });
-  await page.getByLabel('Question', { exact: true }).fill(text);
-  await page.getByLabel('Answer 1', { exact: true }).fill(answers[0]);
-  await page.getByLabel('Answer 2', { exact: true }).fill(answers[1]);
-  await page.getByLabel('Answer 1 is correct').check();
+  await page.getByRole('button', { name: /Pick the right answer/ }).click();
+  await page.getByRole('textbox', { name: 'Write your question or a text' }).fill(text);
+  await page.getByRole('textbox', { name: 'Answer 1' }).fill(answers[0]);
+  await page.getByRole('textbox', { name: 'Answer 2' }).fill(answers[1]);
+  await page.getByRole('button', { name: 'Right: answer A' }).click();
   await page.getByRole('button', { name: 'Save question' }).click();
-  await expect(page.getByRole('status')).toHaveText('The question is saved.');
+  await page.getByRole('dialog').getByRole('link', { name: 'Back to the quiz' }).click();
 }
 
 test('register, make a quiz, host it, and find it in the histories', async ({
@@ -105,14 +105,17 @@ test('register, make a quiz, host it, and find it in the histories', async ({
       // Saved after the game has ended, on a thread of its own.
       await expect(async () => {
         await anna.reload();
-        await expect(anna.getByRole('link', { name: title })).toBeVisible({ timeout: 2_000 });
+        await expect(anna.getByRole('link', { name: title })).toBeVisible({
+          timeout: 2_000,
+        });
       }).toPass();
       const entry = anna.getByRole('link', { name: title });
       await expect(entry).toContainText('Place 1 of 2');
       await expect(entry).toContainText('1 of 2 correct');
       await entry.click();
       await expect(heading(anna)).toHaveText(title);
-      const questions = anna.getByRole('listitem').filter({ has: anna.getByRole('heading') });
+      // A question with a design has no heading of its own: each says which it is.
+      const questions = anna.getByRole('listitem').filter({ hasText: /Question \d of 2/ });
       await expect(questions).toHaveCount(2);
       await expect(questions.nth(0)).toContainText('Capital of Norway?');
       await expect(questions.nth(0)).toContainText('Correct!');

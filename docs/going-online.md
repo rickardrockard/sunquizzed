@@ -240,6 +240,7 @@ The app serves plain HTTP on the port of step 6. The proxy must:
 | Connections to the app | HTTP/1.1, up to 64 **kept open**, with no `Connection: close` or other `Connection` header from the client on ordinary requests |
 | Connections in all | Two for each player: at least 2048 (Nginx: `worker_connections`) |
 | Leave off | Caching, a web application firewall, and request limits by address (a whole class can share one) |
+| `X-Frame-Options` | Not added, or `SAMEORIGIN`: with `DENY`, "Try" on a quiz shows both screens empty |
 
 A proxy that opens a new connection for each request can run out of ports when flooded, and then nobody reaches the app.
 

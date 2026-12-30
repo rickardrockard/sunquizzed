@@ -112,6 +112,20 @@
                   >
                     <app-icon name="play" />{{ 'quizzes.start' | translate }}
                   </button>
+                  <button
+                    type="button"
+                    class="button"
+                    [attr.aria-label]="'trial.tryNamed' | translate: { title: quiz.title }"
+                    [attr.aria-describedby]="
+                      (quiz.questionCount ? '' : 'unplayable-' + quiz.id + ' ') + 'about-' + quiz.id
+                    "
+                    [attr.aria-disabled]="
+                      !quiz.questionCount || starting() !== null || pending() !== null
+                    "
+                    (click)="tryQuiz(quiz)"
+                  >
+                    {{ 'trial.try' | translate }}
+                  </button>
                   <!-- One box, so that the two never end up on different lines. -->
                   <div class="quiz-actions">
                     <button
