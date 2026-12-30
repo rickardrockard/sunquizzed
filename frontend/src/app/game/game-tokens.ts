@@ -61,19 +61,6 @@ export class GameTokens {
   }
 
   /**
-   * A trial's: kept for this tab, which its frames share, and seen by no other tab and by no list of
-   * running games. False if the browser refuses to store it, as the frames then cannot have it.
-   */
-  setForTab(role: Role, pin: string, token: string): boolean {
-    try {
-      sessionStorage.setItem(tokenKey(role, pin), token);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  /**
    * Every token, of hosts and players: at logout, the next person here gets none of them. Gives back
    * what was removed, for a logout that the server then refuses.
    */

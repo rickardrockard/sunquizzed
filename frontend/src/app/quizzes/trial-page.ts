@@ -26,6 +26,7 @@ import { Icon } from '../ui/icon';
 import { LanguageChoice } from '../ui/language-choice';
 import { sizeWatcher } from '../ui/resize';
 import { useQuizTexts } from './texts';
+import { TrialApi } from './trial-api';
 
 type Side = 'phone' | 'screen';
 
@@ -248,6 +249,7 @@ export class TrialPage implements OnInit {
 
   protected readonly session = inject(GameSession);
   private readonly api = inject(GameApi);
+  private readonly trials = inject(TrialApi);
   private readonly tokens = inject(GameTokens);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
@@ -312,8 +314,8 @@ export class TrialPage implements OnInit {
     this.blocked.set(false);
     this.opening.set(true);
     this.shown.set('phone');
-    this.request = this.api
-      .createTrial(this.quizId())
+    this.request = this.trials
+      .create(this.quizId())
       .pipe(
         tap((game) => (this.current = game)),
         // Before the pages are there: they never show a lobby.
@@ -325,8 +327,8 @@ export class TrialPage implements OnInit {
       .subscribe({
         next: ({ pin, token, playerToken }) => {
           this.opening.set(false);
-          const host = this.tokens.setForTab('host', pin, token);
-          if (!host || !this.tokens.setForTab('player', pin, playerToken)) {
+          const host = this.trials.keep('host', pin, token);
+          if (!host || !this.trials.keep('player', pin, playerToken)) {
             this.leave();
             this.blocked.set(true);
             return;
@@ -355,7 +357,7 @@ export class TrialPage implements OnInit {
     }
     this.current = null;
     if (!this.over()) {
-      this.api.finishOnLeave(game.pin, game.token);
+      this.trials.finishOnLeave(game.pin, game.token);
     }
     this.tokens.forget('host', game.pin, game.token);
     this.tokens.forget('player', game.pin, game.playerToken);
@@ -401,7 +403,7 @@ export class TrialPage implements OnInit {
   }
 
   private page(path: string): SafeResourceUrl {
-    // Our own, with a PIN of six digits: see `GameApi.createTrial`.
+    // Our own, with a PIN of six digits: see `TrialApi.create`.
     return this.sanitizer.bypassSecurityTrustResourceUrl(path);
   }
 }
