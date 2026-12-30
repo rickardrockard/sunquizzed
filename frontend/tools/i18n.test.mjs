@@ -64,7 +64,7 @@ const hostAlone = quoted(part('host/host-game.html', /^@if \((view\(\) === [^{]*
 const playerViews = quoted(part('play/player.ts', /type View =([^;]*);/));
 // The player's views with a template of their own; the others have a title and a text.
 const playerOwn = [
-  ...quoted(part('play/player.ts', /@if \(view\(\) === ('\w+')\)/)),
+  ...quoted(part('play/player.ts', /@if \(view\(\) === ('\w+')/)),
   ...[
     ...files
       .get('play/player.ts')
