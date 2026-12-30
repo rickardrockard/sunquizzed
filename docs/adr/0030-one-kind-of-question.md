@@ -1,6 +1,6 @@
 # 0030: The old question types become designs after sound and video
 
-Status: proposed 2026-12-30: the user has to agree, as it changes when. Replaces "Two kinds until dragging and typing exist" in [ADR 0028](0028-the-studio-beside-todays-types.md)
+Status: accepted (user, 2026-12-30). Replaces "Two kinds until dragging and typing exist" in [ADR 0028](0028-the-studio-beside-todays-types.md)
 
 ## Context
 
