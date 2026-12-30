@@ -42,6 +42,8 @@ import {
   right,
   scaleIn,
 } from './model';
+import { canComeLater, stepsOfBlocks } from './clues';
+import { StepSelect } from './step-select';
 import { StudioField } from './field-panel';
 import { StudioScale } from './scale-panel';
 
@@ -60,6 +62,7 @@ type What = 'answer' | 'text' | 'picture' | 'map' | 'field' | 'scale' | 'thing';
     StudioMap,
     StudioScale,
     TranslatePipe,
+    StepSelect,
   ],
   templateUrl: './areas.html',
   styleUrls: ['./areas.css', './seg.css', './switch.css'],
@@ -190,6 +193,29 @@ export class StudioAreas {
         : block === 'media'
           ? 'picture'
           : block;
+  }
+
+  protected readonly later = (area: StudioArea, block: Block) =>
+    canComeLater(this.design(), area, block);
+  /** An area with texts or pictures that can come later has a button for one more. */
+  protected readonly clueRoom = (area: StudioArea) =>
+    !!this.design().clues && area.blocks.some((block) => this.later(area, block));
+  /** How many steps the clues have. */
+  protected readonly steps = computed(() => stepsOfBlocks(this.design()));
+
+  protected setStep(id: string, step: number): void {
+    this.change((design) => (find(design, id).block.step = step));
+  }
+
+  /** A text of its own for the next clue. */
+  protected addClue(area: StudioArea): void {
+    const block = { ...newBlock('text'), step: Math.min(8, this.steps() + 1) };
+    this.change((design) =>
+      areas(design)
+        .find((other) => other.id === area.id)!
+        .blocks.push(block),
+    );
+    this.focus(`[data-block="${block.id}"] textarea`);
   }
 
   protected letter(block: Block): number {

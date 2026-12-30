@@ -7,10 +7,12 @@ import {
   fromDesign,
   goalOf,
   isThing,
+  newBlock,
   questionDesign,
   todo,
   typeDesign,
 } from './model';
+import { canComeLater, turnOn } from './clues';
 
 const text = (id: string, words?: string) => ({
   id,
@@ -110,6 +112,29 @@ describe('Pairs and sorting as the studio saves them', () => {
     const [ask] = typeDesign(model, new Set(), 'en').asks;
     expect(ask.to).toHaveLength(3);
     expect(ask.right).toBeUndefined();
+  });
+
+  it('lets clues come in the question, but not in what is dragged or dragged to', () => {
+    const model = fromDesign(sort);
+    fill(model);
+    const [dragging] = drags(model);
+    dragging.things.forEach((thing) => (thing.to = dragging.goals[0].id));
+    turnOn(model);
+    model.rows[0][0].blocks.push({ ...newBlock('text'), text: 'Another clue', step: 2 });
+    const [group] = model.rows[1];
+    expect(canComeLater(model, group, group.blocks[0])).toBe(false);
+    // Left from before the area was dragged to: it is not saved.
+    group.blocks[0].step = 2;
+    const design = saved(model);
+    expect(design.rows[0][0].blocks.map((block) => block.step)).toEqual([undefined, 2]);
+    expect(
+      design.rows
+        .slice(1)
+        .flat()
+        .flatMap((area) => area.blocks.map((b) => b.step)),
+    ).toEqual(Array(6).fill(undefined));
+    expect(design.stepPoints).toHaveLength(1);
+    expect(saved(fromDesign(design))).toEqual(design);
   });
 
   it('does not open a design whose places it would not find again', () => {

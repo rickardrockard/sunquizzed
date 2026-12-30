@@ -1188,3 +1188,61 @@ describe('A scale in the studio', () => {
     expect(todo()).toContain(studio.todo.things);
   });
 });
+
+describe('A list of one’s own, and the order of what is marked', () => {
+  beforeEach(() => TestBed.overrideProvider(MapData, { useValue: mapData }));
+
+  it('makes a list of its own, found before the regions, and saves what is right in it', async () => {
+    await start('new', [writeType]);
+    await begin(texts.questionType[WRITE].name);
+    button(studio.field.list).click();
+    await render();
+    const choices = [...page.querySelector<HTMLSelectElement>('select.list')!.options];
+    expect(choices.slice(0, 3).map((option) => option.value)).toEqual([
+      'countries',
+      'places',
+      'own',
+    ]);
+    await select('select.list', 'own');
+    await input('.own', 'Red\nGreen\nBlue');
+    await input('.find', 'gre');
+    await choose('Green');
+    expect(todo()).toContain(studio.ready);
+
+    const sent = await sentQuestion();
+    const { rows, asks } = sent.request.body.design;
+    expect(rows[0][0].blocks[0].list).toEqual(['Red', 'Green', 'Blue']);
+    expect(asks[0].right).toEqual({ items: ['Green'] });
+    await saved(sent);
+  });
+
+  it('lists what is marked by name, not by code', async () => {
+    const [map] = pinType.design.rows[1][0].blocks;
+    const design = {
+      rows: [
+        [{ id: 'a1', blocks: [{ id: 't', block: 'text', text: 'Which?' }] }],
+        [
+          {
+            id: 'a2',
+            blocks: [{ ...map, marks: [{ area: 'BF' }, { area: 'CV' }, { area: 'ML' }] }],
+          },
+        ],
+      ],
+      asks: [{ id: 'k1', do: 'name', blocks: ['b2'] }],
+    };
+    const names: Record<string, string> = { BF: 'Mali', CV: 'Andorra', ML: 'Albania' };
+    TestBed.overrideProvider(MapData, {
+      useValue: {
+        ...mapData,
+        areas: () => Object.entries(names).map(([id, name]) => ({ id, name })),
+      },
+    });
+    await start('one', [], { ...stored, design });
+
+    expect([...page.querySelectorAll('.marks .chip')].map((c) => c.textContent!.trim())).toEqual([
+      'Albania',
+      'Andorra',
+      'Mali',
+    ]);
+  });
+});

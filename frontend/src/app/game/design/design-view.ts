@@ -43,6 +43,7 @@ import { DesignButton } from './button';
 import { DesignField } from './field';
 import { sheet } from './keyboard';
 import { DesignNamer } from './namer';
+import { DesignSoon } from './soon';
 import { listsOf, looksOf, nextMark } from './naming';
 import { blocksOf, marksOf, partsOf } from './parts';
 import { ACTS, BLOCKS } from './registry';
@@ -76,6 +77,7 @@ export { Drafts } from './drafts';
     AnswerMark,
     DesignField,
     DesignNamer,
+    DesignSoon,
     DragBoard,
     Icon,
     MapView,
@@ -128,7 +130,9 @@ export { Drafts } from './drafts';
                     [class.d-scale]="item.kind === 'scale'"
                     [class.d-listed]="item.map?.naming && solution()"
                     [class.d-ghost]="item.empty"
-                    [class.d-hidden]="block.hidden"
+                    [class.d-hidden]="block.hidden && item.kind !== 'soon'"
+                    [class.d-clue]="block.step"
+                    [class.d-clue-picture]="block.step && block.block === 'media'"
                     [class.d-chosen]="item.chosen"
                     [class.d-right]="item.right"
                     [class.d-other]="item.right === false"
@@ -205,6 +209,8 @@ export { Drafts } from './drafts';
                           />
                         }
                       </div>
+                    } @else if (item.kind === 'soon') {
+                      <app-design-soon [step]="block.step!" />
                     } @else if (item.field; as field) {
                       <app-design-field
                         [block]="block"
@@ -396,7 +402,8 @@ export class DesignView {
             right,
             count,
             badge: right || count !== null || (chosen && (this.sent() || !!solution)),
-            kind,
+            // A clue that is to come: its room, and when.
+            kind: block.hidden && block.step ? ('soon' as const) : kind,
             map: kind === 'map' && block.view ? this.mapOf(block, answered) : null,
             field:
               kind === 'field' && answered
@@ -415,8 +422,9 @@ export class DesignView {
           };
         });
       const asked = items.filter((item) => item.ask);
-      const pictured = items.some(
-        (item) => item.kind === 'picture' || item.kind === 'map' || item.kind === 'scale',
+      // Also a picture that is still to come.
+      const pictured = items.some((item) =>
+        ['picture', 'map', 'scale'].includes(BLOCKS[item.block.block]),
       );
       const many = asked.length;
       const columns = !many

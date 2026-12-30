@@ -141,9 +141,10 @@ export class HostGame implements OnInit {
     }
   });
   /** Which screen it is: a view of one question. */
-  private readonly screen = computed(
-    () => `${this.view()} ${this.session.state()?.questionNumber ?? 0}`,
-  );
+  private readonly screen = computed(() => {
+    const state = this.session.state();
+    return `${this.view()} ${state?.questionNumber ?? 0} ${state?.question?.step ?? 1}`;
+  });
   private readonly settled = signal<string | null>(null);
   protected readonly settling = computed(
     () => this.settled() !== null && this.settled() !== this.screen(),
@@ -185,8 +186,12 @@ export class HostGame implements OnInit {
       // Only time ends the reading. The button to end the question has its room kept, unseen.
       case 'reading':
         return { key: 'host.closeNow', primary: false, unseen: true };
-      case 'question':
-        return { key: 'host.closeNow', primary: false };
+      case 'question': {
+        // With clues the button brings the next one, and at the last it ends the question.
+        const { step, stepCount } = state!.question!;
+        const more = !!stepCount && step! < stepCount;
+        return { key: more ? 'host.nextClue' : 'host.closeNow', primary: false };
+      }
       case 'closed':
         return {
           key:
@@ -272,6 +277,10 @@ export class HostGame implements OnInit {
         settle = timer(SETTLE).subscribe(() => this.settled.set(screen));
         this.problem.set(null);
         this.removalFailure.set(null);
+        // A new clue is the same screen: it stays where the host has scrolled to.
+        if (view === 'question' && before === view) {
+          return;
+        }
         const past = view !== 'closed' && view !== 'leaderboard';
         if (
           view === 'finished' ||
@@ -327,7 +336,13 @@ export class HostGame implements OnInit {
     const screen = this.screen();
     this.asked.set(screen);
     this.send(
-      this.api.advance(this.pin(), this.entry.token!, state.state, state.questionNumber),
+      this.api.advance(
+        this.pin(),
+        this.entry.token!,
+        state.state,
+        state.questionNumber,
+        state.state === 'QUESTION_OPEN' ? state.question?.step : undefined,
+      ),
       () => {
         if (this.asked() === screen) {
           this.asked.set(null);

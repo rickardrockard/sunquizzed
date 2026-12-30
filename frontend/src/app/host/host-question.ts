@@ -6,6 +6,7 @@ import { liveBoard } from '../game/blocks/boards';
 import { mediaKind, mediaOf } from '../game/blocks/media';
 import { QuestionHeading } from '../game/blocks/question-heading';
 import { QuestionMedia } from '../game/blocks/question-media';
+import { ClueStatus } from '../game/clue-status';
 import { DesignSolution, DesignCounts } from '../game/design/design';
 import { DesignView } from '../game/design/design-view';
 import { GameSession } from '../game/game-session';
@@ -23,6 +24,7 @@ const LONG = 125;
   selector: 'app-host-question',
   imports: [
     AnswersComing,
+    ClueStatus,
     DesignView,
     NgComponentOutlet,
     QrCode,
@@ -107,6 +109,14 @@ const LONG = 125;
         }
         @if (reading && question.design) {
           <app-answers-coming [time]="question.readingTimeMillis!" />
+        }
+        @if (question.stepCount && (reading || state.state === 'QUESTION_OPEN')) {
+          <app-clue-status
+            class="clue"
+            [step]="question.step!"
+            [count]="question.stepCount"
+            [points]="question.maxPoints"
+          />
         }
         @if (state.answers; as answers) {
           <p role="status" [class.unseen]="reading">
@@ -278,6 +288,7 @@ const LONG = 125;
         justify-content: center;
       }
       /* A line of its own: beside the count it would be a narrow column. */
+      .clue,
       .note {
         flex-basis: 100%;
       }

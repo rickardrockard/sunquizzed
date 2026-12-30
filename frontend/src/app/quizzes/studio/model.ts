@@ -2,6 +2,7 @@ import { Ask, Design, DesignBlock, DesignSolution, TypedRight } from '../../game
 import { numberOf } from '../../game/design/values';
 import { MapBlock, Target, markId } from '../../map/map';
 import { randomUuid } from '../../uuid';
+import { clueTodo, stepPointsOf, stepsOf, withClues } from './clues';
 
 /** The limits of a design (docs/contracts/studio.md). */
 export const MAX = { beside: 3, areas: 8, blocks: 30, answers: 12, text: 300 };
@@ -29,8 +30,12 @@ export interface MapSet {
   except?: string[];
 }
 
-export type MapSettings = MapBlock & { set?: MapSet };
-type StoredBlock = DesignBlock & { set?: MapSet; step?: number; layerSteps?: unknown };
+export type MapSettings = MapBlock & {
+  set?: MapSet;
+  /** The layers that are clues, each with its step. */
+  layerSteps?: Record<string, number>;
+};
+type StoredBlock = DesignBlock & { set?: MapSet };
 
 /** The marks of a map, with those that its set stands for. */
 export type Expand = (map: MapSettings) => Target[];
@@ -102,6 +107,8 @@ export interface Block {
   value?: string;
   /** Where a thing that is dragged belongs: the id of a block, or of an area. */
   to?: string;
+  /** With clues: the step a text or a picture comes at. */
+  step?: number;
   /** A picture box that came with the suggestion the question was begun from. */
   suggested?: boolean;
 }
@@ -127,6 +134,10 @@ export interface Model {
   rows: StudioArea[][];
   /** Picking among the blocks of the areas where players answer: one ask for all of them. */
   click: ClickAsk;
+  /** Texts, pictures and layers of maps come in steps, for fewer and fewer points. */
+  clues?: boolean;
+  /** The points that the host has written for a step, by the step from 2. */
+  cluePoints?: Record<number, string>;
 }
 
 export function newMapAsk(id: string = randomUuid()): MapAsk {
@@ -479,6 +490,7 @@ export function fromDesign(
           ...(block.block === 'field' ? { field: fieldOf(block, ask, askId(ask)) } : {}),
           ...(block.block === 'scale' ? { scale: scaleOf(block, on, askId(on)) } : {}),
           ...(value === undefined ? {} : { value: String(value) }),
+          ...(block.step ? { step: block.step } : {}),
           ...(copy && block.block === 'media' ? { suggested: true } : {}),
         };
       }),
@@ -496,13 +508,28 @@ export function fromDesign(
       }
     }
   }
+  const clues =
+    stepsOf(design) > 1
+      ? {
+          clues: true,
+          // A stored question's points are the host's own.
+          ...(copy
+            ? {}
+            : {
+                cluePoints: Object.fromEntries(
+                  (design.stepPoints ?? []).map((points, i) => [i + 2, String(points)]),
+                ),
+              }),
+        }
+      : {};
   const click = design.asks.find((ask) => ask.do === 'click');
   if (!click) {
-    return { rows, click: newClick() };
+    return { rows, click: newClick(), ...clues };
   }
   const right = ((click.right ?? []) as string[]).map((old) => ids.get(old)!);
   return {
     rows,
+    ...clues,
     click: {
       id: askId(click),
       pick: click.pick ?? 'one',
@@ -544,12 +571,13 @@ function scaleOf(block: DesignBlock, ask: Ask | undefined, id: string): Scale {
   };
 }
 
-const mapOf = ({ view, country, layers, marks, set }: StoredBlock): MapSettings => ({
+const mapOf = ({ view, country, layers, marks, set, layerSteps }: StoredBlock): MapSettings => ({
   view: view ?? WORLD,
   ...(country ? { country } : {}),
   layers: layers ?? [],
   ...(marks ? { marks } : {}),
   ...(set ? { set } : {}),
+  ...(layerSteps ? { layerSteps } : {}),
 });
 
 function mapAskOf(ask: Ask | undefined, id: string): MapAsk {
@@ -822,7 +850,14 @@ export function todo(
       return left;
     }
   }
-  return parts(model, expand) > MAX_PARTS ? 'studio.todo.parts' : null;
+  if (parts(model, expand) > MAX_PARTS) {
+    return 'studio.todo.parts';
+  }
+  return clueTodo(
+    model,
+    design(model, full, (block) => stored(block, language)),
+    points,
+  );
 }
 
 /** The model as a design, with the blocks that `keep` says; areas without any are left out. */
@@ -880,7 +915,7 @@ function design(
   if (!asks.length) {
     asks.push({ id: model.click.id, do: 'click', blocks: picked, pick: model.click.pick });
   }
-  return { rows, asks };
+  return withClues(model, { rows, asks });
 }
 
 /** A map as it is saved: what needs a country goes without one. */
@@ -1003,11 +1038,20 @@ export function questionDesign(
   if (parts(model, expand) > 1 && (minus.wrong || minus.missed)) {
     made.minus = minus;
   }
+  const steps = stepsOf(made);
+  if (steps > 1) {
+    made.stepPoints = stepPointsOf(model, points, steps);
+  }
   return made;
 }
 
 /** Everything, also what is still empty, for the preview, with the marks that sets stand for. */
-export function previewDesign(model: Model, expand: Expand, language: string): Design {
+export function previewDesign(
+  model: Model,
+  points: number,
+  expand: Expand,
+  language: string,
+): Design {
   const made = design(
     model,
     () => true,
@@ -1039,6 +1083,10 @@ export function previewDesign(model: Model, expand: Expand, language: string): D
         made.rows.flat().find((other) => other.id === area.id) ?? { id: area.id, blocks: [] },
     ),
   );
+  const steps = stepsOf(made);
+  if (steps > 1) {
+    made.stepPoints = stepPointsOf(model, points, steps);
+  }
   return made;
 }
 
@@ -1091,7 +1139,8 @@ export function shape({ rows, asks }: Design): string {
                   : block.block === 'scale'
                     ? [block.min, block.max, block.unit, block.growing, block.low, block.high]
                     : null;
-            return JSON.stringify([block.block, ask?.do, ask?.pick, ask?.rule, settings]);
+            const later = [block.step, block.layerSteps];
+            return JSON.stringify([block.block, ask?.do, ask?.pick, ask?.rule, settings, later]);
           })
           .filter((kind, i, all) => kind !== all[i - 1]),
       ),

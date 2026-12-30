@@ -115,6 +115,34 @@ describe('dragging in a game', () => {
     expect(words()).toContain('Missed');
   });
 
+  it('takes what is dragged while clues still come', async () => {
+    const clued: Design = {
+      ...design,
+      rows: [
+        [
+          {
+            id: 'a1',
+            blocks: [
+              ...design.rows[0][0].blocks,
+              { id: 'c', block: 'text', step: 2, hidden: true },
+            ],
+          },
+        ],
+        ...design.rows.slice(1),
+      ],
+      stepPoints: [50],
+    };
+    await playing({
+      question: { design: clued, timing: 'none', maxPoints: 100, step: 1 },
+    } as Partial<GameState>);
+    expect(words()).toContain('Clue 2');
+
+    await press('[data-thing="b1"]');
+    await press('[data-drop="a2"] .aim');
+
+    expect(await draft()).toEqual({ k1: { b1: 'a2' } });
+  });
+
   it('shows on the big screen how many put each thing right', async () => {
     await playing(
       {

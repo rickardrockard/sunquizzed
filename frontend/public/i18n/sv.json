@@ -380,6 +380,9 @@
     },
     "ce04529c-84e7-40cf-80e6-fc73316a634a": {
       "name": "Sortera i grupper"
+    },
+    "84a175a1-edf5-4947-80e9-331dd3987e9d": {
+      "name": "Ledtrådar"
     }
   },
   "join": {
@@ -532,7 +535,8 @@
       "finished": "Slutresultat"
     },
     "waiting": "Frågan är öppen tills alla har svarat, eller tills du avslutar den.",
-    "waitingShort": "Väntar på svar"
+    "waitingShort": "Väntar på svar",
+    "nextClue": "Nästa ledtråd"
   },
   "answer": {
     "selectAll": "Välj alla som stämmer.",
@@ -1042,7 +1046,8 @@
       "faddf717-1524-4554-9bb6-dc9a24a08fbd": "Spelarna skriver en text eller ett tal.",
       "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Årtal, priser, storlekar eller vad du vill, längs en linje.",
       "d82a8edc-3885-496b-83fa-496eb8167181": "Två listor, där var sak har sin partner.",
-      "ce04529c-84e7-40cf-80e6-fc73316a634a": "Spelarna lägger varje sak i rätt grupp."
+      "ce04529c-84e7-40cf-80e6-fc73316a634a": "Spelarna lägger varje sak i rätt grupp.",
+      "84a175a1-edf5-4947-80e9-331dd3987e9d": "Fler och fler ledtrådar, för färre och färre poäng."
     },
     "back": "Till quizet",
     "startOver": "Börja om",
@@ -1122,7 +1127,10 @@
       "groups": "Lägg grupperna i minst två områden bredvid varandra, högst 8, alla med namn.",
       "dragged": "Skriv minst två saker att dra.",
       "tooManyDragged": "Högst 12 saker kan dras.",
-      "belongs": "Välj vart varje sak hör."
+      "belongs": "Välj vart varje sak hör.",
+      "clues": "Skriv minst två ledtrådar, och välj vilka som ska komma senare.",
+      "clueGap": "Varje nummer fram till den sista ledtråden måste visa något nytt.",
+      "cluePoints": "En senare ledtråd kan inte ge fler poäng än den före."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1347,6 +1355,18 @@
       "where": "Vart sak {{thing}} hör, område {{number}}",
       "choose": "Välj…",
       "place": "rad {{number}}"
+    },
+    "clues": {
+      "switch": "Ledtrådar som kommer efter hand",
+      "say": "Välj vid varje text och bild när spelarna får se den. Klicka flera gånger på något som ritas ut på en karta, så kommer det senare. Alla spelare får ledtrådarna samtidigt, och det första svaret gäller.",
+      "points": "Poäng vid ledtråd {{number}}",
+      "when": "Visas",
+      "start": "från början",
+      "at": "vid ledtråd {{number}}",
+      "add": "Ledtråd",
+      "next": "Nästa ledtråd (värden trycker)",
+      "time": "Sekunder per ledtråd",
+      "seconds": "{{seconds}} sekunder per ledtråd"
     }
   },
   "trial": {
@@ -1449,5 +1469,10 @@
     "points": "{{points}} poäng",
     "onePoint": "{{points}} poäng",
     "knew": "{{count}} av {{total}}"
+  },
+  "clue": {
+    "status": "Ledtråd {{step}} av {{count}}, {{points}} poäng",
+    "statusOne": "Ledtråd {{step}} av {{count}}, 1 poäng",
+    "soon": "Ledtråd {{step}}"
   }
 }

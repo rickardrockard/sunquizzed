@@ -22,6 +22,7 @@ import {
   TypedRight,
 } from '../../game/design/design';
 import type { DesignButton } from '../../game/design/button';
+import { ClueStatus } from '../../game/clue-status';
 import { marksOf } from '../../game/design/parts';
 import { shareOf } from '../../game/design/values';
 import { DesignView } from '../../game/design/design-view';
@@ -29,6 +30,7 @@ import { Pin, Target, markId } from '../../map/map';
 import type { Places } from '../../scale/scale';
 import { MapData } from '../../map/map-data';
 import { Icon } from '../../ui/icon';
+import { atStep, stepsOf } from './clues';
 
 /** How long an answer counts as under way, before the preview closes the question. */
 export const CLOSES_AFTER = 1100;
@@ -103,7 +105,7 @@ export class Scaled {
 /** The question on the host's screen and on a player's phone, where it can be answered. */
 @Component({
   selector: 'app-studio-preview',
-  imports: [DesignView, Icon, Scaled, TranslatePipe],
+  imports: [ClueStatus, DesignView, Icon, Scaled, TranslatePipe],
   templateUrl: './preview.html',
   styleUrl: './preview.css',
 })
@@ -129,7 +131,7 @@ export class StudioPreview {
   /** Anything that changes the question starts the trial over. */
   private readonly version = computed(() => JSON.stringify([this.design(), this.right()]));
   /** With what a wrong and a missed one cost, which the phone shows beside each thing. */
-  protected readonly priced = computed((): Design => ({ ...this.design(), minus: this.minus() }));
+  protected readonly priced = computed((): Design => ({ ...this.seen(), minus: this.minus() }));
   protected readonly answer = linkedSignal<string, DesignAnswer | null>({
     source: this.version,
     computation: () => null,
@@ -138,6 +140,17 @@ export class StudioPreview {
   protected readonly button = signal<DesignButton | null>(null);
   protected readonly sent = linkedSignal({ source: this.version, computation: () => false });
   protected readonly shown = linkedSignal({ source: this.version, computation: () => false });
+  /** With clues: the one that the host has brought. */
+  protected readonly step = linkedSignal({ source: this.version, computation: () => 1 });
+  protected readonly steps = computed(() => stepsOf(this.design()));
+  /** As players see it now: all once closed. */
+  protected readonly seen = computed(() =>
+    this.shown() ? this.design() : atStep(this.design(), this.step()),
+  );
+  /** What a right part gives at the step that is shown. */
+  protected readonly now = computed(() =>
+    this.step() > 1 ? (this.design().stepPoints?.[this.step() - 2] ?? 0) : this.points(),
+  );
   /** A press before the question is finished says what is missing. */
   protected readonly pressed = linkedSignal({ source: this.version, computation: () => false });
   /** Several may be picked, which a button sends. */
@@ -310,10 +323,10 @@ export class StudioPreview {
       const cost = this.minus();
       return Math.max(
         0,
-        Math.floor(this.share() * this.points()) - wrong * cost.wrong - missed * cost.missed,
+        Math.floor(this.share() * this.now()) - wrong * cost.wrong - missed * cost.missed,
       );
     }
-    const full = this.points() * (this.bonus() ? 0.86 : 1);
+    const full = this.now() * (this.bonus() ? 0.86 : 1);
     return this.share() === 1 ? Math.round(full) : Math.floor(full * this.share());
   });
   protected readonly one = computed(() => this.awarded() === 1);
@@ -379,6 +392,7 @@ export class StudioPreview {
   }
 
   protected again(): void {
+    this.step.set(1);
     this.answer.set(null);
     this.sent.set(false);
     this.shown.set(false);

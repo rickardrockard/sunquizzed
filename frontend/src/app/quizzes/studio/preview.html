@@ -13,7 +13,7 @@
       <div class="main">
         <app-design-view
           screen="stage"
-          [design]="design()"
+          [design]="seen()"
           [solution]="solution()"
           [counts]="counts()"
           [given]="given()"
@@ -63,6 +63,14 @@
         />
       </div>
       <div class="bottom">
+        @if (steps() > 1 && !shown()) {
+          <app-clue-status [step]="step()" [count]="steps()" [points]="now()" />
+          @if (step() < steps()) {
+            <button type="button" class="button wide clue" (click)="step.set(step() + 1)">
+              {{ 'studio.clues.next' | translate }}
+            </button>
+          }
+        }
         @if (shown()) {
           @if (several()) {
             <p class="banner" [class.good]="won()">
