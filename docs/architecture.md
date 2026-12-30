@@ -7,7 +7,7 @@ Read only your task's contracts:
 | [`authoring.md`](contracts/authoring.md) | Quizzes, questions, question types, uploaded files |
 | [`accounts.md`](contracts/accounts.md) | Login, sessions, history |
 | [`admin.md`](contracts/admin.md) | Registration, administrator |
-| [`studio.md`](contracts/studio.md) | Questions with a design (M11) |
+| [`studio.md`](contracts/studio.md) | Questions with a design, ready-made quizzes |
 | [`live-game.md`](contracts/live-game.md) | Commands, live state, steps, rulings, answers, joining |
 
 ## Overview

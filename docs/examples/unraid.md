@@ -190,7 +190,9 @@ docker restart keycloak
 
 ## A test version
 
-Follow [step 15](../going-online.md#15-try-unfinished-work-beside-it) in the terminal as it is, with `/mnt/user/appdata/sunquizzed-test` for `/srv/sunquizzed-test`, `/mnt/user/appdata/sunquizzed` for `/srv/sunquizzed`, and your PostgreSQL's name and administrator. Unraid lists the two containers as "3rd Party": they have no update button, and you choose the version with the commands there.
+Do [step 15](../going-online.md#15-try-unfinished-work-beside-it), with `/mnt/user/appdata/sunquizzed-test/media` for its folder and `chown 99:100`. The terminals of step 15 are **Console** on a container's icon.
+
+For its step 3, in Unraid's terminal, `cp app.env app-test.env` in `/mnt/user/appdata/sunquizzed` and change the settings there, such as with `nano app-test.env`. Then **Add Container**, choose `sunquizzed` under **Template**, change the name, repository, host port and media path, write `app-test.env` for `app.env` in **Extra Parameters**, and **Apply**. A newer version is under **Check for Updates**.
 
 ## If the proxy runs on Unraid: SWAG
 

@@ -54,9 +54,11 @@ class KeycloakDiagnosis {
 
 	/** A session that there is none of: ending it shows whether the client may, and ends nothing. */
 	static final String NO_SESSION = "00000000-0000-0000-0000-000000000000";
-	private static final String ADMIN = "/auth/admin/realms/sunquizzed";
 
 	private final String address;
+	private final String realm;
+	/** The path of the realm and that of its admin API. */
+	private final String path, admin;
 	/** The address as the log shows it: without a user and password. */
 	private final String shown;
 	private final String secret;
@@ -67,8 +69,11 @@ class KeycloakDiagnosis {
 	private final JsonMapper json = JsonMapper.builder().build();
 
 	/** @param address {@code KEYCLOAK_URL}, without a slash at the end */
-	KeycloakDiagnosis(String address, String secret) {
+	KeycloakDiagnosis(String address, String realm, String secret) {
 		this.address = address;
+		this.realm = realm;
+		this.path = "/auth/realms/" + realm;
+		this.admin = "/auth/admin/realms/" + realm;
 		this.shown = address.replaceFirst("//[^/]*@", "//");
 		this.secret = secret;
 	}
@@ -96,10 +101,10 @@ class KeycloakDiagnosis {
 	}
 
 	private void checkRealm() throws Found {
-		Reply realm = get("/auth/realms/sunquizzed", null);
-		if (realm.status() == 404) {
+		Reply found = get(path, null);
+		if (found.status() == 404) {
 			if (get("/auth/realms/master", null).isRealm("master")) {
-				throw new Found(false, "Keycloak has no realm sunquizzed: import the app's realm file, as keycloak-files writes"
+				throw new Found(false, "Keycloak has no realm " + realm + ": import the app's realm file, as keycloak-files writes"
 						+ " it, which Keycloak does at its start with --import-realm");
 			}
 			if (get("/realms/master", null).isRealm("master")) {
@@ -107,8 +112,8 @@ class KeycloakDiagnosis {
 						+ " KC_HTTP_RELATIVE_PATH=/auth on Keycloak");
 			}
 		}
-		if (!realm.isRealm("sunquizzed")) {
-			throw new Found(false, "What answers at " + shown + " (status " + realm.status() + ") is not the"
+		if (!found.isRealm(realm)) {
+			throw new Found(false, "What answers at " + shown + " (status " + found.status() + ") is not the"
 					+ " realm of Keycloak: check that KEYCLOAK_URL is Keycloak's address, and that Keycloak has"
 					+ " KC_HTTP_RELATIVE_PATH=/auth");
 		}
@@ -117,7 +122,7 @@ class KeycloakDiagnosis {
 	private String token() throws Found {
 		String form = "grant_type=client_credentials&scope=kc-admin-api&client_id=" + Keycloak.CLIENT_ID
 				+ "&client_secret=" + URLEncoder.encode(secret, StandardCharsets.UTF_8);
-		Reply reply = send(request("/auth/realms/sunquizzed/protocol/openid-connect/token")
+		Reply reply = send(request(path + "/protocol/openid-connect/token")
 				.map(request -> request.header("Content-Type", "application/x-www-form-urlencoded")
 						.POST(HttpRequest.BodyPublishers.ofString(form))));
 		if (reply.status() == 200) {
@@ -126,7 +131,7 @@ class KeycloakDiagnosis {
 		String error = reply.body().path("error").asString("");
 		String description = reply.body().path("error_description").asString("");
 		if (error.equals("invalid_client")) {
-			throw new Found(false, "The realm sunquizzed has no client sunquizzed, or it is disabled");
+			throw new Found(false, "The realm " + realm + " has no client sunquizzed, or it is disabled");
 		}
 		if (error.equals("invalid_scope")) {
 			throw new Found(false, "Keycloak does not give the client sunquizzed the scope kc-admin-api: it is older"
@@ -145,7 +150,7 @@ class KeycloakDiagnosis {
 	}
 
 	private void checkClient(String token) throws Found {
-		Reply ending = send(request(ADMIN + "/sessions/" + NO_SESSION)
+		Reply ending = send(request(admin + "/sessions/" + NO_SESSION)
 				.map(request -> request.header("Authorization", "Bearer " + token).DELETE()));
 		if (ending.status() == 403) {
 			throw missingRights();
@@ -153,15 +158,15 @@ class KeycloakDiagnosis {
 		if (ending.status() != 404 && ending.status() != 204) {
 			throw unexpected(ending);
 		}
-		Reply realm = get(ADMIN, token);
-		if (realm.status() == 403) {
+		Reply settings = get(admin, token);
+		if (settings.status() == 403) {
 			throw missingRights();
 		}
-		if (realm.status() != 200) {
-			throw unexpected(realm);
+		if (settings.status() != 200) {
+			throw unexpected(settings);
 		}
-		if (!realm.body().path("bruteForceProtected").asBoolean(false)) {
-			throw new Found(false, "The lock after wrong passwords is off: turn it on in the realm sunquizzed, under"
+		if (!settings.body().path("bruteForceProtected").asBoolean(false)) {
+			throw new Found(false, "The lock after wrong passwords is off: turn it on in the realm " + realm + ", under"
 					+ " Realm settings, Security defenses, Brute force detection");
 		}
 	}

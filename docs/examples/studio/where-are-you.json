@@ -3,11 +3,11 @@
     "rows": [
       [{"id": "a1", "blocks": [
          {"id": "p", "block": "media", "file": "91cd.jpg", "width": 1600, "height": 900},
-         {"id": "m", "block": "map"}]}]
+         {"id": "m", "block": "map", "view": {"west": -180, "south": -60, "east": 180, "north": 80}, "layers": ["borders"]}]}]
     ],
     "asks": [
-      {"id": "k1", "do": "pin", "in": "m", "right": {"near": [59.9139, 10.7522], "fullKm": 25, "zeroKm": 2000}}
+      {"id": "k1", "do": "pin", "blocks": ["m"], "right": {"lat": 59.9139, "lon": 10.7522, "name": "Oslo", "full": 25, "none": 2000}}
     ]
   },
-  "answer": {"k1": [59.3, 11.1]}
+  "answer": {"k1": {"lat": 59.3, "lon": 11.1}}
 }

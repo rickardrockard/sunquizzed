@@ -1,6 +1,7 @@
 // Makes the realm file for an own Keycloak from the one of our Keycloak image, keycloak/realm.json,
 // with what keycloak/bin/start-keycloak sets afterwards: the lock after wrong passwords, and the
-// client's secret, for which @SECRET@ stands until "keycloak-files" runs.
+// client's secret. @REALM@ and @SECRET@ stand for the realm's name and the secret until "keycloak-files"
+// or "keycloak-realm" runs.
 //   node realm.mjs <realm.json> <lock-settings> <out>
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -14,4 +15,5 @@ for (const line of readFileSync(lock, 'utf8').split('\n')) {
 }
 const client = realm.clients.find((each) => each.clientId === 'sunquizzed');
 client.secret = '@SECRET@';
+realm.realm = '@REALM@';
 writeFileSync(out, `${JSON.stringify(realm, null, 2)}\n`);
