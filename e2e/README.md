@@ -45,6 +45,7 @@ Tests that write quizzes are a logged-in host's (`host.ts`): each worker registe
 | `studio.spec.ts` | Makes a question in the studio with a picture, opens it again, plays it, and removes the quiz and the picture |
 | `design-game.spec.ts` | Creates a quiz of five questions with a design and a picture, plays it through with a host and three players, one in Swedish, with a reload and a lost connection, checks that no phone is sent what is right too early, and removes the quiz and the picture |
 | `maps.spec.ts` | Creates a quiz, makes map questions in the studio and others by request, plays them on two phones by touch, and removes the quiz |
+| `naming.spec.ts` | Plays a ready-made quiz as it is, a changed copy of it and typed answers on two phones by touch, and removes the quizzes that it made |
 | `question-types.spec.ts` | Makes a question type in the browser, uses it in a quiz that it removes, and leaves the type hidden, as types cannot be deleted |
 | `media-editor.spec.ts` | Creates a quiz with a picture in the browser, deletes a file on “Your files”, and removes the quiz |
 | `quiz-layout.spec.ts` | Creates a long quiz, moves its questions and removes it: what is in view, scrolling, messages, typing and large text |
