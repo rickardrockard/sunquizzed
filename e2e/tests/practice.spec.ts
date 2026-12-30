@@ -32,6 +32,7 @@ test('some countries are named wrong, only those are practised, and the best is 
   await page.reload();
   const done = page.getByRole('button', { name: /^Done, 2 of \d+/ });
   const count = Number((await done.textContent())!.match(/of (\d+)/)![1]);
+  await settle(page);
   await done.click();
   await page.getByRole('button', { name: /^Send with \d+ missing/ }).click({ delay: 900 });
   const tally = page.getByText(/\d+ right, \d+ wrong, \d+ missed/);
