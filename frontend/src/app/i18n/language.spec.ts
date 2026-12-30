@@ -198,7 +198,7 @@ describe('The language of a page', () => {
     await render();
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(page.querySelector('[role=alert]')).toBeNull();
-    expect(document.activeElement?.textContent?.trim()).toBe('Svenska');
+    expect(document.activeElement?.textContent?.trim()).toBe(en.language.title);
   });
 
   it('changes during a question without losing what was picked', async () => {

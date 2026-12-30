@@ -17,6 +17,7 @@
     "requestInvite": "Begär en inbjudan"
   },
   "language": {
+    "title": "Språk",
     "failed": "Språket gick inte att hämta. Försök igen."
   },
   "start": {
