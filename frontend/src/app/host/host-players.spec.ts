@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslateService } from '@ngx-translate/core';
 import en from '../../../public/i18n/en.json';
+import hostTexts from './texts.en.json';
 import sv from '../../../public/i18n/sv.json';
 import { GameState, PlayerEntry } from '../game/game-state';
 import { SETTLE } from '../game/settle';
@@ -18,6 +19,11 @@ import {
 import { accept, send, socket, useFakeSockets } from '../testing/live-server';
 import { beingRead, question, untimed } from '../testing/questions';
 
+/** All the host's English texts: those in the first load, and those that come with the pages. */
+const english = {
+  ...en,
+  host: { ...en.host, ...hostTexts.host, help: { ...en.host.help, ...hostTexts.host.help } },
+};
 const PIN = '482913';
 const REMOVE = `/api/games/${PIN}/players/p2`;
 
@@ -61,17 +67,17 @@ const escape = async () => {
   return event;
 };
 /** The cross, and the question that it asks, answered with a pointer. */
-async function remove(name: string, text = en): Promise<void> {
+async function remove(name: string, text = english): Promise<void> {
   await press(filled(text.host.remove, { name }));
   asked()!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
   await render();
 }
 
 /** A host with a question open, and the list of players shown. */
-async function listed(language = 'en'): Promise<typeof en> {
+async function listed(language = 'en'): Promise<typeof english> {
   localStorage.setItem(`sunquizzed.token.host.${PIN}`, 'host-token');
   await open(`/host/${PIN}`);
-  const text = (language === 'sv' ? sv : en) as typeof en;
+  const text = (language === 'sv' ? sv : english) as typeof english;
   if (language === 'sv') {
     const service = TestBed.inject(TranslateService);
     service.setTranslation('sv', sv);
@@ -127,7 +133,7 @@ describe('The players during a game', () => {
   it('takes no press for a moment, which may be the one that opened the list', async () => {
     await listed();
 
-    await press(filled(en.host.remove, { name: 'Bo' }));
+    await press(filled(hostTexts.host.remove, { name: 'Bo' }));
 
     // close() checks that nothing was sent.
     expect(rows()).toEqual(['Anna', 'Bo', 'Cy']);
@@ -145,7 +151,7 @@ describe('The players during a game', () => {
     }
     await state({ state: 'QUESTION_CLOSED', players: [anna, cy, dee] });
 
-    expect(dialog()!.textContent).toContain(en.host.screen.closed);
+    expect(dialog()!.textContent).toContain(hostTexts.host.screen.closed);
   });
 
   it('shows that one can answer soon while the next question is read', async () => {
@@ -189,9 +195,9 @@ describe('The players during a game', () => {
 
     expect(page.querySelector('[role=alert]')!.textContent).toContain(en.errors.noAnswer);
     expect(page.querySelector('[role=alert]')!.textContent).toContain(
-      filled(en.host.removeFailed, { name: 'Bo' }),
+      filled(hostTexts.host.removeFailed, { name: 'Bo' }),
     );
-    expect(button(en.host.players)).toBeTruthy();
+    expect(button(hostTexts.host.players)).toBeTruthy();
   });
 
   it('says that the connection is lost, in the dialog', async () => {
@@ -222,9 +228,9 @@ describe('The players during a game', () => {
   it('does not take the same cross, or a key at once, for a yes', async () => {
     await listed();
     await settle();
-    await press(filled(en.host.remove, { name: 'Bo' }));
+    await press(filled(hostTexts.host.remove, { name: 'Bo' }));
 
-    await press(filled(en.host.remove, { name: 'Bo' }));
+    await press(filled(hostTexts.host.remove, { name: 'Bo' }));
     asked()!.click();
     await render();
 
@@ -238,18 +244,18 @@ describe('The players during a game', () => {
   it('takes the question away on a press elsewhere, and on Escape without closing', async () => {
     await listed();
     await settle();
-    await press(filled(en.host.remove, { name: 'Bo' }));
+    await press(filled(hostTexts.host.remove, { name: 'Bo' }));
     dialog()!.querySelector<HTMLElement>('h2')!.click();
     await render();
     expect(asked()).toBeNull();
 
-    await press(filled(en.host.remove, { name: 'Bo' }));
+    await press(filled(hostTexts.host.remove, { name: 'Bo' }));
     const event = await escape();
 
     expect(event.defaultPrevented).toBe(true);
     expect(asked()).toBeNull();
     expect(dialog()).not.toBeNull();
-    expect(document.activeElement).toBe(button(filled(en.host.remove, { name: 'Bo' })));
+    expect(document.activeElement).toBe(button(filled(hostTexts.host.remove, { name: 'Bo' })));
     // With nothing asked, Escape is the dialog’s.
     expect((await escape()).defaultPrevented).toBe(false);
   });
@@ -286,7 +292,7 @@ describe('The players during a question without a time limit', () => {
 
     expect(dialog()!.querySelector('[role=timer]')).toBeNull();
     const waiting = [...dialog()!.querySelectorAll('strong')].find(
-      (s) => s.textContent!.trim() === en.host.waitingShort,
+      (s) => s.textContent!.trim() === hostTexts.host.waitingShort,
     )!;
     expect(waiting.closest('.unseen')).toBeNull();
   });

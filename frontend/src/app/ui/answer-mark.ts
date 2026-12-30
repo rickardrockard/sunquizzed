@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
-const LETTERS = 'ABCDEF';
+const LETTERS = 'ABCDEFGHIJKL';
 
 /**
  * The letter that names an answer, the same on the phone, the host's screen and in the editor.
@@ -9,7 +9,8 @@ const LETTERS = 'ABCDEF';
 @Component({
   selector: 'app-answer-mark',
   template: `{{ letter() }}`,
-  host: { '[attr.data-mark]': 'index() + 1' },
+  // Six tints, then over again: the letter tells them apart.
+  host: { '[attr.data-mark]': '(index() % 6) + 1' },
   styles: `
     :host {
       display: inline-grid;

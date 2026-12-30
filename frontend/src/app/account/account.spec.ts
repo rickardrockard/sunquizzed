@@ -4,6 +4,7 @@ import { GameTokens } from '../game/game-tokens';
 import { ANSWER_LIMIT } from '../play/join-form';
 import { Accounts } from './accounts';
 import en from '../../../public/i18n/en.json';
+import hostTexts from '../host/texts.en.json';
 import sv from '../../../public/i18n/sv.json';
 import editorTexts from '../quizzes/texts.en.json';
 import {
@@ -1206,7 +1207,7 @@ describe('A running game on the start page', () => {
     await open(`/host/${PIN}`);
 
     expect(localStorage.getItem(`sunquizzed.token.host.${PIN}`)).toBe('mine');
-    expect(page.textContent).toContain(en.host.connecting.title);
+    expect(page.textContent).toContain(hostTexts.host.connecting.title);
   });
 
   it('says only that it could not ask, when it could not', async () => {
@@ -1217,7 +1218,7 @@ describe('A running game on the start page', () => {
     await loseConnection('GET', '/api/games');
 
     expect(page.textContent).toContain(en.errors.noAnswer);
-    expect(page.textContent).not.toContain(en.host.notHost.title);
+    expect(page.textContent).not.toContain(hostTexts.host.notHost.title);
   });
 
   it('offers a guest at the host’s address to log in', async () => {

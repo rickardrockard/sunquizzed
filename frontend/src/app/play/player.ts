@@ -1,3 +1,4 @@
+import { fetchDesignView } from '../game/design/design-slot';
 import {
   Component,
   ElementRef,
@@ -216,6 +217,9 @@ export class Player implements OnInit {
   constructor() {
     const sender = inject(AnswerSender);
     effect(() => sender.game(this.pin()));
+    // Too large for the first download, and fetched as soon as the page is there: a question never
+    // waits for it. Should this fail, the question says so.
+    void fetchDesignView().catch(() => undefined);
     // What was pressed or read is gone when the view or the question changes: on to the new
     // heading.
     const screen = computed(() => {

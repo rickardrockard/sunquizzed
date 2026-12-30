@@ -1,0 +1,130 @@
+/* An answer: its card, and what marks it. */
+.dc {
+  position: relative;
+  display: flex;
+  align-items: safe center;
+  gap: 0.65em;
+  min-width: 0;
+  border: var(--border-width-strong) solid var(--color-line);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  line-height: var(--line-tight);
+  text-align: start;
+}
+.dc:has(.d-picture) {
+  flex-direction: column;
+  align-items: stretch;
+}
+.dc:has(.d-picture) app-answer-mark {
+  position: absolute;
+  top: 0.35em;
+  left: 0.35em;
+  box-shadow: var(--shadow-card);
+}
+.d-press {
+  display: flex;
+  border-radius: inherit;
+  flex: 1;
+  align-items: safe center;
+  gap: 0.65em;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+/* Over the whole card: a button of no size is hard to find for some tools. */
+.dc:has(.d-picture) .d-press {
+  position: absolute;
+  inset: 0;
+}
+/* The whole card is pressed. */
+.d-press::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.d-press:focus-visible {
+  outline: none;
+}
+.d-press:focus-visible::after {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.d-press[aria-disabled='true'] {
+  cursor: default;
+}
+.d-chosen {
+  border-color: var(--color-accent);
+  background: var(--color-accent-wash);
+}
+.d-right {
+  border-color: var(--color-correct);
+  background: var(--color-correct-wash);
+}
+.d-other {
+  box-shadow: none;
+  color: var(--color-ink-soft);
+}
+.d-other.d-chosen {
+  border-color: var(--color-wrong);
+  background: var(--color-wrong-wash);
+  color: var(--color-ink);
+}
+.d-hidden {
+  visibility: hidden;
+}
+.d-ghost {
+  min-height: 3em;
+  border: var(--border-width-strong) dashed var(--color-edge);
+  border-radius: var(--radius-medium);
+}
+/* Its room is in the card from the start: nothing moves when it comes. */
+.d-badge {
+  position: absolute;
+  right: 0.5em;
+  bottom: 0.1em;
+  display: flex;
+  gap: 0.6em;
+  padding-inline: 0.5em;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: 0.75em;
+  font-weight: var(--font-weight-strong);
+  white-space: nowrap;
+}
+.d-badge > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+}
+.d-good {
+  color: var(--color-correct);
+}
+.d-bad {
+  color: var(--color-wrong);
+}
+.d-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--color-edge);
+  border-radius: var(--radius-small);
+}
+.d-chosen .d-box {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.dc:has(.d-picture) .d-box {
+  position: absolute;
+  top: 0.5em;
+  right: 0.5em;
+}

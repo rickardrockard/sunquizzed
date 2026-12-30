@@ -6,6 +6,8 @@ import { liveBoard } from '../game/blocks/boards';
 import { mediaKind, mediaOf } from '../game/blocks/media';
 import { QuestionHeading } from '../game/blocks/question-heading';
 import { QuestionMedia } from '../game/blocks/question-media';
+import { DesignAnswer, DesignCounts } from '../game/design/design';
+import { DesignView } from '../game/design/design-view';
 import { GameSession } from '../game/game-session';
 import { waitingAnswers } from '../game/game-state';
 import { Timer } from '../game/timer';
@@ -21,6 +23,7 @@ const LONG = 125;
   selector: 'app-host-question',
   imports: [
     AnswersComing,
+    DesignView,
     NgComponentOutlet,
     QrCode,
     QuestionHeading,
@@ -32,47 +35,65 @@ const LONG = 125;
     @let state = session.state()!;
     @let question = state.question!;
     @let reading = state.state === 'QUESTION_READING';
-    <div class="play" [class.crowded]="crowded()" [class.pictured]="pictured()">
+    <div
+      class="play"
+      [class.designed]="question.design"
+      [class.crowded]="crowded()"
+      [class.pictured]="pictured()"
+    >
       <div class="asked">
-        <app-question-heading [class.dense]="longQuestion()" [content]="question.content" />
-        <!-- Each question gets files of its own: nothing of the last one goes on. -->
-        @for (number of [state.questionNumber]; track 'question ' + number) {
-          <app-question-media
-            [content]="question.content"
-            [elsewhere]="question.playback === 'players'"
-            [autoplay]="state.state === 'QUESTION_READING' || state.state === 'QUESTION_OPEN'"
-            [prominent]="true"
-          />
-        }
-        <div class="answers">
-          @if (reading) {
-            <app-answers-coming [time]="question.readingTimeMillis!" />
-          } @else if (board(); as component) {
-            <ng-container *ngComponentOutlet="component; inputs: inputs()" />
-          } @else {
-            <p class="soft">{{ 'game.partMissing' | translate }}</p>
+        @if (question.design; as design) {
+          <!-- Each question gets its own, so that nothing of the last one stays. -->
+          @for (number of [state.questionNumber]; track 'design ' + number) {
+            <app-design-view
+              screen="stage"
+              [design]="design"
+              [solution]="solution()"
+              [counts]="counts()"
+              [total]="state.answers?.received ?? 0"
+            />
           }
-          <!-- Under the question, where there is room; nothing is pressed here or below it. -->
-          @if (state.answers?.groups && state.state === 'QUESTION_OPEN') {
-            <div class="judge">
-              <app-qr-code [text]="judgeUrl()" label="judging.qr" />
-              <div class="how">
-                <p class="strong" role="status">
-                  {{
-                    (waiting() === 1
-                      ? 'judging.oneWaits'
-                      : waiting()
-                        ? 'judging.waits'
-                        : 'judging.noneWaits'
-                    ) | translate: { count: waiting() }
-                  }}
-                </p>
-                <p class="small soft">{{ 'judging.onPhone' | translate }}</p>
-                <p class="small">{{ shownJudgeAddress() }}</p>
+        } @else {
+          <app-question-heading [class.dense]="longQuestion()" [content]="question.content!" />
+          <!-- Each question gets files of its own: nothing of the last one goes on. -->
+          @for (number of [state.questionNumber]; track 'question ' + number) {
+            <app-question-media
+              [content]="question.content!"
+              [elsewhere]="question.playback === 'players'"
+              [autoplay]="state.state === 'QUESTION_READING' || state.state === 'QUESTION_OPEN'"
+              [prominent]="true"
+            />
+          }
+          <div class="answers">
+            @if (reading) {
+              <app-answers-coming [time]="question.readingTimeMillis!" />
+            } @else if (board(); as component) {
+              <ng-container *ngComponentOutlet="component; inputs: inputs()" />
+            } @else {
+              <p class="soft">{{ 'game.partMissing' | translate }}</p>
+            }
+            <!-- Under the question, where there is room; nothing is pressed here or below it. -->
+            @if (state.answers?.groups && state.state === 'QUESTION_OPEN') {
+              <div class="judge">
+                <app-qr-code [text]="judgeUrl()" label="judging.qr" />
+                <div class="how">
+                  <p class="strong" role="status">
+                    {{
+                      (waiting() === 1
+                        ? 'judging.oneWaits'
+                        : waiting()
+                          ? 'judging.waits'
+                          : 'judging.noneWaits'
+                      ) | translate: { count: waiting() }
+                    }}
+                  </p>
+                  <p class="small soft">{{ 'judging.onPhone' | translate }}</p>
+                  <p class="small">{{ shownJudgeAddress() }}</p>
+                </div>
               </div>
-            </div>
-          }
-        </div>
+            }
+          </div>
+        }
       </div>
       <div class="side">
         <!-- Unseen but for while it runs: the number under it then keeps its place throughout. -->
@@ -82,6 +103,9 @@ const LONG = 125;
             [limit]="limit"
             [ring]="true"
           />
+        }
+        @if (reading && question.design) {
+          <app-answers-coming [time]="question.readingTimeMillis!" />
         }
         @if (state.answers; as answers) {
           <p role="status" [class.unseen]="reading">
@@ -137,6 +161,19 @@ const LONG = 125;
       display: flex;
       flex-direction: column;
       gap: 3vh;
+    }
+    /* The design takes the height that is there, and sizes itself by it. */
+    app-design-view {
+      flex: 1 1 0;
+      min-height: 18rem;
+    }
+    /* Over the room that the clock and the count keep: it must not make the screen higher. */
+    .designed .side {
+      position: relative;
+    }
+    .designed app-answers-coming {
+      position: absolute;
+      inset: 0 0 auto;
     }
     .side {
       display: flex;
@@ -223,6 +260,14 @@ const LONG = 125;
         /* The rows would otherwise share the free height, and move when the options take it. */
         align-content: start;
       }
+      app-design-view {
+        flex: none;
+        height: 70dvh;
+      }
+      .designed app-answers-coming {
+        position: static;
+        flex-basis: 100%;
+      }
       .side {
         align-self: stretch;
         order: -1;
@@ -254,12 +299,18 @@ export class HostQuestion {
   protected readonly waiting = computed(() => waitingAnswers(this.session.state()!));
 
   private readonly question = computed(() => this.session.state()!.question!);
+  protected readonly solution = computed(
+    () => this.session.state()!.solution as DesignAnswer | undefined,
+  );
+  protected readonly counts = computed(
+    () => this.session.state()!.answers?.counts as DesignCounts | undefined,
+  );
   protected readonly board = computed(() => liveBoard(this.question().input?.block ?? ''));
   protected readonly inputs = computed(() => {
     const state = this.session.state()!;
     return {
       definition: this.question().input!,
-      typeId: this.question().typeId,
+      typeId: this.question().typeId!,
       solution: state.solution,
       counts: state.answers?.counts,
       total: state.answers?.received ?? 0,
@@ -267,14 +318,15 @@ export class HostQuestion {
   });
   /** The words of the question: a file's name takes no room on the screen. */
   private readonly words = computed(() =>
-    this.question().content.filter((block) => block.block !== 'media'),
+    (this.question().content ?? []).filter((block) => block.block !== 'media'),
   );
   /** A picture or a video is on this screen: known from the start of the question. */
-  protected readonly pictured = computed(() =>
-    this.question().content.some((block) => {
-      const kind = block.block === 'media' ? mediaKind(mediaOf(block)?.file ?? '') : null;
-      return kind === 'image' || (kind === 'video' && this.question().playback !== 'players');
-    }),
+  protected readonly pictured = computed(
+    () =>
+      !!this.question().content?.some((block) => {
+        const kind = block.block === 'media' ? mediaKind(mediaOf(block)?.file ?? '') : null;
+        return kind === 'image' || (kind === 'video' && this.question().playback !== 'players');
+      }),
   );
   /** By the question alone: its size must not change when the options appear. */
   protected readonly longQuestion = computed(() => JSON.stringify(this.words()).length > LONG);

@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import en from '../../../public/i18n/en.json';
+import hostTexts from './texts.en.json';
 import { AnswerGroup, GameState } from '../game/game-state';
 import { SETTLE } from '../game/settle';
 import {
@@ -251,6 +252,6 @@ describe('A free text question on the host’s screen', () => {
     expect(text()).not.toContain(judging.oneHolds);
     await press(judging.close);
     expect(page.querySelector('dialog')).toBeNull();
-    button(en.host.toLeaderboard);
+    button(hostTexts.host.toLeaderboard);
   });
 });

@@ -1,0 +1,95 @@
+/* The big screen: all is sized by the box, 24px in one of 1280x720. */
+:host:has(.ds) {
+  container: design / size;
+}
+.ds {
+  height: 100%;
+  overflow: auto;
+  gap: 0.6em;
+  padding: 3px;
+  font-size: min(2.1cqw, 4cqh);
+}
+.ds .dr {
+  flex: 0 0 auto;
+  gap: 1.5em;
+  justify-content: center;
+}
+.ds .dr.d-answers,
+.ds .dr.d-pictured {
+  flex-basis: 0;
+  min-height: 0;
+}
+.ds .da {
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 0.6em;
+}
+.ds .di:not(.dc) .d-words {
+  font-size: calc(var(--size, 1.75em) * var(--k, 1));
+  text-align: center;
+}
+.ds .da:has(.dc) {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+}
+.ds .di:not(.dc) {
+  grid-column: 1 / -1;
+}
+.ds .dc {
+  min-height: 0;
+  padding: 0.15em 0.5em 0.85em;
+  font-size: calc(var(--answer-size, 1.3em) * var(--a, 1));
+}
+.ds .dc app-answer-mark {
+  font-size: 0.8em;
+}
+.ds .di:has(.d-picture):not(.dc) {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 6em;
+}
+.ds .d-picture {
+  container-type: size;
+  flex: 1 1 0;
+  min-height: 3em;
+  --media-height: 100cqh;
+}
+.ds.d-loose .dr {
+  flex: 1 0 auto;
+}
+.ds.d-loose .da:has(.dc) {
+  flex: none;
+  grid-auto-rows: auto;
+  max-height: none !important;
+}
+.ds.d-loose .d-picture {
+  min-height: 8em;
+}
+@container design (max-width: 40rem) {
+  .ds {
+    font-size: var(--text-body);
+  }
+  .ds .dr,
+  .ds .dr.d-answers,
+  .ds .dr.d-pictured {
+    flex: 0 0 auto;
+    flex-direction: column;
+  }
+  .ds .da,
+  .ds .di:has(.d-picture):not(.dc) {
+    flex: none;
+  }
+  .ds .da:has(.dc) {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    max-height: none !important;
+  }
+  .ds .d-picture {
+    flex: none;
+    height: 9rem;
+  }
+}
