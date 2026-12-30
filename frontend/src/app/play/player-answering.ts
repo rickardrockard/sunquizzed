@@ -27,6 +27,7 @@ import { Timeline } from '../game/timeline';
 import { Timer } from '../game/timer';
 import { Icon } from '../ui/icon';
 import { keyDistance } from '../ui/scroll';
+import { useMapTexts } from '../map/texts';
 import { AnswerSender } from './answer-sender';
 import { LanguageChoice } from '../ui/language-choice';
 
@@ -108,7 +109,10 @@ import { LanguageChoice } from '../ui/language-choice';
             <app-answers-coming [time]="question.readingTimeMillis!" />
           } @else if (!sender.sent()) {
             <p class="center soft small" id="choice-final">
-              {{ (submit()?.ready === false ? 'answer.pickFirst' : 'answer.final') | translate }}
+              {{
+                (submit()?.ready === false && many() ? 'answer.pickFirst' : 'answer.final')
+                  | translate
+              }}
             </p>
           }
         } @else {
@@ -323,6 +327,13 @@ export class PlayerAnswering {
     if (!ask) {
       return this.block()?.submit(this.definition()!, this.sender.answer()) ?? null;
     }
+    if (ask.do === 'pin') {
+      if (this.session.state()!.state === 'QUESTION_READING') {
+        return null;
+      }
+      const ready = !!this.chosen()?.[ask.id];
+      return { key: ready ? 'answer.send' : 'map.placeFirst', count: 1, ready };
+    }
     // The same button as for choices, once the answers are there.
     return this.many() && this.session.state()!.state !== 'QUESTION_READING'
       ? choiceSubmit(
@@ -375,6 +386,7 @@ export class PlayerAnswering {
   }));
 
   constructor() {
+    useMapTexts();
     const language = inject(TranslateService).currentLang;
     const fit = () => this.fit();
     // Not after a press: the picture must not change size under a finger.
@@ -421,6 +433,11 @@ export class PlayerAnswering {
   }
 
   protected pick(answer: DesignAnswer): void {
+    // A pin is moved until it is right, and then sent.
+    if (this.ask()?.do === 'pin') {
+      this.sender.choose(this.number(), answer);
+      return;
+    }
     (this.many() ? this.choose : this.answerWith)(answer);
   }
 

@@ -43,6 +43,11 @@ interface ContentBlock {
 		return false;
 	}
 
+	/** A checked block of a design as a game plays it, where that differs from how it is stored. */
+	default JsonNode expanded(ObjectNode block) {
+		return block;
+	}
+
 	/** Whether such a block is in exactly one ask. */
 	default boolean mustBeAsked() {
 		return false;

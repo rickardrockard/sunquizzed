@@ -145,6 +145,34 @@ class CluesGameTest {
 	}
 
 	@Test
+	void aSetIsNamedWithCluesInTheLayersOfItsMap() {
+		var design = types.asks().expanded(Games.json("""
+				{"rows":[[{"id":"a1","blocks":[{"id":"m","block":"map","view":{"west":-90,"south":-60,"east":-30,"north":15},
+				  "layers":["borders","water","names"],"layerSteps":{"water":2},
+				  "set":{"what":"countries","of":"south-america"}}]}]],
+				 "stepPoints":[40],
+				 "asks":[{"id":"k1","do":"name","blocks":["m"]}]}"""));
+		Player anna = started(Timing.LIMIT, design.toString(), "Bo");
+
+		JsonNode first = view(anna);
+		assertThat(first.at("/question/design/rows/0/0/blocks/0/layers")).isEqualTo(Games.json("[\"borders\"]"));
+		assertThat(first.at("/question/design/rows/0/0/blocks/0/marks").size()).isGreaterThan(10);
+		assertThat(first.at("/question/stepCount").asInt()).isEqualTo(2);
+		games.draft(game.pin, anna.token, 1, Games.json("{\"k1\":{\"BR\":\"BR\"}}"));
+		press(1);
+		// The names would tell the answer, at any step.
+		assertThat(view(anna).at("/question/design/rows/0/0/blocks/0/layers"))
+				.isEqualTo(Games.json("[\"borders\",\"water\"]"));
+		answer(player("Bo"), "{\"k1\":{\"BR\":\"BR\",\"PE\":\"CL\"}}");
+		press(2);
+
+		// A right part gives the points of the step, and a draft those of the last.
+		assertThat(view(anna).at("/result/points").asInt()).isEqualTo(40);
+		assertThat(view(player("Bo")).at("/result/points").asInt()).isEqualTo(40);
+		assertThat(view(player("Bo")).at("/result/wrong").asInt()).isEqualTo(1);
+	}
+
+	@Test
 	void theHostBringsTheNextStepAndAPressThatArrivesTwiceMovesOne() {
 		Player anna = started(Timing.NONE, DESIGN, "Bo");
 

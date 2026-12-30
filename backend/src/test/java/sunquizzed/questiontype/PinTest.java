@@ -75,6 +75,21 @@ class PinTest {
 	}
 
 	/** Also shows that every file can be read, and that a name is drawn on what it names. */
+	/** Open sea inside the line around a group is the country. */
+	@Test
+	void aPinBetweenTheIslandsOfAGroupIsInTheCountry() {
+		assertThat(OUTLINES.area("MV").holds(2.0, 73.2)).isTrue();
+		assertThat(OUTLINES.area("TV").holds(-8.0, 178.0)).isTrue();
+		assertThat(OUTLINES.area("MH").holds(8.0, 169.5)).isTrue();
+		// The Gilbert and the Line Islands, with their own lines and open ocean between.
+		assertThat(OUTLINES.area("KI").holds(0.5, 173.5)).isTrue();
+		assertThat(OUTLINES.area("KI").holds(3.0, -159.0)).isTrue();
+		assertThat(OUTLINES.area("KI").holds(0, -165)).isFalse();
+		assertThat(OUTLINES.area("MV").holds(2.0, 75.0)).isFalse();
+		// Malta is no scattered group: the sea beside it is not Malta.
+		assertThat(OUTLINES.area("MT").holds(36.0, 14.1)).isFalse();
+	}
+
 	@Test
 	void everyAreaOfEveryFileHoldsTheSpotOfItsName() throws IOException {
 		var files = new ArrayList<>(List.of("countries.json"));

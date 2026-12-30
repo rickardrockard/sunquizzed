@@ -1,0 +1,65 @@
+{
+ "title": {
+  "sv": "Oceaniens länder",
+  "en": "Countries of Oceania"
+ },
+ "questions": [
+  {
+   "timeLimitSeconds": 180,
+   "readingTimeSeconds": 5,
+   "maxPoints": 1,
+   "design": {
+    "rows": [
+     [
+      {
+       "id": "a1",
+       "blocks": [
+        {
+         "id": "b1",
+         "block": "text",
+         "text": {
+          "sv": "Sätt namn på Oceaniens länder.",
+          "en": "Name the countries of Oceania."
+         }
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "id": "a2",
+       "blocks": [
+        {
+         "id": "m1",
+         "block": "map",
+         "view": {
+          "west": 110,
+          "south": -50,
+          "east": 180,
+          "north": 20
+         },
+         "layers": [
+          "borders"
+         ],
+         "set": {
+          "what": "countries",
+          "of": "oceania"
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "asks": [
+     {
+      "id": "k1",
+      "do": "name",
+      "blocks": [
+       "m1"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

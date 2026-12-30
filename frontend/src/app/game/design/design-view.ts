@@ -4,24 +4,42 @@ import {
   ElementRef,
   afterRenderEffect,
   computed,
+  effect,
   inject,
   input,
   output,
   viewChild,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import type { Pin, Target } from '../../map/map';
+import { MapData } from '../../map/map-data';
+import { MapView } from '../../map/map-view';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
 import { MediaImage } from '../blocks/media-image';
-import { Area, Ask, Design, DesignAnswer, DesignBlock, DesignCounts } from './design';
+import {
+  Area,
+  Ask,
+  Design,
+  DesignAnswer,
+  DesignBlock,
+  DesignCounts,
+  DesignGiven,
+  DesignSolution,
+} from './design';
 import { ACTS, BLOCKS } from './registry';
 
 /** Which size of text: by the length of the longest, up to the first of these, the second, or more. */
 const size = (short: number, medium: number, length: number) =>
   length <= short ? 0 : length <= medium ? 1 : 2;
 
-const full = (block: DesignBlock) =>
-  !!(block.hidden || (BLOCKS[block.block] === 'picture' ? block.file : block.text?.trim()));
+const full = (block: DesignBlock) => {
+  const kind = BLOCKS[block.block];
+  return !!(
+    block.hidden ||
+    (kind === 'map' ? block.view : kind === 'picture' ? block.file : block.text?.trim())
+  );
+};
 
 /**
  * A question's design, on the host's screen, a player's phone and as the studio's preview. It takes
@@ -30,7 +48,7 @@ const full = (block: DesignBlock) =>
  */
 @Component({
   selector: 'app-design-view',
-  imports: [AnswerMark, Icon, MediaImage, TranslatePipe],
+  imports: [AnswerMark, Icon, MapView, MediaImage, TranslatePipe],
   template: `
     @let big = screen() === 'stage';
     <div #view class="d" [class.ds]="big" [class.dp]="!big">
@@ -51,6 +69,7 @@ const full = (block: DesignBlock) =>
                 <div
                   class="di"
                   [class.dc]="item.ask"
+                  [class.d-map]="item.kind === 'map'"
                   [class.d-ghost]="item.empty"
                   [class.d-hidden]="block.hidden"
                   [class.d-chosen]="item.chosen"
@@ -95,6 +114,15 @@ const full = (block: DesignBlock) =>
                         ></span>
                       }
                     </div>
+                  } @else if (item.map; as map) {
+                    <app-map
+                      [map]="map.block"
+                      [use]="map.use"
+                      [pin]="map.pin"
+                      [right]="map.right"
+                      [others]="map.others"
+                      (pressed)="place(map.ask!, $event)"
+                    />
                   } @else if (!item.kind) {
                     <p class="soft">{{ 'game.partMissing' | translate }}</p>
                   }
@@ -151,8 +179,10 @@ export class DesignView {
   /** The server has the answer. */
   readonly sent = input(false);
   /** Once the question is closed. */
-  readonly solution = input<DesignAnswer>();
+  readonly solution = input<DesignSolution>();
   readonly counts = input<DesignCounts>();
+  /** Everyone's pins, for the host once closed. */
+  readonly given = input<DesignGiven>();
   /** How many players answered. */
   readonly total = input(0);
   /** Also show empty blocks, as dashed boxes. */
@@ -177,11 +207,17 @@ export class DesignView {
       const items = area.blocks
         .filter((block) => ghosts || full(block))
         .map((block) => {
-          const ask = asks.find(
+          const kind = Object.hasOwn(BLOCKS, block.block) ? BLOCKS[block.block] : null;
+          const answered = asks.find(
             (ask) => Object.hasOwn(ACTS, ask.do) && ask.blocks.includes(block.id),
           );
-          const chosen = !!ask && !!answer?.[ask.id]?.includes(block.id);
-          const right = ask && solution ? !!solution[ask.id]?.includes(block.id) : null;
+          // A map is answered on itself; all else that is asked is a card to press.
+          const ask = kind === 'map' ? undefined : answered;
+          const chosen = !!ask && !!(answer?.[ask.id] as string[] | undefined)?.includes(block.id);
+          const right =
+            ask && solution
+              ? !!(solution[ask.id] as string[] | undefined)?.includes(block.id)
+              : null;
           const count = ask && counts ? (counts[ask.id]?.[block.id] ?? 0) : null;
           return {
             block,
@@ -190,13 +226,14 @@ export class DesignView {
             right,
             count,
             badge: right || count !== null || (chosen && (this.sent() || !!solution)),
-            kind: Object.hasOwn(BLOCKS, block.block) ? BLOCKS[block.block] : null,
+            kind,
+            map: kind === 'map' && block.view ? this.mapOf(block, answered) : null,
             empty: !full(block),
             letter: ask ? letters++ : 0,
           };
         });
       const asked = items.filter((item) => item.ask);
-      const pictured = items.some((item) => item.kind === 'picture');
+      const pictured = items.some((item) => item.kind === 'picture' || item.kind === 'map');
       const many = asked.length;
       const columns = !many
         ? 1
@@ -243,6 +280,17 @@ export class DesignView {
   constructor() {
     const language = inject(TranslateService).currentLang;
     const fit = () => this.fit();
+    const maps = inject(MapData);
+    // While reading, the map is hidden: its files are on the way when it appears. A failure shows
+    // then.
+    effect(() => {
+      const coming = this.design()
+        .rows.flat()
+        .some((area) => area.blocks.some((block) => block.block === 'map' && block.hidden));
+      if (coming) {
+        maps.load().catch(() => undefined);
+      }
+    });
     afterRenderEffect(() => {
       this.shape();
       this.screen();
@@ -255,6 +303,37 @@ export class DesignView {
     inject(DestroyRef).onDestroy(() => sized?.disconnect());
     // A font that arrives later changes what fits.
     void document.fonts?.ready.then(fit);
+  }
+
+  /** What `app-map` gets for a map block, which `ask` may answer on. */
+  private mapOf(block: DesignBlock, ask: Ask | undefined) {
+    const solution = this.solution();
+    const stage = this.screen() === 'stage';
+    const open = !!ask && !stage && !solution && !this.sent() && !this.locked();
+    return {
+      ask,
+      block: {
+        view: block.view!,
+        country: block.country,
+        layers: block.layers ?? [],
+        marks: block.marks,
+        asked: !!ask,
+      },
+      use: stage ? ('still' as const) : open ? ('pin' as const) : ('look' as const),
+      pin: (ask && !stage ? (this.answer()?.[ask.id] as Pin | undefined) : undefined) ?? null,
+      right: (ask ? (solution?.[ask.id] as Target | undefined) : undefined) ?? null,
+      others:
+        (ask && solution ? this.given()?.[ask.id] : undefined)?.map(({ answer, share }) => ({
+          ...answer,
+          share,
+        })) ?? [],
+    };
+  }
+
+  protected place(ask: Ask, pin: Pin): void {
+    if (!this.locked()) {
+      this.choose.emit(ACTS[ask.do](ask, this.answer(), pin));
+    }
   }
 
   protected press(ask: Ask, block: DesignBlock): void {

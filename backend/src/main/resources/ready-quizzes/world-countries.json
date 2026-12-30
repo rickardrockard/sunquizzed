@@ -1,0 +1,65 @@
+{
+ "title": {
+  "sv": "Världens länder",
+  "en": "Countries of the world"
+ },
+ "questions": [
+  {
+   "timeLimitSeconds": 600,
+   "readingTimeSeconds": 5,
+   "maxPoints": 1,
+   "design": {
+    "rows": [
+     [
+      {
+       "id": "a1",
+       "blocks": [
+        {
+         "id": "b1",
+         "block": "text",
+         "text": {
+          "sv": "Sätt namn på Världens länder.",
+          "en": "Name the countries of the world."
+         }
+        }
+       ]
+      }
+     ],
+     [
+      {
+       "id": "a2",
+       "blocks": [
+        {
+         "id": "m1",
+         "block": "map",
+         "view": {
+          "west": -180,
+          "south": -60,
+          "east": 180,
+          "north": 80
+         },
+         "layers": [
+          "borders"
+         ],
+         "set": {
+          "what": "countries",
+          "of": "world"
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "asks": [
+     {
+      "id": "k1",
+      "do": "name",
+      "blocks": [
+       "m1"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

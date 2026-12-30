@@ -69,6 +69,8 @@ const countries = new Map(
         en: p.NAME_EN || p.NAME,
         at: [round(p.LABEL_X, 2), round(p.LABEL_Y, 2)],
         rank: p.LABELRANK,
+        continent: p.CONTINENT.toLowerCase().replace(' ', '-'),
+        names: [p.NAME, p.NAME_LONG, p.NAME_CIAWF, ...(p.NAME_ALT?.split('|') ?? [])],
         polygons: polygons(f.geometry),
       },
     ];
@@ -77,6 +79,18 @@ const countries = new Map(
 const country = (a3) => countries.get(a3) ?? fail(`no country ${a3}`);
 Object.keys(corrections.countryIds).forEach(country);
 
+// A land border is where two countries have a point in common. Before an enclave changes what its
+// neighbour shares with it.
+const owners = new Map();
+for (const [a3, geometry] of fiftyMetres) {
+  for (const point of polygons(geometry).flat(2)) {
+    const key = String(point);
+    owners.set(key, (owners.get(key) ?? new Set()).add(corrections.countryMerges[a3] ?? a3));
+  }
+}
+const bordering = new Set(
+  [...owners.values()].filter((set) => set.size > 1).flatMap((set) => [...set]),
+);
 /** Which way a ring turns. */
 const turn = (ring) =>
   Math.sign(
@@ -124,9 +138,149 @@ correct(
 const countryFeatures = [...countries]
   .sort(([a], [b]) => merged.has(a) - merged.has(b))
   .map(([a3, c]) => {
-    const { polygons: _, ...properties } = country(merged.get(a3) ?? a3);
+    const { id, sv, en, at, rank } = country(merged.get(a3) ?? a3);
+    const properties = { id, sv, en, at, rank };
     return feature(properties, multi(c.polygons));
   });
+
+// Facts about countries, which only the studio, the server and typed answers need.
+const CONTINENTS = ['africa', 'asia', 'europe', 'north-america', 'south-america', 'oceania'];
+const ISLAND_KM2 = 6000;
+for (const name of ['states', 'continents', 'sides', 'also', 'capitals', 'capitalAlso']) {
+  const named = Array.isArray(corrections[name]) ? corrections[name] : Object.keys(corrections[name]);
+  const unknown = named.filter((id) => !ids.has(id));
+  if (unknown.length) fail(`${name}: no country ${unknown}`);
+}
+const states = new Set(corrections.states);
+const facts = Object.fromEntries(
+  kept
+    .map(([a3, c]) => {
+      const continents =
+        corrections.continents[c.id] ?? [c.continent].filter((each) => CONTINENTS.includes(each));
+      const sides = corrections.sides[c.id];
+      if (states.has(c.id) && !continents.length) fail(`${c.id} is on no continent`);
+      if (sides && !continents.every((each) => sides.includes(each))) fail(`${c.id}: not a side`);
+      const seen = new Set([c.sv, c.en].map((name) => name.toLowerCase()));
+      // Not those turned around for a list, such as "Korea, South".
+      const also = [...c.names, ...(corrections.also[c.id] ?? [])].filter(
+        (name) => name && !name.includes(',') && !name.includes('.') &&
+          !seen.has(name.toLowerCase()) && seen.add(name.toLowerCase()),
+      );
+      const island =
+        states.has(c.id) && !bordering.has(a3) &&
+        [...fiftyMetres]
+          .filter(([part]) => (merged.get(part) ?? part) === a3)
+          .reduce((sum, [, geometry]) => sum + km2(geometry), 0) < ISLAND_KM2;
+      return [
+        c.id,
+        {
+          continents,
+          ...(sides && { sides }),
+          ...(states.has(c.id) && { state: true }),
+          ...(island && { island: true }),
+          ...(also.length && { also }),
+          ...(corrections.capitalAlso[c.id] && { capitalAlso: corrections.capitalAlso[c.id] }),
+        },
+      ];
+    })
+    .sort(([a], [b]) => (a < b ? -1 : 1)),
+);
+
+// Groups of tiny islands get a line around them, and all inside it is the country.
+const GROUP = { islands: 5, largestKm2: 500, spanKm: 200, clusterKm: 500, marginKm: 25 };
+/** A position as km east and north of another, the short way round the globe. */
+function kmFrom([lon0, lat0], [lon, lat]) {
+  const east = ((((lon - lon0) % 360) + 540) % 360) - 180;
+  return [east * 111.2 * Math.cos((lat0 * Math.PI) / 180), (lat - lat0) * 111.2];
+}
+const apart = (from, to) => Math.hypot(...kmFrom(from, to));
+const near = (one, other, km) => one.some((a) => other.some((b) => apart(a, b) <= km));
+
+/** Islands that are within reach of each other, directly or by others, belong together. */
+function clusters(islands) {
+  let found = [];
+  for (const island of islands) {
+    const reached = found.filter((c) => c.some((other) => near(island, other, GROUP.clusterKm)));
+    found = [...found.filter((c) => !reached.includes(c)), [island, ...reached.flat()]];
+  }
+  return found;
+}
+
+/** The convex line that passes the margin outside all these positions. */
+function around(positions) {
+  const centre = positions[0];
+  const points = positions
+    .flatMap((position) => {
+      const [x, y] = kmFrom(centre, position);
+      return Array.from({ length: 16 }, (_, i) => [
+        x + GROUP.marginKm * Math.cos((i * Math.PI) / 8),
+        y + GROUP.marginKm * Math.sin((i * Math.PI) / 8),
+      ]);
+    })
+    .sort(([ax, ay], [bx, by]) => ax - bx || ay - by);
+  const half = (list) => {
+    const line = [];
+    for (const [x, y] of list) {
+      while (line.length > 1) {
+        const [[ax, ay], [bx, by]] = line.slice(-2);
+        if ((bx - ax) * (y - ay) - (by - ay) * (x - ax) > 0) break;
+        line.pop();
+      }
+      line.push([x, y]);
+    }
+    return line.slice(0, -1);
+  };
+  const hull = [...half(points), ...half(points.toReversed())];
+  const scale = 111.2 * Math.cos((centre[1] * Math.PI) / 180);
+  return hull.map(([x, y]) => [centre[0] + x / scale, centre[1] + y / 111.2]);
+}
+
+/** A convex line as open rings, cut in two where it crosses the 180th meridian. */
+function cut(ring) {
+  const side = (keep, edge) =>
+    ring.flatMap((b, i) => {
+      const a = ring.at(i - 1);
+      const crossing = [edge, a[1] + ((b[1] - a[1]) * (edge - a[0])) / (b[0] - a[0])];
+      if (keep(a) !== keep(b)) return keep(b) ? [crossing, b] : [crossing];
+      return keep(b) ? [b] : [];
+    });
+  const [edge, turned] = ring.some(([x]) => x > 180) ? [180, -360] : [-180, 360];
+  if (ring.every(([x]) => Math.abs(x) <= 180)) return [ring];
+  const within = side(([x]) => (turned < 0 ? x <= edge : x >= edge), edge);
+  const beyond = side(([x]) => (turned < 0 ? x > edge : x < edge), edge);
+  return [within, beyond.map(([x, y]) => [x + turned, y])];
+}
+
+function inRing(ring, [lon, lat]) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [[ax, ay], [bx, by]] = [ring[i], ring[j]];
+    if (ay > lat !== by > lat && lon < ((bx - ax) * (lat - ay)) / (by - ay) + ax) inside = !inside;
+  }
+  return inside;
+}
+
+const groups = new Map();
+for (const [a3, c] of kept) {
+  const islands = c.polygons.map(([ring]) => ring);
+  if (islands.length < GROUP.islands) continue;
+  if (islands.some((ring) => km2(multi([[ring]])) >= GROUP.largestKm2)) continue;
+  const scattered = islands.some(([a]) => islands.some(([b]) => apart(a, b) >= GROUP.spanKm));
+  if (!scattered) continue;
+  const rings = clusters(islands).flatMap((cluster) => cut(around(cluster.flat())));
+  for (const [other, { polygons: theirs }] of countries) {
+    if (other === a3 || merged.get(other) === a3) continue;
+    const over = theirs.some(([land]) =>
+      rings.some((r) => land.some((at) => inRing(r, at)) || r.some((at) => inRing(land, at))),
+    );
+    if (over) fail(`the line around ${c.id} goes over land of ${countries.get(other).id}`);
+  }
+  // Where two of its own lines cross, what is in both would be judged as outside.
+  if (rings.some((r) => rings.some((s) => r !== s && r.some((at) => inRing(s, at))))) {
+    fail(`two lines around ${c.id} cross`);
+  }
+  groups.set(c.id, rings);
+}
 
 // Regions: one level for each country.
 const admin1 = load('ne_10m_admin_1_states_provinces');
@@ -216,7 +370,7 @@ const regionFeatures = [...byCountry.values()]
     feature({ id, country, sv, en, rank }, geometry),
   );
 
-// Places: [sv, en, country, lon, lat, thousands of people, capital]
+// Places: [sv, en, country, lon, lat, thousands of people, capital, id]
 const places = load('ne_10m_populated_places').map(({ properties: p }) => {
   let a3 = corrections.placeCountries[p.ADM0_A3] ?? p.ADM0_A3;
   if (a3 === crimea.from && inCrimea([p.LONGITUDE, p.LATITUDE])) a3 = crimea.to;
@@ -227,9 +381,27 @@ const places = load('ne_10m_populated_places').map(({ properties: p }) => {
     at: [round(p.LONGITUDE, 3), round(p.LATITUDE, 3)],
     people: Math.max(0, Math.round(p.POP_MAX / 1000)),
     capital: p.FEATURECLA === 'Admin-0 capital' ? 1 : 0,
+    id: `p${p.NE_ID}`,
   };
 });
+// What Natural Earth does not have at all.
+for (const added of corrections.addPlaces) {
+  if (places.some((p) => p.country === added.country && p.en === added.en)) {
+    fail(`${added.en} is in Natural Earth now`);
+  }
+  places.push(added);
+}
 correct(corrections.places, places);
+if (new Set(places.map((p) => p.id)).size !== places.length) fail('two places got the same id');
+for (const [of, name] of Object.entries(corrections.capitals)) {
+  const own = places.filter((p) => p.country === of);
+  const capital = own.find((p) => p.en === name) ?? fail(`${of} has no place ${name}`);
+  for (const place of own) place.capital = place === capital ? 1 : 0;
+}
+for (const state of states) {
+  const capitals = places.filter((p) => p.country === state && p.capital);
+  if (capitals.length !== 1) fail(`${state} has ${capitals.length} capitals: ${capitals.map((p) => p.en)}`);
+}
 places.sort((a, b) => b.capital - a.capital || b.people - a.people || a.en.localeCompare(b.en, 'en'));
 
 const write = (name, features) =>
@@ -282,8 +454,23 @@ function holds({ type, arcs }, { arcs: stored, transform: { scale, translate } }
   return inside;
 }
 
-/** The areas of a file of mapshaper's, in the order of their ids and with these values only. */
-function areas(file) {
+/** A ring as a new arc of the topology, stored as its arcs are. */
+function arc({ arcs, transform: { scale, translate } }, ring) {
+  let [x, y] = [0, 0];
+  const stored = [...ring, ring[0]].map((position) => {
+    const [nx, ny] = position.map((v, i) => Math.round((v - translate[i]) / scale[i]));
+    const step = [nx - x, ny - y];
+    [x, y] = [nx, ny];
+    return step;
+  });
+  return arcs.push(stored.filter(([dx, dy], i) => i === 0 || dx || dy)) - 1;
+}
+
+/**
+ * The areas of a file of mapshaper's, in the order of their ids and with these values only. An area
+ * with a line around it is the line; its islands are then in `islets`, only to be drawn.
+ */
+function areas(file, lines = new Map()) {
   const topology = JSON.parse(readFileSync(file));
   const [{ geometries }] = Object.values(topology.objects);
   const list = geometries.map(({ type, arcs, id, properties: { sv, en, at, inner, rank } }) => {
@@ -293,15 +480,25 @@ function areas(file) {
     return { type, id, properties: { sv, en, at: spot, rank }, arcs };
   });
   list.sort((a, b) => (a.id < b.id ? -1 : 1));
+  const islets = [];
+  for (const area of list.filter(({ id }) => lines.has(id))) {
+    islets.push({ type: area.type, id: area.id, arcs: area.arcs });
+    area.type = 'MultiPolygon';
+    area.arcs = lines.get(area.id).map((ring) => [[arc(topology, ring)]]);
+    area.properties.group = true;
+  }
   return {
     type: 'Topology',
     transform: topology.transform,
-    objects: { areas: { type: 'GeometryCollection', geometries: list } },
+    objects: {
+      areas: { type: 'GeometryCollection', geometries: list },
+      ...(islets.length && { islets: { type: 'GeometryCollection', geometries: islets } }),
+    },
     arcs: topology.arcs,
   };
 }
 
-const files = new Map([['countries.json', areas(`${work}/countries.topo`)]]);
+const files = new Map([['countries.json', areas(`${work}/countries.topo`, groups)]]);
 for (const of of [...byCountry.keys()].sort()) {
   files.set(`regions/${of}.json`, areas(`${work}/regions/${of}.json`));
 }
@@ -315,8 +512,9 @@ files.set(
 );
 files.set(
   'places.json',
-  places.map((p) => [p.sv, p.en, p.country, ...p.at, p.people, p.capital]),
+  places.map((p) => [p.sv, p.en, p.country, ...p.at, p.people, p.capital, p.id]),
 );
+files.set('facts.json', facts);
 files.set('water.json', JSON.parse(readFileSync(`${work}/water.topo`)));
 
 // Questions that were made name areas by id: none may vanish.
@@ -338,6 +536,7 @@ mkdirSync(`${out}/regions`);
 for (const [name, content] of files) {
   writeFileSync(`${out}/${name}`, `${JSON.stringify(content)}\n`);
 }
+console.log(`map: a line around ${[...groups].map(([id, r]) => `${id} (${r.length})`).join(', ')}`);
 console.log(
   `map: ${files.get('countries.json').objects.areas.geometries.length} countries, ` +
     `${byCountry.size} with regions (${files.get('regions.json').length}), ${places.length} places`,

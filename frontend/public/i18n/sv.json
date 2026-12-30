@@ -1124,5 +1124,20 @@
     "over": "Testet är slut.",
     "done": "Det var sista frågan.",
     "noStorage": "Webbläsaren låter inte sidan spara det som ett test behöver. Tillåt webbplatsdata och försök igen."
+  },
+  "map": {
+    "loading": "Hämtar kartan…",
+    "failed": "Kartan kunde inte hämtas.",
+    "closer": "Närmare",
+    "farther": "Längre bort",
+    "all": "Visa allt",
+    "still": "Karta",
+    "look": "Karta. Piltangenterna flyttar den, plus och minus zoomar.",
+    "press": "Karta. Piltangenterna flyttar den, plus och minus zoomar, Enter väljer mitten.",
+    "pin": "Karta. Tryck där du vill sätta nålen, eller flytta den med piltangenterna. Enter går närmare, plus och minus zoomar.",
+    "right": "Rätt svar: {{name}}",
+    "away": "Din nål är {{distance}} km bort.",
+    "hits": "{{right}} av {{count}} hade rätt",
+    "placeFirst": "Sätt nålen på kartan"
   }
 }

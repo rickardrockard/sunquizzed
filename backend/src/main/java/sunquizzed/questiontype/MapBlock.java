@@ -6,12 +6,15 @@ import static sunquizzed.questiontype.Json.refuseOthers;
 import static sunquizzed.questiontype.Json.string;
 
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
+import sunquizzed.error.ApiException;
+import sunquizzed.error.ErrorCode;
 import sunquizzed.error.FieldError;
 import sunquizzed.error.TextChecks;
 import tools.jackson.databind.JsonNode;
@@ -24,6 +27,9 @@ class MapBlock implements ContentBlock {
 
 	static final double MIN_SPAN = 0.05;
 	static final int MAX_MARKS = 100;
+	/** Of a set and marks together. */
+	static final int MAX_ALL_MARKS = 250;
+	private static final List<String> SETS = List.of("countries", "capitals", "regions");
 
 	private static final List<String> LAYERS = List.of("borders", "names", "capitals", "towns", "townNames",
 			"water");
@@ -32,9 +38,11 @@ class MapBlock implements ContentBlock {
 	private static final List<String> SIDES = List.of("west", "south", "east", "north");
 
 	private final Outlines outlines;
+	private final Atlas atlas;
 
-	MapBlock(Outlines outlines) {
+	MapBlock(Outlines outlines, Atlas atlas) {
 		this.outlines = outlines;
+		this.atlas = atlas;
 	}
 
 	@Override
@@ -50,7 +58,7 @@ class MapBlock implements ContentBlock {
 
 	@Override
 	public Set<String> fields() {
-		return Set.of("view", "country", "layers", "marks", "layerSteps");
+		return Set.of("view", "country", "layers", "marks", "set", "layerSteps");
 	}
 
 	@Override
@@ -63,6 +71,7 @@ class MapBlock implements ContentBlock {
 		}
 		checkLayers(array(block.get("layers")), country != null, pointer + "/layers", errors);
 		checkLayerSteps(object(block.get("layerSteps")), block.path("layers"), pointer + "/layerSteps", errors);
+		int faults = errors.size();
 		ArrayNode marks = array(block.get("marks"));
 		if (marks != null) {
 			if (type) {
@@ -72,6 +81,104 @@ class MapBlock implements ContentBlock {
 				checkMarks(marks, pointer + "/marks", errors);
 			}
 		}
+		ObjectNode set = object(block.get("set"));
+		if (set != null) {
+			if (type) {
+				errors.add(FieldError.invalid(pointer + "/set"));
+			}
+			else {
+				checkSet(set, pointer + "/set", errors);
+				if (errors.size() == faults) {
+					checkTotal(block, pointer + "/set", errors);
+				}
+			}
+		}
+	}
+
+	private void checkSet(ObjectNode set, String pointer, List<FieldError> errors) {
+		refuseOthers(set, Set.of("what", "of", "islands", "except"), pointer, errors);
+		String what = string(set.get("what"));
+		if (TextChecks.isBlank(what)) {
+			errors.add(FieldError.required(pointer + "/what"));
+		}
+		else if (!SETS.contains(what)) {
+			errors.add(FieldError.unknown(pointer + "/what"));
+			what = null;
+		}
+		JsonNode islands = set.get("islands");
+		if (islands != null && !islands.isNull() && !islands.isBoolean()) {
+			throw new ApiException(ErrorCode.MALFORMED_REQUEST);
+		}
+		String of = string(set.get("of"));
+		boolean ofRegions = "regions".equals(what);
+		if (TextChecks.isBlank(of)) {
+			errors.add(FieldError.required(pointer + "/of"));
+		}
+		else if (what != null && !(ofRegions ? outlines.hasRegions(of)
+				: of.equals(Atlas.WORLD) || Atlas.CONTINENTS.contains(of))) {
+			errors.add(FieldError.unknown(pointer + "/of"));
+		}
+		checkExcept(array(set.get("except")), ofRegions ? Set.copyOf(atlas.regions(of == null ? "" : of)) : null,
+				pointer + "/except", errors);
+	}
+
+	/** @param regions those that may be left out, or null for countries */
+	private void checkExcept(ArrayNode except, Set<String> regions, String pointer, List<FieldError> errors) {
+		if (except == null) {
+			return;
+		}
+		if (except.size() > MAX_ALL_MARKS) {
+			errors.add(FieldError.tooMany(pointer, MAX_ALL_MARKS));
+			return;
+		}
+		var seen = new HashSet<String>();
+		for (int i = 0; i < except.size(); i++) {
+			String id = string(except.get(i));
+			if (TextChecks.isBlank(id)) {
+				errors.add(FieldError.required(pointer + "/" + i));
+			}
+			else if (!(regions == null ? atlas.hasCountry(id) : regions.contains(id))) {
+				errors.add(FieldError.unknown(pointer + "/" + i));
+			}
+			else if (!seen.add(id)) {
+				errors.add(FieldError.duplicate(pointer + "/" + i));
+			}
+		}
+	}
+
+	private void checkTotal(ObjectNode block, String pointer, List<FieldError> errors) {
+		int total = expanded(block).path("marks").size();
+		if (total == 0) {
+			errors.add(FieldError.tooFew(pointer, 1));
+		}
+		else if (total > MAX_ALL_MARKS) {
+			errors.add(FieldError.tooMany(pointer, MAX_ALL_MARKS));
+		}
+	}
+
+	/** A set becomes marks, before those in {@code marks}; one that is in both is there once. */
+	@Override
+	public JsonNode expanded(ObjectNode block) {
+		if (!block.hasNonNull("set")) {
+			return block;
+		}
+		ObjectNode expanded = block.deepCopy();
+		var marks = new LinkedHashMap<String, JsonNode>();
+		atlas.members(block.path("set")).forEach(mark -> marks.put(markId(mark), mark));
+		int number = 0;
+		for (JsonNode mark : block.path("marks")) {
+			String id = markId(mark);
+			// A place that names no id is nobody's double.
+			marks.put(id.isEmpty() ? "#" + number++ : id, mark);
+		}
+		expanded.remove("set");
+		marks.values().forEach(expanded.putArray("marks")::add);
+		return expanded;
+	}
+
+	/** By which a mark is answered: its area, or its place; empty for a place that names neither. */
+	static String markId(JsonNode mark) {
+		return mark.has("area") ? mark.path("area").asString() : mark.path("place").asString("");
 	}
 
 	private static void checkView(ObjectNode view, String pointer, List<FieldError> errors) {
@@ -156,8 +263,12 @@ class MapBlock implements ContentBlock {
 				Spots.area(mark, at, outlines, errors);
 			}
 			else {
-				refuseOthers(mark, Set.of("lat", "lon", "name"), at, errors);
+				refuseOthers(mark, Set.of("lat", "lon", "name", "place"), at, errors);
 				Spots.place(mark, at, errors);
+				String place = string(mark.get("place"));
+				if (place != null && !outlines.hasPlace(place)) {
+					errors.add(FieldError.unknown(at + "/place"));
+				}
 			}
 		}
 	}
