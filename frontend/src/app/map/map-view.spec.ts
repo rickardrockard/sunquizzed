@@ -271,3 +271,37 @@ describe('a file of regions that is not there', () => {
     expect(data.regions('AA')).toEqual([]);
   });
 });
+
+describe('a low map', () => {
+  it('shows its view below the row of buttons, which would cover it', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(144);
+    await shown({ use: 'press' });
+    await tap(180, 56);
+    expect(pins.at(-1)!.lat).toBeCloseTo(WORLD.north, 0);
+  });
+});
+
+describe('a place that is named', () => {
+  it('is written by its name in the player’s language, not by the mark’s', async () => {
+    const written: string[] = [];
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.fillText = (text: string) => written.push(text);
+    await show({
+      map: {
+        view: WORLD,
+        layers: [],
+        marks: [{ lat: 0, lon: 0, name: 'Copenhagen', place: 'p1' }],
+      },
+      looks: { p1: { state: 'right' } },
+    });
+    await send();
+    (await fetched('/api/map/v1/places.json')).flush([
+      ['Köpenhamn', 'Köpenhamn', 'AA', 0, 0, 600, 1, 'p1'],
+    ]);
+    await vi.waitFor(async () => {
+      await fixture.whenStable();
+      expect(written).toContain('✓ Köpenhamn');
+    });
+    expect(written).not.toContain('Copenhagen');
+  });
+});

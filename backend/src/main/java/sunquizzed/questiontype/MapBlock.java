@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
@@ -57,7 +58,7 @@ class MapBlock implements ContentBlock {
 
 	@Override
 	public Set<String> fields() {
-		return Set.of("view", "country", "layers", "marks", "set");
+		return Set.of("view", "country", "layers", "marks", "set", "layerSteps");
 	}
 
 	@Override
@@ -69,6 +70,7 @@ class MapBlock implements ContentBlock {
 			errors.add(FieldError.unknown(pointer + "/country"));
 		}
 		checkLayers(array(block.get("layers")), country != null, pointer + "/layers", errors);
+		checkLayerSteps(object(block.get("layerSteps")), block.path("layers"), pointer + "/layerSteps", errors);
 		int faults = errors.size();
 		ArrayNode marks = array(block.get("marks"));
 		if (marks != null) {
@@ -225,6 +227,22 @@ class MapBlock implements ContentBlock {
 		}
 	}
 
+	/** The layers that come later, and at which step. */
+	private static void checkLayerSteps(ObjectNode steps, JsonNode layers, String pointer, List<FieldError> errors) {
+		if (steps == null) {
+			return;
+		}
+		Set<String> drawn = layers.valueStream().map(layer -> layer.asString("")).collect(Collectors.toSet());
+		for (String layer : steps.propertyNames()) {
+			// Only the first: a large request is not to give a far larger answer.
+			if (!drawn.contains(layer)) {
+				errors.add(FieldError.unknown(pointer));
+				return;
+			}
+		}
+		steps.propertyNames().forEach(layer -> Asks.checkStep(steps, layer, pointer + "/" + layer, errors));
+	}
+
 	private void checkMarks(ArrayNode marks, String pointer, List<FieldError> errors) {
 		if (marks.isEmpty()) {
 			errors.add(FieldError.tooFew(pointer, 1));
@@ -268,6 +286,14 @@ class MapBlock implements ContentBlock {
 		block.path("layers").forEach(layer -> drawn.add(layer.asString()));
 		LAYERS.stream().filter(drawn::contains).forEach(layers::add);
 		COUNTRY_LAYERS.stream().filter(drawn::contains).forEach(layers::add);
+		if (block.path("layerSteps") instanceof ObjectNode steps && !steps.isEmpty()) {
+			ObjectNode later = layout.putObject("layerSteps");
+			layers.forEach(layer -> {
+				if (steps.hasNonNull(layer.asString())) {
+					later.put(layer.asString(), steps.path(layer.asString()).asInt());
+				}
+			});
+		}
 	}
 
 	@Override

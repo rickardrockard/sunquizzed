@@ -1,0 +1,145 @@
+import { ScaleBlock } from './scale';
+
+/** The measures of a scale: where a value lies, the values that can be chosen, and their names. */
+export interface Ruler {
+  words: boolean;
+  growing: boolean;
+  min: number;
+  max: number;
+  /** From 0 at `min` to 1 at `max`. */
+  position(value: number): number;
+  /** The nearest value that can be chosen at a position. */
+  at(position: number): number;
+  /** `steps` values up or down. */
+  step(value: number, steps: number): number;
+  /** The values that are marked, ends included. None with words. */
+  ticks: number[];
+}
+
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+/** 1, 2, 5 or 10 times a power of ten, near `x`. */
+function round(x: number): number {
+  const power = 10 ** Math.floor(Math.log10(x));
+  const m = x / power;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * power;
+}
+
+const decimals = (value: number) => (String(value).split('.')[1] ?? '').length;
+const tidy = (value: number) => +value.toFixed(6);
+/** With a growing scale, values have this many significant digits. */
+const DIGITS = 3;
+
+export function ruler(scale: ScaleBlock): Ruler {
+  const words = scale.low !== undefined;
+  const min = words ? 0 : (scale.min ?? 0);
+  const max = words ? 1 : (scale.max ?? 100);
+  const growing = !words && !!scale.growing && min > 0;
+  const width = max - min;
+  const logs = growing ? Math.log(max / min) : 0;
+  const places = Math.max(decimals(min), decimals(max));
+  const unit = words
+    ? 0.001
+    : places
+      ? 10 ** -places
+      : width <= 10
+        ? round(width / 100)
+        : width <= 2000
+          ? 1
+          : round(width / 1000);
+
+  const position = (value: number) =>
+    clamp(growing ? Math.log(value / min) / logs : (value - min) / width, 0, 1);
+  const at = (where: number) => {
+    const share = clamp(where, 0, 1);
+    const value = growing
+      ? +(min * Math.exp(share * logs)).toPrecision(DIGITS)
+      : tidy(Math.round((min + share * width) / unit) * unit);
+    return clamp(value, min, max);
+  };
+  const step = (value: number, steps: number) => {
+    if (!growing) {
+      return clamp(tidy(value + steps * (words ? 0.02 : unit)), min, max);
+    }
+    const size = 10 ** (Math.floor(Math.log10(value) + 1e-9) - (DIGITS - 1));
+    return clamp(+(value + steps * size).toPrecision(DIGITS), min, max);
+  };
+
+  const marks: number[] = [];
+  if (growing) {
+    for (let power = Math.floor(Math.log10(min)); power <= Math.log10(max) + 1e-9; power++) {
+      for (const m of logs < 12 ? [1, 2, 5] : [1]) {
+        marks.push(tidy(m * 10 ** power));
+      }
+    }
+  } else if (!words) {
+    const gap = round(width / 5);
+    for (let value = Math.ceil(min / gap) * gap; value <= max; value += gap) {
+      marks.push(tidy(value));
+    }
+  }
+  // Those close to an end would be written over it.
+  const inner = marks.filter((value) => position(value) > 0.07 && position(value) < 0.93);
+  return {
+    words,
+    growing,
+    min,
+    max,
+    position,
+    at,
+    step,
+    ticks: words ? [] : [min, ...inner, max],
+  };
+}
+
+/** A number as `language` writes it. Years and the like are not split into thousands. */
+export function written(value: number, language: string, scale: ScaleBlock): string {
+  const large = Math.max(Math.abs(scale.min ?? 0), Math.abs(scale.max ?? 0)) >= 10_000;
+  return new Intl.NumberFormat(language, {
+    useGrouping: large,
+    maximumFractionDigits: 6,
+  }).format(value);
+}
+
+/** With the unit, which never leaves the number's line. */
+export function measured(value: number, language: string, scale: ScaleBlock): string {
+  const number = written(value, language, scale);
+  return scale.unit ? `${number}\u00a0${scale.unit}` : number;
+}
+
+/** How far a value is from the right one: in the unit, or with a growing scale in percent. */
+export function distance(
+  placed: number,
+  right: number,
+  language: string,
+  scale: ScaleBlock,
+): string {
+  if (scale.growing) {
+    const percent = 100 * (Math.max(placed / right, right / placed) - 1);
+    return `${new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(percent)}\u00a0%`;
+  }
+  return measured(tidy(Math.abs(placed - right)), language, scale);
+}
+
+/** The place of each thing in the order of `values`, from 1. Equal values share one. */
+export function ranks(values: Record<string, number>): Record<string, number> {
+  const sorted = Object.values(values).sort((a, b) => a - b);
+  return Object.fromEntries(
+    Object.entries(values).map(([id, value]) => [id, sorted.indexOf(value) + 1]),
+  );
+}
+
+/**
+ * Where to write labels that belong at `wanted`, in ascending order, so that they are `gap` apart
+ * and within `from` and `to`, where there is room for all.
+ */
+export function spread(wanted: number[], gap: number, from: number, to: number): number[] {
+  const out: number[] = [];
+  for (const [index, at] of wanted.entries()) {
+    out.push(Math.max(at, index ? out[index - 1] + gap : from));
+  }
+  for (let index = out.length - 1, limit = to; index >= 0; index--, limit = out[index + 1] - gap) {
+    out[index] = Math.min(out[index], limit);
+  }
+  return out;
+}

@@ -158,6 +158,30 @@ const composed = [
       'Remove',
     ]),
   ],
+  ["'studio.scale.' + end", each('studio.scale.', ['min', 'max', 'low', 'high'])],
+  ["'studio.scale.' + rule + 'Rule'", each('studio.scale.', ['near', 'order'], ['Rule'])],
+  [
+    "'studio.points.' + ",
+    each(
+      'studio.points.',
+      quoted(part('quizzes/studio/studio-page.ts', /minusSettings = \[([^\]]*)\]/)),
+    ),
+  ],
+  [
+    "'studio.set.' + what",
+    each('studio.set.', quoted(part('quizzes/studio/map-panel.html', /what of \[([^\]]*)\]/)), [
+      '',
+      'Of',
+    ]),
+  ],
+  [
+    "'studio.field.' + how",
+    each('studio.field.', quoted(part('quizzes/studio/field-panel.ts', /hows = \[([^\]]*)\]/))),
+  ],
+  [
+    "'studio.field.of.' + list",
+    each('studio.field.of.', quoted(part('quizzes/studio/field-panel.ts', /list of \[([^\]]*)\]/))),
+  ],
   [
     '`studio.shape.${',
     each('studio.shape.', quoted(part('quizzes/studio/model.ts', /key: ('text' [^;]*);/)), [

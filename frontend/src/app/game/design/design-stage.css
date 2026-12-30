@@ -46,6 +46,7 @@
   font-size: 0.8em;
 }
 .ds .di.d-map,
+.ds .di.d-scale,
 .ds .di:has(.d-picture):not(.dc) {
   display: flex;
   flex: 1 1 0;
@@ -83,7 +84,8 @@
   .ds .di:has(.d-picture):not(.dc) {
     flex: none;
   }
-  .ds .di.d-map {
+  .ds .di.d-map,
+  .ds .di.d-scale {
     flex: none;
     height: 18rem;
   }

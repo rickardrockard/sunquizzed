@@ -4,7 +4,7 @@ import { test } from "../host";
 import { join } from "../live-game";
 
 // A map leaves room: what is written about it lies under it, not over it, and a map above four
-// answers leaves them in view on a phone.
+// answers leaves them in view on a phone. Long lists under a closed map do not squeeze it.
 
 let quiz: string;
 
@@ -50,6 +50,13 @@ const questions = [
       },
     ],
   },
+  {
+    rows: rows(
+      [text("q", "Name the countries of Europe")],
+      [map({ set: { what: "countries", of: "europe" } })],
+    ),
+    asks: [{ id: "k1", do: "name", blocks: ["m"] }],
+  },
 ];
 
 test.beforeEach(async ({ request }) => {
@@ -93,6 +100,17 @@ async function underTheMap(page: Page) {
   );
 }
 
+/** The closed map keeps its height, and what is listed begins under it, further down the page. */
+async function mapAboveTheLists(page: Page) {
+  const lists = page.locator("app-design-namer");
+  await expect(lists.getByText("Missed:")).toBeVisible();
+  const drawn = (await page.locator("app-map canvas").boundingBox())!;
+  expect(drawn.height).toBeGreaterThanOrEqual(240);
+  expect((await lists.boundingBox())!.y).toBeGreaterThanOrEqual(
+    drawn.y + drawn.height - 1,
+  );
+}
+
 const whole = (locator: Locator) =>
   expect(locator).toBeInViewport({ ratio: 1 });
 
@@ -107,7 +125,9 @@ test("a map leaves room for its caption and for the answers under it", async ({
   await page.getByRole("button", { name: "Start game", exact: true }).click();
   await expect(page).toHaveURL(/\/host\/\d{6}$/);
   const pin = new URL(page.url()).pathname.split("/").pop()!;
+  // Logged in as the host, so that the game is also in the player's history.
   const context = await browser.newContext({
+    storageState: await page.context().storageState(),
     viewport: { width: 390, height: 844 },
     hasTouch: true,
   });
@@ -148,5 +168,35 @@ test("a map leaves room for its caption and for the answers under it", async ({
   for (const index of [0, 1, 2]) await whole(answers.nth(index));
   await whole(phone.getByRole("button", { name: "Show all" }));
   expect((await canvas.boundingBox())!.height).toBeGreaterThanOrEqual(140);
+
+  await page.getByRole("button", { name: "End question now" }).click();
+  await page.getByRole("button", { name: "Show the leaderboard" }).click();
+  await page.getByRole("button", { name: "Next question" }).click();
+  await expect(phone.getByText("Name the countries of Europe")).toBeVisible();
+  // "Next" stays on one line, also where there is less room than it asks for.
+  const next = phone.locator("app-design-namer .d-next");
+  const line = (await next.boundingBox())!.height;
+  await next.evaluate((button) => (button.style.width = "60px"));
+  expect((await next.boundingBox())!.height).toBe(line);
+
+  await page.getByRole("button", { name: "End question now" }).click();
+  await mapAboveTheLists(phone);
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await mapAboveTheLists(phone);
+
+  await page.getByRole("button", { name: "Show the final result" }).click();
+  // The history has the game once it is finished.
+  await expect(phone.getByText("That was the last question")).toBeHidden();
+  await phone.goto("/history");
+  await phone.getByRole("link", { name: /E2E Map room/ }).click();
+  await phone.setViewportSize({ width: 360, height: 640 });
+  const last = phone.locator("app-design-view").last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last.getByText("Missed:")).toBeVisible();
+  const drawn = (await last.locator("app-map canvas").boundingBox())!;
+  expect(drawn.height).toBeGreaterThanOrEqual(240);
+  expect(
+    (await last.locator("app-design-namer").boundingBox())!.y,
+  ).toBeGreaterThanOrEqual(drawn.y + drawn.height - 1);
   await context.close();
 });

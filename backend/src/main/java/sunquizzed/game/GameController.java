@@ -160,7 +160,7 @@ class GameController {
 			errors.add(FieldError.required("/questionNumber"));
 		}
 		ValidationFailedException.throwIfAny(errors);
-		games.advance(pin, token, phase(request.state()), request.questionNumber());
+		games.advance(pin, token, phase(request.state()), request.questionNumber(), request.step());
 	}
 
 	@PostMapping("/{pin}/rulings")
@@ -260,7 +260,7 @@ class GameController {
 	record SentAnswer(Integer questionNumber, JsonNode answer) {
 	}
 
-	record Advance(JsonNode state, Integer questionNumber) {
+	record Advance(JsonNode state, Integer questionNumber, Integer step) {
 	}
 
 	record SentRulings(Integer questionNumber, List<SentRuling> rulings) {

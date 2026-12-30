@@ -10,7 +10,7 @@
         <span>{{ waiting | translate }}</span>
       } @else if (creating()) {
         <span>{{ 'quizzes.saving' | translate }}</span>
-      } @else if (starting()) {
+      } @else if (starting() || taking()) {
         <span>{{ 'quizzes.starting' | translate }}</span>
       } @else if (quizzes.isLoading()) {
         <span>{{ 'quizzes.loading' | translate }}</span>
@@ -280,6 +280,45 @@
           <div class="skeleton"></div>
         </div>
       }
+
+      <section class="stack tight" aria-labelledby="ready-heading">
+        <h2 id="ready-heading">{{ 'quizzes.ready.title' | translate }}</h2>
+        <p class="soft">{{ 'quizzes.ready.hint' | translate }}</p>
+        @if (readyProblem(); as problem) {
+          <p class="banner error" role="alert">
+            <app-icon name="alert" /><span>{{ problem.key | translate }}</span>
+          </p>
+        }
+        @if (ready.hasValue()) {
+          <ul class="stack">
+            @for (quiz of ready.value(); track quiz.id) {
+              <li class="card quiz-row">
+                <h3 class="grow">{{ quiz.title }}</h3>
+                <button
+                  type="button"
+                  class="button primary play-ready"
+                  [attr.aria-label]="'quizzes.startNamed' | translate: { title: quiz.title }"
+                  [attr.aria-disabled]="taking() !== null"
+                  (click)="playReady(quiz)"
+                >
+                  <app-icon name="play" />{{ 'quizzes.start' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="button copy-ready"
+                  [attr.aria-label]="'quizzes.ready.copyNamed' | translate: { title: quiz.title }"
+                  [attr.aria-disabled]="taking() !== null"
+                  (click)="copyReady(quiz)"
+                >
+                  {{ 'quizzes.ready.copy' | translate }}
+                </button>
+              </li>
+            }
+          </ul>
+        } @else if (ready.error(); as error) {
+          <app-load-error role="alert" [error]="error" (retry)="ready.reload()" />
+        }
+      </section>
     }
   </app-shell>
 </app-account-guard>

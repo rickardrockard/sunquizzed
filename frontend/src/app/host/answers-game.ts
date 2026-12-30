@@ -5,9 +5,10 @@ import { LoginLink } from '../account/login-link';
 import { useAccountTexts } from '../account/texts';
 import { LoadError } from '../api/load-error';
 import { QuestionHeading } from '../game/blocks/question-heading';
+import { blocksOf } from '../game/design/parts';
 import { ConnectionStatus } from '../game/connection-status';
 import { GameSession } from '../game/game-session';
-import { formatPin } from '../game/game-state';
+import { Block, formatPin } from '../game/game-state';
 import { Icon } from '../ui/icon';
 import { LanguageChoice } from '../ui/language-choice';
 import { HostEntry } from './host-entry';
@@ -43,7 +44,7 @@ type View = 'notHost' | 'gone' | 'connecting' | 'judge' | 'nothing' | 'over';
             }}</span>
             <app-language-choice class="push-end" />
           </div>
-          <app-question-heading [content]="state.question!.content!" />
+          <app-question-heading [content]="asked()" />
         </app-judging-list>
       </main>
     } @else {
@@ -138,6 +139,16 @@ export class AnswersGame implements OnInit {
   protected readonly session = inject(GameSession);
   protected readonly entry = inject(HostEntry);
   protected readonly shownPin = computed(() => formatPin(this.pin()));
+  /** A design has its words in its blocks, not as content. */
+  protected readonly asked = computed(() => {
+    const { content, design } = this.session.state()!.question!;
+    return (
+      content ??
+      (blocksOf(design!).filter(
+        (block) => block.block === 'text' && block.text,
+      ) as object[] as Block[])
+    );
+  });
 
   protected readonly view = computed<View>(() => {
     const state = this.session.state();

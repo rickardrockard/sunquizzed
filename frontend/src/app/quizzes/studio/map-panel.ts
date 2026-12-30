@@ -1,22 +1,26 @@
 import { Component, computed, effect, inject, input, model, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MapView } from '../../map/map-view';
-import type { Found, MapBlock, Pin, Target, View } from '../../map/map';
+import { markId } from '../../map/map';
+import type { Found, Pin, Target, View } from '../../map/map';
 import { MapData, countryOf } from '../../map/map-data';
 import { Icon } from '../../ui/icon';
 import {
   DISTANCE,
   MAX_MARKS,
   MAX_PLACE,
+  MapAsk,
+  MapSet,
+  MapSettings,
   Model,
   PARTLY_FROM,
-  PinAsk,
   WITH_COUNTRY,
   WORLD,
   blocks,
   mapBlock,
   pinRight,
 } from './model';
+import { CONTINENTS, Sets } from './sets';
 
 const box = (west: number, south: number, east: number, north: number): View => ({
   west,
@@ -36,6 +40,17 @@ const PARTS = [
   { id: 'south', name: 'studio.map.part.south', view: box(-93, -56, -33, 14) },
   { id: 'oceania', name: 'studio.map.part.oceania', view: box(110, -48, 180, 5) },
 ];
+
+/** The part of the world that shows a set. */
+const WHERE: Record<string, string> = {
+  africa: 'africa',
+  asia: 'asia',
+  europe: 'europe',
+  'north-america': 'north',
+  'south-america': 'south',
+  oceania: 'oceania',
+  world: 'world',
+};
 
 const LAYERS = [
   { id: 'borders', name: 'studio.map.layer.borders' },
@@ -76,7 +91,7 @@ const inside = (view: View, { west, south, east, north }: View) => {
   selector: 'app-studio-map',
   imports: [Icon, MapView, TranslatePipe],
   templateUrl: './map-panel.html',
-  styleUrls: ['./map-panel.css', './seg.css'],
+  styleUrls: ['./map-panel.css', './seg.css', './switch.css'],
 })
 export class StudioMap {
   readonly design = model.required<Model>();
@@ -86,6 +101,7 @@ export class StudioMap {
   readonly points = input.required<number>();
 
   private readonly data = inject(MapData);
+  private readonly sets = inject(Sets);
   private readonly translate = inject(TranslateService);
   private readonly language = this.translate.currentLang;
 
@@ -102,12 +118,45 @@ export class StudioMap {
     blocks(this.design()).find((block) => block.id === this.blockId())!,
   );
   protected readonly settings = computed(() => this.block().map!);
-  protected readonly shown = computed(() => mapBlock(this.settings()));
-  protected readonly ask = computed(() => {
-    const { ask } = this.design();
-    return this.asked() && ask.do === 'pin' ? ask : null;
+  protected readonly shown = computed(() =>
+    mapBlock({ ...this.settings(), marks: this.marks(), set: undefined }),
+  );
+  /** What players do on this map, if they answer here. */
+  protected readonly mode = computed(() => (this.asked() ? this.block().ask!.do : null));
+  protected readonly ask = computed(() => (this.mode() === 'pin' ? this.block().ask! : null));
+  /** All that is marked, with what the set stands for. */
+  protected readonly marks = computed(() => this.sets.expand(this.settings()));
+  protected readonly set = computed(() => this.settings().set);
+  protected readonly setValue = computed(() => {
+    const set = this.set();
+    return set ? `${set.what}:${set.of}` : '';
   });
-  protected readonly marks = computed(() => this.settings().marks ?? []);
+  protected readonly groups = computed(() => {
+    const divided = this.sets.divided();
+    const countries = this.sorted();
+    const continent = (of: string) => `studio.map.part.${WHERE[of]}`;
+    return {
+      continents: CONTINENTS.map((of) => ({ of, key: continent(of) })),
+      countries: countries.filter(({ id }) => divided.includes(id)),
+    };
+  });
+  /** The countries of the set's continent that lie on another too, each with a switch. */
+  protected readonly sides = computed(() => {
+    const set = this.set();
+    if (!set) {
+      return [];
+    }
+    const marked = new Set(this.marks().map(markId));
+    return this.sets.sides(set).map((id) => ({
+      id,
+      name: this.countries().find((country) => country.id === id)?.name ?? id,
+      // A capital's mark is named by its place, which the switch need not know.
+      on:
+        set.what === 'capitals'
+          ? this.sets.has(set, id) && !set.except?.includes(id)
+          : marked.has(id),
+    }));
+  });
   /** On the map of the pin: whether a press and a search choose what is right, or mark. */
   protected readonly choosing = signal<'right' | 'mark'>('right');
   protected readonly marking = computed(() => !this.ask() || this.choosing() === 'mark');
@@ -160,6 +209,10 @@ export class StudioMap {
   private readonly named = signal(false);
 
   constructor() {
+    effect(() => {
+      this.attempt();
+      this.sets.load(this.set()).catch(() => this.state.set('failed'));
+    });
     effect(() => {
       this.attempt();
       const country = this.settings().country;
@@ -227,12 +280,66 @@ export class StudioMap {
     return this.marking() && this.marks().some((mark) => this.alike(mark, found));
   }
 
+  protected setMode(mode: 'pin' | 'name'): void {
+    this.choosing.set('right');
+    this.change((_, ask) => (ask!.do = mode));
+  }
+
+  protected chooseSet(event: Event): void {
+    const [what, of] = (event.target as HTMLSelectElement).value.split(':') as [
+      MapSet['what'],
+      string,
+    ];
+    this.change((map) => {
+      if (!what) {
+        delete map.set;
+        return;
+      }
+      map.set = { what, of, islands: map.set?.islands ?? false, except: [] };
+      delete map.marks;
+      if (what === 'regions') {
+        const country = this.countries().find((country) => country.id === of);
+        if (country) {
+          map.view = within(country.box);
+        }
+        map.country = of;
+        map.layers = [...new Set([...map.layers, 'regions'])];
+      } else {
+        map.view = PARTS.find((part) => part.id === WHERE[of])!.view;
+        delete map.country;
+      }
+    });
+  }
+
+  protected setIslands(event: Event): void {
+    const islands = (event.target as HTMLInputElement).checked;
+    this.change((map) => (map.set!.islands = islands));
+  }
+
+  /** A country on two continents, in or out. */
+  protected toggleSide(id: string, on: boolean): void {
+    this.change((map) => this.leaveOrAdd(map, id, on));
+  }
+
+  private leaveOrAdd(map: MapSettings, id: string, leave: boolean): void {
+    const set = map.set!;
+    if (this.sets.has(set, id)) {
+      set.except = [...(set.except ?? []).filter((other) => other !== id), ...(leave ? [id] : [])];
+    }
+    const marks = (map.marks ?? []).filter((mark) => markId(mark) !== id);
+    map.marks = leave || this.sets.has(set, id) ? marks : [...marks, { area: id }];
+  }
+
   /** A search result was chosen. */
   protected take(found: Found): void {
     const target: Target =
       'area' in found
         ? { area: found.area }
-        : { lat: round(found.lat, 4), lon: round(found.lon, 4), name: found.name };
+        : this.placeTarget(
+            { lat: found.lat, lon: found.lon },
+            found.name,
+            this.data.places().find(({ lat, lon }) => lat === found.lat && lon === found.lon)?.id,
+          );
     this.choose(target, found.box);
     this.written.set('');
     this.found.set(null);
@@ -242,12 +349,12 @@ export class StudioMap {
     const view = this.settings().view;
     if (this.marking()) {
       const near = (view.east - view.west) * 0.03;
-      const at = this.marks().findIndex((mark) =>
+      const at = this.marks().find((mark) =>
         'area' in mark
           ? this.data.areaAt(pin, countryOf(mark.area) ?? undefined)?.id === mark.area
           : Math.hypot(mark.lat - pin.lat, mark.lon - pin.lon) < near,
       );
-      if (at >= 0) {
+      if (at) {
         this.unmark(at);
         return;
       }
@@ -263,11 +370,23 @@ export class StudioMap {
       return;
     }
     const town = this.townAt(pin);
-    this.choose({
-      lat: town?.lat ?? round(pin.lat, 4),
-      lon: town?.lon ?? round(pin.lon, 4),
-      name: town ? this.data.name(town) : this.translate.instant('studio.map.point'),
-    });
+    // A point of one's own has no name that could be typed.
+    if (!town && this.mode() === 'name') {
+      return;
+    }
+    this.choose(
+      this.placeTarget(
+        town ?? pin,
+        town ? this.data.name(town) : this.translate.instant('studio.map.point'),
+        town?.id,
+      ),
+    );
+  }
+
+  /** A mark that is a place keeps its id, which what is right for a pin must not have. */
+  private placeTarget({ lat, lon }: Pin, name: string, place?: string): Target {
+    const target = { lat: round(lat, 4), lon: round(lon, 4), name };
+    return this.marking() && place ? { ...target, place } : target;
   }
 
   /** The largest of the drawn towns at the pin. */
@@ -293,15 +412,20 @@ export class StudioMap {
   /** Makes the target right, or marks or unmarks it, and shows it if it is out of sight. */
   private choose(target: Target, found?: View): void {
     this.change((map, ask) => {
-      if (ask && !this.marking()) {
+      if (ask?.do === 'pin' && !this.marking()) {
         ask.right = target;
       } else {
-        const marks = map.marks ?? [];
-        const at = marks.findIndex((mark) => this.alike(mark, target));
-        if (at >= 0) {
-          map.marks = marks.filter((_, i) => i !== at);
+        const marked = this.sets.expand(map).find((mark) => this.alike(mark, target));
+        if (marked) {
+          this.remove(map, marked);
           return;
         }
+        const id = markId(target);
+        if (map.set?.except?.includes(id)) {
+          map.set.except = map.set.except.filter((other) => other !== id);
+          return;
+        }
+        const marks = map.marks ?? [];
         if (marks.length >= MAX_MARKS) {
           return;
         }
@@ -313,7 +437,20 @@ export class StudioMap {
     });
   }
 
-  private reveal(map: MapBlock, target: Target, found: View): void {
+  /** A mark of the set is left out of it; one chosen by itself goes. */
+  private remove(map: MapSettings, mark: Target): void {
+    const set = map.set;
+    const id =
+      set?.what === 'capitals' && !('area' in mark)
+        ? this.data.places().find((place) => place.id === mark.place)?.country
+        : markId(mark);
+    if (set && id && this.sets.has(set, id)) {
+      set.except = [...new Set([...(set.except ?? []), id])];
+    }
+    map.marks = (map.marks ?? []).filter((other) => !this.alike(other, mark));
+  }
+
+  private reveal(map: MapSettings, target: Target, found: View): void {
     const country = 'area' in target ? countryOf(target.area) : null;
     if (country) {
       if (map.country !== country || !inside(map.view, found)) {
@@ -328,8 +465,8 @@ export class StudioMap {
     }
   }
 
-  protected unmark(at: number): void {
-    this.change((map) => (map.marks = map.marks!.filter((_, i) => i !== at)));
+  protected unmark(mark: Target): void {
+    this.change((map) => this.remove(map, mark));
   }
 
   protected clear(): void {
@@ -349,8 +486,12 @@ export class StudioMap {
   /** Whether the distance stops the question from being saved. */
   protected wrong(which: 'full' | 'none'): boolean {
     const ask = this.ask()!;
-    const made = (changed: Partial<PinAsk>) =>
-      pinRight({ ...ask, right: { lat: 0, lon: 0, name: '-' }, ...changed }, this.points());
+    const made = (changed: Partial<MapAsk>) =>
+      pinRight(
+        { ...ask, right: { lat: 0, lon: 0, name: '-' }, ...changed },
+        this.points(),
+        this.language() ?? 'en',
+      );
     return !made({}) && (which === 'full' ? !made({ none: '20000' }) : !!made({ none: '20000' }));
   }
 
@@ -406,10 +547,10 @@ export class StudioMap {
     });
   }
 
-  private change(edit: (map: MapBlock, ask: PinAsk | null) => unknown): void {
+  private change(edit: (map: MapSettings, ask: MapAsk | null) => unknown): void {
     const design = structuredClone(this.design());
-    const map = blocks(design).find((block) => block.id === this.blockId())!.map!;
-    edit(map, this.asked() && design.ask.do === 'pin' ? design.ask : null);
+    const block = blocks(design).find((block) => block.id === this.blockId())!;
+    edit(block.map!, this.asked() ? block.ask! : null);
     this.design.set(design);
   }
 }

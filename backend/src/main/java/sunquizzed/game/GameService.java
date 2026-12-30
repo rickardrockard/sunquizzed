@@ -39,6 +39,7 @@ import sunquizzed.quiz.QuizCopy;
 import sunquizzed.result.FinishedGame;
 import sunquizzed.result.GameResults;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 /**
  * Runs the live games. Each change of a game, and the sending of what it changed, happens while
@@ -409,6 +410,16 @@ class GameService implements MediaHolders {
 	 * {@code no_players} at the start
 	 */
 	void advance(String pin, String token, GameState.Phase from, int questionNumber) {
+		advance(pin, token, from, questionNumber, null);
+	}
+
+	/**
+	 * As {@link #advance(String, String, GameState.Phase, int)}.
+	 *
+	 * @param step the one that is shown, which an open question with clues takes, so that a press
+	 * that arrives twice moves one step; null if it was left out
+	 */
+	void advance(String pin, String token, GameState.Phase from, int questionNumber, Integer step) {
 		Participant caller = identify(pin, token);
 		Game game = caller.game;
 		game.lock.lock();
@@ -421,6 +432,14 @@ class GameService implements MediaHolders {
 			if (game.phase != from || game.questionNumber != questionNumber) {
 				throw new ApiException(ErrorCode.GAME_MOVED_ON);
 			}
+			if (game.phase == GameState.Phase.QUESTION_OPEN) {
+				if (step == null && game.question().steps(types) > 1) {
+					throw new ValidationFailedException(List.of(FieldError.required("/step")));
+				}
+				if (step != null && step != game.step) {
+					throw new ApiException(ErrorCode.GAME_MOVED_ON);
+				}
+			}
 			switch (game.phase) {
 				case LOBBY -> {
 					if (game.players.isEmpty()) {
@@ -431,7 +450,14 @@ class GameService implements MediaHolders {
 				}
 				// Only time ends the reading, so that a press meant to go on cannot cut it short.
 				case QUESTION_READING -> throw new ApiException(ErrorCode.GAME_MOVED_ON);
-				case QUESTION_OPEN -> close(game);
+				case QUESTION_OPEN -> {
+					if (game.step < game.question().steps(types)) {
+						showStep(game, game.step + 1, now);
+					}
+					else {
+						close(game);
+					}
+				}
 				case QUESTION_CLOSED -> {
 					// A player of the question has no result only while the host has not ruled.
 					if (game.players.values().stream().anyMatch(p -> p.playing() && p.result == null)) {
@@ -553,6 +579,8 @@ class GameService implements MediaHolders {
 		Game game = caller.game;
 		// Also before the lock: the options may be shown while this answer waits for it.
 		int optionsShownFor = game.optionsShownFor;
+		// And the next step, which is not the one that the answer arrived at.
+		int shownStep = game.step;
 		game.lock.lock();
 		try {
 			requireRunning(game);
@@ -560,10 +588,12 @@ class GameService implements MediaHolders {
 				throw new ApiException(ErrorCode.NOT_ALLOWED);
 			}
 			requireNotRemoved(player);
+			boolean movedMeanwhile = game.step != shownStep;
 			if (closeIfDue(game, arrived)) {
 				changed(game);
 			}
-			accept(game, player, questionNumber, sent, arrived, optionsShownFor);
+			int step = movedMeanwhile ? Math.min(shownStep, game.step) : game.step;
+			accept(game, player, questionNumber, sent, arrived, optionsShownFor, step);
 		}
 		finally {
 			game.lock.unlock();
@@ -571,7 +601,7 @@ class GameService implements MediaHolders {
 	}
 
 	private void accept(Game game, Player player, int questionNumber, JsonNode sent, Instant arrived,
-			int optionsShownFor) {
+			int optionsShownFor, int step) {
 		Player.Submitted stored = player.answers.get(questionNumber);
 		if (stored != null) {
 			// Null for an invalid answer, which is then another one than the stored.
@@ -594,7 +624,7 @@ class GameService implements MediaHolders {
 		var errors = new ArrayList<FieldError>();
 		JsonNode value = game.question().checkAnswer(types, sent, errors);
 		ValidationFailedException.throwIfAny(errors);
-		keep(game, player, value, elapsed(game, arrived));
+		keep(game, player, value, elapsed(game, arrived), step);
 		if (closeIfDue(game, arrived)) {
 			changed(game);
 			return;
@@ -656,9 +686,10 @@ class GameService implements MediaHolders {
 	}
 
 	/** Stores the answer to the current question. */
-	private void keep(Game game, Player player, JsonNode value, Duration elapsed) {
+	private void keep(Game game, Player player, JsonNode value, Duration elapsed, int step) {
 		String key = game.question().key(types, value);
-		player.answers.put(game.questionNumber, new Player.Submitted(value, elapsed, key));
+		player.answers.put(game.questionNumber,
+				new Player.Submitted(value, elapsed, key, step > 1 ? step : null));
 		LiveQuestion.keys(key).forEach(each -> game.distinctAnswers.putIfAbsent(each, value));
 	}
 
@@ -681,7 +712,14 @@ class GameService implements MediaHolders {
 	private void showOptions(Game game, Instant now) {
 		game.phase = GameState.Phase.QUESTION_OPEN;
 		game.openedAt = now;
+		// Before the number: who reads the number then reads a step of this question.
+		showStep(game, 1, now);
 		game.optionsShownFor = game.questionNumber;
+	}
+
+	private static void showStep(Game game, int step, Instant now) {
+		game.step = step;
+		game.stepOpenedAt = now;
 	}
 
 	/** Shows the options and starts the clock if the question has been read for long enough. */
@@ -694,16 +732,26 @@ class GameService implements MediaHolders {
 		return true;
 	}
 
-	/** Closes the open question if it has a time limit and that is up, or if nobody is left to wait for. */
+	/**
+	 * Closes the open question if nobody is left to wait for, or if it has a time limit and that is
+	 * up at its last step; before that, time brings the next step. Returns whether it did either.
+	 */
 	private boolean closeIfDue(Game game, Instant now) {
 		if (game.phase != GameState.Phase.QUESTION_OPEN) {
 			return false;
 		}
 		LiveQuestion question = game.question();
 		boolean timeUp = question.timing() != Timing.NONE
-				&& !now.isBefore(game.openedAt.plus(question.timeLimit()).plus(CLOSING_DELAY));
-		if (!timeUp && !game.allAnswered()) {
-			return false;
+				&& !now.isBefore(game.stepOpenedAt.plus(question.timeLimit()).plus(CLOSING_DELAY));
+		if (!game.allAnswered()) {
+			if (!timeUp) {
+				return false;
+			}
+			if (game.step < question.steps(types)) {
+				// Timed from now, as nobody had the clue before.
+				showStep(game, game.step + 1, now);
+				return true;
+			}
 		}
 		close(game);
 		return true;
@@ -716,7 +764,9 @@ class GameService implements MediaHolders {
 				.stream()
 				.filter(player -> player.playing() && !player.answers.containsKey(game.questionNumber)
 						&& player.draft != null && player.draft.question() == game.questionNumber)
-				.forEach(player -> keep(game, player, player.draft.value(), player.draft.elapsed()));
+				// A draft has the last step (ADR 0029).
+				.forEach(player -> keep(game, player, player.draft.value(), player.draft.elapsed(),
+						game.question().steps(types)));
 		Map<Player, Player.Result> judged = judge(game);
 		game.phase = GameState.Phase.QUESTION_CLOSED;
 		game.questionsClosed = game.questionNumber;
@@ -742,7 +792,9 @@ class GameService implements MediaHolders {
 		}).toList(), game.rulings);
 		var judged = new HashMap<Player, Player.Result>();
 		int parts = question.several(types) ? types.asks().parts(question.design()) : 0;
-		var nothing = new Player.Result(0, 0, parts == 0 ? null : new Tally(0, 0, parts, 0));
+		var nothing = parts == 0 ? new Player.Result(0, 0)
+				: new Player.Result(0, 0, new Tally(0, 0, parts, 0), types.asks().shares(question.design(),
+						JsonNodeFactory.instance.objectNode(), game.rulings));
 		// What was given stands for one whose answers are not here: those of an account that was
 		// deleted before a restart.
 		playing.forEach(player -> judged.put(player, player.results.getOrDefault(game.questionNumber, nothing)));
@@ -751,8 +803,10 @@ class GameService implements MediaHolders {
 			Verdict verdict = verdicts.get(i);
 			judged.put(player, verdict.share() == null ? null
 					: new Player.Result(verdict.share(),
-							question.points(types, verdict, player.answers.get(game.questionNumber).elapsed()),
-							verdict.tally()));
+							question.points(types, verdict, player.answers.get(game.questionNumber).elapsed(),
+									Objects.requireNonNullElse(player.answers.get(game.questionNumber).step(), 1)),
+							verdict.tally(), verdict.tally() == null ? null : types.asks().shares(question.design(),
+									player.answers.get(game.questionNumber).value(), game.rulings)));
 		}
 		return judged;
 	}
@@ -830,7 +884,8 @@ class GameService implements MediaHolders {
 					Player.Result result = entry.getValue();
 					return new FinishedGame.Answered(entry.getKey(), sent == null ? null : sent.value(),
 							result == null ? null : result.share(), result == null ? null : result.points(),
-							result == null ? null : result.tally());
+							result == null ? null : result.tally(),
+							result == null ? null : result.shares());
 				})
 				.toList();
 	}

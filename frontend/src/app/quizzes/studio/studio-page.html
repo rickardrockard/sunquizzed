@@ -59,6 +59,29 @@
     <path d="M5 7h14M5 12h14M5 17h9" />
   </symbol>
   <symbol
+    id="field"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <rect x="3" y="6" width="18" height="12" rx="2" />
+    <path d="M7 10v4" />
+  </symbol>
+  <symbol
+    id="scale"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M3 15h18M4 12v6M12 12v6M20 12v6M8 4v5M8 9l-2-2M8 9l2-2" />
+  </symbol>
+  <symbol
     id="swap"
     viewBox="0 0 24 24"
     fill="none"
@@ -121,8 +144,14 @@
                   {{ 'editor.noLimit' | translate }},
                 }
                 {{
-                  (points() === 1 ? 'editor.pointOne' : 'editor.pointsOf')
-                    | translate: { points: points().toLocaleString(language() ?? 'en') }
+                  (many()
+                    ? points() === 1
+                      ? 'studio.points.sumOne'
+                      : 'studio.points.sum'
+                    : points() === 1
+                      ? 'editor.pointOne'
+                      : 'editor.pointsOf'
+                  ) | translate: { points: points().toLocaleString(language() ?? 'en') }
                 }}
               </span>
             </summary>
@@ -141,7 +170,7 @@
                       id="time"
                       inputmode="numeric"
                       [value]="settingsForm.timeLimitSeconds().value()"
-                      (input)="settingsForm.timeLimitSeconds().value.set($any($event.target).value)"
+                      (input)="typed('timeLimitSeconds', $event)"
                       [attr.aria-invalid]="errorsOf('timeLimitSeconds').length > 0"
                       [attr.aria-describedby]="
                         errorsOf('timeLimitSeconds').length ? 'time-error' : null
@@ -159,9 +188,7 @@
                       id="reading"
                       inputmode="numeric"
                       [value]="settingsForm.readingTimeSeconds().value()"
-                      (input)="
-                        settingsForm.readingTimeSeconds().value.set($any($event.target).value)
-                      "
+                      (input)="typed('readingTimeSeconds', $event)"
                       [attr.aria-invalid]="errorsOf('readingTimeSeconds').length > 0"
                       [attr.aria-describedby]="
                         errorsOf('readingTimeSeconds').length ? 'reading-error' : null
@@ -174,19 +201,43 @@
                   </div>
                 }
                 <div class="field">
-                  <label for="points">{{ 'editor.points' | translate }}</label>
+                  <label for="points">{{
+                    (many() ? 'studio.points.right' : 'editor.points') | translate
+                  }}</label>
                   <input
                     class="input"
                     id="points"
                     inputmode="numeric"
                     [value]="settingsForm.maxPoints().value()"
-                    (input)="settingsForm.maxPoints().value.set($any($event.target).value)"
+                    (input)="typed('maxPoints', $event)"
                     [attr.aria-invalid]="errorsOf('maxPoints').length > 0"
                     [attr.aria-describedby]="errorsOf('maxPoints').length ? 'points-error' : null"
                   />
                   <app-field-errors [errors]="errorsOf('maxPoints')" errorId="points-error" />
                 </div>
+                @if (many()) {
+                  @for (minus of minusSettings; track minus) {
+                    <div class="field">
+                      <label [for]="minus">{{ 'studio.points.' + minus | translate }}</label>
+                      <input
+                        class="input"
+                        [id]="minus"
+                        inputmode="numeric"
+                        [value]="settingsForm[minus]().value()"
+                        (input)="typed(minus, $event)"
+                        [attr.aria-invalid]="errorsOf(minus).length > 0"
+                        [attr.aria-describedby]="errorsOf(minus).length ? minus + '-error' : null"
+                      />
+                      <app-field-errors [errors]="errorsOf(minus)" [errorId]="minus + '-error'" />
+                    </div>
+                  }
+                }
               </div>
+              @if (many()) {
+                <p class="small soft parts">
+                  {{ 'studio.points.say' | translate: { count: partCount() } }}
+                </p>
+              }
             </div>
           </details>
 
@@ -235,7 +286,7 @@
                         [checked]="ticked().has(block.id)"
                         (change)="tick(block.id)"
                       />
-                      <span class="verbatim">{{ block.text.trim() }}</span>
+                      <span class="verbatim">{{ block.label }}</span>
                     </label>
                   }
                 </fieldset>
@@ -304,10 +355,12 @@
           <app-studio-preview
             [design]="preview()"
             [right]="solution()"
+            [judging]="judging()"
+            [minus]="minus()"
             [todo]="left()"
             [seconds]="timed() ? seconds() : '∞'"
             [points]="points()"
-            [bonus]="bonus()"
+            [bonus]="bonus() && !many()"
             [quiz]="quiz.value()?.title ?? ''"
             [number]="number()"
             [total]="count()"
@@ -400,6 +453,7 @@
               [types]="types.value() ?? []"
               (chosen)="begin($event)"
               (oldChosen)="beginOld($event)"
+              (readyChosen)="beginReady($event)"
             />
           } @else if (view() === 'missing') {
             <p class="banner" role="alert">

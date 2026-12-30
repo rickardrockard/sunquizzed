@@ -1,0 +1,35 @@
+{
+  "map": {
+    "name": "Map with what is marked. Press one to name it, or use the button Next. The arrow keys move the map, plus and minus zoom, Enter picks the middle."
+  },
+  "parts": {
+    "done": "Done, {{done}} of {{count}}",
+    "sendAnyway": "Send with {{missing}} missing?",
+    "tally": "{{right}} right, {{wrong}} wrong, {{missed}} missed",
+    "nameFirst": "Name what is marked",
+    "typeFirst": "Write your answer",
+    "placeFirst": "Place it on the line",
+    "answer": "Your answer",
+    "pick": "Write and choose",
+    "more": "Write one more letter…",
+    "noneInList": "Not in the list.",
+    "listFailed": "The list could not be fetched.",
+    "number": "Write a number.",
+    "readAs": "Read as {{number}}",
+    "close": "Close",
+    "none": "No answer",
+    "onPhones": "Written on the phones",
+    "nearest": "Nearest:",
+    "press": "Press something that is marked",
+    "allNamed": "All have a name. Press one to change it.",
+    "next": "Next",
+    "unname": "Remove the name",
+    "back": "Back to the map",
+    "wrong": "Wrong:",
+    "youWrote": "you wrote {{name}}",
+    "missed": "Missed:",
+    "knew": "{{count}} of {{total}} knew that it is {{name}}",
+    "hardest": "Hardest (right of {{total}}):",
+    "field": "Field {{number}}"
+  }
+}

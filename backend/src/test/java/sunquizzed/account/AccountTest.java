@@ -59,6 +59,8 @@ abstract class AccountTest extends PostgresTest {
 		registry.add("KEYCLOAK_CLIENT_SECRET", () -> FakeKeycloak.SECRET);
 		// Tests of retrying ask for it themselves: nothing happens behind the back of the others.
 		registry.add("sunquizzed.deletion-retry", () -> "1h");
+		// The same for files: an application with another folder would take their rows away.
+		registry.add("sunquizzed.media.tidy", () -> false);
 	}
 
 	/**

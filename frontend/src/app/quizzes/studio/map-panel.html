@@ -1,4 +1,17 @@
 @let at = blockId();
+@if (mode(); as mode) {
+  <div class="ask mode" role="group" [attr.aria-label]="'studio.map.mode' | translate">
+    <span class="strong">{{ 'studio.map.mode' | translate }}</span>
+    <span class="seg">
+      <button type="button" [attr.aria-pressed]="mode === 'pin'" (click)="setMode('pin')">
+        {{ 'studio.map.modePin' | translate }}
+      </button>
+      <button type="button" [attr.aria-pressed]="mode === 'name'" (click)="setMode('name')">
+        {{ 'studio.map.modeName' | translate }}
+      </button>
+    </span>
+  </div>
+}
 @if (ask(); as ask) {
   <div class="ask" role="group" [attr.aria-label]="'studio.map.choose' | translate">
     <span class="strong">{{ 'studio.map.choose' | translate }}</span>
@@ -73,6 +86,63 @@
   }
 }
 
+@if (marking()) {
+  <div class="field">
+    <label [for]="'set-' + at">{{ 'studio.set.label' | translate }}</label>
+    <select class="input set" [id]="'set-' + at" (change)="chooseSet($event)">
+      <option value="" [selected]="!set()">{{ 'studio.set.none' | translate }}</option>
+      @for (what of ['countries', 'capitals']; track what) {
+        <optgroup [label]="'studio.set.' + what | translate">
+          @for (group of groups().continents; track group.of) {
+            @let value = what + ':' + group.of;
+            <option [value]="value" [selected]="setValue() === value">
+              {{ 'studio.set.' + what + 'Of' | translate: { of: (group.key | translate) } }}
+            </option>
+          }
+        </optgroup>
+      }
+      <optgroup [label]="'studio.set.regions' | translate">
+        @for (country of groups().countries; track country.id) {
+          @let value = 'regions:' + country.id;
+          <option [value]="value" [selected]="setValue() === value">
+            {{ 'studio.set.regionsOf' | translate: { of: country.name } }}
+          </option>
+        }
+      </optgroup>
+    </select>
+  </div>
+  @if (set(); as set) {
+    @if (set.what !== 'regions') {
+      <label class="switch islands">
+        <input
+          type="checkbox"
+          role="switch"
+          [checked]="!!set.islands"
+          (change)="setIslands($event)"
+        />
+        {{ 'studio.set.islands' | translate }}
+      </label>
+    }
+    @if (sides().length) {
+      <div class="sides">
+        <p class="label" [id]="'sides-' + at">{{ 'studio.set.sides' | translate }}</p>
+        <div class="chips" role="group" [attr.aria-labelledby]="'sides-' + at">
+          @for (side of sides(); track side.id) {
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="side.on"
+              (click)="toggleSide(side.id, side.on)"
+            >
+              <span class="box"><app-icon name="check" /></span>{{ side.name }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+  }
+}
+
 @if (marking() || !ask()?.right) {
   <div class="field">
     <label [for]="'find-' + at">{{
@@ -135,7 +205,7 @@
 
 @if (marks().length) {
   <div class="marks">
-    <p class="label">{{ 'studio.map.marks' | translate }}</p>
+    <p class="label">{{ 'studio.map.marks' | translate: { count: marks().length } }}</p>
     <ul>
       @for (mark of marks(); track $index) {
         <li>
@@ -143,14 +213,16 @@
             type="button"
             class="chip"
             [attr.aria-label]="'studio.map.unmark' | translate: { name: nameOf(mark) }"
-            (click)="unmark($index)"
+            (click)="unmark(mark)"
           >
             {{ nameOf(mark) }}<app-icon name="cross" />
           </button>
         </li>
       }
     </ul>
-    <p class="small soft marks-say">{{ 'studio.map.marksSay' | translate }}</p>
+    <p class="small soft marks-say">
+      {{ (mode() === 'name' ? 'studio.map.nameSay' : 'studio.map.marksSay') | translate }}
+    </p>
   </div>
 }
 

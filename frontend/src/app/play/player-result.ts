@@ -45,6 +45,9 @@ const ICONS = {
         <app-icon [name]="icon()" />
       </div>
       <h1 tabindex="-1">{{ heading() | translate }}</h1>
+      @if (parts(); as parts) {
+        <p class="strong">{{ 'parts.tally' | translate: parts }}</p>
+      }
       @if (state.result; as result) {
         <p>
           <span class="number gained">{{
@@ -86,6 +89,9 @@ const ICONS = {
         [design]="design"
         [answer]="answered()"
         [solution]="solution()"
+        [pending]="!state.result"
+        [result]="state.result"
+        [maxPoints]="state.question!.maxPoints"
         [locked]="true"
         [sent]="true"
       />
@@ -157,6 +163,12 @@ export class PlayerResult {
   protected readonly solution = computed(
     () => this.session.state()!.solution as DesignSolution | undefined,
   );
+
+  /** With several parts: how many were right, wrong and missed. */
+  protected readonly parts = computed(() => {
+    const { right, wrong, missed } = this.session.state()!.result ?? {};
+    return (right ?? 0) + (wrong ?? 0) + (missed ?? 0) > 1 ? { right, wrong, missed } : null;
+  });
 
   /** `pending` while the host has not judged the answer. */
   protected readonly verdict = computed(() => {

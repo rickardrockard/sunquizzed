@@ -1,10 +1,18 @@
 import type { Pin, Target, View } from '../../map/map';
+import type { Places } from '../../scale/scale';
 
 /** A question's design as the server stores and sends it, see docs/contracts/studio.md. */
 
+/** How right an answer was, as far as the server says. */
+export interface Scored {
+  share?: number;
+  /** With several parts: by ask, and then by block. */
+  shares?: Record<string, Record<string, number>>;
+}
+
 export interface DesignBlock {
   id: string;
-  /** `text`, `media` or `map`. */
+  /** `text`, `media`, `map` or `field`. */
   block: string;
   text?: string;
   /** A picture: the name of the uploaded file, and its size. */
@@ -16,6 +24,16 @@ export interface DesignBlock {
   country?: string;
   layers?: string[];
   marks?: Target[];
+  /** A field for a number, its unit, or a list to choose from. */
+  number?: boolean;
+  unit?: string;
+  list?: string | string[];
+  /** A scale: numbers from `min` to `max`, or words from `low` to `high`. */
+  min?: number;
+  max?: number;
+  growing?: boolean;
+  low?: string;
+  high?: string;
   /** Not shown yet: the block has no text, file or map, but keeps its room. */
   hidden?: boolean;
 }
@@ -28,28 +46,53 @@ export interface Area {
 /** What the player does with which blocks. */
 export interface Ask {
   id: string;
-  /** `click` or `pin`. */
+  /** `click`, `pin`, `type`, `name` or `place`. */
   do: string;
+  /** `place`: the scale that the blocks are placed on, and how they are judged. */
+  on?: string;
+  rule?: 'near' | 'order';
   blocks: string[];
   pick?: 'one' | 'many';
-  /** `click`: the ids of the blocks; `pin`: a target. Missing in a live game and in a type. */
-  right?: string[] | Target;
+  /**
+   * `click`: the ids of the blocks; `pin`: a target; `type`: what is typed; `name` has none;
+   * `place`: the values.
+   * Missing in a live game and in a type.
+   */
+  right?: string[] | Target | TypedRight | { values: Places; full?: number; none?: number };
 }
 
 export interface Design {
   /** Top to bottom, each of 1-3 areas side by side. */
   rows: Area[][];
   asks: Ask[];
+  /** With several parts: the points that a wrong and a missed one cost. */
+  minus?: { wrong?: number; missed?: number };
 }
 
-/** By ask id: with `click` the ids of the blocks, with `pin` the pin. */
-export type DesignAnswer = Record<string, string[] | Pin>;
+/** What is right in a field. */
+export interface TypedRight {
+  texts?: string[];
+  value?: number;
+  full?: number;
+  none?: number;
+  items?: string[];
+}
 
-/** As an answer, but with what is right. */
-export type DesignSolution = Record<string, string[] | Target>;
+/**
+ * By ask id: with `click` the ids of the blocks, with `pin` the pin, with `type` a text, a number
+ * or an id, with `name` the chosen id by the mark's, with `place` where each block is.
+ */
+export type AnswerValue = string[] | Pin | string | number | Record<string, string> | Places;
+export type DesignAnswer = Record<string, AnswerValue>;
 
-/** How many picked each block, by ask id. */
+/** As an answer, but with what is right: for `name` the ids of the marks. */
+export type DesignSolution = Record<string, string[] | Target | TypedRight | Places>;
+
+/** How many picked each block, or knew each mark, by ask id. */
 export type DesignCounts = Record<string, Record<string, number>>;
 
-/** Everyone's pins, by ask id, for the host once closed: most right first. */
-export type DesignGiven = Record<string, { answer: Pin; nickname: string; share: number }[]>;
+/** Everyone's answers, by ask id, for the host once closed: most right first. */
+export type DesignGiven = Record<
+  string,
+  { answer: Pin | string | number | Places; nickname: string; share: number }[]
+>;

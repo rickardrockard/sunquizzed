@@ -70,11 +70,11 @@ class ResultController {
 			var tally = own == null ? null : own.tally();
 			answered.add(new Results.PlayedQuestion(number, question.maxPoints(),
 					designed ? null : question.content(), designed ? null : question.input(),
-					designed ? types.asks().shown(question.design(), false, true) : null,
+					designed ? types.asks().shown(question.design(), false, true, 1) : null,
 					designed ? types.asks().solution(question.design()) : question.scoring(), own == null ? null : own.answer(),
 					own == null ? null : own.share(), own == null ? null : own.points(),
 					tally == null ? null : tally.right(), tally == null ? null : tally.wrong(),
-					tally == null ? null : tally.missed()));
+					tally == null ? null : tally.missed(), own == null ? null : own.shares()));
 		}
 		return new Results.PlayedDetail(row.gameId(), row.finishedAt(), row.quizTitle(), row.place(), row.points(),
 				row.playerCount(), correct(row.answers()), row.questionsPlayed(), row.questionCount(), answered);

@@ -57,18 +57,23 @@ public record FinishedGame(UUID id, UUID quizId, int version, String title, List
 	 * @param answer or null without one
 	 * @param share how correct, from 0 to 1, or null while it waits for the host
 	 * @param tally of a question with several parts, otherwise null
+	 * @param shares of such a question too: how right each filled part is, by ask
 	 */
-	public record Answered(int number, JsonNode answer, Double share, Integer points, Tally tally) {
+	public record Answered(int number, JsonNode answer, Double share, Integer points, Tally tally,
+			JsonNode shares) {
 
 		/** To a question with one part. */
 		public Answered(int number, JsonNode answer, Double share, Integer points) {
-			this(number, answer, share, points, null);
+			this(number, answer, share, points, null, null);
 		}
 
 		public Answered {
 			// What is read back without an answer holds JSON's null, which the history leaves out.
 			if (answer != null && answer.isNull()) {
 				answer = null;
+			}
+			if (shares != null && shares.isNull()) {
+				shares = null;
 			}
 		}
 	}

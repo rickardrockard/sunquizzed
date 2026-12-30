@@ -1,4 +1,5 @@
 import {
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   ElementRef,
@@ -8,16 +9,24 @@ import {
   inject,
   input,
   output,
+  signal,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import type { Pin, Target } from '../../map/map';
+import { Pin, Target, markId } from '../../map/map';
 import { MapData } from '../../map/map-data';
 import { MapView } from '../../map/map-view';
+import { ListItem } from '../../map/suggest';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
 import { MediaImage } from '../blocks/media-image';
+import type { Places } from '../../scale/scale';
+import { ScaleBoard } from '../../scale/scale-board';
+import { ScaleLine } from '../../scale/scale-line';
+import { SETTLE } from '../settle';
 import {
+  AnswerValue,
   Area,
   Ask,
   Design,
@@ -26,8 +35,17 @@ import {
   DesignCounts,
   DesignGiven,
   DesignSolution,
+  Scored,
+  TypedRight,
 } from './design';
+import { DesignButton } from './button';
+import { DesignField } from './field';
+import { sheet } from './keyboard';
+import { DesignNamer } from './namer';
+import { listsOf, looksOf, nextMark } from './naming';
+import { blocksOf, marksOf, partsOf } from './parts';
 import { ACTS, BLOCKS } from './registry';
+import { useDesignTexts } from './texts';
 
 /** Which size of text: by the length of the longest, up to the first of these, the second, or more. */
 const size = (short: number, medium: number, length: number) =>
@@ -37,9 +55,14 @@ const full = (block: DesignBlock) => {
   const kind = BLOCKS[block.block];
   return !!(
     block.hidden ||
+    kind === 'field' ||
+    kind === 'scale' ||
     (kind === 'map' ? block.view : kind === 'picture' ? block.file : block.text?.trim())
   );
 };
+
+// Comes with this view, so that nothing has to be fetched when there is something to keep.
+export { Drafts } from './drafts';
 
 /**
  * A question's design, on the host's screen, a player's phone and as the studio's preview. It takes
@@ -48,7 +71,17 @@ const full = (block: DesignBlock) => {
  */
 @Component({
   selector: 'app-design-view',
-  imports: [AnswerMark, Icon, MapView, MediaImage, TranslatePipe],
+  imports: [
+    AnswerMark,
+    DesignField,
+    DesignNamer,
+    Icon,
+    MapView,
+    MediaImage,
+    ScaleBoard,
+    ScaleLine,
+    TranslatePipe,
+  ],
   template: `
     @let big = screen() === 'stage';
     <div #view class="d" [class.ds]="big" [class.dp]="!big">
@@ -70,6 +103,8 @@ const full = (block: DesignBlock) => {
                   class="di"
                   [class.dc]="item.ask"
                   [class.d-map]="item.kind === 'map'"
+                  [class.d-scale]="item.kind === 'scale'"
+                  [class.d-listed]="item.map?.naming && solution()"
                   [class.d-ghost]="item.empty"
                   [class.d-hidden]="block.hidden"
                   [class.d-chosen]="item.chosen"
@@ -115,14 +150,76 @@ const full = (block: DesignBlock) => {
                       }
                     </div>
                   } @else if (item.map; as map) {
-                    <app-map
-                      [map]="map.block"
-                      [use]="map.use"
-                      [pin]="map.pin"
-                      [right]="map.right"
-                      [others]="map.others"
-                      (pressed)="place(map.ask!, $event)"
+                    <div class="d-inner">
+                      <app-map
+                        [map]="map.block"
+                        [use]="map.use"
+                        [pin]="map.pin"
+                        [right]="map.right"
+                        [others]="map.others"
+                        [looks]="map.looks"
+                        [focus]="map.focus"
+                        (pressed)="place(map.ask!, $event)"
+                        (picked)="select(map.ask!, $event)"
+                      />
+                      @if (map.naming; as ask) {
+                        <app-design-namer
+                          [askId]="ask.id"
+                          [screen]="screen()"
+                          [marks]="map.block.marks ?? []"
+                          [named]="named(ask)"
+                          [items]="lists()[ask.id] ?? null"
+                          [failed]="!!failed()[ask.id]"
+                          (retry)="again()"
+                          [chosen]="map.focus"
+                          [locked]="locked() || sent()"
+                          [closed]="!!solution()"
+                          [counts]="counts()?.[ask.id]"
+                          [total]="total()"
+                          [nameOf]="nameOf()"
+                          (take)="take(ask, $event)"
+                          (next)="next(ask)"
+                          (back)="back()"
+                        />
+                      }
+                    </div>
+                  } @else if (item.field; as field) {
+                    <app-design-field
+                      [block]="block"
+                      [screen]="screen()"
+                      [value]="field.value"
+                      [items]="field.items"
+                      [failed]="!!failed()[field.ask.id]"
+                      (retry)="again()"
+                      [locked]="locked() || sent()"
+                      [right]="field.right"
+                      [pending]="pending()"
+                      [given]="field.given"
+                      [number]="field.number"
+                      [texts]="context().texts"
+                      [pictures]="context().pictures"
+                      (typed)="type(field.ask, $event)"
                     />
+                  } @else if (item.scale; as scale) {
+                    @if (big) {
+                      <app-scale-board
+                        [scale]="block"
+                        [rule]="scale.rule"
+                        [things]="scale.things"
+                        [closed]="scale.closed"
+                        [given]="scale.given"
+                      />
+                    } @else {
+                      <app-scale-line
+                        [scale]="block"
+                        [rule]="scale.rule"
+                        [things]="scale.things"
+                        [places]="scale.places"
+                        [locked]="locked() || sent()"
+                        [closed]="scale.closed"
+                        (moved)="move(scale.ask, $event)"
+                      />
+                    }
                   } @else if (!item.kind) {
                     <p class="soft">{{ 'game.partMissing' | translate }}</p>
                   }
@@ -178,18 +275,59 @@ export class DesignView {
   readonly locked = input(false);
   /** The server has the answer. */
   readonly sent = input(false);
+  /** Closed, and the host has not judged all of the answer. */
+  readonly pending = input(false);
   /** Once the question is closed. */
   readonly solution = input<DesignSolution>();
   readonly counts = input<DesignCounts>();
   /** Everyone's pins, for the host once closed. */
   readonly given = input<DesignGiven>();
+  /** How this player's answer was judged, once closed, and what a part gives at most. */
+  readonly result = input<Scored>();
+  readonly maxPoints = input<number>();
   /** How many players answered. */
   readonly total = input(0);
   /** Also show empty blocks, as dashed boxes. */
   readonly ghosts = input(false);
 
-  /** The whole answer as it is after a press; with `pick` `one`, send it at once. */
+  /** The whole answer as it is after a press; without a button, send it at once. */
   readonly choose = output<DesignAnswer>();
+  /** What the button to send says; null when a press on an answer sends it. */
+  readonly button = output<DesignButton | null>();
+
+  /** Asked whether to send with parts missing, for this many filled in. */
+  private readonly sure = signal<{ done: number; at: number } | null>(null);
+  /** The mark that is being named. */
+  private readonly selected = signal<{ ask: string; mark: string } | null>(null);
+  /** The mark last named, which the next one is near. */
+  private lastNamed: string | null = null;
+  /** The entries of the lists that `type` and `name` choose from, by ask id. */
+  protected readonly lists = signal<Record<string, ListItem[]>>({});
+  /** The asks whose list did not come, and how often it has been asked for again. */
+  protected readonly failed = signal<Record<string, boolean>>({});
+  protected readonly attempt = signal(0);
+  protected readonly nameOf = computed(() => {
+    const names = new Map(
+      Object.values(this.lists())
+        .flat()
+        .map(({ id, name }) => [id, name]),
+    );
+    return (id: string) => names.get(id) ?? this.maps.nameOf(id);
+  });
+  /** What a field that covers the page shows of the question. */
+  protected readonly context = computed(() => {
+    const blocks = blocksOf(this.design()).filter(
+      (block) => !this.design().asks.some((ask) => ask.blocks.includes(block.id)),
+    );
+    return {
+      texts: blocks.flatMap((block) => (block.block === 'text' && block.text ? [block.text] : [])),
+      pictures: blocks.filter((block) => block.block === 'media' && block.file),
+    };
+  });
+
+  private readonly namers = viewChildren(DesignNamer);
+  private readonly changes = inject(ChangeDetectorRef);
+  private readonly maps = inject(MapData);
 
   private readonly view = viewChild.required<ElementRef<HTMLElement>>('view');
   /** What decides how much room all takes: not what is chosen, or what closing adds. */
@@ -202,17 +340,22 @@ export class DesignView {
     const answer = this.answer();
     const solution = this.solution();
     const counts = this.counts();
+    const lists = this.lists();
+    const typed = asks.filter((ask) => ask.do === 'type');
     let letters = 0;
+    // What is placed on a scale is shown by the scale, wherever it stands in the design.
+    const places = asks.filter((ask) => ask.do === 'place');
+    const onScale = new Set(places.flatMap((ask) => ask.blocks));
     const areaOf = (area: Area, alone: boolean) => {
       const items = area.blocks
-        .filter((block) => ghosts || full(block))
+        .filter((block) => !onScale.has(block.id) && (ghosts || full(block)))
         .map((block) => {
           const kind = Object.hasOwn(BLOCKS, block.block) ? BLOCKS[block.block] : null;
           const answered = asks.find(
             (ask) => Object.hasOwn(ACTS, ask.do) && ask.blocks.includes(block.id),
           );
-          // A map is answered on itself; all else that is asked is a card to press.
-          const ask = kind === 'map' ? undefined : answered;
+          // A map is answered on itself, and a field is typed in; all else is a card to press.
+          const ask = kind === 'map' || kind === 'field' || kind === 'scale' ? undefined : answered;
           const chosen = !!ask && !!(answer?.[ask.id] as string[] | undefined)?.includes(block.id);
           const right =
             ask && solution
@@ -228,12 +371,26 @@ export class DesignView {
             badge: right || count !== null || (chosen && (this.sent() || !!solution)),
             kind,
             map: kind === 'map' && block.view ? this.mapOf(block, answered) : null,
+            field:
+              kind === 'field' && answered
+                ? {
+                    ask: answered,
+                    value: answer?.[answered.id] as string | number | undefined,
+                    items: this.itemsOf(block, answered, lists),
+                    right: (solution?.[answered.id] as TypedRight | undefined) ?? null,
+                    given: this.given()?.[answered.id],
+                    number: typed.length > 1 ? typed.indexOf(answered) + 1 : 0,
+                  }
+                : null,
+            scale: kind === 'scale' ? this.scaleOf(block, places) : null,
             empty: !full(block),
             letter: ask ? letters++ : 0,
           };
         });
       const asked = items.filter((item) => item.ask);
-      const pictured = items.some((item) => item.kind === 'picture' || item.kind === 'map');
+      const pictured = items.some(
+        (item) => item.kind === 'picture' || item.kind === 'map' || item.kind === 'scale',
+      );
       const many = asked.length;
       const columns = !many
         ? 1
@@ -259,7 +416,15 @@ export class DesignView {
         shape: `da d-cols-${columns} d-length-${length}`,
       };
     };
-    return rows.map((row) => {
+    // Without the areas that held only what a scale shows.
+    const shown = rows
+      .map((row) =>
+        row.filter(
+          (area) => !area.blocks.length || area.blocks.some((block) => !onScale.has(block.id)),
+        ),
+      )
+      .filter((row) => row.length);
+    return shown.map((row) => {
       const areas = row.map((area) => areaOf(area, row.length === 1));
       const pictured = areas.some((area) => area.pictured);
       const lines = Math.max(...areas.map((area) => area.lines));
@@ -280,7 +445,50 @@ export class DesignView {
   constructor() {
     const language = inject(TranslateService).currentLang;
     const fit = () => this.fit();
-    const maps = inject(MapData);
+    useDesignTexts();
+    const maps = this.maps;
+    // The lists to choose from, and the names of what is chosen and right.
+    effect(() => {
+      language();
+      this.attempt();
+      for (const ask of this.design().asks) {
+        const lists = this.listsFor(ask);
+        if (lists.length) {
+          const failed = (value: boolean) =>
+            this.failed.update((all) => ({ ...all, [ask.id]: value }));
+          const marked = ask.do === 'name' ? marksOf(this.design(), ask).map(markId) : [];
+          maps.items(lists, marked).then(
+            (items) => {
+              failed(false);
+              this.lists.update((all) => ({ ...all, [ask.id]: items }));
+            },
+            () => failed(true),
+          );
+        }
+      }
+    });
+    effect(() => {
+      // Nothing is being named once the answer is in or the question is closed.
+      if (this.locked() || this.sent() || this.solution()) {
+        this.selected.set(null);
+      }
+    });
+    effect(() => this.button.emit(this.buttonNow()));
+    let end: (() => void) | null = null;
+    // The map and its field cover what the keyboard leaves, while one is being named.
+    afterRenderEffect(() => {
+      const open = !!this.selected();
+      const inner = this.view().nativeElement.querySelector<HTMLElement>(
+        '.d-inner:has(app-design-namer)',
+      );
+      if (open && inner) {
+        end ??= sheet(inner);
+      } else {
+        end?.();
+        end = null;
+      }
+    });
+    inject(DestroyRef).onDestroy(() => end?.());
     // While reading, the map is hidden: its files are on the way when it appears. A failure shows
     // then.
     effect(() => {
@@ -313,8 +521,23 @@ export class DesignView {
     const solution = this.solution();
     const stage = this.screen() === 'stage';
     const open = !!ask && !stage && !solution && !this.sent() && !this.locked();
+    const naming = ask?.do === 'name' ? ask : null;
+    const selected = this.selected();
+    const focus = naming && selected?.ask === naming.id ? selected.mark : null;
     return {
       ask,
+      naming,
+      focus,
+      looks: naming
+        ? looksOf(block.marks ?? [], {
+            named: this.named(naming),
+            chosen: focus,
+            closed: !!solution,
+            stage,
+            counts: this.counts()?.[naming.id],
+            total: this.total(),
+          })
+        : {},
       block: {
         view: block.view!,
         country: block.country,
@@ -322,21 +545,203 @@ export class DesignView {
         marks: block.marks,
         asked: !!ask,
       },
-      use: stage ? ('still' as const) : open ? ('pin' as const) : ('look' as const),
-      pin: (ask && !stage ? (this.answer()?.[ask.id] as Pin | undefined) : undefined) ?? null,
-      right: (ask ? (solution?.[ask.id] as Target | undefined) : undefined) ?? null,
+      use: stage
+        ? ('still' as const)
+        : open
+          ? naming
+            ? ('name' as const)
+            : ('pin' as const)
+          : ('look' as const),
+      pin:
+        (ask && !naming && !stage ? (this.answer()?.[ask.id] as Pin | undefined) : undefined) ??
+        null,
+      right: (ask && !naming ? (solution?.[ask.id] as Target | undefined) : undefined) ?? null,
       others:
-        (ask && solution ? this.given()?.[ask.id] : undefined)?.map(({ answer, share }) => ({
-          ...answer,
-          share,
-        })) ?? [],
+        (ask && !naming && solution ? this.given()?.[ask.id] : undefined)?.map(
+          ({ answer, share }) => ({ ...(answer as Pin), share }),
+        ) ?? [],
     };
   }
 
-  protected place(ask: Ask, pin: Pin): void {
-    if (!this.locked()) {
-      this.choose.emit(ACTS[ask.do](ask, this.answer(), pin));
+  /** What a scale shows, if something is placed on it. */
+  private scaleOf(block: DesignBlock, places: Ask[]) {
+    const ask = places.find((each) => each.on === block.id);
+    if (!ask) {
+      return null;
     }
+    const blocks = new Map(blocksOf(this.design()).map((each) => [each.id, each]));
+    // Not those that are still empty, in the studio's preview.
+    const things = ask.blocks.flatMap((id) => {
+      const thing = blocks.get(id);
+      return thing && (thing.hidden || thing.text || thing.file) ? [thing] : [];
+    });
+    const values = this.solution()?.[ask.id] as Places | undefined;
+    const result = this.result();
+    // One thing is one part, whose share is the answer's.
+    const shares =
+      result?.shares?.[ask.id] ??
+      (partsOf(this.design(), null).count === 1 && result?.share !== undefined
+        ? { [ask.blocks[0]]: result.share }
+        : undefined);
+    const max = this.maxPoints();
+    const points =
+      shares && max !== undefined
+        ? Object.fromEntries(
+            Object.entries(shares).map(([id, share]) => [id, Math.floor(share * max)]),
+          )
+        : undefined;
+    return {
+      ask,
+      rule: ask.rule ?? 'near',
+      things,
+      places: (this.answer()?.[ask.id] as Places | undefined) ?? null,
+      closed: values ? { values, shares, points } : undefined,
+      given: (this.given()?.[ask.id] ?? []).map(({ answer, nickname, share }) => ({
+        nickname,
+        share,
+        places: answer as Places,
+      })),
+    };
+  }
+
+  private listsFor(ask: Ask): string[] {
+    if (ask.do === 'name') {
+      return listsOf(marksOf(this.design(), ask));
+    }
+    const field = blocksOf(this.design()).find((block) => block.id === ask.blocks[0]);
+    return ask.do === 'type' && typeof field?.list === 'string' ? [field.list] : [];
+  }
+
+  private itemsOf(
+    block: DesignBlock,
+    ask: Ask,
+    lists: Record<string, ListItem[]>,
+  ): ListItem[] | null {
+    return Array.isArray(block.list)
+      ? block.list.map((text) => ({ id: text, name: text }))
+      : (lists[ask.id] ?? null);
+  }
+
+  protected named(ask: Ask): Record<string, string> {
+    return (this.answer()?.[ask.id] as Record<string, string> | undefined) ?? {};
+  }
+
+  private buttonNow(): DesignButton | null {
+    const design = this.design();
+    if (this.screen() !== 'phone' || this.solution() || this.sent()) {
+      return null;
+    }
+    const { count, done } = partsOf(design, this.answer());
+    if (count > 1) {
+      const missing = count - done;
+      return {
+        key: missing && this.sure()?.done === done ? 'parts.sendAnyway' : 'parts.done',
+        params: { done, count, missing },
+        ready: done > 0,
+        draft: true,
+        press: () => !missing || this.confirmed(done),
+      };
+    }
+    const act = design.asks[0]?.do;
+    const first: Record<string, string> = {
+      pin: 'map.placeFirst',
+      type: 'parts.typeFirst',
+      name: 'parts.nameFirst',
+      place: 'parts.placeFirst',
+    };
+    return act && Object.hasOwn(first, act)
+      ? {
+          key: done ? 'answer.send' : first[act],
+          params: { count: 1 },
+          ready: !!done,
+          draft: false,
+          press: () => true,
+        }
+      : null;
+  }
+
+  /** The first press asks, in the button; a double press must not answer what it has just asked. */
+  private confirmed(done: number): boolean {
+    const sure = this.sure();
+    if (sure?.done !== done) {
+      this.sure.set({ done, at: performance.now() });
+      return false;
+    }
+    return performance.now() - sure.at >= SETTLE;
+  }
+
+  protected again(): void {
+    this.failed.set({});
+    this.attempt.update((n) => n + 1);
+  }
+
+  private act(ask: Ask, value: AnswerValue | null): void {
+    if (!this.locked() && !this.sent()) {
+      this.choose.emit(ACTS[ask.do](ask, this.answer(), value));
+    }
+  }
+
+  protected move(ask: Ask, places: Places): void {
+    this.act(ask, Object.keys(places).length ? places : null);
+  }
+
+  protected type(ask: Ask, value: string | number | null): void {
+    this.act(ask, value);
+  }
+
+  protected select(ask: Ask, mark: string | null): void {
+    if (mark) {
+      this.selected.set({ ask: ask.id, mark });
+      // Within the press, or a phone does not bring up its keyboard.
+      this.changes.detectChanges();
+      this.namers()
+        .find((namer) => namer.askId() === ask.id)
+        ?.focus();
+    } else {
+      this.back();
+    }
+  }
+
+  protected take(ask: Ask, name: string | null): void {
+    const mark = this.selected()?.mark;
+    if (!mark) {
+      return;
+    }
+    const names = { ...this.named(ask) };
+    if (name) {
+      names[mark] = name;
+      this.lastNamed = mark;
+    } else {
+      delete names[mark];
+    }
+    this.act(ask, Object.keys(names).length ? names : null);
+  }
+
+  /** Back to the whole map, with the focus on the way to the next one. */
+  protected back(): void {
+    this.selected.set(null);
+    this.changes.detectChanges();
+    const view = this.view().nativeElement;
+    (view.querySelector<HTMLElement>('.d-next') ?? view.querySelector('canvas'))?.focus({
+      preventScroll: true,
+    });
+  }
+
+  protected next(ask: Ask): void {
+    const map = blocksOf(this.design()).find((block) => block.id === ask.blocks[0])!;
+    const { west, east, south, north } = map.view!;
+    const mark = nextMark(
+      map.marks ?? [],
+      this.named(ask),
+      this.lastNamed,
+      (mark) => ('area' in mark ? this.maps.position(mark.area) : mark),
+      { lat: (south + north) / 2, lon: (west + east) / 2 },
+    );
+    this.select(ask, mark);
+  }
+
+  protected place(ask: Ask, pin: Pin): void {
+    this.act(ask, pin);
   }
 
   protected press(ask: Ask, block: DesignBlock): void {

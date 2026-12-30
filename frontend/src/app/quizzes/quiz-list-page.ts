@@ -31,6 +31,7 @@ import { Icon } from '../ui/icon';
 import { Shell } from '../ui/shell';
 import { changed } from './changed';
 import { Quiz, QuizApi, QuizSummary } from './quiz-api';
+import { ReadyApi, ReadyQuiz } from './ready-api';
 import { useQuizTexts } from './texts';
 import { RejectedTitle, TitleForm, titleFault } from './title-form';
 
@@ -92,6 +93,7 @@ interface Notice {
 export class QuizListPage {
   private readonly api = inject(QuizApi);
   private readonly starter = inject(GameStarter);
+  private readonly readyApi = inject(ReadyApi);
   private readonly router = inject(Router);
   private readonly tokens = inject(GameTokens);
   private readonly myGames = inject(MyGames);
@@ -103,6 +105,12 @@ export class QuizListPage {
 
   private readonly generation = signal(0);
   protected readonly quizzes = this.api.list(this.generation);
+
+  /** The quizzes that come with the app. */
+  protected readonly ready = this.readyApi.list();
+  /** The one being played or copied, and why the last one could not be. */
+  protected readonly taking = signal<string | null>(null);
+  protected readonly readyProblem = signal<Problem | null>(null);
 
   protected readonly newTitle = signal('');
   protected readonly creating = signal(false);
@@ -338,6 +346,52 @@ export class QuizListPage {
           this.notice.set({ key: problem.key });
           if (move) {
             this.focusPlace(place);
+          }
+        },
+      });
+  }
+
+  protected playReady({ id }: ReadyQuiz): void {
+    if (this.taking()) {
+      return;
+    }
+    this.taking.set(id);
+    this.readyProblem.set(null);
+    this.notice.set(null);
+    this.readyApi
+      .play(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: (error: unknown) => {
+          this.taking.set(null);
+          this.readyProblem.set(toProblem(error));
+        },
+      });
+  }
+
+  protected copyReady({ id }: ReadyQuiz): void {
+    if (this.taking()) {
+      return;
+    }
+    this.taking.set(id);
+    this.readyProblem.set(null);
+    this.notice.set(null);
+    this.readyApi
+      .copy(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (quiz) => {
+          this.taking.set(null);
+          this.put(summarize(quiz));
+          this.notice.set({ key: 'quizzes.ready.copied', params: { title: quiz.title } });
+        },
+        error: (error: unknown) => {
+          this.taking.set(null);
+          const problem = toProblem(error);
+          this.readyProblem.set(problem);
+          // The copy may exist although the answer was lost.
+          if (problem.code !== 'login_required') {
+            this.refetch();
           }
         },
       });

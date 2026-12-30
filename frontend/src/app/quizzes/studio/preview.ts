@@ -19,14 +19,54 @@ import {
   DesignCounts,
   DesignGiven,
   DesignSolution,
+  TypedRight,
 } from '../../game/design/design';
+import type { DesignButton } from '../../game/design/button';
+import { marksOf } from '../../game/design/parts';
+import { shareOf } from '../../game/design/values';
 import { DesignView } from '../../game/design/design-view';
-import type { Pin, Target } from '../../map/map';
+import { Pin, Target, markId } from '../../map/map';
+import type { Places } from '../../scale/scale';
 import { MapData } from '../../map/map-data';
 import { Icon } from '../../ui/icon';
 
 /** How long an answer counts as under way, before the preview closes the question. */
 export const CLOSES_AFTER = 1100;
+
+interface Judged {
+  rule: 'near' | 'order';
+  growing: boolean;
+  full: number;
+  none: number;
+}
+
+/**
+ * How right each placed thing is, as the server judges it (docs/contracts/studio.md): near its
+ * value, or in order, where the longest run in the right order is right.
+ */
+export function placeShares(places: Places, right: Places, judged: Judged): Record<string, number> {
+  const placed = Object.keys(places).filter((id) => right[id] !== undefined);
+  if (judged.rule === 'order') {
+    const sorted = placed.sort((a, b) => places[a] - places[b] || right[a] - right[b]);
+    const runs: string[][] = [];
+    for (const id of sorted) {
+      const before = runs
+        .filter((run) => right[run.at(-1)!] <= right[id])
+        .reduce<string[]>((best, run) => (run.length > best.length ? run : best), []);
+      runs.push([...before, id]);
+    }
+    const longest = runs.reduce<string[]>((a, b) => (b.length > a.length ? b : a), []);
+    return Object.fromEntries(placed.map((id) => [id, Number(longest.includes(id))]));
+  }
+  const { full, none, growing } = judged;
+  return Object.fromEntries(
+    placed.map((id) => {
+      const [at, value] = [places[id], right[id]];
+      const off = growing ? 100 * (Math.max(at / value, value / at) - 1) : Math.abs(at - value);
+      return [id, off <= full ? 1 : off >= none ? 0 : (none - off) / (none - full)];
+    }),
+  );
+}
 
 /** Between two places on the earth. */
 export function km(a: Pin, b: Pin): number {
@@ -69,8 +109,12 @@ export class Scaled {
 })
 export class StudioPreview {
   readonly design = input.required<Design>();
-  /** What is right: ids of blocks, or for a pin a target, if there is one yet. */
-  readonly right = input.required<string[] | Target | null>();
+  /** What is right, by the id of each ask that has it written. */
+  readonly right = input.required<DesignSolution>();
+  /** How what is placed on each scale is judged, by its ask. */
+  readonly judging = input<Record<string, Judged>>({});
+  /** With several parts, what a wrong and a missed one cost. */
+  readonly minus = input.required<{ wrong: number; missed: number }>();
   /** What is left to do, or null: only a finished question can be answered. */
   readonly todo = input.required<string | null>();
   readonly seconds = input.required<string>();
@@ -82,49 +126,143 @@ export class StudioPreview {
   readonly total = input.required<number>();
 
   private readonly data = inject(MapData);
-  private readonly ask = computed(() => this.design().asks[0]);
-  protected readonly pinned = computed(() => this.ask().do === 'pin');
-  protected readonly many = computed(() => this.ask().pick === 'many');
   /** Anything that changes the question starts the trial over. */
   private readonly version = computed(() => JSON.stringify([this.design(), this.right()]));
   protected readonly answer = linkedSignal<string, DesignAnswer | null>({
     source: this.version,
     computation: () => null,
   });
+  /** What the phone's view asks of its button to send; null when it asks for none. */
+  protected readonly button = signal<DesignButton | null>(null);
   protected readonly sent = linkedSignal({ source: this.version, computation: () => false });
   protected readonly shown = linkedSignal({ source: this.version, computation: () => false });
   /** A press before the question is finished says what is missing. */
   protected readonly pressed = linkedSignal({ source: this.version, computation: () => false });
-  protected readonly picked = computed(() =>
-    this.pinned() ? [] : ((this.answer()?.[this.ask().id] ?? []) as string[]),
+  /** Several may be picked, which a button sends. */
+  protected readonly many = computed(() =>
+    this.design().asks.some((ask) => ask.do === 'click' && ask.pick === 'many'),
   );
-  private readonly pin = computed(() =>
-    this.pinned() ? (this.answer()?.[this.ask().id] as Pin | undefined) : undefined,
+  protected readonly answered = computed(() => Object.keys(this.answer() ?? {}).length > 0);
+  protected readonly solution = computed((): DesignSolution | undefined =>
+    this.shown() ? this.right() : undefined,
   );
-  protected readonly answered = computed(() => !!this.pin() || this.picked().length > 0);
-  protected readonly solution = computed((): DesignSolution | undefined => {
-    const right = this.right();
-    return this.shown() && right ? { [this.ask().id]: right } : undefined;
+
+  /** How right each thing on each scale is. */
+  private readonly placed = computed(() =>
+    Object.fromEntries(
+      this.design().asks.flatMap((ask) => {
+        const places = this.answer()?.[ask.id] as Places | undefined;
+        const judged = this.judging()[ask.id];
+        return ask.do === 'place' && places && judged
+          ? [[ask.id, placeShares(places, (this.right()[ask.id] ?? {}) as Places, judged)]]
+          : [];
+      }),
+    ),
+  );
+  /** What the phone shows beside each thing, once closed. */
+  protected readonly result = computed(() => ({ shares: this.placed() }));
+
+  /** Each thing that is judged by itself: how right it is, or null when it is not filled in. */
+  private readonly parts = computed((): (number | null)[] => {
+    const answer = this.answer();
+    return this.design().asks.flatMap((ask): (number | null)[] => {
+      const value = answer?.[ask.id];
+      if (ask.do === 'name') {
+        const named = (value ?? {}) as Record<string, string>;
+        return marksOf(this.design(), ask).map((mark) => {
+          const id = markId(mark);
+          return named[id] === undefined ? null : Number(named[id] === id);
+        });
+      }
+      const right = this.right()[ask.id];
+      if (ask.do === 'place') {
+        const shares = this.placed()[ask.id] ?? {};
+        return ask.blocks.map((id) => shares[id] ?? null);
+      }
+      if (value === undefined || !right) {
+        return [null];
+      }
+      if (ask.do === 'click') {
+        const picked = value as string[];
+        const correct = right as string[];
+        const won =
+          ask.pick === 'many'
+            ? picked.length === correct.length && picked.every((id) => correct.includes(id))
+            : correct.includes(picked[0]);
+        return [picked.length ? Number(won) : null];
+      }
+      if (ask.do === 'type') {
+        return [shareOf(value as string | number, right as TypedRight)];
+      }
+      return [this.pinShare(value as Pin, right as Target)];
+    });
   });
-  /** The one pin, as the host's screen gets everyone's. */
+  protected readonly several = computed(() => this.parts().length > 1);
+  protected readonly tally = computed(() => ({
+    right: this.parts().filter((share) => share !== null && share > 0).length,
+    wrong: this.parts().filter((share) => share === 0).length,
+    missed: this.parts().filter((share) => share === null).length,
+  }));
+
+  private readonly pinned = computed(() => {
+    const [ask] = this.design().asks;
+    return ask.do === 'pin' && !this.several() ? ask : null;
+  });
+  private readonly pin = computed(() => {
+    const ask = this.pinned();
+    return ask ? (this.answer()?.[ask.id] as Pin | undefined) : undefined;
+  });
+  /** Everyone's answers, as the host's screen gets them: here the one. */
   protected readonly given = computed((): DesignGiven | undefined => {
-    const pin = this.pin();
-    return this.shown() && pin
-      ? { [this.ask().id]: [{ answer: pin, nickname: '', share: this.share() }] }
-      : undefined;
-  });
-  protected readonly counts = computed((): DesignCounts | undefined =>
-    this.shown() && !this.pinned()
-      ? {
-          [this.ask().id]: Object.fromEntries(
-            this.ask().blocks.map((id) => [id, this.picked().includes(id) ? 1 : 0]),
-          ),
+    if (!this.shown()) {
+      return undefined;
+    }
+    return Object.fromEntries(
+      this.design().asks.flatMap((ask): [string, DesignGiven[string]][] => {
+        const value = this.answer()?.[ask.id];
+        const right = this.right()[ask.id];
+        if (ask.do === 'place' && value !== undefined) {
+          const shares = Object.values(this.placed()[ask.id] ?? {});
+          const share = shares.reduce((sum, each) => sum + each, 0) / ask.blocks.length;
+          return [[ask.id, [{ answer: value as Places, nickname: '', share }]]];
         }
-      : undefined,
-  );
+        if (value === undefined || !right || (ask.do !== 'pin' && ask.do !== 'type')) {
+          return [];
+        }
+        const share =
+          ask.do === 'pin'
+            ? this.pinShare(value as Pin, right as Target)
+            : shareOf(value as string | number, right as TypedRight);
+        return [[ask.id, [{ answer: value as Pin | string | number, nickname: '', share }]]];
+      }),
+    );
+  });
+  protected readonly counts = computed((): DesignCounts | undefined => {
+    if (!this.shown()) {
+      return undefined;
+    }
+    return Object.fromEntries(
+      this.design().asks.flatMap((ask) => {
+        const value = this.answer()?.[ask.id];
+        if (ask.do === 'click') {
+          const picked = (value ?? []) as string[];
+          return [
+            [ask.id, Object.fromEntries(ask.blocks.map((id) => [id, Number(picked.includes(id))]))],
+          ];
+        }
+        if (ask.do === 'name') {
+          const named = (value ?? {}) as Record<string, string>;
+          const ids = marksOf(this.design(), ask).map(markId);
+          return [[ask.id, Object.fromEntries(ids.map((id) => [id, Number(named[id] === id)]))]];
+        }
+        return [];
+      }),
+    );
+  });
   /** For a place that was to be found: how far from it the pin is. */
   protected readonly off = computed(() => {
-    const right = this.right();
+    const ask = this.pinned();
+    const right = ask && (this.right()[ask.id] as Target | undefined);
     const pin = this.pin();
     return pin && right && 'lat' in right
       ? { distance: Math.round(km(pin, right)), name: right.name }
@@ -133,37 +271,27 @@ export class StudioPreview {
   /** For an area that was missed: where the pin is instead. */
   protected readonly instead = computed(() => {
     const pin = this.pin();
-    return pin && !this.off() && !this.share() ? (this.data.areaAt(pin)?.name ?? '') : null;
+    return pin && !this.off() && !this.won() ? (this.data.areaAt(pin)?.name ?? '') : null;
   });
-  /** How right the answer is, 0 to 1. */
-  private readonly share = computed(() => {
-    const right = this.right();
-    if (!right) {
-      return 0;
-    }
-    if (Array.isArray(right)) {
-      const picked = this.picked();
-      const won = this.many()
-        ? picked.length === right.length && picked.every((id) => right.includes(id))
-        : right.includes(picked[0]);
-      return won ? 1 : 0;
-    }
-    const pin = this.pin();
-    if (!pin) {
-      return 0;
-    }
-    if ('area' in right) {
-      const country = right.area.includes('-') ? right.area.split('-')[0] : undefined;
-      return this.data.areaAt(pin, country)?.id === right.area ? 1 : 0;
-    }
-    const { full = 0, none = 0 } = right;
-    const distance = km(pin, right);
-    return distance <= full ? 1 : distance >= none ? 0 : (none - distance) / (none - full);
-  });
+  /** How right all of it is: with one part 0 to 1. */
+  private readonly share = computed(() =>
+    this.parts().reduce((sum: number, share) => sum + (share ?? 0), 0),
+  );
   protected readonly won = computed(() => this.share() > 0);
   protected readonly close = computed(() => this.share() < 1);
-  /** As for an answer given early, with the speed counted if it counts. Partly right is less. */
+  /**
+   * With one part, as for an answer given early, with the speed counted if it counts, and partly
+   * right is less. With more, each right part gives, and wrong and missed ones cost.
+   */
   private readonly awarded = computed(() => {
+    if (this.several()) {
+      const { wrong, missed } = this.tally();
+      const cost = this.minus();
+      return Math.max(
+        0,
+        Math.floor(this.share() * this.points()) - wrong * cost.wrong - missed * cost.missed,
+      );
+    }
     const full = this.points() * (this.bonus() ? 0.86 : 1);
     return this.share() === 1 ? Math.round(full) : Math.floor(full * this.share());
   });
@@ -183,6 +311,16 @@ export class StudioPreview {
     });
   }
 
+  private pinShare(pin: Pin, right: Target): number {
+    if ('area' in right) {
+      const country = right.area.includes('-') ? right.area.split('-')[0] : undefined;
+      return this.data.areaAt(pin, country)?.id === right.area ? 1 : 0;
+    }
+    const { full = 0, none = 0 } = right;
+    const distance = km(pin, right);
+    return distance <= full ? 1 : distance >= none ? 0 : (none - distance) / (none - full);
+  }
+
   protected choose(answer: DesignAnswer): void {
     if (this.sent()) {
       return;
@@ -192,23 +330,28 @@ export class StudioPreview {
       return;
     }
     this.answer.set(answer);
-    if (!this.many() && !this.pinned()) {
+    if (!this.many() && !this.button()) {
       this.sent.set(true);
     }
   }
 
   protected send(): void {
-    if (!this.answered()) {
+    if (!this.answered() || this.button()?.press() === false) {
       return;
     }
-    const right = this.right();
-    const region = right && 'area' in right && right.area.includes('-') ? right.area : null;
-    if (!region) {
+    // A pin in a region is judged by the outlines of its country's regions, which the map may not
+    // have shown.
+    const countries = this.design().asks.flatMap((ask) => {
+      const right = this.right()[ask.id] as Target | undefined;
+      return ask.do === 'pin' && right && 'area' in right && right.area.includes('-')
+        ? [right.area.split('-')[0]]
+        : [];
+    });
+    if (!countries.length) {
       this.sent.set(true);
       return;
     }
-    // Judged by the outlines of its country's regions, which the map may not have shown.
-    void this.data.load(region.split('-')[0]).then(
+    void Promise.all(countries.map((country) => this.data.load(country))).then(
       () => this.sent.set(true),
       () => undefined,
     );

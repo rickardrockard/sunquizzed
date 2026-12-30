@@ -81,3 +81,25 @@
 .chip[aria-pressed='true'] app-icon {
   visibility: visible;
 }
+
+.sides {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.marks ul {
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.pair .field {
+  flex: 1 1 8rem;
+}
+ul.chips:empty {
+  display: none;
+}

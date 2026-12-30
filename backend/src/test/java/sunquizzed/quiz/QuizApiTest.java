@@ -176,7 +176,15 @@ class QuizApiTest extends PostgresTest {
 				 {"id":"597ea1de-b2e1-47f0-8bc0-26ff50c78802","name":"Name on the map","own":false,"hidden":false,
 				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"map","view":{"west":-180.0,"south":-60.0,"east":180.0,"north":80.0},"layers":["borders"]}]}]],"asks":[{"id":"k1","do":"name","blocks":["b2"]}]}},
 				 {"id":"faddf717-1524-4554-9bb6-dc9a24a08fbd","name":"Write the answer","own":false,"hidden":false,
-				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"field"}]}]],"asks":[{"id":"k1","do":"type","blocks":["b2"]}]}}]}"""));
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"field"}]}]],"asks":[{"id":"k1","do":"type","blocks":["b2"]}]}},
+				 {"id":"7c2a35f5-2903-402c-aaaa-d74e5609bdaf","name":"Place on a scale","own":false,"hidden":false,
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"scale","min":0.0,"max":100.0},{"id":"b3","block":"text"},{"id":"b4","block":"text"},{"id":"b5","block":"text"}]}]],"asks":[{"id":"k1","do":"place","blocks":["b3","b4","b5"],"rule":"near","on":"b2"}]}},
+				 {"id":"84a175a1-edf5-4947-80e9-331dd3987e9d","name":"Clues","own":false,"hidden":false,
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"},{"id":"b2","block":"text","step":2},{"id":"b3","block":"text","step":3}]}],[{"id":"a2","blocks":[{"id":"b4","block":"field"}]}]],"asks":[{"id":"k1","do":"type","blocks":["b4"]}]}},
+				 {"id":"d82a8edc-3885-496b-83fa-496eb8167181","name":"Make pairs","own":false,"hidden":false,
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"text"},{"id":"b3","block":"text"},{"id":"b4","block":"text"}]},{"id":"a3","blocks":[{"id":"b5","block":"text"},{"id":"b6","block":"text"},{"id":"b7","block":"text"}]}]],"asks":[{"id":"k1","do":"drag","blocks":["b5","b6","b7"],"to":["b2","b3","b4"]}]}},
+				 {"id":"ce04529c-84e7-40cf-80e6-fc73316a634a","name":"Sort into groups","own":false,"hidden":false,
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"text"}]},{"id":"a3","blocks":[{"id":"b3","block":"text"}]}],[{"id":"a4","blocks":[{"id":"b4","block":"text"},{"id":"b5","block":"text"},{"id":"b6","block":"text"},{"id":"b7","block":"text"}]}]],"asks":[{"id":"k1","do":"drag","blocks":["b4","b5","b6","b7"],"to":["a2","a3"]}]}}]}"""));
 	}
 
 	@Test

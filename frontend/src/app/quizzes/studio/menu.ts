@@ -3,6 +3,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   input,
   output,
@@ -17,6 +18,8 @@ const ENTRIES: { block: Block['block']; icon: string; name: string; about: strin
   { block: 'text', icon: 'text', name: 'studio.addText', about: 'studio.menu.text' },
   { block: 'media', icon: 'image', name: 'studio.addPicture', about: 'studio.menu.picture' },
   { block: 'map', icon: 'map', name: 'studio.addMap', about: 'studio.menu.map' },
+  { block: 'field', icon: 'field', name: 'studio.addField', about: 'studio.menu.field' },
+  { block: 'scale', icon: 'scale', name: 'studio.addScale', about: 'studio.menu.scale' },
 ];
 
 /**
@@ -44,7 +47,7 @@ const ENTRIES: { block: Block['block']; icon: string; name: string; about: strin
         [attr.aria-label]="label() | translate"
         (keydown)="key($event)"
       >
-        @for (entry of entries; track entry.block) {
+        @for (entry of entries(); track entry.block) {
           <button type="button" role="menuitem" tabindex="-1" (click)="choose(entry.block)">
             <app-icon [name]="entry.icon" />
             <span>
@@ -108,9 +111,11 @@ const ENTRIES: { block: Block['block']; icon: string; name: string; about: strin
 export class BlockMenu {
   readonly label = input('studio.add');
   readonly disabled = input(false);
+  /** A block there cannot be two of, which the area has already. */
+  readonly has = input<Block['block'] | null>(null);
   readonly chosen = output<Block['block']>();
 
-  protected readonly entries = ENTRIES;
+  protected readonly entries = computed(() => ENTRIES.filter((each) => each.block !== this.has()));
   protected readonly open = signal(false);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
