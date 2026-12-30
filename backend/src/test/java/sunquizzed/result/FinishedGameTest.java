@@ -2,8 +2,6 @@ package sunquizzed.result;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
 
 import sunquizzed.questiontype.Timing;
@@ -17,7 +15,7 @@ class FinishedGameTest {
 	@Test
 	void aSavedQuestionWithoutATimingHadTheSpeedBonus() {
 		var old = json.readValue("""
-				{"maxPoints":1000,"timeLimitSeconds":20,"content":[],"input":{},"scoring":{}}""",
+				{"maxPoints":1000,"timeLimitSeconds":20,"design":{}}""",
 				FinishedGame.Question.class);
 
 		assertThat(old.timing()).isEqualTo(Timing.SPEED);
@@ -26,8 +24,7 @@ class FinishedGameTest {
 	@Test
 	void theTimingIsStoredByItsCode() {
 		for (Timing timing : Timing.values()) {
-			var question = new FinishedGame.Question(1000, timing, 20, List.of(), json.createObjectNode(),
-					json.createObjectNode());
+			var question = new FinishedGame.Question(1000, timing, 20, json.createObjectNode());
 			String stored = json.writeValueAsString(question);
 
 			assertThat(stored).contains("\"timing\":\"" + timing.code() + "\"");

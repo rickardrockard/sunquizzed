@@ -62,7 +62,7 @@ final class Player {
 
 	static void answer(Browser browser, Hosted game, String token, int question, String option) {
 		done(browser.send("POST", "/api/games/" + game.pin() + "/answers",
-				"{\"questionNumber\":%d,\"answer\":{\"selected\":[\"%s\"]}}".formatted(question, option),
+				"{\"questionNumber\":%d,\"answer\":{\"k1\":[\"%s\"]}}".formatted(question, option),
 				"Game-Token", token, "X-XSRF-TOKEN", proof(browser)));
 	}
 }

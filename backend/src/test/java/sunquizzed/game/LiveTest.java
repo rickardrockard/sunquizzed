@@ -25,7 +25,6 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(LiveTest.Time.class)
 abstract class LiveTest extends PostgresTest {
 
-	private static final String MULTIPLE = "0d7835a3-52f2-4291-9a76-09498e903d3f";
 	static final JsonMapper JSON = JsonMapper.builder().build();
 
 	@TestConfiguration(proxyBeanMethods = false)
@@ -87,10 +86,11 @@ abstract class LiveTest extends PostgresTest {
 		String id = json(created).path("id").asString();
 		for (int version = 1; version <= questions; version++) {
 			var added = call("POST", "/api/quizzes/" + id + "/questions?version=" + version, null, """
-					{"id":"%s","typeId":"%s","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":1000,
-					 "content":[{"text":"Capitals?"}],
-					 "input":{"options":[{"id":"a","text":"Oslo"},{"id":"b","text":"Bergen"}]},
-					 "scoring":{"correct":["a"]}}""".formatted(UUID.randomUUID(), MULTIPLE));
+					{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":1000,
+					 "design":{"rows":[[{"id":"x1","blocks":[{"id":"q","block":"text","text":"Capitals?"}]}],
+				  [{"id":"x2","blocks":[{"id":"a","block":"text","text":"Oslo"},
+				    {"id":"b","block":"text","text":"Bergen"}]}]],
+				  "asks":[{"id":"k1","do":"click","blocks":["a","b"],"pick":"many","right":["a"]}]}}""".formatted(UUID.randomUUID()));
 			assertThat(added.statusCode()).as(added.body()).isEqualTo(201);
 		}
 		return id;

@@ -153,10 +153,10 @@ class SavedResultsTest extends AccountTest {
 
 		JsonNode detail = json(bo.get("/api/results/played/" + mine.path("gameId").asString()), 200);
 		JsonNode first = detail.path("questions").get(0);
-		assertThat(first.path("content").get(0).path("text").asString()).isEqualTo("?");
-		assertThat(first.path("input").path("options")).hasSize(2);
-		assertThat(first.path("solution").path("correct").get(0).asString()).isEqualTo("a");
-		assertThat(first.path("answer").path("selected").get(0).asString()).isEqualTo("a");
+		assertThat(first.at("/design/rows/0/0/blocks/0/text").asString()).isEqualTo("?");
+		assertThat(first.at("/design/rows/1/0/blocks")).hasSize(2);
+		assertThat(first.path("solution").path("k1").get(0).asString()).isEqualTo("a");
+		assertThat(first.path("answer").path("k1").get(0).asString()).isEqualTo("a");
 		assertThat(first.path("share").asDouble()).isEqualTo(1);
 		assertThat(first.path("points").asInt()).isEqualTo(1000);
 		assertThat(detail.path("questions").get(1).path("share").asDouble()).isZero();
@@ -278,7 +278,9 @@ class SavedResultsTest extends AccountTest {
 	void theHistoryTellsWhatEachAnswerCouldGive() {
 		var user = user("host");
 		var browser = loggedIn(user);
-		var question = new FinishedGame.Question(1000, Timing.LIMIT, 20, List.of(), null, null);
+		var question = new FinishedGame.Question(1000, Timing.LIMIT, 20, tools.jackson.databind.json.JsonMapper.builder().build().readTree("""
+				{"rows":[[{"id":"x","blocks":[{"id":"f","block":"field"}]}]],
+				 "asks":[{"id":"k1","do":"type","blocks":["f"],"right":{"texts":[]}}]}"""));
 		var answers = List.of(new FinishedGame.Answered(1, null, 1.0, 600, null, null, 600),
 				new FinishedGame.Answered(2, null, 1.0, 600));
 		var game = new FinishedGame(UUID.randomUUID(), UUID.randomUUID(), 1, "Q", List.of(question, question),

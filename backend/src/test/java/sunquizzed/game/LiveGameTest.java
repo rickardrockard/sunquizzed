@@ -81,8 +81,8 @@ class LiveGameTest extends LiveTest {
 				 "questionNumber":0,"questionCount":2,"playerCount":0,"players":[]}"""));
 		assertThat(store.findByPin(pin).orElseThrow().quiz).isSameAs(copy);
 		assertThat(copy.questions()).hasSize(2)
-				.allSatisfy(question -> assertThat(question.values().scoring())
-						.isEqualTo(JSON.readTree("{\"correct\":[\"a\"]}")));
+				.allSatisfy(question -> assertThat(question.design().at("/asks/0/right"))
+						.isEqualTo(JSON.readTree("[\"a\"]")));
 	}
 
 	@Test
@@ -98,19 +98,15 @@ class LiveGameTest extends LiveTest {
 		assertProblem(create(quiz(0)), 409, "Conflict", "quiz_not_playable");
 
 		String quizId = quiz(1);
-		UUID type = UUID.randomUUID();
 		jdbc.sql("""
-				INSERT INTO question_type VALUES (?, 'Pin on a map',
-				 '{"content":[],"input":{"block":"map"},"scoring":{"block":"distance"}}', 1, now())""")
-				.param(type)
-				.update();
-		jdbc.sql("UPDATE question SET type_id = ? WHERE quiz_id = ?::uuid").params(type, quizId).update();
+				UPDATE question SET design =
+				 '{"rows":[[{"id":"a","blocks":[{"id":"b","block":"hologram"}]}]],"asks":[]}'
+				WHERE quiz_id = ?::uuid""").param(quizId).update();
 		try {
 			assertProblem(create(quizId), 409, "Conflict", "quiz_not_playable");
 		}
 		finally {
 			jdbc.sql("DELETE FROM quiz WHERE id = ?::uuid").param(quizId).update();
-			jdbc.sql("DELETE FROM question_type WHERE id = ?").param(type).update();
 		}
 	}
 

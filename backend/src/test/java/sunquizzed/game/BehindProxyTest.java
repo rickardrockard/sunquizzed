@@ -123,9 +123,11 @@ class BehindProxyTest extends PostgresTest {
 		host = TestHost.logIn(port(), clock);
 		String quiz = post("/api/quizzes", "{\"title\":\"Q\"}").path("id").asString();
 		post("/api/quizzes/" + quiz + "/questions?version=1", """
-				{"id":"%s","typeId":"0d7835a3-52f2-4291-9a76-09498e903d3f","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":1000,
-				 "content":[{"text":"?"}],"input":{"options":[{"id":"a","text":"A"},{"id":"b","text":"B"}]},
-				 "scoring":{"correct":["a"]}}""".formatted(UUID.randomUUID()));
+				{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":1000,
+				 "design":{"rows":[[{"id":"x1","blocks":[{"id":"q","block":"text","text":"?"}]}],
+				  [{"id":"x2","blocks":[{"id":"a","block":"text","text":"A"},
+				    {"id":"b","block":"text","text":"B"}]}]],
+				  "asks":[{"id":"k1","do":"click","blocks":["a","b"],"pick":"many","right":["a"]}]}}""".formatted(UUID.randomUUID()));
 		JsonNode game = post("/api/games", JSON.writeValueAsString(Map.of("quizId", quiz)));
 		JsonNode player = post("/api/games/" + game.path("pin").asString() + "/players",
 				JSON.writeValueAsString(Map.of("joinId", UUID.randomUUID(), "nickname", "Bo")));

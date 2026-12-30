@@ -82,9 +82,9 @@ class QuestionTypeUpgradeTest extends PostgresTest {
 			assertThat(type.path("hidden").asBoolean()).isFalse();
 		});
 		var quiz = json(anna.get("/api/quizzes/" + QUIZ), 200);
-		assertThat(quiz.at("/questions/0/typeId").asString()).isEqualTo("0d7835a3-52f2-4291-9a76-09498e903d3f");
+		assertThat(quiz.at("/questions/0/design/asks/0/pick").asString()).isEqualTo("many");
 		json(anna.change("PUT", "/api/quizzes/" + QUIZ + "/questions/" + quiz.at("/questions/0/id").asString()
-				+ "?version=2", Quizzes.question(quiz.at("/questions/0/id").asString())), 200);
+				+ "?version=3", Quizzes.question(quiz.at("/questions/0/id").asString())), 200);
 		host(anna, QUIZ);
 	}
 }

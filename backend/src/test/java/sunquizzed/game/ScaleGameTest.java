@@ -51,7 +51,7 @@ class ScaleGameTest {
 
 	@Test
 	void whatThePlayerIsToldOfTheOwnAnswerHasNoOrderEither() {
-		var question = new QuizCopy.Question(null, Timing.LIMIT, 20, 0, 100, null, Games.json(DESIGN));
+		var question = new QuizCopy.Question(Timing.LIMIT, 20, 0, 100, Games.json(DESIGN));
 		Game game = games.create(new QuizCopy(UUID.randomUUID(), 1, "Scale", QuizCopy.Playback.HOST,
 				List.of(question)));
 		Player anna = games.join(game.pin, UUID.randomUUID(), "Anna", "a", null);
@@ -73,7 +73,7 @@ class ScaleGameTest {
 
 	@Test
 	void theStateTellsNoOrderUntilTheQuestionIsClosedAndThenTheResult() {
-		var question = new QuizCopy.Question(null, Timing.LIMIT, 20, 0, 100, null, Games.json(DESIGN));
+		var question = new QuizCopy.Question(Timing.LIMIT, 20, 0, 100, Games.json(DESIGN));
 		Game game = games.create(new QuizCopy(UUID.randomUUID(), 1, "Scale", QuizCopy.Playback.HOST,
 				List.of(question)));
 		Player anna = games.join(game.pin, UUID.randomUUID(), "Anna", "a", null);

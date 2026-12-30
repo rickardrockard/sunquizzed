@@ -52,11 +52,6 @@ class MapBlock implements ContentBlock {
 
 	/** Host types of blocks have only text and files, so no question of them reads a map. */
 	@Override
-	public BlockValue read(JsonNode value, String pointer, ValueReader reader) {
-		throw new IllegalStateException("A map is only in a design");
-	}
-
-	@Override
 	public Set<String> fields() {
 		return Set.of("view", "country", "layers", "marks", "set", "layerSteps");
 	}

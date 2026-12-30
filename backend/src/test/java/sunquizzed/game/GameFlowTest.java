@@ -38,8 +38,8 @@ class GameFlowTest {
 	private static final Duration LIMIT = Duration.ofSeconds(20);
 	/** From the opening of a question to its closing by time. */
 	private static final Duration DEADLINE = LIMIT.plus(GameService.CLOSING_DELAY);
-	private static final String RIGHT = "{\"selected\":[\"a\"]}";
-	private static final String WRONG = "{\"selected\":[\"b\"]}";
+	private static final String RIGHT = "{\"k1\":[\"a\"]}";
+	private static final String WRONG = "{\"k1\":[\"b\"]}";
 
 	private final MutableClock clock = new MutableClock();
 	private final InMemoryGameStore store = new InMemoryGameStore();
@@ -328,8 +328,12 @@ class GameFlowTest {
 		var all = new ArrayList<>(healthy);
 		all.addAll(broken);
 		all.forEach(game -> join(game, "Bo"));
+		// One who does not answer, so that the broken question is judged only when time is up.
+		broken.forEach(game -> join(game, "Cy"));
 		all.forEach(this::advance);
 		broken.forEach(this::playToTheBrokenQuestion);
+		broken.forEach(game -> games.answer(game.pin, game.players.values().iterator().next().token, 2,
+				Games.json(RIGHT)));
 		assertThatThrownBy(() -> throttle.lookUp("guesser", java.util.Optional::empty))
 				.isInstanceOf(ApiException.class);
 		clock.advance(PinThrottle.WINDOW);
@@ -359,7 +363,7 @@ class GameFlowTest {
 			}
 			else {
 				// The last answer closes the question, which fails; the answer itself is kept.
-				assertThatThrownBy(() -> answer(game, cy, 2, RIGHT)).isInstanceOf(IllegalStateException.class);
+				assertThatThrownBy(() -> answer(game, cy, 2, RIGHT)).isInstanceOf(tools.jackson.databind.exc.JsonNodeException.class);
 				assertThat(cy.player().answers).containsKey(2);
 			}
 
@@ -398,13 +402,13 @@ class GameFlowTest {
 		assertRefused(() -> answer(game, bo, 1, RIGHT), ErrorCode.QUESTION_CLOSED);
 		advance(game);
 
-		answer(game, bo, 1, "{\"selected\":[\"b\",\"a\"]}");
+		answer(game, bo, 1, "{\"k1\":[\"b\",\"a\"]}");
 		long revision = game.revision;
-		answer(game, bo, 1, "{\"selected\":[\"a\",\"b\"]}");
+		answer(game, bo, 1, "{\"k1\":[\"a\",\"b\"]}");
 
 		assertThat(game.revision).isEqualTo(revision);
 		assertRefused(() -> answer(game, bo, 1, RIGHT), ErrorCode.ALREADY_ANSWERED);
-		assertRefused(() -> answer(game, bo, 1, "{\"selected\":[]}"), ErrorCode.ALREADY_ANSWERED);
+		assertRefused(() -> answer(game, bo, 1, "{\"k1\":[]}"), ErrorCode.ALREADY_ANSWERED);
 		assertRefused(() -> answer(game, bo, 1, null), ErrorCode.ALREADY_ANSWERED);
 		assertRefused(() -> answer(game, cy, 2, RIGHT), ErrorCode.QUESTION_CLOSED);
 		assertRefused(() -> answer(game, cy, 0, RIGHT), ErrorCode.QUESTION_CLOSED);
@@ -413,7 +417,7 @@ class GameFlowTest {
 		// Whatever happens to the game, a retry after a lost response is accepted.
 		while (game.phase != FINISHED) {
 			advance(game);
-			answer(game, bo, 1, "{\"selected\":[\"a\",\"b\"]}");
+			answer(game, bo, 1, "{\"k1\":[\"a\",\"b\"]}");
 			assertRefused(() -> answer(game, bo, 1, RIGHT), ErrorCode.ALREADY_ANSWERED);
 			// Without a stored answer, the state is checked before the answer.
 			if (game.phase != QUESTION_OPEN) {
@@ -429,14 +433,14 @@ class GameFlowTest {
 		advance(game);
 		Seat late = join(game, "late");
 
-		for (String answer : new String[] { null, "null", "{}", "{\"selected\":[]}", "{\"selected\":[\"z\"]}",
-				"{\"selected\":[\"a\",\"a\"]}", "{\"selected\":[null]}" }) {
+		for (String answer : new String[] { null, "null", "{}", "{\"k1\":[]}", "{\"k1\":[\"z\"]}",
+				"{\"k1\":[\"a\",\"a\"]}", "{\"k1\":[null]}" }) {
 			assertThatThrownBy(() -> answer(game, bo, 1, answer)).as(answer)
 					.isInstanceOf(ValidationFailedException.class);
 			// Not taking part comes before what is wrong with the answer.
 			assertRefused(() -> answer(game, late, 1, answer), ErrorCode.NOT_PLAYING);
 		}
-		assertRefused(() -> answer(game, bo, 1, "{\"selected\":\"a\"}"), ErrorCode.MALFORMED_REQUEST);
+		assertRefused(() -> answer(game, bo, 1, "{\"k1\":\"a\"}"), ErrorCode.MALFORMED_REQUEST);
 		assertThat(bo.player().answers).isEmpty();
 		assertThat(late.player().answers).isEmpty();
 		answer(game, bo, 1, RIGHT);
@@ -470,7 +474,7 @@ class GameFlowTest {
 		Seat cy = join(game, "Cy");
 		join(game, "Di");
 		advance(game);
-		answer(game, bo, 1, "{\"selected\":[\"a\",\"c\"]}");
+		answer(game, bo, 1, "{\"k1\":[\"a\",\"c\"]}");
 		games.subscribed(cy.token());
 		games.tick();
 
@@ -478,23 +482,23 @@ class GameFlowTest {
 				.isNotEmpty()
 				.allSatisfy(sent -> {
 					String json = Games.JSON.writeValueAsString(sent.state());
-					assertThat(json).doesNotContain("correct", "solution", "counts", "result", "leaderboard");
+					assertThat(json).doesNotContain("right", "solution", "counts", "result", "leaderboard");
 					if (sent.to() != bo.player()) {
-						assertThat(json).doesNotContain("selected");
+						assertThat(json).doesNotContain("\"answer\"");
 					}
 					if (sent.to() != game.host) {
 						assertThat(json).doesNotContain("\"answers\"", "Bo\",\"connected");
 					}
 				});
-		assertThat(view(game, cy).question().input()).isEqualTo(Games.json("""
-				{"block":"choice","multiple":true,
-				 "options":[{"id":"a","text":"Oslo"},{"id":"b","text":"Bergen"},{"id":"c","text":"Moss"}]}"""));
-		assertThat(view(game, cy).question().content())
-				.containsExactly(Games.json("{\"block\":\"text\",\"text\":\"Capitals?\"}"));
+		assertThat(view(game, cy).question().design()).isEqualTo(Games.json("""
+				{"rows":[[{"id":"x1","blocks":[{"id":"q","block":"text","text":"Capitals?"}]}],
+				  [{"id":"x2","blocks":[{"id":"a","block":"text","text":"Oslo"},{"id":"b","block":"text","text":"Bergen"},
+				    {"id":"c","block":"text","text":"Moss"}]}]],
+				 "asks":[{"id":"k1","do":"click","blocks":["a","b","c"],"pick":"many"}]}"""));
 
 		advance(game);
 		assertThat(view(game, cy).solution())
-				.isEqualTo(Games.json("{\"block\":\"choice-match\",\"correct\":[\"a\"]}"));
+				.isEqualTo(Games.json("{\"k1\":[\"a\"]}"));
 		assertThat(view(game, cy).answer()).isNull();
 	}
 
@@ -503,7 +507,7 @@ class GameFlowTest {
 		Game game = open(1);
 		List<Seat> seats = join(game, 4);
 		advance(game);
-		answer(game, seats.get(0), 1, "{\"selected\":[\"a\",\"b\"]}");
+		answer(game, seats.get(0), 1, "{\"k1\":[\"a\",\"b\"]}");
 		answer(game, seats.get(1), 1, WRONG);
 		int sent = publisher.to(game.host).size();
 
@@ -520,8 +524,9 @@ class GameFlowTest {
 		assertThat(game.phase).isEqualTo(QUESTION_OPEN);
 		advance(game);
 		GameState.Answers answers = publisher.to(game.host).getLast().answers();
-		assertThat(answers).isEqualTo(new GameState.Answers(2, 3, Map.of("a", 2, "b", 1, "c", 0), null, null));
-		assertThat(answers.counts().keySet()).containsExactly("a", "b", "c");
+		assertThat(answers).isEqualTo(new GameState.Answers(2, 3, Map.of("k1", Map.of("a", 2, "b", 1, "c", 0)), null, null));
+		assertThat(((Map<?, ?>) answers.counts().get("k1")).keySet().stream().map(String::valueOf))
+				.containsExactly("a", "b", "c");
 	}
 
 	// Closing without the last answer being the last event
@@ -641,7 +646,7 @@ class GameFlowTest {
 			assertThat(results).containsOnly("ok");
 			assertThat(game.phase).isEqualTo(QUESTION_CLOSED);
 			assertThat(view(game, game.host).answers()).isEqualTo(new GameState.Answers(GameService.MAX_PLAYERS,
-					GameService.MAX_PLAYERS, Map.of("a", 100, "b", 100, "c", 0), null, null));
+					GameService.MAX_PLAYERS, Map.of("k1", Map.of("a", 100, "b", 100, "c", 0)), null, null));
 			assertThat(seats).extracting(seat -> seat.player().points)
 					.containsExactlyElementsOf(IntStream.range(0, seats.size())
 							.mapToObj(i -> i % 2 == 0 ? 1000 : 0)

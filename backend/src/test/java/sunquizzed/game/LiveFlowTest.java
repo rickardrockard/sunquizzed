@@ -53,7 +53,7 @@ class LiveFlowTest extends LiveTest {
 	}
 
 	private static String selected(int questionNumber, String option) {
-		return "{\"questionNumber\":%d,\"answer\":{\"selected\":[\"%s\"]}}".formatted(questionNumber, option);
+		return "{\"questionNumber\":%d,\"answer\":{\"k1\":[\"%s\"]}}".formatted(questionNumber, option);
 	}
 
 	/** Sends one answer per player, without waiting for any response before the next is sent. */
@@ -106,14 +106,14 @@ class LiveFlowTest extends LiveTest {
 
 			JsonNode closed = await(host, "QUESTION_CLOSED", question);
 			assertThat(closed.path("answers")).isEqualTo(JSON.readTree("""
-					{"received":100,"expected":100,"counts":{"a":70,"b":30}}"""));
+					{"received":100,"expected":100,"counts":{"k1":{"a":70,"b":30}}}"""));
 			for (int i = 0; i < screens.size(); i++) {
 				JsonNode mine = await(screens.get(i), "QUESTION_CLOSED", question);
 				assertThat(mine.path("result")).isEqualTo(JSON.readTree(
 						i < 70 ? "{\"share\":1.0,\"points\":1000,\"maxPoints\":1000}"
 								: "{\"share\":0.0,\"points\":0,\"maxPoints\":1000}"));
 				assertThat(mine.at("/me/points").asInt()).isEqualTo(i < 70 ? 1000 * number : 0);
-				assertThat(mine.at("/solution/correct/0").asString()).isEqualTo("a");
+				assertThat(mine.at("/solution/k1/0").asString()).isEqualTo("a");
 				assertThat(mine.has("answers")).isFalse();
 			}
 			// Sent again after the closing, as after a lost response; another answer is too late.
@@ -183,9 +183,9 @@ class LiveFlowTest extends LiveTest {
 		advanced(game, "LOBBY", 0);
 
 		for (String body : new String[] { "{\"questionNumber\":1,\"answer\":\"a\"}",
-				"{\"questionNumber\":1,\"answer\":[\"a\"]}", "{\"questionNumber\":1,\"answer\":{\"selected\":\"a\"}}",
-				"{\"questionNumber\":1,\"answer\":{\"selected\":[1]}}",
-				"{\"questionNumber\":1,\"answer\":{\"selected\":[{}]}}", "{\"questionNumber\":\"1\"}",
+				"{\"questionNumber\":1,\"answer\":[\"a\"]}", "{\"questionNumber\":1,\"answer\":{\"k1\":\"a\"}}",
+				"{\"questionNumber\":1,\"answer\":{\"k1\":[1]}}",
+				"{\"questionNumber\":1,\"answer\":{\"k1\":[{}]}}", "{\"questionNumber\":\"1\"}",
 				"{\"questionNumber\":1.5}", "{\"questionNumber\":99999999999}", "null", "{" }) {
 			assertProblem(answer(game, bo.token(), body), 400, "Bad Request", "malformed_request");
 		}
@@ -193,17 +193,17 @@ class LiveFlowTest extends LiveTest {
 				{"status":400,"title":"Bad Request","code":"validation_failed",
 				 "errors":[{"pointer":"/questionNumber","code":"required"},{"pointer":"/answer","code":"required"}]}""");
 		assertInvalid(game, bo, "null", "{\"pointer\":\"/answer\",\"code\":\"required\"}");
-		assertInvalid(game, bo, "{}", "{\"pointer\":\"/answer/selected\",\"code\":\"required\"}");
-		assertInvalid(game, bo, "{\"selected\":[]}",
-				"{\"pointer\":\"/answer/selected\",\"code\":\"too_few\",\"params\":{\"min\":1}}");
-		assertInvalid(game, bo, "{\"selected\":[\"z\"]}",
-				"{\"pointer\":\"/answer/selected/0\",\"code\":\"unknown\"}");
-		assertInvalid(game, bo, "{\"selected\":[\"a\",\"a\"]}",
-				"{\"pointer\":\"/answer/selected/1\",\"code\":\"duplicate\"}");
+		assertInvalid(game, bo, "{}", "{\"pointer\":\"/answer/k1\",\"code\":\"required\"}");
+		assertInvalid(game, bo, "{\"k1\":[]}",
+				"{\"pointer\":\"/answer/k1\",\"code\":\"too_few\",\"params\":{\"min\":1}}");
+		assertInvalid(game, bo, "{\"k1\":[\"z\"]}",
+				"{\"pointer\":\"/answer/k1/0\",\"code\":\"unknown\"}");
+		assertInvalid(game, bo, "{\"k1\":[\"a\",\"a\"]}",
+				"{\"pointer\":\"/answer/k1/1\",\"code\":\"duplicate\"}");
 
 		// Nothing was stored, so a valid answer is still taken. After it, an invalid one is just another one.
 		assertThat(answer(game, bo.token(), selected(1, "a")).statusCode()).isEqualTo(204);
-		assertProblem(answer(game, bo.token(), "{\"questionNumber\":1,\"answer\":{\"selected\":[\"z\"]}}"), 409,
+		assertProblem(answer(game, bo.token(), "{\"questionNumber\":1,\"answer\":{\"k1\":[\"z\"]}}"), 409,
 				"Conflict", "already_answered");
 		assertProblem(answer(game, bo.token(), "{\"questionNumber\":1}"), 409, "Conflict", "already_answered");
 	}
@@ -247,7 +247,7 @@ class LiveFlowTest extends LiveTest {
 		assertThat(screen.state().path("playerCount").asInt()).isEqualTo(2);
 		advanced(game, "LOBBY", 0);
 		assertThat(answer(game, bo.token(), selected(1, "a")).statusCode()).isEqualTo(204);
-		assertThat(screen.stateWhere(s -> s.has("answer")).at("/answer/selected/0").asString()).isEqualTo("a");
+		assertThat(screen.stateWhere(s -> s.has("answer")).at("/answer/k1/0").asString()).isEqualTo("a");
 		JsonNode told = host.stateWhere(s -> s.at("/answers/received").asInt() == 1);
 		assertThat(told.path("answers")).isEqualTo(JSON.readTree("{\"received\":1,\"expected\":2}"));
 

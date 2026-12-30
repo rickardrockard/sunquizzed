@@ -18,7 +18,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import sunquizzed.media.MediaUsers;
-import sunquizzed.questiontype.QuestionValues;
 import sunquizzed.questiontype.Timing;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -29,10 +28,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Repository
 class QuizRepository {
 
-	/** The format of the stored values, see docs/adr/0006-question-types-by-id.md. */
-	private static final int FORMAT = 1;
 	/** The format of a stored design, see docs/adr/0028-the-studio-beside-todays-types.md. */
-	private static final int DESIGN_FORMAT = 2;
+	private static final int FORMAT = 2;
 
 	private final JdbcClient jdbc;
 	private final JsonMapper json;
@@ -99,18 +96,12 @@ class QuizRepository {
 
 	private List<Question> questions(UUID quizId) {
 		return jdbc.sql("""
-				SELECT id, type_id, timing, time_limit_seconds, reading_time_seconds, max_points, block_values, design
+				SELECT id, timing, time_limit_seconds, reading_time_seconds, max_points, design
 				FROM question WHERE quiz_id = ? ORDER BY position""")
 				.param(quizId)
-				.query((row, number) -> {
-					String design = row.getString("design");
-					QuestionValues values = design != null ? new QuestionValues(null, null, null)
-							: json.readValue(row.getString("block_values"), QuestionValues.class);
-					return new Question(row.getObject("id", UUID.class), row.getObject("type_id", UUID.class),
-							timing(row), row.getInt("time_limit_seconds"), row.getInt("reading_time_seconds"), row.getInt("max_points"),
-							values.content(), values.input(), values.scoring(),
-							design == null ? null : json.readTree(design));
-				})
+				.query((row, number) -> new Question(row.getObject("id", UUID.class), timing(row),
+						row.getInt("time_limit_seconds"), row.getInt("reading_time_seconds"), row.getInt("max_points"),
+						json.readTree(row.getString("design"))))
 				.list();
 	}
 
@@ -206,22 +197,20 @@ class QuizRepository {
 	/** Adds the question last. Returns false, and stores nothing, if the id is taken. */
 	boolean insertQuestion(UUID quizId, UUID id, QuizService.NewQuestion question) {
 		return jdbc.sql("""
-				INSERT INTO question (id, quiz_id, position, type_id, timing, time_limit_seconds,
-						reading_time_seconds, max_points, block_values, design, format)
+				INSERT INTO question (id, quiz_id, position, timing, time_limit_seconds, reading_time_seconds,
+						max_points, design, format)
 				VALUES (:id, :quizId,
 						(SELECT coalesce(max(position), 0) + 1 FROM question WHERE quiz_id = :quizId),
-						:typeId, :timing, :timeLimit, :readingTime, :maxPoints, :values::jsonb, :design::jsonb, :format)
+						:timing, :timeLimit, :readingTime, :maxPoints, :design::jsonb, :format)
 				ON CONFLICT (id) DO NOTHING""")
 				.param("id", id)
 				.param("quizId", quizId)
-				.param("typeId", question.typeId())
 				.param("timing", code(question.timing()))
 				.param("timeLimit", question.timeLimitSeconds())
 				.param("readingTime", question.readingTimeSeconds())
 				.param("maxPoints", question.maxPoints())
-				.param("values", text(question.values()))
 				.param("design", text(question.design()))
-				.param("format", format(question))
+				.param("format", FORMAT)
 				.update() == 1;
 	}
 
@@ -229,21 +218,15 @@ class QuizRepository {
 	boolean updateQuestion(UUID quizId, UUID id, QuizService.NewQuestion question) {
 		return jdbc.sql("""
 				UPDATE question
-				SET type_id = ?, timing = ?, time_limit_seconds = ?, reading_time_seconds = ?, max_points = ?,
-						block_values = ?::jsonb, design = ?::jsonb, format = ?
+				SET timing = ?, time_limit_seconds = ?, reading_time_seconds = ?, max_points = ?, design = ?::jsonb
 				WHERE quiz_id = ? AND id = ?""")
-				.params(question.typeId(), code(question.timing()), question.timeLimitSeconds(), question.readingTimeSeconds(),
-						question.maxPoints(), text(question.values()), text(question.design()), format(question), quizId,
-						id)
+				.params(code(question.timing()), question.timeLimitSeconds(), question.readingTimeSeconds(),
+						question.maxPoints(), text(question.design()), quizId, id)
 				.update() == 1;
 	}
 
 	private String text(Object value) {
 		return value == null ? null : json.writeValueAsString(value);
-	}
-
-	private static int format(QuizService.NewQuestion question) {
-		return question.design() == null ? FORMAT : DESIGN_FORMAT;
 	}
 
 	boolean deleteQuestion(UUID quizId, UUID id) {

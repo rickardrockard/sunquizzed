@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ResultRepository {
 
 	/** The format of the stored values. */
-	private static final int FORMAT = 1;
+	private static final int FORMAT = 2;
 
 	private static final TypeReference<List<FinishedGame.Question>> QUESTIONS = new TypeReference<>() {
 	};

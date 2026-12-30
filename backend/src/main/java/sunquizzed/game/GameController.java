@@ -197,6 +197,9 @@ class GameController {
 					errors.add(FieldError.required(at));
 					continue;
 				}
+				if (TextChecks.isBlank(ruling.ask())) {
+					errors.add(FieldError.required(at + "/ask"));
+				}
 				if (TextChecks.isBlank(ruling.key())) {
 					errors.add(FieldError.required(at + "/key"));
 				}

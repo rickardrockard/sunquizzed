@@ -76,7 +76,7 @@ class LogsAndMetricsTest extends LiveTest {
 		call("POST", "/api/games/" + game.pin() + "/answers", player.token(),
 				"{\"questionNumber\":1,\"answer\":{\"text\":\"%s\"}}".formatted(TYPED));
 		call("POST", "/api/games/" + game.pin() + "/answers", player.token(),
-				"{\"questionNumber\":1,\"answer\":{\"selected\":[\"a\"]}}");
+				"{\"questionNumber\":1,\"answer\":{\"k1\":[\"a\"]}}");
 		assertThat(call("POST", "/api/games/" + game.pin() + "/finish", game.host(), null).statusCode())
 				.isEqualTo(204);
 		await(() -> jdbc.sql("SELECT count(*) FROM game").query(Integer.class).single() == 1);

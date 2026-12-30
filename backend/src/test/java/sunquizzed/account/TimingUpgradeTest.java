@@ -100,7 +100,7 @@ class TimingUpgradeTest extends PostgresTest {
 
 		var game = host(anna, QUIZ);
 		// The game holds what the quiz said when it started.
-		json(anna.change("PATCH", "/api/quizzes/" + QUIZ + "?version=2", "{\"timing\":\"none\"}"), 200);
+		json(anna.change("PATCH", "/api/quizzes/" + QUIZ + "?version=3", "{\"timing\":\"none\"}"), 200);
 		var bo = loggedIn("bo");
 		String token = join(bo, game, "Bo");
 		game.advance("LOBBY", 0);
@@ -110,17 +110,19 @@ class TimingUpgradeTest extends PostgresTest {
 			assertThat(question.path("timeLimitMillis").asLong()).isEqualTo(20_000);
 		}
 		clock.advance(Duration.ofSeconds(10));
-		answer(bo, game, token, 1, "a");
+		// The first option, which is the right one, by its new id.
+		answer(bo, game, token, 1, quiz.at("/questions/0/design/asks/0/right/0").asString());
 		game.finish();
 
 		awaitSaved();
 		var mine = json(bo.get("/api/results/played"), 200).path("games").get(0);
 		assertThat(mine.path("points").asInt()).isEqualTo(750);
-		// The questions of this version were saved before the upgrade, and are still read.
 		var detail = json(bo.get("/api/results/played/" + mine.path("gameId").asString()), 200);
 		assertThat(detail.at("/questions/0/points").asInt()).isEqualTo(750);
-		assertThat(jdbc.sql("SELECT count(*) FROM played_quiz").query(Integer.class).single()).isOne();
-		assertThat(jdbc.sql("SELECT questions::text FROM played_quiz").query(String.class).single())
+		// The questions saved before the upgrade are those of a version of their own, and keep
+		// having no timing.
+		assertThat(jdbc.sql("SELECT count(*) FROM played_quiz").query(Integer.class).single()).isEqualTo(2);
+		assertThat(jdbc.sql("SELECT questions::text FROM played_quiz WHERE version = 2").query(String.class).single())
 				.doesNotContain("timing");
 	}
 

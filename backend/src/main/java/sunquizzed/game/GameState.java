@@ -26,22 +26,19 @@ record GameState(long revision, String role, Phase state, String quizTitle, int 
 	}
 
 	/**
-	 * While the question is being read, {@code input} and {@code timeLeftMillis} are left out, and the
-	 * reading time and what is left of it are sent. Only then. Without a time limit, neither it nor
-	 * what is left of it is sent.
-	 *
-	 * <p>A question with a {@code design} has no {@code typeId}, {@code content} or {@code input}; in
-	 * the design, what is not to be seen yet is left out.
+	 * While the question is being read, {@code timeLeftMillis} is left out, and the reading time and
+	 * what is left of it are sent. Only then. Without a time limit, neither it nor what is left of it
+	 * is sent. In the design, what is not to be seen yet is left out.
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Question(UUID typeId, Timing timing, Long timeLimitMillis, Long timeLeftMillis, Long readingTimeMillis,
+	record Question(Timing timing, Long timeLimitMillis, Long timeLeftMillis, Long readingTimeMillis,
 			Long readingTimeLeftMillis, int maxPoints, Integer step, Integer stepCount,
 			QuizCopy.Playback playback,
-			List<JsonNode> content, JsonNode input, JsonNode design) {
+			JsonNode design) {
 
 		Question withDesign(JsonNode other) {
-			return new Question(typeId, timing, timeLimitMillis, timeLeftMillis, readingTimeMillis,
-					readingTimeLeftMillis, maxPoints, step, stepCount, playback, content, input, other);
+			return new Question(timing, timeLimitMillis, timeLeftMillis, readingTimeMillis,
+					readingTimeLeftMillis, maxPoints, step, stepCount, playback, other);
 		}
 	}
 
@@ -71,10 +68,6 @@ record GameState(long revision, String role, Phase state, String quizTitle, int 
 	/** Equal answers that the host rules on as one. Without {@code correct}, they wait for that. */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record Group(String ask, String key, String text, int count, Boolean correct) {
-
-		Group(String key, String text, int count, Boolean correct) {
-			this(null, key, text, count, correct);
-		}
 	}
 
 	record PlayerEntry(UUID id, String nickname, boolean connected) {

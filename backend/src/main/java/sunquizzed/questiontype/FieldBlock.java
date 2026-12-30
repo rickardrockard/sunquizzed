@@ -36,11 +36,6 @@ class FieldBlock implements ContentBlock {
 
 	/** Host types of blocks have only text and files, so no question of them reads a field. */
 	@Override
-	public BlockValue read(JsonNode value, String pointer, ValueReader reader) {
-		throw new IllegalStateException("A field is only in a design");
-	}
-
-	@Override
 	public Set<String> fields() {
 		return Set.of("number", "unit", "list");
 	}
