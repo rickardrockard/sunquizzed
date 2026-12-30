@@ -3,6 +3,9 @@ package sunquizzed.questiontype;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -12,14 +15,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
+import org.flywaydb.core.api.configuration.Configuration;
+import org.flywaydb.core.api.migration.Context;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import db.migration.V30__one_kind_of_question;
 import sunquizzed.error.FieldError;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -507,6 +514,101 @@ class OneKindOfQuestionMigrationTest {
 			db.flyway(null).migrate();
 			assertThat(db.rows("SELECT DISTINCT format::text FROM question")).containsExactly("2");
 		}
+	}
+
+	@Test
+	void aBuiltInTypeThatTheAdministratorHidIsShownAgainForTheHostsTypeThatGoes() throws Exception {
+		try (var db = new Database("26")) {
+			fill(db);
+			String builtIn = "7c1e5a90-3b64-4d2f-9e18-a05d6f2b8c31";
+			db.execute("UPDATE question_type SET hidden = true WHERE id = '" + builtIn + "'");
+
+			db.flyway(null).migrate();
+
+			assertThat(db.one("SELECT concat_ws('|', name, hidden, coalesce(owner_id::text, '-')) FROM question_type "
+					+ "WHERE id = '" + builtIn + "'")).isEqualTo("True or false|f|-");
+			assertThat(db.rows("SELECT id::text FROM question_type WHERE id = '" + LIKE_A_BUILT_IN + "'")).isEmpty();
+		}
+	}
+
+	@Test
+	void theAnswersOfAQuizPlayedManyTimesAreReadOneGameAtATime() throws Exception {
+		try (var db = new Database("26")) {
+			fill(db);
+			for (int i = 0; i < 5; i++) {
+				db.execute("""
+						WITH again AS (
+						  INSERT INTO game SELECT (jsonb_populate_record(game, jsonb_build_object('id', gen_random_uuid()))).*
+						  FROM game WHERE id = '%1$s' RETURNING id)
+						INSERT INTO game_result SELECT (jsonb_populate_record(r, jsonb_build_object('game_id', again.id))).*
+						FROM game_result r, again WHERE r.game_id = '%1$s'""".formatted(GAME));
+			}
+			var most = new AtomicInteger();
+
+			db.connection.setAutoCommit(false);
+			Connection counted = counting(db.connection, most);
+			new V30__one_kind_of_question().migrate(new Context() {
+				@Override
+				public Configuration getConfiguration() {
+					return db.flyway(null).getConfiguration();
+				}
+
+				@Override
+				public Connection getConnection() {
+					return counted;
+				}
+			});
+			db.connection.commit();
+
+			// The two players of one game, of the twelve results of the quiz.
+			assertThat(most).hasValue(2);
+			// Anna's answers of all six games name the new ask.
+			assertThat(db.one("SELECT count(*)::text FROM game_result WHERE strpos(answers::text, '\"k1\"') > 0"
+					+ " AND nickname = 'Anna'")).isEqualTo("6");
+		}
+	}
+
+	/** Notes the most rows of answers that one query has given. */
+	private static Connection counting(Connection connection, AtomicInteger most) {
+		return wrap(Connection.class, connection, (statement, sql) -> {
+			if (!(statement instanceof java.sql.PreparedStatement prepared) || !sql.contains("answers::text")) {
+				return statement;
+			}
+			return wrap(java.sql.PreparedStatement.class, prepared, (result, ignored) -> {
+				if (!(result instanceof java.sql.ResultSet rows)) {
+					return result;
+				}
+				var read = new AtomicInteger();
+				return wrap(java.sql.ResultSet.class, rows, (next, nothing) -> {
+					if (Boolean.TRUE.equals(next)) {
+						most.accumulateAndGet(read.incrementAndGet(), Math::max);
+					}
+					return next;
+				}, "next");
+			}, "executeQuery");
+		}, "prepareStatement");
+	}
+
+	private interface Change {
+
+		Object of(Object returned, String firstArgument);
+	}
+
+	/** The same object, but for what one of its methods returns. */
+	private static <T> T wrap(Class<T> type, T target, Change change, String method) {
+		InvocationHandler handler = (proxy, called, arguments) -> {
+			try {
+				Object returned = called.invoke(target, arguments);
+				if (!called.getName().equals(method)) {
+					return returned;
+				}
+				return change.of(returned, arguments == null ? "" : String.valueOf(arguments[0]));
+			}
+			catch (InvocationTargetException failure) {
+				throw failure.getCause();
+			}
+		};
+		return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] { type }, handler));
 	}
 
 	private static List<String> everything(Database db) throws SQLException {
