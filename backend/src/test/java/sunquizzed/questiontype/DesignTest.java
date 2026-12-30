@@ -175,6 +175,21 @@ class DesignTest {
 	}
 
 	@Test
+	void withSeveralAsksTheLeastRightDecides() {
+		AskKind given = new ClickAsk() {
+			@Override
+			public double share(JsonNode ask, JsonNode answer) {
+				return answer.asDouble();
+			}
+		};
+		var two = new Asks(JSON, Map.of(), List.of(given));
+		var design = json("{\"asks\":[{\"id\":\"k1\",\"do\":\"click\"},{\"id\":\"k2\",\"do\":\"click\"}]}");
+		var answer = new Answer(json("{\"k1\":0.8,\"k2\":0.3}"), Duration.ZERO, 0, null);
+
+		assertThat(two.judge(design, List.of(answer))).containsExactly(new Verdict(0.3));
+	}
+
+	@Test
 	void answersSolutionAndCountsAreInTheOrderOfTheDesign() {
 		JsonNode both = answer("many", "{\"k1\":[\"b5\",\"b3\"]}");
 
