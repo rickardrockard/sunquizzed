@@ -1,0 +1,15 @@
+# Sourced by start-keycloak, and part of the script that "keycloak-update" of the app's image
+# prints: sets what realm-settings, read from standard input, says, in the realm named $1.
+apply_realm_settings() {
+    local realm=$1 line action settings=() actions=()
+    while read -r line; do
+        case $line in
+            [a-z]*) settings+=(-s "$line") ;;
+            -*) actions+=("${line#-}") ;;
+        esac
+    done
+    kc update "realms/$realm" "${settings[@]}" < /dev/null
+    for action in "${actions[@]}"; do
+        kc update "authentication/required-actions/$action" -r "$realm" -s enabled=false < /dev/null
+    done
+}
