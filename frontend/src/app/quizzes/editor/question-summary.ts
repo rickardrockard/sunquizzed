@@ -172,7 +172,7 @@ export class QuestionSummary {
     return {
       shown: all.filter((block) => !ask.blocks.includes(block.id)),
       chosen: all.filter((block) => ask.blocks.includes(block.id)),
-      right: ask.right ?? [],
+      right: (ask.right ?? []) as string[],
     };
   });
 

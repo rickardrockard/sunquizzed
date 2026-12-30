@@ -45,8 +45,7 @@
 }
 .tool,
 .rightb,
-.pic,
-.seg button {
+.pic {
   font: inherit;
   cursor: pointer;
 }
@@ -180,25 +179,6 @@ textarea.input {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-medium);
   background: var(--color-accent-wash);
-}
-.seg {
-  display: inline-flex;
-  overflow: hidden;
-  border: var(--border-width) solid var(--color-edge);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-}
-.seg button {
-  min-height: 2.75rem;
-  padding: var(--space-1) var(--space-4);
-  border: 0;
-  background: transparent;
-  color: var(--color-ink);
-  font-weight: var(--font-weight-strong);
-}
-.seg button[aria-pressed='true'] {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
 }
 .more {
   display: flex;

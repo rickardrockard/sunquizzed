@@ -230,8 +230,7 @@ export function pinRight({ right, full, none }: PinAsk, points: number): Target 
     return right;
   }
   const near = distance(full, 1, DISTANCE.full);
-  const far =
-    points > 0 && points < PARTLY_FROM ? near : distance(none, near ?? 1, DISTANCE.none);
+  const far = points > 0 && points < PARTLY_FROM ? near : distance(none, near ?? 1, DISTANCE.none);
   const name = right.name?.trim();
   return name && near !== null && far !== null
     ? { lat: right.lat, lon: right.lon, name, full: near, none: far }
@@ -333,9 +332,7 @@ export function previewDesign(model: Model): Design {
         return stored(block);
       }
       if (block.block === 'text') {
-        return text.trim()
-          ? { id, block: 'text', text: text.trim() }
-          : { id, block: 'text' };
+        return text.trim() ? { id, block: 'text', text: text.trim() } : { id, block: 'text' };
       }
       return file ? { id, block: 'media', file, width, height } : { id, block: 'media' };
     },

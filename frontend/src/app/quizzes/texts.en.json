@@ -350,7 +350,12 @@
       "again": "Try again",
       "sent": "The answer has arrived.",
       "send": "Send the answer",
-      "press": "Click an answer"
+      "press": "Click an answer",
+      "near": "Close!",
+      "distance": "{{distance}} km from {{name}}.",
+      "pinIn": "Your pin is in {{name}}.",
+      "pinSea": "Your pin is in no country.",
+      "place": "Place the pin on the map"
     },
     "add": "Add",
     "addOther": "Other",
@@ -382,7 +387,7 @@
       "pressArea": "the country or region",
       "pressPlace": "the place",
       "point": "The place on the map",
-      "failed": "The map’s data could not be fetched.",
+      "failed": "The countries and names could not be fetched.",
       "marks": "Marked on the map",
       "unmark": "Unmark {{name}}",
       "marksSay": "Players see what is marked, but no names of it until the answer is shown.",

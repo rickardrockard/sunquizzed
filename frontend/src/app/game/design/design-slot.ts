@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Icon } from '../../ui/icon';
-import { Design, DesignAnswer } from './design';
+import { Design, DesignAnswer, DesignSolution } from './design';
 import type { DesignView } from './design-view';
 
 /**
@@ -51,7 +51,7 @@ export class DesignSlot {
   readonly answer = input<DesignAnswer | null>(null);
   readonly locked = input(false);
   readonly sent = input(false);
-  readonly solution = input<DesignAnswer>();
+  readonly solution = input<DesignSolution>();
   readonly choose = output<DesignAnswer>();
 
   protected readonly failed = signal(false);

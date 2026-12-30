@@ -4,6 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import en from '../../../../public/i18n/en.json';
 import { DesignView } from '../../game/design/design-view';
+import { MapData } from '../../map/map-data';
+import { MapView } from '../../map/map-view';
 import {
   answer,
   button,
@@ -105,6 +107,16 @@ async function start(url = 'new', types: object[] = [trueFalse], ...questions: o
   await open(`/quizzes/q1/studio/${url}`);
   await until(() => request('GET', QUIZ).flush(quiz(7, ...questions)));
   await answer('GET', '/api/question-types', { questionTypes: types });
+}
+
+/** Adds a block from the menu of an area, by default the first. */
+async function add(what: string, area = 0) {
+  page.querySelectorAll<HTMLButtonElement>('app-block-menu .add')[area].click();
+  await render();
+  [...page.querySelectorAll<HTMLButtonElement>('[role=menuitem]')]
+    .find((item) => item.querySelector('strong')!.textContent!.trim() === what)!
+    .click();
+  await render();
 }
 
 /** The card of a suggestion, by its name. */
@@ -246,7 +258,7 @@ describe('The studio', () => {
     page.querySelector<HTMLInputElement>('[role=switch]')!.click();
     await render();
     expect(todo()).toContain(studio.todo.answers);
-    await press(studio.addAnswer);
+    await add(studio.addText);
     await write(0, 'Yes');
     await press(studio.addAnswer);
     await write(1, 'No');
@@ -400,7 +412,7 @@ describe('The studio', () => {
     await begin(studio.empty);
     page.querySelector<HTMLInputElement>('[role=switch]')!.click();
     await render();
-    await press(studio.addAnswer);
+    await add(studio.addText);
     await write(0, 'Secret one');
     await press(studio.addAnswer);
     await write(1, 'Secret two');
@@ -559,5 +571,269 @@ describe('The studio', () => {
     await answer('GET', QUIZ, quiz(7));
     await answer('GET', '/api/question-types', { questionTypes: [] });
     expect(page.textContent).toContain(studio.startWith);
+  });
+});
+
+const PIN = '6bb34e90-1363-486d-a292-ede9e9421bfa';
+const pinType = {
+  id: PIN,
+  name: 'Pin on the map',
+  own: false,
+  hidden: false,
+  design: {
+    rows: [
+      [{ id: 'a1', blocks: [{ id: 'b1', block: 'text' }] }],
+      [
+        {
+          id: 'a2',
+          blocks: [
+            {
+              id: 'b2',
+              block: 'map',
+              view: { west: -180, south: -60, east: 180, north: 80 },
+              layers: ['borders'],
+            },
+          ],
+        },
+      ],
+    ],
+    asks: [{ id: 'k1', do: 'pin', blocks: ['b2'] }],
+  },
+};
+
+const BURKINA = { west: -6, south: 9, east: 3, north: 16 };
+const found = { area: 'BF', name: 'Burkina Faso', box: BURKINA, within: null };
+
+/** What the map's files would answer. */
+const mapData = {
+  load: () => Promise.resolve(),
+  areas: () => [{ id: 'BF', name: 'Burkina Faso', box: BURKINA }],
+  areaAt: ({ lat, lon }: { lat: number; lon: number }) =>
+    lon >= BURKINA.west && lon <= BURKINA.east && lat >= BURKINA.south && lat <= BURKINA.north
+      ? { id: 'BF', name: 'Burkina Faso', box: BURKINA }
+      : null,
+  search: (text: string) => Promise.resolve(text.startsWith('Bur') ? [found] : []),
+};
+
+async function startMap(url = 'new', ...questions: object[]) {
+  TestBed.overrideProvider(MapData, { useValue: mapData });
+  await start(url, [pinType], ...questions);
+}
+
+async function find(text: string) {
+  const field = page.querySelector<HTMLInputElement>('.find')!;
+  field.value = text;
+  field.dispatchEvent(new Event('input'));
+  await render();
+}
+
+async function choose(name: string) {
+  [...page.querySelectorAll<HTMLButtonElement>('.found button')]
+    .find((hit) => hit.textContent!.includes(name))!
+    .click();
+  await render();
+}
+
+async function pressMap(lat: number, lon: number) {
+  const map = fixture.debugElement.query(By.css('app-studio-map app-map'));
+  (map.componentInstance as MapView).pressed.emit({ lat, lon });
+  await render();
+}
+
+async function input(selector: string, value: string) {
+  const field = page.querySelector<HTMLInputElement>(selector)!;
+  field.value = value;
+  field.dispatchEvent(new Event('input'));
+  await render();
+}
+
+/** Answers on the preview's phone and waits for it to close the question. */
+async function tryPin(lat: number, lon: number) {
+  phone().choose.emit({ [phone().design().asks[0].id]: { lat, lon } });
+  await render();
+  page.querySelector<HTMLButtonElement>('.mob .send')!.click();
+  await render();
+  await new Promise((resolve) => setTimeout(resolve, CLOSES_AFTER + 50));
+  await render();
+}
+
+describe('A map in the studio', () => {
+  it('asks where Burkina Faso is, with a sentence and a search', async () => {
+    await startMap();
+    await begin(texts.questionType[PIN].name);
+    await write(0, 'Where is Burkina Faso?');
+    expect(todo()).toContain(studio.todo.pin);
+    await find('Bur');
+    await choose('Burkina Faso');
+    expect(todo()).toContain(studio.ready);
+    expect(page.textContent).toContain(studio.map.insideOnly);
+
+    const sent = await sentQuestion();
+    const { rows, asks } = sent.request.body.design;
+    const [map] = rows[1][0].blocks;
+    expect(map).toEqual({
+      id: map.id,
+      block: 'map',
+      view: { west: -180, south: -60, east: 180, north: 80 },
+      layers: ['borders'],
+    });
+    expect(asks).toEqual([
+      { id: expect.any(String), do: 'pin', blocks: [map.id], right: { area: 'BF' } },
+    ]);
+    await saved(sent);
+    // A layout that exists is not made again.
+  });
+
+  it('marks a country and asks what it is, without its name for players', async () => {
+    await startMap();
+    await begin(studio.empty);
+    await add(studio.addText);
+    await write(0, 'Which country is marked?');
+    await add(studio.addMap);
+    await find('Bur');
+    await choose('Burkina Faso');
+    expect(page.querySelector('.marks-say')!.textContent).toContain(studio.map.marksSay);
+
+    await press(studio.areaUnder);
+    page.querySelectorAll<HTMLInputElement>('app-studio-areas [role=switch]')[1].click();
+    await render();
+    await add(studio.addText, 1);
+    await write(1, 'Burkina Faso');
+    await press(studio.addAnswer);
+    await write(2, 'Mali');
+    await markRight('A');
+
+    const sent = await sentQuestion();
+    const { rows, asks } = sent.request.body.design;
+    expect(rows[0][0].blocks[1].marks).toEqual([{ area: 'BF' }]);
+    expect(asks[0]).toMatchObject({ do: 'click', blocks: rows[1][0].blocks.map((b: any) => b.id) });
+    await saved(sent);
+    await answer('POST', '/api/question-types', { code: 'too_many_question_types' }, 409);
+
+    // A press on what is marked takes the mark away.
+    await press(studio.keepChanging);
+    await pressMap(12, -1.5);
+    expect(page.querySelector('.marks')).toBeNull();
+  });
+
+  it('takes a place with its two distances, and only one when a part of a point is none', async () => {
+    await startMap();
+    await begin(texts.questionType[PIN].name);
+    await write(0, 'Where is it?');
+    await press(studio.map.pressPlace);
+    await pressMap(42.123456, 23.3);
+    expect(page.querySelector<HTMLInputElement>('.full')!.value).toBe('50');
+    expect(page.querySelector<HTMLInputElement>('.none')!.value).toBe('1000');
+    await input('.place-name', 'Sofia');
+    await input('.none', '20');
+    expect(todo()).toContain(studio.todo.distances);
+    expect(page.querySelector('.none')!.getAttribute('aria-invalid')).toBe('true');
+
+    await input('#points', '1');
+    expect(page.querySelector('.none')).toBeNull();
+    const sent = await sentQuestion();
+    expect(sent.request.body.design.asks[0].right).toEqual({
+      lat: 42.1235,
+      lon: 23.3,
+      name: 'Sofia',
+      full: 50,
+      none: 50,
+    });
+    await saved(sent);
+  });
+
+  it('lets a pin be tried in the preview: inside counts, outside does not', async () => {
+    await startMap();
+    await begin(texts.questionType[PIN].name);
+    await write(0, 'Where is Burkina Faso?');
+    await find('Bur');
+    await choose('Burkina Faso');
+
+    await tryPin(12, -1.5);
+    expect(page.querySelector('.mob .bottom')!.textContent).toContain(studio.preview.right);
+    await press(studio.preview.again);
+    await tryPin(12, 4);
+    expect(page.querySelector('.mob .bottom')!.textContent).toContain(studio.preview.wrong);
+    expect(page.querySelector('.mob .bottom')!.textContent).toContain(studio.preview.pinSea);
+  });
+
+  it('gives a part of the points for a pin near a place, rounded down', async () => {
+    await startMap();
+    await begin(texts.questionType[PIN].name);
+    await press(studio.map.pressPlace);
+    await pressMap(42, 23);
+    await input('.none', '150');
+
+    // 0.9 degrees of latitude is about 100 km: half way from 50 to 150.
+    await tryPin(42.9, 23);
+    const text = page.querySelector('.mob .bottom')!.textContent!;
+    expect(text).toContain(studio.preview.near);
+    expect(text).toContain('100 km');
+    expect(text).toContain('429');
+  });
+
+  it('opens a saved map question and sends it back as it was', async () => {
+    const design = structuredClone(pinType.design) as any;
+    design.rows[0][0].blocks[0].text = 'Where?';
+    design.rows[1][0].blocks[0].marks = [{ lat: 1, lon: 2, name: 'Here' }];
+    design.asks[0].right = { area: 'BF' };
+    await startMap('one', { ...stored, design });
+    expect(page.querySelector('.answer')!.textContent).toContain('Burkina Faso');
+
+    await write(0, 'Where now?');
+    const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+    expect(sent.request.body.design).toEqual({
+      ...design,
+      rows: [
+        [{ id: 'a1', blocks: [{ id: 'b1', block: 'text', text: 'Where now?' }] }],
+        design.rows[1],
+      ],
+    });
+    await saved(sent);
+  });
+
+  it('does not open a design that this version cannot show', async () => {
+    const design = structuredClone(pinType.design);
+    design.asks[0].do = 'drag';
+    await startMap('one', { ...stored, design });
+    expect(page.textContent).toContain(studio.missing);
+  });
+
+  it('asks one thing only, and gives back what that takes away', async () => {
+    await start();
+    await begin(en.questionType[TRUE_FALSE].name);
+    await markRight('A');
+    await add(studio.addMap, 1);
+    const switches = () => [
+      ...page.querySelectorAll<HTMLInputElement>('app-studio-areas label > [role=switch]'),
+    ];
+    switches()[1].click();
+    await render();
+    expect(switches().map((s) => s.checked)).toEqual([false, true, false]);
+    expect(page.querySelector('.toast')!.textContent).toContain(studio.oneAsk);
+
+    await press(studio.undo);
+    expect(rightButton('A').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('has a menu of blocks that works with the keyboard', async () => {
+    await start();
+    await begin(studio.empty);
+    const button = page.querySelector<HTMLButtonElement>('app-block-menu .add')!;
+    button.click();
+    await render();
+    const items = [...page.querySelectorAll<HTMLElement>('[role=menuitem]')];
+    expect(document.activeElement).toBe(items[0]);
+    const key = async (name: string) => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: name, bubbles: true }),
+      );
+      await render();
+    };
+    await key('ArrowUp');
+    expect(document.activeElement).toBe(items[2]);
+    await key('Escape');
+    expect(page.querySelector('[role=menu]')).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 });

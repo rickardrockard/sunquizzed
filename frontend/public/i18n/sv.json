@@ -1115,7 +1115,12 @@
       "again": "Prova igen",
       "sent": "Svaret är framme.",
       "send": "Skicka svaret",
-      "press": "Klicka på ett svar"
+      "press": "Klicka på ett svar",
+      "near": "Nära!",
+      "distance": "{{distance}} km från {{name}}.",
+      "pinIn": "Din nål sitter i {{name}}.",
+      "pinSea": "Din nål sitter inte i något land.",
+      "place": "Sätt nålen på kartan"
     },
     "add": "Lägg till",
     "addOther": "Annat",
@@ -1147,7 +1152,7 @@
       "pressArea": "landet eller regionen",
       "pressPlace": "platsen",
       "point": "Platsen på kartan",
-      "failed": "Kartans uppgifter kunde inte hämtas.",
+      "failed": "Länderna och namnen kunde inte hämtas.",
       "marks": "Markerat på kartan",
       "unmark": "Avmarkera {{name}}",
       "marksSay": "Spelarna ser det markerade, men inga namn på det förrän svaret visas.",

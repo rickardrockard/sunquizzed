@@ -1,8 +1,8 @@
-import { Component, computed, effect, inject, input, linkedSignal, model, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, model, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MapView } from '../../map/map';
+import { MapView } from '../../map/map-view';
 import type { Found, MapBlock, Pin, Target, View } from '../../map/map';
-import { MapData } from '../../map/map-data';
+import { MapData, countryOf } from '../../map/map-data';
 import { Icon } from '../../ui/icon';
 import {
   DISTANCE,
@@ -49,9 +49,6 @@ const LAYERS = [
   { id: 'around', name: 'studio.map.layer.around' },
 ];
 
-/** A region's id has a dash, after its country's. */
-const countryOf = (area: string) => (area.includes('-') ? area.split('-')[0] : null);
-
 const round = (value: number, decimals: number) => Number(value.toFixed(decimals));
 
 /** A view within what the server takes. */
@@ -79,7 +76,7 @@ const inside = (view: View, { west, south, east, north }: View) => {
   selector: 'app-studio-map',
   imports: [Icon, MapView, TranslatePipe],
   templateUrl: './map-panel.html',
-  styleUrl: './map-panel.css',
+  styleUrls: ['./map-panel.css', './seg.css'],
 })
 export class StudioMap {
   readonly design = model.required<Model>();
@@ -95,10 +92,14 @@ export class StudioMap {
   protected readonly parts = PARTS;
   protected readonly distance = DISTANCE;
   protected readonly maxPlace = MAX_PLACE;
+  private readonly asksRegion = computed(() => {
+    const targets = [this.ask()?.right, ...this.marks()];
+    return targets.some((target) => target && 'area' in target && countryOf(target.area));
+  });
   protected readonly partly = computed(() => this.points() === 0 || this.points() >= PARTLY_FROM);
 
-  private readonly block = computed(
-    () => blocks(this.design()).find((block) => block.id === this.blockId())!,
+  private readonly block = computed(() =>
+    blocks(this.design()).find((block) => block.id === this.blockId())!,
   );
   protected readonly settings = computed(() => this.block().map!);
   protected readonly shown = computed(() => mapBlock(this.settings()));
@@ -151,22 +152,30 @@ export class StudioMap {
 
   protected readonly written = signal('');
   protected readonly found = signal<Found[] | null>(null);
-  /** The names of areas that have been found or pressed. */
-  private readonly names = linkedSignal<string | undefined, Map<string, string>>({
-    source: this.language,
-    computation: () => new Map(),
-  });
+  /** Whether the names of all regions are here: a saved question has only their ids. */
+  private readonly named = signal(false);
 
   constructor() {
-    effect((onCleanup) => {
+    effect(() => {
       this.attempt();
       const country = this.settings().country;
-      let current = true;
-      onCleanup(() => (current = false));
       this.data.load(country).then(
-        () => current && this.state.set('ready'),
-        () => current && this.state.set('failed'),
+        () => this.state.set('ready'),
+        () => this.state.set('failed'),
       );
+    });
+    effect(() => {
+      this.attempt();
+      if (this.asksRegion()) {
+        this.data.loadRegionNames().then(
+          () => this.named.set(true),
+          () => this.state.set('failed'),
+        );
+      }
+      // For a press on a town.
+      if (this.press() === 'place') {
+        this.data.loadPlaces().catch(() => this.state.set('failed'));
+      }
     });
   }
 
@@ -179,11 +188,12 @@ export class StudioMap {
     if (!('area' in target)) {
       return target.name ?? '';
     }
-    return (
-      this.countries().find((country) => country.id === target.area)?.name ??
-      this.names().get(target.area) ??
-      target.area
-    );
+    if (!countryOf(target.area)) {
+      return this.countries().find((country) => country.id === target.area)?.name ?? target.area;
+    }
+    this.language();
+    const found = this.named() && this.data.regionNames().find(([id]) => id === target.area);
+    return found ? this.data.name({ sv: found[1], en: found[2] }) : target.area;
   }
 
   protected search(text: string): void {
@@ -208,9 +218,6 @@ export class StudioMap {
       'area' in found
         ? { area: found.area }
         : { lat: round(found.lat, 4), lon: round(found.lon, 4), name: found.name };
-    if ('area' in target) {
-      this.remember(target.area, found.name);
-    }
     this.choose(target, found.box);
     this.written.set('');
     this.found.set(null);
@@ -237,19 +244,29 @@ export class StudioMap {
           this.data.areaAt(pin))
         : null;
     if (area) {
-      this.remember(area.id, area.name);
       this.choose({ area: area.id });
-    } else {
-      this.choose({
-        lat: round(pin.lat, 4),
-        lon: round(pin.lon, 4),
-        name: this.translate.instant('studio.map.point'),
-      });
+      return;
     }
+    const town = this.townAt(pin);
+    this.choose({
+      lat: town?.lat ?? round(pin.lat, 4),
+      lon: town?.lon ?? round(pin.lon, 4),
+      name: town ? this.data.name(town) : this.translate.instant('studio.map.point'),
+    });
   }
 
-  private remember(area: string, name: string): void {
-    this.names.update((names) => new Map(names).set(area, name));
+  /** The largest of the drawn towns at the pin. */
+  private townAt({ lat, lon }: Pin) {
+    const { view, layers } = this.shown();
+    if (!layers.includes('towns') && !layers.includes('capitals')) {
+      return undefined;
+    }
+    const near = (view.east - view.west) * 0.015;
+    return this.data
+      .places()
+      .filter((town) => layers.includes('towns') || town.capital)
+      .filter((town) => Math.hypot(town.lat - lat, town.lon - lon) < near)
+      .sort((a, b) => b.people - a.people)[0];
   }
 
   private alike(mark: Target, other: Target): boolean {
@@ -346,8 +363,9 @@ export class StudioMap {
       delete map.country;
     });
     void this.data.load(country.id).then(
-      // Only if the host has not chosen something else meanwhile.
+      // Only a country with regions is named in the map, and only if nothing else was chosen.
       () =>
+        this.data.regions(country.id).length > 1 &&
         same(this.settings().view, view) &&
         this.change((map) => {
           map.country = country.id;

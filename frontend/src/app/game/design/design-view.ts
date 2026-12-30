@@ -13,7 +13,15 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
 import { MediaImage } from '../blocks/media-image';
-import { Area, Ask, Design, DesignAnswer, DesignBlock, DesignCounts } from './design';
+import {
+  Area,
+  Ask,
+  Design,
+  DesignAnswer,
+  DesignBlock,
+  DesignCounts,
+  DesignSolution,
+} from './design';
 import { ACTS, BLOCKS } from './registry';
 
 /** Which size of text: by the length of the longest, up to the first of these, the second, or more. */
@@ -151,7 +159,7 @@ export class DesignView {
   /** The server has the answer. */
   readonly sent = input(false);
   /** Once the question is closed. */
-  readonly solution = input<DesignAnswer>();
+  readonly solution = input<DesignSolution>();
   readonly counts = input<DesignCounts>();
   /** How many players answered. */
   readonly total = input(0);
@@ -180,8 +188,11 @@ export class DesignView {
           const ask = asks.find(
             (ask) => Object.hasOwn(ACTS, ask.do) && ask.blocks.includes(block.id),
           );
-          const chosen = !!ask && !!answer?.[ask.id]?.includes(block.id);
-          const right = ask && solution ? !!solution[ask.id]?.includes(block.id) : null;
+          const chosen = !!ask && !!(answer?.[ask.id] as string[] | undefined)?.includes(block.id);
+          const right =
+            ask && solution
+              ? !!(solution[ask.id] as string[] | undefined)?.includes(block.id)
+              : null;
           const count = ask && counts ? (counts[ask.id]?.[block.id] ?? 0) : null;
           return {
             block,

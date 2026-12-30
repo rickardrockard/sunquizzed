@@ -1,13 +1,23 @@
 @let at = blockId();
 @if (ask(); as ask) {
-  <div class="seg" role="group" [attr.aria-label]="'studio.map.choose' | translate">
+  <div class="ask" role="group" [attr.aria-label]="'studio.map.choose' | translate">
     <span class="strong">{{ 'studio.map.choose' | translate }}</span>
-    <button type="button" [attr.aria-pressed]="choosing() === 'right'" (click)="choosing.set('right')">
-      {{ 'studio.map.right' | translate }}
-    </button>
-    <button type="button" [attr.aria-pressed]="choosing() === 'mark'" (click)="choosing.set('mark')">
-      {{ 'studio.map.mark' | translate }}
-    </button>
+    <span class="seg">
+      <button
+        type="button"
+        [attr.aria-pressed]="choosing() === 'right'"
+        (click)="choosing.set('right')"
+      >
+        {{ 'studio.map.right' | translate }}
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="choosing() === 'mark'"
+        (click)="choosing.set('mark')"
+      >
+        {{ 'studio.map.mark' | translate }}
+      </button>
+    </span>
   </div>
   @if (ask.right; as right) {
     <div class="answer">
@@ -81,7 +91,9 @@
           <strong>{{ hit.name }}</strong>
           <span class="small soft">{{ hit.within }}</span>
           @if (isMarked(hit)) {
-            <span class="small"><app-icon name="check" />{{ 'studio.map.marked' | translate }}</span>
+            <span class="small"
+              ><app-icon name="check" />{{ 'studio.map.marked' | translate }}</span
+            >
           }
         </button>
       </li>
@@ -94,24 +106,18 @@
   </p>
 </div>
 
-<div class="seg" role="group" [attr.aria-label]="'studio.map.press' | translate">
+<div class="ask" role="group" [attr.aria-label]="'studio.map.press' | translate">
   <span class="strong">{{ 'studio.map.press' | translate }}</span>
-  <button type="button" [attr.aria-pressed]="press() === 'area'" (click)="press.set('area')">
-    {{ 'studio.map.pressArea' | translate }}
-  </button>
-  <button type="button" [attr.aria-pressed]="press() === 'place'" (click)="press.set('place')">
-    {{ 'studio.map.pressPlace' | translate }}
-  </button>
+  <span class="seg">
+    <button type="button" [attr.aria-pressed]="press() === 'area'" (click)="press.set('area')">
+      {{ 'studio.map.pressArea' | translate }}
+    </button>
+    <button type="button" [attr.aria-pressed]="press() === 'place'" (click)="press.set('place')">
+      {{ 'studio.map.pressPlace' | translate }}
+    </button>
+  </span>
 </div>
 
-@if (state() === 'failed') {
-  <p class="banner error" role="alert">
-    <app-icon name="alert" /><span>{{ 'studio.map.failed' | translate }}</span>
-  </p>
-  <button type="button" class="button retry" (click)="retry()">
-    {{ 'errors.retry' | translate }}
-  </button>
-}
 <div class="map">
   <app-map
     use="press"
@@ -165,6 +171,14 @@
   <p class="small soft">{{ 'studio.map.orMove' | translate }}</p>
 </div>
 
+@if (state() === 'failed') {
+  <p class="banner error" role="alert">
+    <app-icon name="alert" /><span>{{ 'studio.map.failed' | translate }}</span>
+  </p>
+  <button type="button" class="button retry" (click)="retry()">
+    {{ 'errors.retry' | translate }}
+  </button>
+}
 <div class="drawn">
   <p class="label" [id]="'draw-' + at">{{ 'studio.map.draw' | translate }}</p>
   <div class="chips" role="group" [attr.aria-labelledby]="'draw-' + at">

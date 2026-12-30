@@ -45,7 +45,7 @@ type What = 'answer' | 'text' | 'picture' | 'map';
   selector: 'app-studio-areas',
   imports: [AnswerMark, BlockMenu, Icon, StudioMap, TranslatePipe],
   templateUrl: './areas.html',
-  styleUrls: ['./areas.css', './switch.css'],
+  styleUrls: ['./areas.css', './seg.css', './switch.css'],
 })
 export class StudioAreas {
   readonly design = model.required<Model>();
@@ -67,12 +67,7 @@ export class StudioAreas {
 
   protected readonly all = computed(() => areas(this.design()));
   private readonly picked = computed(() => clicks(this.design()));
-  protected readonly lastClick = computed(
-    () =>
-      this.all()
-        .filter(picksIn)
-        .at(-1)?.id,
-  );
+  protected readonly lastClick = computed(() => this.all().filter(picksIn).at(-1)?.id);
   protected readonly fullAreas = computed(() => this.all().length >= MAX.areas);
   protected readonly fullBlocks = computed(() => blocks(this.design()).length >= MAX.blocks);
   /** Nothing is marked although there is something to mark: the buttons are pointed out. */
