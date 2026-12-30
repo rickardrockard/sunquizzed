@@ -104,6 +104,12 @@ Decided by the user (2026-12-30). At the same time, turn on "Private vulnerabili
 - `hosting/backup.sh` and `restore.sh` (all rare): neither compares `--postgres` with the app's `DB_HOST`, so a wrong name goes unnoticed if that server has the same databases; a nightly backup that runs during a restore can save a half restored database as a good one; and a restore drops a database before its dump is restored, so that after a failure only the backup is left.
 - From a review: with Compose, a restarted backend can give about 3 s of extra 502, on hosts whose DNS is slow to say no to unknown names (the one image is not affected); and if a later Keycloak leaves `bruteForceProtected` out of its answer, the log would wrongly say that the lock is off (`KeycloakDiagnosis.checkClient`).
 - **Try a quiz** (asked for by the user, 2026-12-30): the host opens a preview of a quiz that they made and plays it as a player would, alone, without a PIN and with nothing saved. Seeing the host's screen beside the player's may be part of it. Playing alone, below, needs much of the same.
+- A Keycloak that serves other apps too (the user's choice, 2026-12-30; read in the code, not tried). The guide should say what this means, and `hosting/restore.sh` should be able to restore the realm `sunquizzed` alone:
+  - Keycloak must run under `/auth` for all of its apps, as our nginx and backend have that path built in, and without `KC_HOSTNAME`.
+  - A restore replaces Keycloak's whole database, so it takes the users of the other apps back too.
+  - A public address of Keycloak's own passes our gate for registration: its proxy should let through only the other apps' realms and `/auth/resources/`.
+  - Our extension for the language counts in every realm.
+- The first run of GitHub's checks (2026-12-30) failed in `images`: Compose there does not print what the hook of `settings-check` writes, only that it failed, so the test that looks for the names in the output of `up` fails. The refusal itself works, and the log has the names.
 - Licenses and icon, before images are published:
   - `scripts/ci/image_licenses.py` passes a jar under the EPL if its header is written `EPL-2.0` in capitals or is missing, and an AGPL jar that also holds an MIT text. It does not look at the packages in the browser bundle.
   - `hosting/NOTICE` could name https://snapshot.debian.org, which keeps old versions of the packages. Whether pointing to others' servers for the source of the GPL parts is enough is not beyond doubt.
