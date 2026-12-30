@@ -1,6 +1,8 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, inject } from '@angular/core';
 import { LanguageChoice } from './language-choice';
 import { keyDistance, scrollerOf } from './scroll';
+import { InfoApi } from '../info/info-api';
+import { AppVersion } from './version';
 
 /** How far an arrow key scrolls. */
 const LINE = 40;
@@ -44,7 +46,7 @@ function overflows(bar: Element | null): boolean {
  */
 @Component({
   selector: 'app-shell',
-  imports: [LanguageChoice],
+  imports: [AppVersion, LanguageChoice],
   template: `
     <div class="body">
       <header class="topbar">
@@ -54,7 +56,10 @@ function overflows(bar: Element | null): boolean {
         </div>
       </header>
       <div class="content">
-        <main class="page"><ng-content /></main>
+        <main class="page">
+          <ng-content />
+          <app-version [version]="info.hasValue() ? info.value().version : undefined" />
+        </main>
       </div>
     </div>
     <footer class="foot">
@@ -72,6 +77,8 @@ function overflows(bar: Element | null): boolean {
   },
 })
 export class Shell {
+  /** Asked for anew by each page, so that an update is seen without loading the app again. */
+  protected readonly info = inject(InfoApi).appInfo();
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   /** Null at the top of the page. */
   private place: Place | null = null;

@@ -27,10 +27,12 @@ import { lastLogout } from '../play/join-draft';
 import { Dialog } from '../ui/dialog';
 import { Icon } from '../ui/icon';
 import { LanguageChoice } from '../ui/language-choice';
+import { AppVersion } from '../ui/version';
 
 @Component({
   selector: 'app-start-page',
   imports: [
+    AppVersion,
     Dialog,
     LanguageChoice,
     Icon,
