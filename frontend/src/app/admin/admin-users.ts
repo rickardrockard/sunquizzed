@@ -42,6 +42,11 @@ import { AdminUserDialog, Owned } from './admin-user-dialog';
           @for (row of rows(); track row.user.id) {
             <li class="card stack tight" [attr.data-user]="row.user.id">
               <h3 class="verbatim">{{ nameOf(row.user) }}</h3>
+              @if (row.user.administrator) {
+                <p class="tag small">
+                  <app-icon name="check" />{{ 'admin.users.administrator' | translate }}
+                </p>
+              }
               @if (row.user.email; as email) {
                 <p class="email">{{ email }}</p>
               }
@@ -98,6 +103,7 @@ import { AdminUserDialog, Owned } from './admin-user-dialog';
       <app-admin-user-dialog
         [user]="user"
         (owns)="owns(user.id, $event)"
+        (marked)="marked(user.id, $event)"
         (deleted)="gone(user)"
         (closed)="managing.set(null)"
       />
@@ -209,6 +215,14 @@ export class AdminUsers {
       rows!.map((row) => (row.user.id === id ? { ...row, user: { ...row.user, ...owned } } : row)),
     );
     this.panel.load();
+  }
+
+  protected marked(id: string, administrator: boolean): void {
+    this.rows.update((rows) =>
+      rows!.map((row) =>
+        row.user.id === id ? { ...row, user: { ...row.user, administrator } } : row,
+      ),
+    );
   }
 
   /** The dialog has deleted its user. */

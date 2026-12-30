@@ -590,6 +590,7 @@
     "mine": "Visa mina quiz"
   },
   "myAccount": {
+    "administration": "Administration",
     "title": "Mitt konto",
     "delete": "Ta bort kontot",
     "confirmTitle": "Ta bort ditt konto?",
@@ -819,7 +820,8 @@
       "registered": "Registrerad {{time}}",
       "owns": "Quiz: {{quizzes}} · Filer: {{files}} ({{size}})",
       "unknown": "Okänd användare {{id}}",
-      "noAccount": "Inget konto än"
+      "noAccount": "Inget konto än",
+      "administrator": "Administratör"
     },
     "user": {
       "close": "Stäng",
@@ -830,6 +832,8 @@
       "unlocked": "Upplåst.",
       "reset": "Återställ lösenordet",
       "unlock": "Lås upp",
+      "makeAdministrator": "Gör till administratör",
+      "removeAdministrator": "Ta bort som administratör",
       "delete": "Ta bort användaren",
       "gone": "Inloggningstjänsten har inte längre användaren. Det enda som går att göra är att ta bort det som är sparat.",
       "quizzes": "Quiz",

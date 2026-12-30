@@ -6,7 +6,9 @@ import { JoinDraft } from '../play/join-draft';
 
 /** Who the server says this browser is. `lapsed` is a login that has ended, but not been left. */
 export type Account =
-  { kind: 'guest' } | { kind: 'user'; username: string; nickname?: string } | { kind: 'lapsed' };
+  | { kind: 'guest' }
+  | { kind: 'user'; username: string; nickname?: string; administrator?: true }
+  | { kind: 'lapsed' };
 
 /** `unknown` until the server has answered, `failed` when it did not say. */
 export type AccountState = Account | { kind: 'unknown' } | { kind: 'failed'; error: unknown };
@@ -117,13 +119,14 @@ function parseAccount(body: unknown): Account {
   if (body === null) {
     return { kind: 'guest' };
   }
-  const account = body as { username?: unknown; nickname?: unknown; lapsed?: unknown } | undefined;
-  if (account?.lapsed === true) {
+  const account = body as Partial<Record<string, unknown>> | undefined;
+  if (account?.['lapsed'] === true) {
     return { kind: 'lapsed' };
   }
-  if (typeof account?.username !== 'string') {
+  if (typeof account?.['username'] !== 'string') {
     throw new Error('Unexpected response from /api/account');
   }
-  const nickname = typeof account.nickname === 'string' ? account.nickname : undefined;
-  return { kind: 'user', username: account.username, nickname };
+  const nickname = typeof account['nickname'] === 'string' ? account['nickname'] : undefined;
+  const administrator = account['administrator'] === true ? true : undefined;
+  return { kind: 'user', username: account['username'], nickname, administrator };
 }

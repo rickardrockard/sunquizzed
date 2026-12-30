@@ -1,6 +1,7 @@
 {
   "myAccount": {
     "title": "Your account",
+    "administration": "Administration",
     "delete": "Delete account",
     "confirmTitle": "Delete your account?",
     "quizzes": "Your quizzes are deleted.",

@@ -1,6 +1,6 @@
 # Registration and administration
 
-ADR 0023-0025. Errors: [architecture](../architecture.md#errors).
+ADR 0023-0025, 0031. Errors: [architecture](../architecture.md#errors).
 
 ## Registration
 
@@ -39,12 +39,15 @@ DELETE /api/invites/{id}   204, or 404 invite_not_found
 
 ## Administrator
 
-Every path here needs the administrator's session, except login. Without one: 401 `admin_login_required`. If no administrator is set up, all are 404 `not_found`. Changes, login too, need `X-XSRF-TOKEN`, whose cookie any answer sets, so `GET` something first.
+The log names who made each change and quiz read: "The administrator" (the environment's), or the user's name and id.
+
+Every path here needs an administrator, except login: the session of the one from the environment, or the app's session of a user whose account has the mark, read at each request. Otherwise: 401 `admin_login_required`. If no administrator is set up in the environment, all are 404 `not_found`, and marks do nothing. Changes, login too, need `X-XSRF-TOKEN`, whose cookie any answer sets, so `GET` something first.
 
 ```
 POST   /api/admin/login      {"username":"...","password":"..."}  204, 403 wrong_password, 429 too_many_attempts
 POST   /api/admin/logout     204, also without a session
 GET    /api/admin/overview   200 {"registration":"approval","online":true,"publicUrl":"https://quiz.example.com","requests":3,"used":312000,"max":107374182400}
+                                    with "ownLogin":true if in by a user's own login
 PUT    /api/admin/registration  {"mode":"closed"}  204
 
 GET    /api/admin/invites    200 {"invites":[...]}
@@ -57,6 +60,7 @@ GET    /api/admin/users/{id}
 POST   /api/admin/users/{id}/password   200 {"password":"..."}
 POST   /api/admin/users/{id}/unlock     204
 PUT    /api/admin/users/{id}/invites    {"left":5}  204
+PUT    /api/admin/users/{id}/administrator  {"administrator":true}  204
 DELETE /api/admin/users/{id}            204
 
 GET    /api/admin/quizzes/{id}          200 as GET /api/quizzes/{id}
@@ -89,6 +93,7 @@ PATCH  /api/admin/question-types/{id}   name, hidden or both; 200 with the type
 - One user also has `locked`, and as lists `quizzes` (`id`, `title`, `questions`, `updatedAt`) and `files` (as in `/api/media`).
 - `mode` is `open`, `approval` or `closed`.
 - `invitesLeft` is how many more invites the user can make, 0 without an account, in the list too. `PUT .../invites` sets it, 0-100. A user without an account cannot have any: 404 `user_not_found`.
+- `administrator`, in the list too: the account has the mark. `PUT .../administrator` sets or takes it, also one's own; without an account 404 `user_not_found`. A reset password and a deleted account take it. The one from the environment is no user and has none.
 - An unknown user is 404 `user_not_found`.
 - `password` is temporary: the user must replace it at the next login. It is not shown again.
 - What deleting a user removes: ADR 0010, 0017.

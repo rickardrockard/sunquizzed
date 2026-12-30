@@ -32,7 +32,11 @@ class AccountController {
 	private final AccountService service;
 	private final Keycloak keycloak;
 
-	AccountController(AccountRepository accounts, AccountService service, Keycloak keycloak) {
+	private final Administrator administrator;
+
+	AccountController(AccountRepository accounts, AccountService service, Keycloak keycloak,
+			Administrator administrator) {
+		this.administrator = administrator;
 		this.accounts = accounts;
 		this.service = service;
 		this.keycloak = keycloak;
@@ -45,10 +49,12 @@ class AccountController {
 	ResponseEntity<Account> account(@Parameter(hidden = true) @AuthenticationPrincipal AccountUser user,
 			HttpServletRequest request) {
 		if (user != null) {
-			return ResponseEntity.ok(new Account(user.username(), accounts.nickname(user.accountId()), null));
+			// Without an administrator in the environment there is nothing to administer (ADR 0031).
+			Boolean admin = administrator.isSetUp() && accounts.isAdministrator(user.accountId()) ? true : null;
+			return ResponseEntity.ok(new Account(user.username(), accounts.nickname(user.accountId()), null, admin));
 		}
 		return LoginCookie.get(request) == null ? ResponseEntity.noContent().build()
-				: ResponseEntity.ok(new Account(null, null, true));
+				: ResponseEntity.ok(new Account(null, null, true, null));
 	}
 
 	/** Deletes the account with all that it has, and logs out everywhere. */
@@ -92,6 +98,6 @@ class AccountController {
 	}
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Account(String username, String nickname, Boolean lapsed) {
+	record Account(String username, String nickname, Boolean lapsed, Boolean administrator) {
 	}
 }

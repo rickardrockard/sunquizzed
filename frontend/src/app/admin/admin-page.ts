@@ -16,8 +16,8 @@ import { AdminUsers } from './admin-users';
 import { useAdminTexts } from './texts';
 
 /**
- * `/admin`: the administrator's login, the mode of registration the invites and the users. No page links here,
- * and its login is not that of a user.
+ * `/admin`: the administrator's login, the mode of registration the invites and the users. A user who
+ * is administrator comes here from the account page, without that login.
  */
 @Component({
   selector: 'app-admin-page',
@@ -73,7 +73,8 @@ import { useAdminTexts } from './texts';
       <!-- Not in the bar at the top, where it would take a second row on a phone. -->
       <div class="row spread">
         <h1 tabindex="-1">{{ 'admin.title' | translate }}</h1>
-        @if (overview()) {
+        <!-- One in by the own login is logged out with that, not here. -->
+        @if (overview() && !overview()!.ownLogin) {
           <button
             type="button"
             class="button"

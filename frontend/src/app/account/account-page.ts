@@ -54,6 +54,10 @@ import { useAccountTexts } from './texts';
 })
 export class AccountPage {
   protected readonly accounts = inject(Accounts);
+  protected readonly administrator = computed(() => {
+    const account = this.accounts.state();
+    return account.kind === 'user' && !!account.administrator;
+  });
   protected readonly deletion = inject(AccountDeletion);
 
   /** How far the deletion of whoever is named here has come: another user's is not theirs. */

@@ -271,6 +271,8 @@ The gateway: `docker network inspect -f '{{(index .IPAM.Config 0).Gateway}}' qui
 
 Log in at `https://quiz.example.com/admin` as `admin`, with `ADMIN_PASSWORD` from `passwords`. This page is reachable from the internet, so keep that password long and random.
 
+To do this with your own account, press **Make administrator** on your user there. **Administration** on your account page then leads straight in, without that password.
+
 Choose [who may register](../README.md#who-may-register): **open** (anyone), **by request** (an invite is needed, and anyone can ask for one) or **closed** (an invite is needed). For your own first account, make yourself an invite. [Invites](../README.md#invites) are links that you send yourself.
 
 **After a move or a restore, look through the users and invites here.** Invites that were used or cancelled after the backup come back, and test accounts come along.

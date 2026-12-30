@@ -110,6 +110,11 @@
         <a class="button wide" routerLink="/history">
           {{ 'history.title' | translate }}<app-icon name="next" />
         </a>
+        @if (administrator()) {
+          <a class="button wide" routerLink="/admin">
+            {{ 'myAccount.administration' | translate }}<app-icon name="next" />
+          </a>
+        }
 
         <div class="card stack">
           <button
