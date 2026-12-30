@@ -324,23 +324,31 @@
           @let mode = dragging?.drag?.kind ?? 'pick';
           <div class="pick" role="group" [attr.aria-label]="'studio.pick' | translate">
             <span class="strong">{{ 'studio.pick' | translate }}</span>
-            <span class="seg">
+            <!-- What each does is said before one chooses. -->
+            <span class="modes">
               @for (each of modes; track each.kind) {
+                @let barred = each.kind === 'sort' && tooManyGroups(area);
                 <button
                   type="button"
                   [class]="'mode-' + each.kind"
                   [attr.aria-pressed]="mode === each.kind"
+                  [attr.aria-disabled]="barred"
+                  [attr.aria-label]="each.label | translate"
+                  [attr.aria-describedby]="area.id + '-say-' + each.kind"
                   (click)="setMode(area, each.kind)"
                 >
-                  {{ each.label | translate }}
+                  <span class="dot" aria-hidden="true"></span>
+                  <b>{{ each.label | translate }}</b>
+                  <span class="small" [id]="area.id + '-say-' + each.kind">
+                    {{ each.say | translate }}
+                    @if (barred) {
+                      {{ 'studio.drag.tooManyGroups' | translate }}
+                    }
+                  </span>
                 </button>
               }
             </span>
-            @if (dragging) {
-              <span class="small">{{
-                (mode === 'pairs' ? 'studio.drag.sayPairs' : 'studio.drag.saySort') | translate
-              }}</span>
-            } @else {
+            @if (!dragging) {
               <span class="seg">
                 <button
                   type="button"

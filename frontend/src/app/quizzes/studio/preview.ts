@@ -171,8 +171,6 @@ export class StudioPreview {
     source: () => ({ sent: this.sent(), now: this.now() }),
     computation: ({ sent, now }, before) => (sent && before ? before.value : now),
   });
-  /** A press before the question is finished says what is missing. */
-  protected readonly pressed = linkedSignal({ source: this.version, computation: () => false });
   /** Several may be picked, which a button sends. */
   protected readonly many = computed(() =>
     this.design().asks.some((ask) => ask.do === 'click' && ask.pick === 'many'),
@@ -379,12 +377,9 @@ export class StudioPreview {
     if (this.sent()) {
       return;
     }
-    if (this.todo()) {
-      this.pressed.set(true);
-      return;
-    }
+    // What is moved or picked stays also in a question that is not finished; only sending waits.
     this.answer.set(answer);
-    if (!this.many() && !this.button()) {
+    if (!this.todo() && !this.many() && !this.button()) {
       this.sent.set(true);
     }
   }

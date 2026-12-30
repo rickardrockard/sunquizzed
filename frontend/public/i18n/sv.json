@@ -1144,7 +1144,7 @@
       "values": "Ge varje sak ett värde på skalan.",
       "scaleDistances": "Skriv hur nära som är rätt.",
       "pairGoals": "Skriv minst två och högst 12 saker att para ihop med.",
-      "groups": "Lägg grupperna i minst två områden bredvid varandra, högst 8, alla med namn.",
+      "groups": "Lägg grupperna i två eller tre områden bredvid varandra, alla med namn.",
       "dragged": "Skriv minst två saker att dra.",
       "tooManyDragged": "Högst 12 saker kan dras.",
       "belongs": "Välj vart varje sak hör.",
@@ -1154,7 +1154,8 @@
       "playable": "En fråga rymmer högst 3 ljud och videor.",
       "partTimes": "Skriv början och slut för varje del, med minst en halv sekund emellan.",
       "playedParts": "Ett ljud eller en video spelas i högst 12 delar.",
-      "partStep": "Minst en del måste komma med sitt ljud eller sin video: från början eller vid samma ledtråd."
+      "partStep": "Minst en del måste komma med sitt ljud eller sin video: från början eller vid samma ledtråd.",
+      "partner": "Skriv en partner till varje sak."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1199,7 +1200,6 @@
       "answered": "{{count}} av 1 har svarat",
       "player": "Åsa",
       "first": "Först:",
-      "later": "När frågan är klar går det att prova att svara här.",
       "try": "Prova: svara på mobilen.",
       "right": "Rätt!",
       "award": "+{{points}} poäng",
@@ -1378,12 +1378,14 @@
       "pick": "väljer",
       "pairs": "parar ihop",
       "sort": "sorterar",
-      "sayPairs": "Var sak har sin egen partner. Spelarna får sakerna blandade, och varje rätt par ger poäng.",
-      "saySort": "En grupp kan få hur många som helst. Varje sak på rätt plats ger poäng.",
+      "sayPairs": "Varje sak har en egen partner, som land och huvudstad. Varje rätt par ger poäng.",
+      "saySort": "Flera saker hör till samma grupp, som djur i däggdjur och fåglar. Varje sak i rätt grupp ger poäng.",
       "belongs": "hör till",
       "where": "Vart sak {{thing}} hör, område {{number}}",
       "choose": "Välj…",
-      "place": "rad {{number}}"
+      "place": "rad {{number}}",
+      "sayPick": "Spelarna trycker på det rätta bland svaren.",
+      "tooManyGroups": "Det kan vara högst tre grupper: ta bort par för att byta."
     },
     "clues": {
       "switch": "Ledtrådar som kommer efter hand",
