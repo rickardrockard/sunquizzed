@@ -74,5 +74,24 @@
     "requestInvite": "Request an invite",
     "registrationClosed": "New here? You need an invite from whoever runs the app.",
     "noInviteYet": "Never had an invite? You can request one."
+  },
+  "myInvites": {
+    "title": "Invites",
+    "text": "Whoever has an invite link can register with it, once. You get the invite back if you cancel it, or if nobody uses it in time.",
+    "left": "Invites left: {{count}}",
+    "none": "You have no invites left.",
+    "make": "Make invite link",
+    "warning": "It is not shown again. Copy it before you go on. If you lose it, cancel the invite and make a new one.",
+    "validUntil": "Link valid until {{time}}",
+    "cancel": "Cancel invite",
+    "cancelNamed": "Cancel the invite that is valid until {{time}}",
+    "cancelTitle": "Cancel this invite?",
+    "cancelText": "Its link stops working, and you get the invite back.",
+    "cancelYes": "Yes, cancel the invite",
+    "keep": "Keep it",
+    "cancelled": "Cancelled",
+    "ended": "No longer works",
+    "gone": "This invite no longer works: it has been used, has run out or was cancelled.",
+    "unknownOutcome": "It may still have been done. The list shows what works now."
   }
 }

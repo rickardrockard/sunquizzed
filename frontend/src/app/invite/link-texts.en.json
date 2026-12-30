@@ -1,0 +1,15 @@
+{
+  "inviteLink": {
+    "title": "Invite link",
+    "titleFor": "Invite link for {{email}}",
+    "warning": "It is not shown again. Copy it before you go on. A lost link can be replaced with a new one.",
+    "text": "Send it to the person yourself. It works once, until {{time}}.",
+    "localOnly": "This link works only on this computer. Open the app at the address that others use, and make a new link.",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "notCopied": "Could not copy. Write it down.",
+    "share": "Share",
+    "notShared": "Could not share. Copy the link instead.",
+    "done": "Done"
+  }
+}

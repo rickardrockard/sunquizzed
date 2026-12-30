@@ -24,6 +24,7 @@ import { AdminApi, AdminProblem, OwnedQuiz, User, UserDetail, adminProblem } fro
 import { AdminPanel } from './admin-panel';
 import { AdminQuiz } from './admin-quiz';
 import { AdminUserFiles } from './admin-user-files';
+import { AdminUserInvites } from './admin-user-invites';
 import { Confirm } from './confirm';
 
 /** What is shown of one user: the facts, a question about them, a new password, or a quiz. */
@@ -38,7 +39,17 @@ export type Owned = Pick<User, 'quizzes' | 'files' | 'bytes'>;
  */
 @Component({
   selector: 'app-admin-user-dialog',
-  imports: [AdminQuiz, AdminUserFiles, Confirm, Dialog, Icon, LoadError, TranslatePipe, When],
+  imports: [
+    AdminQuiz,
+    AdminUserFiles,
+    AdminUserInvites,
+    Confirm,
+    Dialog,
+    Icon,
+    LoadError,
+    TranslatePipe,
+    When,
+  ],
   template: `
     <app-dialog
       #dialog
@@ -91,6 +102,14 @@ export type Owned = Pick<User, 'quizzes' | 'files' | 'bytes'>;
                 <app-icon [name]="detail.locked ? 'alert' : 'check'" />
                 {{ (detail.locked ? 'admin.user.locked' : 'admin.user.notLocked') | translate }}
               </p>
+              <!-- Only one with an account can have invites. -->
+              @if (detail.account) {
+                <app-admin-user-invites
+                  [left]="detail.invitesLeft ?? 0"
+                  [busy]="pending()"
+                  (save)="setInvites($event)"
+                />
+              }
             } @else {
               <p>{{ 'admin.user.gone' | translate }}</p>
             }
@@ -547,6 +566,13 @@ export class AdminUserDialog implements OnInit {
     this.change(this.api.unlock(this.user().id), () => {
       this.detail.update((detail) => detail && { ...detail, locked: false });
       this.notice.set('admin.user.unlocked');
+    });
+  }
+
+  protected setInvites(left: number): void {
+    this.change(this.api.setInvites(this.user().id, left), () => {
+      this.detail.update((detail) => detail && { ...detail, invitesLeft: left });
+      this.notice.set('admin.userInvites.saved');
     });
   }
 

@@ -86,7 +86,7 @@ The login is Keycloak's, so a link to it loads a page. Where something is being 
 
 `/invite` and `/request-invite` are in `src/app/invite/`. An invite's token goes into `POST /api/invite` and nowhere else: the page takes it out of the address and keeps it in the history entry's state, for a reload.
 
-`/admin` (`src/app/admin/`) has a login of its own, and no page links to it. Its English texts and its error codes are there, out of the first load. A row that was approved, refused, cancelled or deleted keeps its place until the lists are asked for anew, and what arrives late has its room from the start. So does a deleted quiz or file in the dialog of a user. That dialog, and one that shows a new password or link, holds Escape back (`keepOpen` of `app-dialog`); while a change is under way, nothing in the user's dialog may take away what will show its answer. An invite link is built by `joinAddress` and, like a temporary password, shown once.
+`/admin` (`src/app/admin/`) has a login of its own, and no page links to it. Its English texts and its error codes are there, out of the first load. A row that was approved, refused, cancelled or deleted keeps its place until the lists are asked for anew, and what arrives late has its room from the start. So does a deleted quiz or file in the dialog of a user. That dialog, and one that shows a new password or link, holds Escape back (`keepOpen` of `app-dialog`); while a change is under way, nothing in the user's dialog may take away what will show its answer. An invite link is built by `joinAddress` and, like a temporary password, shown once, by `app-invite-link-dialog` in `src/app/invite/`, which `/account` uses too for a user's own invites.
 
 ## First download
 

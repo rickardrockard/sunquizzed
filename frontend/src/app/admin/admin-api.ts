@@ -10,6 +10,7 @@ import {
   parseQuestionTypes,
   parseQuiz,
 } from '../quizzes/quiz-api';
+import { InviteLink, parseLink } from '../invite/invite-link';
 
 /** Registration and administration, see docs/contracts/admin.md. */
 export type Mode = 'open' | 'approval' | 'closed';
@@ -36,13 +37,8 @@ export interface Invite {
   requestedAt?: string;
   /** Missing until it has a link. */
   expiresAt?: string;
-}
-
-/** A new link. The token is not sent again. */
-export interface InviteLink {
-  id: string;
-  token: string;
-  expiresAt: string;
+  /** The id of the user who made it; missing for the others. */
+  from?: string;
 }
 
 /** A question type as the administrator sees it. */
@@ -63,6 +59,8 @@ export interface User {
   quizzes: number;
   files: number;
   bytes: number;
+  /** How many more invites the user can make. */
+  invitesLeft?: number;
 }
 
 export interface OwnedQuiz {
@@ -195,6 +193,10 @@ export class AdminApi {
     return this.http.post(`${this.userUrl(id)}/unlock`, null, OPTIONS);
   }
 
+  setInvites(id: string, left: number): Observable<unknown> {
+    return this.http.put(`${this.userUrl(id)}/invites`, { left }, OPTIONS);
+  }
+
   delete(id: string): Observable<unknown> {
     return this.http.delete(this.userUrl(id), OPTIONS);
   }
@@ -231,12 +233,4 @@ export class AdminApi {
   private get<T>(url: string): Observable<T> {
     return this.http.get<T>(url, OPTIONS);
   }
-}
-
-function parseLink(body: unknown): InviteLink {
-  const link = body as Partial<InviteLink> | null;
-  if (typeof link?.token !== 'string' || typeof link.id !== 'string') {
-    throw new Error('Unexpected response with a new invite link');
-  }
-  return link as InviteLink;
 }
