@@ -1,6 +1,6 @@
 # Studio
 
-Questions with a `design` (ADR 0027, 0028), beside those in [authoring](authoring.md) and [live game](live-game.md), which hold where nothing is said here. **Being built in M12: "Map".**
+Questions with a `design` (ADR 0027, 0028), beside those in [authoring](authoring.md) and [live game](live-game.md), which hold where nothing is said here. **Being built: all from "Map" to "Clues", in the order of the tasks.**
 
 ## A design
 
@@ -19,7 +19,7 @@ Questions with a `design` (ADR 0027, 0028), beside those in [authoring](authorin
 | `id` | 1-36 from `a-z0-9-`, once in the design; the client makes random ones, as players see them |
 | `text` | 1-300 characters |
 | `file` | an own picture; sound and video are `invalid`. The server adds `width` and `height` |
-| `asks` | exactly 1 |
+| `asks` | 1-4; a block is in at most one. More than one: see "Several parts" |
 | `asks[].blocks` | for `click` 2-12 ids of blocks |
 | `pick` | `one` or `many` |
 | `right` | at least 1 of `blocks` |
@@ -73,6 +73,129 @@ The id of a marked area remains, as a browser needs it to draw; one who looks in
 
 **Files:** `GET /api/map/<hash>/<file>`, see `scripts/map/README.md`. The hash is `mapVersion` in `GET /api/info`. Fetched only by pages that show a map; names and regions only when needed.
 
+## Several parts
+
+A question has a **part** for each thing that is judged by itself: a `click`, `pin` or `type` is one part, `name` has one for each mark, `place` and `drag` one for each block. At most 250 in all.
+
+**With one part** all is as before: `maxPoints`, share and speed.
+
+**With more,** `maxPoints` is for each right part, and a design may hold `"minus":{"wrong":10,"missed":5}`, each 0-2000, 0 if left out:
+
+```
+points = max(0, floor(sum of shares × maxPoints) - wrong × minus.wrong - missed × minus.missed)
+```
+
+- A part is right with a share above 0, wrong with 0, missed when not filled in. `click` with `many` stays all or nothing.
+- Speed gives nothing: the state's `timing` is `limit` where the quiz has `speed`.
+- An answer may leave out asks and parts, but not all.
+- `result` has `right`, `wrong` and `missed` beside `share` (the sum by the number of parts) and `points`.
+- `timeLimitSeconds` is 5-600 for a question with a design.
+
+**What is filled in is kept.** `PUT G/draft {"questionNumber":2,"answer":{...}}` gives 204, for players, with an answer as above; the last one counts. A client sends it at most once a second, and at once when it is about to be hidden. The state has it as `draft`, for that player only, so that a reload loses nothing. When the question closes in any way, a draft is the answer of a player who sent none. With one part, or before or after the question: `question_closed`; after an answer: `already_answered`. A draft counts neither as `received` nor for closing early, and is lost in a restart as other open answers are.
+
+## Typing
+
+```json
+{"id":"f1","block":"field"}
+{"id":"f1","block":"field","number":true,"unit":"metres"}
+{"id":"f1","block":"field","list":"countries"}
+{"id":"f1","block":"field","list":["Oslo","Bergen"]}
+{"id":"k1","do":"type","blocks":["f1"],"right":{"texts":["Oslo"]}}
+{"id":"k1","do":"type","blocks":["f1"],"right":{"value":2097,"full":0,"none":1000}}
+{"id":"k1","do":"type","blocks":["f1"],"right":{"items":["BF"]}}
+```
+
+A field is in exactly one ask. `list` is `countries`, `places`, `regions/<country id>`, or 2-500 different texts of 1-100 characters.
+
+| The field | `right` | Answer | Judged |
+|---|---|---|---|
+| plain | `texts`, 1-20 | a text, as in live game | by the texts, then the host (ADR 0015) |
+| `number` | `value`, `full`, `none`: 0 ≤ `full` ≤ `none` | a number | share 1 within `full` of `value`, 0 from `none`, evenly between |
+| `list` | `items`, 1-20: ids, or the texts of an own list | one id or text of the list | in `items` or not |
+
+Numbers are within ±10^12 with at most 6 decimals. `unit` is 1-20 characters. In a type, an own `list` is left out if the host does not tick it, and `right` is refused.
+
+**Suggestions** come from the whole list, so that they say nothing about what is right: after 2 letters (1 if the list has at most 50), those whose name, name in the other language or `also` begins with what is typed, then those with a word that does, each by alphabet; at most 4 are shown. Case, accents and signs do not matter. Only what is in the list can be sent.
+
+**Rulings:** `groups` and what `rulings` sends have `ask` beside `key`.
+
+## Naming on the map
+
+`{"id":"k1","do":"name","blocks":["m1"]}`: the player names each mark on the map. It has no `right`, in a type neither: the marks are right.
+
+- A mark that is a place must have `"place":"p1159151573"`, an id in `places.json`, beside `lat`, `lon` and `name`.
+- The list to choose from is all countries, all regions of the countries that marked regions are in, and all places, for each of the three that is marked.
+- **`answer`**: `{"k1":{"BF":"BF","ML":"NE"}}`: by the mark's id, the id chosen. **`counts`**: `{"k1":{"BF":17}}`: how many were right. **`solution`**: `{"k1":["BF","ML"]}`.
+
+**A set by rule.** A map may have `"set":{"what":"countries","of":"africa","islands":false,"except":["EG"]}`, whose areas are marks too, before those in `marks`:
+
+| Value | |
+|---|---|
+| `what` | `countries`, `capitals` or `regions` |
+| `of` | `africa`, `asia`, `europe`, `north-america`, `south-america`, `oceania` or `world`; for `regions` a country's id |
+| `islands` | with small island countries; `false` if left out |
+| `except` | 0-250 ids, of countries also for `capitals` |
+
+Members are countries with `"state":true` whose `continents` holds `of`. Those with `of` in `sides` lie on two continents: the studio lists them with a switch each, which writes to `except` or `marks`. A set is stored as it is, so that a correction of the data reaches it; a game expands it into `marks` when it starts, and state, history and saved games have only `marks`. A set and marks together are 1-250 in an ask.
+
+## Scale
+
+```json
+{"id":"s1","block":"scale","min":1900,"max":2000,"unit":"","growing":false}
+{"id":"s1","block":"scale","low":"few","high":"many"}
+{"id":"k1","do":"place","blocks":["b1","b2"],"on":"s1","rule":"near","right":{"values":{"b1":1969,"b2":1989},"full":0,"none":20}}
+{"id":"k1","do":"place","blocks":["b1","b2"],"on":"s1","rule":"order","right":{"values":{"b1":1,"b2":2}}}
+```
+
+- A scale has numbers, `min` < `max`, or words, 1-40 characters each. `growing`: each step is as many times larger; `min` is then above 0.
+- `blocks`: 1-12 texts or pictures, for `order` at least 2. A scale is in exactly one ask.
+- `values`: one for each block, for numbers within the scale. Words only have `order`; their values may be any.
+- **`near`:** the distance is `|a - b|`, or with `growing` in percent, `100 × (max(a/b, b/a) - 1)`: share 1 within `full`, 0 from `none`, evenly between.
+- **`order`:** *open, waits for the user:* what need not be moved, the longest run in the right order, is right (recommended); or only what has its exact place. Equal values may stand either way.
+- **`answer`**: `{"k1":{"b1":1967,"b2":1991}}`; with words from 0 to 1. **`solution`**: `{"k1":{"b1":1969,"b2":1989}}`. **Once closed** the host has `given`.
+
+## Dragging
+
+```json
+{"id":"k1","do":"drag","blocks":["b5","b6"],"to":["b1","b2"],"right":{"b5":"b2","b6":"b1"}}
+{"id":"k1","do":"drag","blocks":["b5","b6"],"to":["a2","a3"],"right":{"b5":"a2","b6":"a2"}}
+```
+
+- `blocks`: 2-12 texts or pictures. `to`: 2-12 other blocks, which take one each (**pairs**: values in `right` differ), or 2-8 areas, which take any number (**sorting**). None of `to` is in an ask.
+- **`answer`** and **`solution`** look like `right`. **`counts`**: `{"k1":{"b5":11}}`: how many put it right.
+
+**The order in the design tells what is right.** Until the question is closed the server sends the blocks of a `place` or `drag`, in their area and in `asks`, sorted by id, which is random. The studio gets them as stored.
+
+## Clues
+
+Text, pictures and layers of a map can come later, in every kind of question:
+
+```json
+{"id":"b2","block":"text","text":"Its capital is Wellington.","step":2}
+{"id":"m1","block":"map","layers":["borders"],"layerSteps":{"borders":3}, ...}
+```
+
+- `step` 2-8, or left out: from the start. Not on a block in an ask, or in `to`. Every step up to the last shows something new, otherwise `invalid`.
+- `stepPoints`, in the design: the points from step 2 on, as many as there are later steps, each 0-2000 and never more than the one before; required exactly when there are later steps. `maxPoints` is for step 1. In a type `step` stays, and `stepPoints` is refused.
+- **Points** are those of the step at which the answer arrives, for a draft the last. Speed gives nothing.
+- `timeLimitSeconds` is for each step. 1 s after it, or when the host advances, the next step comes; after the last, the question closes. With the timing `none` only the host brings them.
+- All get a clue at the same time, and the first answer is final (user). The question closes early when all have answered.
+
+**State:** `question` has `step` and `stepCount`; `maxPoints`, `timeLimitMillis` and `timeLeftMillis` are those of the step. A block still to come is `{"id":"b2","block":"text","step":2,"hidden":true}`, and a layer still to come is only in `layerSteps`, for all, the host's screen too.
+
+**`advance`** from `QUESTION_OPEN` has `"step":1`, the step shown; another one is `game_moved_on`.
+
+## Quizzes that come with the app
+
+```
+GET  /api/ready-quizzes?language=sv          {"quizzes":[{"id":"europe-countries","title":"Europas länder","questionCount":1}]}
+GET  /api/ready-quizzes/{id}?language=sv     a quiz as in authoring, without version; questions without id
+POST /api/quizzes {"readyId":"europe-countries","language":"sv"}   201, an own copy
+POST /api/games {"readyId":"europe-countries","language":"sv"}     201, played as it is
+```
+
+They need login. An unknown one is `quiz_not_found`. To take one question into an own quiz, the client reads it and adds it as any other. They are files in the backend with texts in both languages, checked by a test as any quiz is. A new version of the app may change them; copies and history are the host's and never change. An id is never used for another quiz.
+
 ## In a quiz
 
 A question has either `design`, or `typeId`, `content`, `input` and `scoring`; the other is left out, also in answers. Both, or neither, is `invalid` at `/design`. A `PUT` may change one kind into the other. Paths, timing and points are the same. Files in a design count as used.
@@ -97,6 +220,12 @@ A type has either `design`, or `content`, `input` and `scoring`. All of `GET`, `
 | `4b96e3d8-0f52-47ac-a6c1-e83b7d15f9a0` | Pick the right picture | text; click one: 4 pictures |
 | `f05a7c26-91de-4b38-b4f7-52d8c06e3a19` | Picture beside the answers | text; picture beside click one: 3 texts |
 | `6bb34e90-1363-486d-a292-ede9e9421bfa` | Pin on the map | text; pin on a map: `view` -180, -60, 180, 80, `layers` `borders` |
+| `597ea1de-b2e1-47f0-8bc0-26ff50c78802` | Name on the map | text; `name` on a map like the one above |
+| `7c2a35f5-2903-402c-aaaa-d74e5609bdaf` | Place on a scale | text; scale 0 to 100, `near`: 3 texts |
+| `d82a8edc-3885-496b-83fa-496eb8167181` | Make pairs | text; 3 texts beside 3 to drag, `to` the texts |
+| `ce04529c-84e7-40cf-80e6-fc73316a634a` | Sort into groups | text; two areas with a text; 4 to drag, `to` the areas |
+| `faddf717-1524-4554-9bb6-dc9a24a08fbd` | Write the answer | text and a plain field |
+| `84a175a1-edf5-4947-80e9-331dd3987e9d` | Clues | text, and texts with `step` 2 and 3; a plain field |
 
 Clients translate `questionType.<id>.name` and `questionType.<id>.texts.<block id>`. A question copied from one holds the host's language.
 
@@ -104,11 +233,11 @@ Clients translate `questionType.<id>.name` and `questionType.<id>.texts.<block i
 
 `question` has `design` in place of `typeId`, `content` and `input`, without any `right`.
 
-- **While reading,** `design` is there, and each block named in `asks` is `{"id":"b3","block":"text","hidden":true}`, with `width` and `height` for a picture. If that hides all blocks, reading is skipped.
-- **`answer`** in `POST G/answers` and in the state: `{"k1":["b3"]}`: every ask, ids each once, only one with `pick` `one`; stored in the order of the design.
+- **While reading,** `design` is there, and each block named in `asks` (not in `to` or `on`) is `{"id":"b3","block":"text","hidden":true}`, with `width` and `height` for a picture. If that hides all blocks, reading is skipped.
+- **`answer`** in `POST G/answers` and in the state, for `click` `{"k1":["b3"]}`: ids each once, only one with `pick` `one`; stored in the order of the design.
 - **`solution`**, once closed: `{"k1":["b3"]}`.
 - **`answers.counts`**, once closed: `{"k1":{"b3":11,"b4":3}}`, 0 included.
-- **No rulings:** `groups` is missing.
+- `groups` and rulings only for a plain field.
 
 `played/{gameId}` in the history has `design`, `solution` and `answer` likewise.
 
