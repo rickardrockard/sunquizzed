@@ -78,27 +78,27 @@ import { QrCode } from './qr-code';
         } @else if (question.timing === 'limit') {
           <p class="note soft">{{ 'game.noSpeedBonus' | translate }}</p>
         }
-        <!-- Last: nothing is pressed here or below it, and what is above stays where it is. -->
-        @if (state.answers?.groups && state.state === 'QUESTION_OPEN' && !state.trial) {
-          <div class="judge">
-            <app-qr-code [text]="judgeUrl()" label="judging.qr" />
-            <div class="how">
-              <p class="strong" role="status">
-                {{
-                  (waiting() === 1
-                    ? 'judging.oneWaits'
-                    : waiting()
-                      ? 'judging.waits'
-                      : 'judging.noneWaits'
-                  ) | translate: { count: waiting() }
-                }}
-              </p>
-              <p class="small soft">{{ 'judging.onPhone' | translate }}</p>
-              <p class="small">{{ shownJudgeAddress() }}</p>
-            </div>
-          </div>
-        }
       </div>
+      <!-- By itself: in one column it comes last, so that its coming moves nothing above. -->
+      @if (state.answers?.groups && state.state === 'QUESTION_OPEN' && !state.trial) {
+        <div class="judge">
+          <app-qr-code [text]="judgeUrl()" label="judging.qr" />
+          <div class="how">
+            <p class="strong" role="status">
+              {{
+                (waiting() === 1
+                  ? 'judging.oneWaits'
+                  : waiting()
+                    ? 'judging.waits'
+                    : 'judging.noneWaits'
+                ) | translate: { count: waiting() }
+              }}
+            </p>
+            <p class="small soft">{{ 'judging.onPhone' | translate }}</p>
+            <p class="small">{{ shownJudgeAddress() }}</p>
+          </div>
+        </div>
+      }
     </div>
   `,
   styles: `
@@ -112,10 +112,15 @@ import { QrCode } from './qr-code';
     .play {
       display: grid;
       grid-template-columns: minmax(0, 1fr) min(20vw, 22rem);
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        'asked side'
+        'asked judge';
       flex: 1 0 auto;
-      gap: 3vw;
+      gap: 3vh 3vw;
     }
     .asked {
+      grid-area: asked;
       display: flex;
       flex-direction: column;
     }
@@ -126,6 +131,7 @@ import { QrCode } from './qr-code';
     }
     /* Over the room that the clock and the count keep: it must not make the screen higher. */
     .side {
+      grid-area: side;
       position: relative;
       display: flex;
       flex-direction: column;
@@ -145,6 +151,9 @@ import { QrCode } from './qr-code';
       font-size: 0.8em;
     }
     .judge {
+      grid-area: judge;
+      align-self: start;
+      text-align: center;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -164,6 +173,11 @@ import { QrCode } from './qr-code';
     @media (max-width: 50rem) {
       .play {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        grid-template-areas:
+          'side'
+          'asked'
+          'judge';
         /* The rows would otherwise share the free height, and move when the options take it. */
         align-content: start;
       }
@@ -171,13 +185,8 @@ import { QrCode } from './qr-code';
         flex: none;
         height: 70dvh;
       }
-      .side app-answers-coming {
-        position: static;
-        flex-basis: 100%;
-      }
       .side {
         align-self: stretch;
-        order: -1;
         flex-direction: row;
         flex-wrap: wrap;
         align-items: center;
@@ -185,8 +194,7 @@ import { QrCode } from './qr-code';
       }
       /* A line of its own: beside the count it would be a narrow column. */
       .clue,
-      .note,
-      .judge {
+      .note {
         flex-basis: 100%;
       }
     }

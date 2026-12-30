@@ -118,9 +118,13 @@ test('the question and the options keep their places, in both languages', async 
     open.push(await boxes(page));
   }
 
+  // The words of the options come when the time to read is over: only then can it be ended.
+  for (const { page } of hosts) {
+    await expect(page.locator('app-design-view .dc').first()).toContainText('Oslo');
+  }
   await advance('QUESTION_OPEN');
   for (const [index, { context, page, wide }] of hosts.entries()) {
-    await expect(page.locator('li.right')).toBeVisible();
+    await expect(page.locator('app-design-view .dc.d-right')).toHaveCount(1);
     expect(await at(page)).toEqual(read[index]);
     expect(await boxes(page)).toEqual(open[index]);
     if (wide) {
@@ -151,7 +155,7 @@ test('six options under a question of two lines do not make the screen scroll', 
   }
   await advance('QUESTION_OPEN');
   for (const { context, page } of hosts) {
-    await expect(page.locator('li.right')).toBeVisible();
+    await expect(page.locator('app-design-view .dc.d-right')).toHaveCount(2);
     expect(await hidden(page)).toBe(0);
     await context.close();
   }

@@ -219,7 +219,8 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
     await expect(heading(anna)).toHaveText('Correct!');
     await expect(heading(bo)).toHaveText('Correct!');
     await expect(heading(cissi)).toHaveText('Wrong answer');
-    await expect(cissi.getByText('Correct answers')).toBeVisible();
+    // The right ones are marked on the options of who missed them.
+    await expect(cissi.locator('app-design-view .dc.d-right')).toHaveCount(2);
     await expect(heading(dan)).toHaveText('Tiden tog slut');
     await expect(heading(eva)).toHaveText('Time’s up');
 

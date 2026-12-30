@@ -576,7 +576,6 @@ export class DesignView {
   private boardRow(board: ReturnType<DesignView['boardOf']>, big: boolean) {
     const { id } = board.ask;
     const solution = this.solution()?.[id] as Placing | undefined;
-    const result = this.result();
     return {
       at: board.at,
       board: {
@@ -585,14 +584,27 @@ export class DesignView {
         // While the question is read, the things are not there yet.
         locked: this.locked() || this.sent() || board.things.some((block) => block.hidden),
         solution,
-        // What was missed is left out by the server, and with it all of an ask.
-        shares: result && this.maxPoints() !== undefined ? (result.shares?.[id] ?? {}) : undefined,
+        shares: this.maxPoints() !== undefined ? this.thingShares(board.ask) : undefined,
       },
       areas: [],
       pictured: false,
       lines: 0,
       grow: big ? 4 + Math.ceil(board.goals.length / 4) * 2 : null,
     };
+  }
+
+  /** How right each thing of a board is, where the result says. */
+  private thingShares({ id, blocks }: Ask): Record<string, number> | undefined {
+    const result = this.result();
+    if (result?.shares) {
+      // What was missed is left out by the server, and with it all of an ask.
+      return (result.shares[id] ?? {}) as Record<string, number>;
+    }
+    // One thing is one part, whose share is the answer's. An answer to several from before each
+    // was counted alone says nothing of them.
+    return partsOf(this.design(), null).count === 1 && result?.share !== undefined
+      ? { [blocks[0]]: result.share }
+      : undefined;
   }
 
   protected drag(ask: Ask, placing: Placing): void {
