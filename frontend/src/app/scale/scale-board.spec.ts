@@ -1,0 +1,52 @@
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import { provideTranslations } from '../i18n/provide-translations';
+import { ScaleBoard } from './scale-board';
+
+async function show(inputs: Record<string, unknown>) {
+  TestBed.configureTestingModule({ providers: [provideTranslations()] });
+  const fixture = TestBed.createComponent(ScaleBoard);
+  const all = {
+    scale: { min: 1900, max: 2000 },
+    rule: 'near',
+    things: [
+      { id: 'a', text: 'Berlin Wall' },
+      { id: 'b', text: 'Moon landing' },
+    ],
+    ...inputs,
+  };
+  for (const [name, value] of Object.entries(all)) {
+    fixture.componentRef.setInput(name, value);
+  }
+  await fixture.whenStable();
+  return fixture.nativeElement as HTMLElement;
+}
+
+describe('a scale on the big screen', () => {
+  it('shows the things and the scale while the question is open', async () => {
+    const page = await show({});
+
+    expect(page.querySelectorAll('.pool li')).toHaveLength(2);
+    expect(page.querySelector('.axis')!.textContent).toContain('1960');
+    expect(page.querySelector('.truth')).toBeNull();
+  });
+
+  it('shows once closed everyone’s marks and what is right, in order', async () => {
+    const page = await show({
+      closed: { values: { a: 1989, b: 1969 } },
+      given: [
+        { nickname: 'Åsa', places: { a: 1989, b: 1969 }, share: 1 },
+        { nickname: 'Bo', places: { a: 1950 }, share: 0.1 },
+      ],
+    });
+
+    const rows = [...page.querySelectorAll('.row')];
+    expect(rows.map((row) => row.querySelector('.name')!.textContent!.trim())).toEqual([
+      'Moon landing',
+      'Berlin Wall',
+    ]);
+    expect(rows[1].querySelector('.is')!.textContent).toBe('1989');
+    expect(rows[1].querySelectorAll('.dot')).toHaveLength(2);
+    expect(page.querySelector('.sum')!.textContent).toContain('1 of 2 had it all right');
+  });
+});

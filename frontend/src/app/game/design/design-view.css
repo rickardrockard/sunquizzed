@@ -103,6 +103,10 @@ app-media-image {
 app-map {
   flex: 1 1 auto;
 }
+/* As high as its things need: the page scrolls, and it is not squeezed. */
+.dp .d-scale {
+  grid-column: 1 / -1;
+}
 /* A hidden map keeps the room of one. */
 .dp .d-map {
   display: flex;

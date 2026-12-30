@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { distance, measured, ranks, ruler, spread, written } from './ruler';
+
+describe('the measures of a scale', () => {
+  it('chooses whole years, and marks round ones beside the ends', () => {
+    const years = ruler({ min: 1900, max: 2000 });
+
+    expect(years.at(0.694)).toBe(1969);
+    expect(years.step(2000, 1)).toBe(2000);
+    expect(years.ticks).toEqual([1900, 1920, 1940, 1960, 1980, 2000]);
+  });
+
+  it('keeps the decimals of the ends, and divides a short scale finely', () => {
+    expect(ruler({ min: 0, max: 2.5 }).at(0.5)).toBe(1.3);
+    expect(ruler({ min: 0, max: 10 }).step(3, 1)).toBe(3.1);
+  });
+
+  it('takes steps as many times larger on a growing scale', () => {
+    const people = ruler({ min: 1000, max: 1_000_000_000, growing: true });
+
+    expect(people.position(1_000_000)).toBeCloseTo(0.5);
+    expect(people.at(0.5)).toBe(1_000_000);
+    expect(people.step(1000, 1)).toBe(1010);
+    expect(people.step(1_000_000, 1)).toBe(1_010_000);
+  });
+
+  it('goes from 0 to 1 between words, with no marks', () => {
+    const words = ruler({ low: 'few', high: 'many' });
+
+    expect(words.at(0.25)).toBe(0.25);
+    expect(words.ticks).toEqual([]);
+  });
+
+  it('writes numbers as the language does, years without a gap', () => {
+    expect(written(1969, 'sv', { min: 1900, max: 2000 })).toBe('1969');
+    expect(measured(2.5, 'sv', { min: 0, max: 10, unit: 'km' })).toBe('2,5\u00a0km');
+    expect(written(1_500_000, 'en', { min: 0, max: 2_000_000 })).toBe('1,500,000');
+  });
+
+  it('says how far off in the unit, and in percent on a growing scale', () => {
+    expect(distance(1967, 1969, 'en', { min: 1900, max: 2000 })).toBe('2');
+    expect(distance(50, 100, 'en', { min: 1, max: 1000, growing: true })).toBe('100\u00a0%');
+  });
+
+  it('gives equal values the same place in the order', () => {
+    expect(ranks({ a: 5, b: 1, c: 5 })).toEqual({ a: 2, b: 1, c: 2 });
+  });
+
+  it('keeps labels apart and within the line, also at one value', () => {
+    expect(spread([50, 50, 52], 10, 0, 100)).toEqual([50, 60, 70]);
+    expect(spread([99, 100], 10, 0, 100)).toEqual([90, 100]);
+  });
+});

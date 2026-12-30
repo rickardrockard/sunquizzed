@@ -55,6 +55,9 @@ import {
   parts,
   previewDesign,
   questionDesign,
+  ruleOf,
+  scaleJudging,
+  scales,
   shape,
   shapeParts,
   solutionOf,
@@ -265,9 +268,24 @@ export class StudioPage {
       ? 'studio.todo.uploadFailed'
       : todo(this.design(), this.points(), this.expand, this.read());
   });
-  protected readonly preview = computed(() => previewDesign(this.design(), this.expand));
+  protected readonly preview = computed(() =>
+    previewDesign(this.design(), this.expand, this.read()),
+  );
   protected readonly solution = computed(() =>
     solutionOf(this.design(), this.points(), this.expand, this.read()),
+  );
+  /** How what is placed on each scale is judged, by its ask. */
+  protected readonly judging = computed(() =>
+    Object.fromEntries(
+      scales(this.design()).map(({ scale }) => [
+        scale.ask,
+        {
+          rule: ruleOf(scale),
+          growing: scale.growing,
+          ...(scaleJudging(scale, this.points(), this.read()) ?? { full: 0, none: 0 }),
+        },
+      ]),
+    ),
   );
   /** How many things are judged by themselves. */
   protected readonly partCount = computed(() => parts(this.design(), this.expand));
@@ -304,7 +322,9 @@ export class StudioPage {
   });
 
   /** The layout that would be shared, without any texts. */
-  private readonly layout = computed(() => shape(typeDesign(this.design(), new Set())));
+  private readonly layout = computed(() =>
+    shape(typeDesign(this.design(), new Set(), this.read())),
+  );
   /** A type that has the layout already, also a hidden one. */
   protected readonly existing = computed(() => {
     const types = this.types.hasValue() ? this.types.value() : [];
@@ -319,7 +339,7 @@ export class StudioPage {
   });
   private readonly suggestedName = computed(() => {
     this.language();
-    const name = shapeParts(typeDesign(this.design(), new Set()))
+    const name = shapeParts(typeDesign(this.design(), new Set(), this.read()))
       .map(({ key, count }) =>
         this.translate.instant(`studio.shape.${key}${count === 1 ? '' : 's'}`, { count }),
       )
@@ -422,7 +442,7 @@ export class StudioPage {
     this.design.set(model);
     this.settings.set(settings);
     this.base.set(JSON.stringify(bodyOf(model, settings, this.expand, this.read())));
-    this.openedShape.set(shape(typeDesign(model, new Set())));
+    this.openedShape.set(shape(typeDesign(model, new Set(), this.read())));
     this.resetSharing();
     this.view.set('build');
     this.tab.set('build');
@@ -614,7 +634,7 @@ export class StudioPage {
     }
     const name = this.name().trim();
     const type: { name: string; design: Design } | null = this.share()
-      ? { name, design: typeDesign(this.design(), this.ticked()) }
+      ? { name, design: typeDesign(this.design(), this.ticked(), this.read()) }
       : null;
     if (type && !name) {
       this.tab.set('build');

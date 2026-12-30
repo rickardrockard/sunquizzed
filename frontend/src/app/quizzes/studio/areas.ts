@@ -20,6 +20,7 @@ import { StudioMap } from './map-panel';
 import {
   Block,
   MAX,
+  MAX_THINGS,
   Model,
   StudioArea,
   answers,
@@ -28,21 +29,33 @@ import {
   blocks,
   clicks,
   full,
+  isThing,
   newArea,
   newBlock,
   picksIn,
   removeFrom,
   right,
+  scaleIn,
 } from './model';
 import { StudioField } from './field-panel';
+import { StudioScale } from './scale-panel';
 
 /** What a block is called in the buttons that move and remove it. */
-type What = 'answer' | 'text' | 'picture' | 'map' | 'field';
+type What = 'answer' | 'text' | 'picture' | 'map' | 'field' | 'scale' | 'thing';
 
 /** The areas of the question as the host builds them. */
 @Component({
   selector: 'app-studio-areas',
-  imports: [AnswerMark, BlockMenu, Icon, NgTemplateOutlet, StudioField, StudioMap, TranslatePipe],
+  imports: [
+    AnswerMark,
+    BlockMenu,
+    Icon,
+    NgTemplateOutlet,
+    StudioField,
+    StudioMap,
+    StudioScale,
+    TranslatePipe,
+  ],
   templateUrl: './areas.html',
   styleUrls: ['./areas.css', './seg.css', './switch.css'],
 })
@@ -83,11 +96,23 @@ export class StudioAreas {
   protected readonly asked = (id: string) => this.mapsAsked().has(id);
   protected readonly picks = picksIn;
   protected readonly hasMap = (area: StudioArea) => area.blocks.some((b) => b.block === 'map');
-  /** A field is answered anyway: the switch would only make answers of its neighbours. */
+  /**
+   * A field and a scale are answered anyway: the switch would only make answers of their
+   * neighbours.
+   */
   protected readonly switched = (area: StudioArea) =>
-    area.answers || !area.blocks.some((b) => b.block === 'field');
+    !scaleIn(area) && (area.answers || !area.blocks.some((b) => b.block === 'field'));
+  protected readonly scaleIn = scaleIn;
+  protected readonly isThing = isThing;
+  /** A thing's number among those of its scale, from 1. */
+  protected thingNumber(area: StudioArea, block: Block): number {
+    return area.blocks.filter(isThing).indexOf(block) + 1;
+  }
 
   protected whatIs(area: StudioArea, { block }: Block): What {
+    if (block === 'scale' || (scaleIn(area) && (block === 'text' || block === 'media'))) {
+      return block === 'scale' ? 'scale' : 'thing';
+    }
     return block === 'field'
       ? 'field'
       : picksIn(area)
@@ -106,11 +131,19 @@ export class StudioAreas {
   }
 
   protected noMoreAnswers(area: StudioArea): boolean {
-    return this.fullBlocks() || (picksIn(area) && this.picked().length >= MAX.answers);
+    return (
+      this.fullBlocks() ||
+      (picksIn(area) && this.picked().length >= MAX.answers) ||
+      (!!scaleIn(area) && area.blocks.filter(isThing).length >= MAX_THINGS)
+    );
   }
 
   protected write(id: string, text: string): void {
     this.change((design) => (find(design, id).block.text = text));
+  }
+
+  protected place(id: string, value: string): void {
+    this.change((design) => (find(design, id).block.value = value));
   }
 
   protected mark(id: string): void {
@@ -142,12 +175,21 @@ export class StudioAreas {
       return;
     }
     const block = newBlock(kind);
-    this.change((design) =>
-      areas(design)
-        .find((other) => other.id === area.id)!
-        .blocks.push(block),
-    );
-    this.focus(`[data-block="${block.id}"] :is(textarea, .pic, .find, .how button)`);
+    this.change((design) => {
+      const found = areas(design).find((other) => other.id === area.id)!;
+      if (kind !== 'scale') {
+        found.blocks.push(block);
+        return;
+      }
+      // What is there goes on the scale, which stands first; with nothing there, two empty things.
+      removeFrom(design, found.blocks);
+      found.answers = false;
+      found.blocks.unshift(block);
+      if (!found.blocks.some(isThing) && blocks(design).length + 2 <= MAX.blocks) {
+        found.blocks.push(newBlock('text'), newBlock('text'));
+      }
+    });
+    this.focus(`[data-block="${block.id}"] :is(textarea, .pic, .find, .how button, input)`);
     if (kind === 'media') {
       this.picture.emit(block.id);
     }
@@ -155,7 +197,7 @@ export class StudioAreas {
 
   /** Enter goes to the next answer, as in a list. */
   protected next(event: Event, area: StudioArea, block: Block): void {
-    if (!picksIn(area) || (event as KeyboardEvent).shiftKey) {
+    if (!(picksIn(area) || scaleIn(area)) || (event as KeyboardEvent).shiftKey) {
       return;
     }
     event.preventDefault();
@@ -188,7 +230,8 @@ export class StudioAreas {
   protected blockUp(block: Block): void {
     this.change((design) => {
       const { list, index } = find(design, block.id);
-      if (index > 0) {
+      // The scale stays first.
+      if (index > 0 && list[index - 1].block !== 'scale') {
         list.splice(index - 1, 0, ...list.splice(index, 1));
       }
     });

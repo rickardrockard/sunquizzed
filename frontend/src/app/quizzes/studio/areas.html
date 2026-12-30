@@ -61,24 +61,33 @@
           }
         </div>
 
+        @let scale = scaleIn(area);
         @for (block of area.blocks; track block.id; let i = $index) {
           @let k = picks(area) ? letter(block) : -1;
-          @let params = { letter: 'ABCDEFGHIJKL'.charAt(k), number: n };
+          @let params =
+            {
+              letter: 'ABCDEFGHIJKL'.charAt(k),
+              number: n,
+              thing: scale ? thingNumber(area, block) : 0,
+            };
           @let what = whatIs(area, block);
           <div
             class="block"
             [class.answer]="picks(area)"
-            [class.mapped]="block.block === 'map' || block.block === 'field'"
+            [class.mapped]="
+              block.block === 'map' || block.block === 'field' || block.block === 'scale'
+            "
+            [class.thing]="scale && isThing(block)"
             [attr.data-block]="block.id"
           >
             <ng-template #acts>
               <span class="acts">
-                @if (area.blocks.length > 1) {
+                @if (area.blocks.length > 1 && block.block !== 'scale') {
                   <button
                     type="button"
                     class="tool up"
                     [attr.aria-label]="'studio.' + what + 'Up' | translate: params"
-                    [attr.aria-disabled]="i === 0"
+                    [attr.aria-disabled]="i === 0 || (!!scale && i === 1)"
                     (click)="blockUp(block)"
                   >
                     <app-icon name="up" />
@@ -102,6 +111,10 @@
               <span class="kind"><app-icon name="field" />{{ 'studio.addField' | translate }}</span>
               <ng-container [ngTemplateOutlet]="acts" />
             }
+            @if (block.block === 'scale') {
+              <span class="kind"><app-icon name="scale" />{{ 'studio.addScale' | translate }}</span>
+              <ng-container [ngTemplateOutlet]="acts" />
+            }
             @if (picks(area) && block.block !== 'field') {
               <app-answer-mark [index]="k" />
             }
@@ -114,6 +127,13 @@
                   [asked]="asked(block.id)"
                   [points]="points()"
                 />
+              } @else if (block.block === 'scale') {
+                <app-studio-scale
+                  [design]="design()"
+                  (designChange)="design.set($event)"
+                  [blockId]="block.id"
+                  [points]="points()"
+                />
               } @else if (block.block === 'field') {
                 <app-studio-field
                   [design]="design()"
@@ -122,14 +142,20 @@
                   [points]="points()"
                 />
               } @else if (block.block === 'text') {
-                @let hint = picks(area) ? 'studio.answerHint' : 'studio.textHint';
+                @let hint =
+                  scale
+                    ? 'studio.thingHint'
+                    : picks(area)
+                      ? 'studio.answerHint'
+                      : 'studio.textHint';
+                @let at = { number: scale ? i : i + 1 };
                 <textarea
                   class="input"
                   rows="1"
                   [maxLength]="max.text"
                   [value]="block.text"
-                  [placeholder]="hint | translate: { number: i + 1 }"
-                  [attr.aria-label]="hint | translate: { number: i + 1 }"
+                  [placeholder]="hint | translate: at"
+                  [attr.aria-label]="hint | translate: at"
                   (input)="write(block.id, $any($event.target).value)"
                   (keydown.enter)="next($event, area, block)"
                 ></textarea>
@@ -158,6 +184,17 @@
                 </button>
               }
             </div>
+            @if (scale && !scale.scale!.words && isThing(block)) {
+              @let where = 'studio.scale.where' | translate: params;
+              <input
+                class="input where"
+                inputmode="decimal"
+                [value]="block.value ?? ''"
+                [placeholder]="'studio.scale.value' | translate"
+                [attr.aria-label]="where"
+                (input)="place(block.id, $any($event.target).value)"
+              />
+            }
             @if (picks(area) && block.block !== 'field') {
               <button
                 type="button"
@@ -170,7 +207,7 @@
                 <span class="ring"><app-icon name="check" /></span>{{ 'studio.right' | translate }}
               </button>
             }
-            @if (block.block !== 'map' && block.block !== 'field') {
+            @if (block.block !== 'map' && block.block !== 'field' && block.block !== 'scale') {
               <ng-container [ngTemplateOutlet]="acts" />
             }
           </div>
@@ -179,20 +216,25 @@
         }
 
         <div class="afoot">
-          @let listed = picks(area) && area.blocks.length;
+          @let listed = (picks(area) || !!scale) && area.blocks.length;
           @if (listed) {
             <button
               type="button"
               class="button same"
               [attr.aria-disabled]="noMoreAnswers(area)"
-              (click)="add(area, area.blocks.at(-1)!.block)"
+              (click)="
+                add(area, scale && area.blocks.length < 2 ? 'text' : area.blocks.at(-1)!.block)
+              "
             >
-              <app-icon name="plus" />{{ 'studio.addAnswer' | translate }}
+              <app-icon name="plus" />{{
+                (scale ? 'studio.addThing' : 'studio.addAnswer') | translate
+              }}
             </button>
           }
           <app-block-menu
             [label]="listed ? 'studio.addOther' : 'studio.add'"
             [disabled]="noMoreAnswers(area)"
+            [has]="scale ? 'scale' : null"
             (chosen)="add(area, $event)"
           />
           @if (switched(area)) {

@@ -22,6 +22,9 @@ export function partsOf(design: Design, answer: DesignAnswer | null | undefined)
         count++;
         done += Object.hasOwn(named, markId(mark)) ? 1 : 0;
       }
+    } else if (ask.do === 'place') {
+      count += ask.blocks.length;
+      done += Object.keys(value ?? {}).length;
     } else {
       count++;
       done +=
