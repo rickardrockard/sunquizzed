@@ -1,6 +1,6 @@
 # 0028: The studio starts beside today's types
 
-Status: accepted (user, 2026-12-30). Introduces [ADR 0027](0027-questions-of-areas-and-blocks.md)
+Status: accepted (user, 2026-12-30); when all is converted: [ADR 0030](0030-one-kind-of-question.md). Introduces [ADR 0027](0027-questions-of-areas-and-blocks.md)
 
 ## Context
 
@@ -8,7 +8,7 @@ M11 only has clicking, so free text and pairs cannot become designs yet. Quizzes
 
 ## Decision
 
-**Two kinds until dragging and typing exist.** Old questions keep their type, editor and code. New questions to click on are made in the studio: its built-in types replace those for choices, except the ones with media, which stay until the studio has sound and video. Hosts' own types stay. The milestone with dragging and typing converts all in one migration and deletes the old blocks.
+**Two kinds until dragging and typing exist.** Old questions keep their type, editor and code. New questions to click on are made in the studio: its built-in types replace those for choices, except the ones with media, which stay until the studio has sound and video. Hosts' own types stay.
 
 **Stored:** `question` gets `design`, with `format` 2, and then neither type nor values. A type has `design` or `blocks`.
 
