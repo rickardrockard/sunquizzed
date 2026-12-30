@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 
 import sunquizzed.questiontype.Answer;
 import sunquizzed.questiontype.QuestionTypes;
+import sunquizzed.questiontype.Tally;
 import sunquizzed.questiontype.Timing;
 import sunquizzed.questiontype.Verdict;
 import tools.jackson.databind.JsonNode;
@@ -87,16 +88,29 @@ class GameViews {
 		for (Player player : game.players.values()) {
 			Player.Submitted sent = player.answers.get(game.questionNumber);
 			if (sent != null) {
-				counts.merge(sent.key(), 1, Integer::sum);
+				LiveQuestion.keys(sent.key()).forEach(key -> counts.merge(key, 1, Integer::sum));
 			}
 		}
 		var keys = game.distinctAnswers.keySet().stream().filter(counts::containsKey).toList();
 		LiveQuestion current = game.question();
-		List<Verdict> verdicts = current.judge(types, keys.stream().map(key -> {
+		return current.design() == null ? groups(types, keys, counts) : keys.stream().map(key -> {
+			// The id of the ask holds no colon.
+			int colon = key.indexOf(':');
+			String ask = key.substring(0, colon);
+			JsonNode answer = game.distinctAnswers.get(key);
+			Double share = types.asks().share(current.design(), ask, answer, game.rulings);
+			return new GameState.Group(ask, key.substring(colon + 1), answer.path(ask).asString(), counts.get(key),
+					share == null ? null : share == 1);
+		}).toList();
+	}
+
+	/** Those of a question of a type. */
+	private List<GameState.Group> groups(QuestionTypes types, List<String> keys, Map<String, Integer> counts) {
+		List<Verdict> verdicts = game.question().judge(types, keys.stream().map(key -> {
 			Boolean ruling = game.rulings.get(key);
 			return new Answer(game.distinctAnswers.get(key), Duration.ZERO, 0,
 					ruling == null ? null : ruling ? 1.0 : 0.0);
-		}).toList());
+		}).toList(), game.rulings);
 		var groups = new ArrayList<GameState.Group>();
 		for (int i = 0; i < keys.size(); i++) {
 			String key = keys.get(i);
@@ -108,17 +122,23 @@ class GameViews {
 	}
 
 	private JsonNode solution(QuestionTypes types, List<GameState.Group> groups) {
-		if (game.question().design() != null) {
-			return types.asks().solution(game.question().design());
+		JsonNode design = game.question().design();
+		var correct = new LinkedHashMap<String, String>();
+		if (groups != null) {
+			groups.forEach(group -> {
+				String key = group.ask() == null ? group.key() : group.ask() + ":" + group.key();
+				if (Boolean.TRUE.equals(game.rulings.get(key))) {
+					correct.put(key, group.text());
+				}
+			});
+		}
+		if (design != null) {
+			return types.asks().solution(design, correct, game.rulings);
 		}
 		JsonNode scoring = game.question().scoring();
 		if (groups == null) {
 			return scoring;
 		}
-		var correct = new LinkedHashMap<String, String>();
-		groups.stream()
-				.filter(group -> Boolean.TRUE.equals(game.rulings.get(group.key())))
-				.forEach(group -> correct.put(group.key(), group.text()));
 		var wrong = game.rulings.entrySet()
 				.stream()
 				.filter(ruling -> !ruling.getValue())
@@ -135,7 +155,7 @@ class GameViews {
 				.map(Player.Submitted::value)
 				.toList();
 		Map<String, ?> counts = closed ? game.question().counts(types, received) : null;
-		Map<String, List<GameState.Given>> given = closed ? given(counts) : null;
+		Map<String, List<GameState.Given>> given = closed ? given(types, counts) : null;
 		// Null and not empty, so that it is left out where all asks are answered as given.
 		return new GameState.Answers(received.size(), game.expectedAnswers(),
 				counts == null || counts.isEmpty() ? null : counts, given, groups);
@@ -145,7 +165,7 @@ class GameViews {
 	 * Of each ask of a design whose answers are not counted: each answer, the most right first, and
 	 * among equals by arrival. Null if there is no such ask.
 	 */
-	private Map<String, List<GameState.Given>> given(Map<String, ?> counts) {
+	private Map<String, List<GameState.Given>> given(QuestionTypes types, Map<String, ?> counts) {
 		JsonNode design = game.question().design();
 		if (design == null) {
 			return null;
@@ -156,26 +176,30 @@ class GameViews {
 			if (!counts.containsKey(id)) {
 				given.put(id, game.players.values()
 						.stream()
-						.filter(player -> player.answers.containsKey(game.questionNumber))
-						.sorted(Comparator.comparing((Player player) -> share(player)).reversed()
-								.thenComparing(player -> player.answers.get(game.questionNumber).elapsed()))
-						.map(player -> new GameState.Given(player.answers.get(game.questionNumber).value().path(id),
-								player.nickname, share(player)))
+						.filter(player -> player.answers.containsKey(game.questionNumber)
+								&& player.answers.get(game.questionNumber).value().has(id))
+						.map(player -> {
+							Player.Submitted sent = player.answers.get(game.questionNumber);
+							return Map.entry(sent.elapsed(), new GameState.Given(sent.value().path(id), player.nickname,
+									types.asks().share(design, id, sent.value(), game.rulings)));
+						})
+						// Those that wait for the host last.
+						.sorted(Comparator
+								.comparing((Map.Entry<Duration, GameState.Given> entry) -> entry.getValue().share(),
+										Comparator.nullsLast(Comparator.reverseOrder()))
+								.thenComparing(Map.Entry::getKey))
+						.map(Map.Entry::getValue)
 						.toList());
 			}
 		}
 		return given.isEmpty() ? null : given;
 	}
 
-	/** Of an answer to the current question, once that has closed. */
-	private double share(Player player) {
-		return player.results.get(game.questionNumber).share();
-	}
-
 	GameState of(Participant participant) {
 		GameState.Me me = null;
 		Boolean playing = null;
 		JsonNode answer = null;
+		JsonNode draft = null;
 		GameState.Result result = null;
 		List<GameState.PlayerEntry> players = null;
 		if (participant instanceof Player player) {
@@ -184,8 +208,16 @@ class GameViews {
 				playing = player.playing();
 				Player.Submitted sent = player.answers.get(game.questionNumber);
 				answer = sent == null ? null : sent.value();
+				// Their own only, so that a reload of the page loses nothing.
+				if (sent == null && game.phase == GameState.Phase.QUESTION_OPEN && player.draft != null
+						&& player.draft.question() == game.questionNumber) {
+					draft = player.draft.value();
+				}
 				if (closed && player.result != null) {
-					result = new GameState.Result(player.result.share(), player.result.points());
+					Tally tally = player.result.tally();
+					result = new GameState.Result(player.result.share(), player.result.points(),
+							tally == null ? null : tally.right(), tally == null ? null : tally.wrong(),
+							tally == null ? null : tally.missed());
 				}
 			}
 		}
@@ -198,7 +230,7 @@ class GameViews {
 		boolean host = players != null;
 		return new GameState(game.revision, host ? "host" : "player", game.phase, game.quiz.title(),
 				game.questionNumber, game.questions.size(), game.players.size(), question,
-				solution, me, playing, answer, result, host ? answers : null,
+				solution, me, playing, answer, draft, result, host ? answers : null,
 				players, leaderboard, game.trial ? true : null);
 	}
 }

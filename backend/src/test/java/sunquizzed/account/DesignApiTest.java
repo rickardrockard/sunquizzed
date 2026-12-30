@@ -217,7 +217,8 @@ class DesignApiTest extends AccountTest {
 				.toList();
 
 		assertThat(types).extracting(type -> type.path("name").asString()).containsExactly("True or false",
-				"Pick the right answer", "Pick the right picture", "Picture beside the answers", "Pin on the map");
+				"Pick the right answer", "Pick the right picture", "Picture beside the answers", "Pin on the map",
+				"Write the answer");
 		assertThat(types.getFirst().path("id").asString()).isEqualTo(TRUE_OR_FALSE);
 		for (JsonNode type : types) {
 			var found = json(make(anna, "Again", type.path("design").toString()), 200);
@@ -315,6 +316,43 @@ class DesignApiTest extends AccountTest {
 			assertKept(open);
 			assertThat(open.at("/question/design/rows/1/0/blocks/0/marks")).hasSize(2);
 		}
+	}
+
+	@Test
+	void aQuestionOfSeveralPartsMayTakeTenMinutesHasNoSpeedBonusAndShowsItsPartsInTheHistory() throws Exception {
+		String quiz = quiz(anna);
+		String several = """
+				{"rows":[[{"id":"a1","blocks":[{"id":"f","block":"field"},{"id":"g","block":"field"}]}]],
+				 "asks":[{"id":"k1","do":"type","blocks":["f"],"right":{"texts":["Oslo"]}},
+				   {"id":"k2","do":"type","blocks":["g"],"right":{"texts":["Bergen"]}}],"minus":{"missed":5}}""";
+		String body = question(UUID.randomUUID().toString(), several)
+				.replace("\"readingTimeSeconds\":3", "\"readingTimeSeconds\":0");
+		assertFault(add(anna, quiz, 1, body.replace("\"timeLimitSeconds\":20", "\"timeLimitSeconds\":601")),
+				"/timeLimitSeconds", "out_of_range");
+		json(add(anna, quiz, 1, body.replace("\"timeLimitSeconds\":20", "\"timeLimitSeconds\":600")), 201);
+		var game = host(anna, quiz);
+		var bo = loggedIn("bo");
+		String token = join(bo, game, "Bo");
+		join(loggedIn("cleo"), game, "Cleo");
+		game.advance("LOBBY", 0);
+
+		assertThat(bo.send("PUT", "/api/games/" + game.pin() + "/draft",
+				"{\"questionNumber\":1,\"answer\":{\"k1\":\"Oslo\"}}", "Game-Token", token, "X-XSRF-TOKEN",
+				bo.cookie("XSRF-TOKEN")).statusCode()).isEqualTo(204);
+		try (var player = LiveClient.subscribed(port(), token)) {
+			var open = player.state();
+			assertThat(open.at("/draft/k1").asString()).isEqualTo("Oslo");
+			assertThat(open.at("/question/timing").asString()).isEqualTo("limit");
+		}
+		game.advance("QUESTION_OPEN", 1);
+		game.finish();
+
+		var played = history(bo);
+		assertThat(played.path("points").asInt()).isEqualTo(995);
+		assertThat(List.of(played.path("right").asInt(), played.path("wrong").asInt(), played.path("missed").asInt()))
+				.containsExactly(1, 0, 1);
+		assertThat(played.path("answer").toString()).isEqualTo("{\"k1\":\"Oslo\"}");
+		assertThat(played.path("design").path("minus").path("missed").asInt()).isEqualTo(5);
 	}
 
 	private JsonNode history(Browser browser) throws InterruptedException {

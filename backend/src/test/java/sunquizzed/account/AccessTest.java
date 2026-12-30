@@ -51,6 +51,7 @@ class AccessTest extends AdminTest {
 		PATHS.put("POST /api/logout", Needs.NOTHING);
 		PATHS.put("POST /api/games/{pin}/players", Needs.NOTHING);
 		PATHS.put("POST /api/games/{pin}/answers", Needs.NOTHING);
+		PATHS.put("PUT /api/games/{pin}/draft", Needs.NOTHING);
 		PATHS.put("POST /api/games/{pin}/advance", Needs.NOTHING);
 		PATHS.put("POST /api/games/{pin}/rulings", Needs.NOTHING);
 		PATHS.put("POST /api/games/{pin}/finish", Needs.NOTHING);

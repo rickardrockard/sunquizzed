@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -132,6 +133,16 @@ class GameController {
 		games.answer(pin, token, request.questionNumber(), request.answer());
 	}
 
+	@PutMapping("/{pin}/draft")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void draft(@PathVariable String pin, @RequestBody SentAnswer request,
+			@RequestHeader(name = TOKEN_HEADER, required = false) String token) {
+		if (request.questionNumber() == null) {
+			throw new ValidationFailedException(List.of(FieldError.required("/questionNumber")));
+		}
+		games.draft(pin, token, request.questionNumber(), request.answer());
+	}
+
 	@PostMapping("/{pin}/advance")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void advance(@PathVariable String pin, @RequestBody Advance request,
@@ -187,7 +198,7 @@ class GameController {
 					errors.add(FieldError.required(at + "/correct"));
 				}
 				else {
-					rulings.add(new GameService.Ruling(ruling.key(), ruling.correct()));
+					rulings.add(new GameService.Ruling(ruling.ask(), ruling.key(), ruling.correct()));
 				}
 			}
 		}
@@ -250,6 +261,6 @@ class GameController {
 	record SentRulings(Integer questionNumber, List<SentRuling> rulings) {
 	}
 
-	record SentRuling(String key, Boolean correct) {
+	record SentRuling(String ask, String key, Boolean correct) {
 	}
 }
