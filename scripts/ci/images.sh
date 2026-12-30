@@ -4,7 +4,7 @@
 # <project>-backend, -frontend and -keycloak must exist already.
 #   images.sh [--no-build] [checks | <k>/<n>]
 # Without the last argument, all of it. CI runs the parts at the same time: "checks" is all but the
-# browser tests, and "1/2" the first half of them.
+# browser tests, and "1/2" every other file of them, from the first.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -22,11 +22,9 @@ if [ "${1:-}" = --no-build ]; then
 fi
 part=${1:-all}
 [[ $part =~ ^(all|checks|[1-9]/[1-9])$ ]] || { echo "usage: images.sh [--no-build] [checks | <k>/<n>]" >&2; exit 2; }
-# Whether this run has the checks, the browser tests, and what reads the log of those tests: they
-# find a login and a started game in the first part of the tests only.
+# Whether this run has the checks, and the browser tests.
 checks() { [ "$part" = all ] || [ "$part" = checks ]; }
 tests() { [ "$part" != checks ]; }
-log_checks() { [ "$part" = all ] || [[ $part == 1/* ]]; }
 
 # A port that the system picks, on this machine only, and nothing from an .env file.
 export FRONTEND_PORT=127.0.0.1:0 PUBLIC_URL= TRUSTED_PROXY=
@@ -245,15 +243,18 @@ fi
 if tests; then
 
 echo "== Browser tests"
-shard=()
-[ "$part" = all ] || shard=(npx playwright test "--shard=$part")
+# By turns rather than "--shard", which cuts the list in two: the long games are early in it, and
+# one half took more than twice as long as the other.
+only=()
+if [ "$part" != all ]; then
+    mapfile -t files < <(cd e2e && printf '%s\n' tests/*.spec.ts | LC_ALL=C sort |
+        awk -v k="${part%/*}" -v n="${part#*/}" '(NR - 1) % n == k - 1')
+    [ "${#files[@]}" -gt 0 ] || { echo "FAILED: no test file for part $part" >&2; exit 1; }
+    only=(npx playwright test "${files[@]}")
+fi
 # The command in e2e/README.md. The default builder, so that the image is not copied from
 # another builder into Docker.
-BUILDX_BUILDER=default compose run --rm --build e2e "${shard[@]}"
-
-fi
-
-if log_checks; then
+BUILDX_BUILDER=default compose run --rm --build e2e "${only[@]}"
 
 echo "== The frontend's log has no query strings, which hold the codes of logins"
 logs=$(compose logs --no-color frontend 2>&1)
