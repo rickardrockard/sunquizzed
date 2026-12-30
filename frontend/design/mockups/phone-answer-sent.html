@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Svaret är skickat</title>
+    <link rel="stylesheet" href="../../src/theme/calm.css" />
+    <link rel="stylesheet" href="../ui.css" />
+  </head>
+  <body>
+    <main class="phone">
+      <div class="stack tight">
+        <div class="row spread small">
+          <span class="strong">Åsa L</span><span class="soft">2 140 poäng</span>
+        </div>
+        <span class="steps" aria-hidden="true"
+          ><i class="done"></i><i class="done"></i><i class="now"></i><i class=""></i
+          ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+        ></span>
+        <div class="row spread">
+          <span class="small soft">Fråga 3 av 8</span
+          ><span class="row" role="timer" aria-label="11 sekunder kvar"
+            ><svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#clock" /></svg
+            ><span class="number">11 s</span></span
+          >
+        </div>
+        <div class="timeline" aria-hidden="true"><span style="--left: 55%"></span></div>
+      </div>
+      <h1 class="question">Vilken stad är Norges huvudstad?</h1>
+      <p class="banner good" role="status">
+        <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#check" /></svg
+        ><span><strong>Svaret har kommit fram.</strong> Vänta på de andra.</span>
+      </p>
+      <ul class="answers">
+        <li>
+          <button type="button" class="answer" aria-pressed="false" disabled>
+            <span class="mark" data-mark="1">A</span><span class="grow">Trondheim</span
+            ><span class="box" aria-hidden="true"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="answer" aria-pressed="false" disabled>
+            <span class="mark" data-mark="2">B</span><span class="grow">Umeå</span
+            ><span class="box" aria-hidden="true"></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="answer chosen" aria-pressed="true" disabled>
+            <span class="mark" data-mark="3">C</span><span class="grow">Oslo</span
+            ><span class="small strong">Ditt svar</span
+            ><span class="box" aria-hidden="true"
+              ><svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#check" /></svg
+            ></span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="answer" aria-pressed="false" disabled>
+            <span class="mark" data-mark="4">D</span><span class="grow">Bergen</span
+            ><span class="box" aria-hidden="true"></span>
+          </button>
+        </li>
+      </ul>
+    </main>
+  </body>
+</html>

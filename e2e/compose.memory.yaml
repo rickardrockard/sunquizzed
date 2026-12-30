@@ -1,0 +1,6 @@
+# Added to compose.yaml by scripts/ci/images.sh: a heap that holds the application but no picture of
+# 12 megapixels.
+services:
+  backend:
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx64m

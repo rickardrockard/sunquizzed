@@ -1,0 +1,150 @@
+<app-account-guard (back)="load()" (unsure)="load()">
+  <app-shell>
+    <a shellTop class="wordmark" routerLink="/">
+      <app-icon name="logo" />{{ 'app.title' | translate }}
+    </a>
+    <ng-container shellStatus>
+      @if (loading()) {
+        <span>{{ 'history.loadingGame' | translate }}</span>
+      }
+    </ng-container>
+
+    <a
+      class="button quiet back"
+      [routerLink]="kind() === 'hosted' ? '/history/hosted' : '/history'"
+    >
+      <app-icon name="back" />{{ 'history.title' | translate }}
+    </a>
+
+    @if (needsLogin()) {
+      <app-login-prompt heading="history.loginTitle" explanation="history.loginText" />
+    } @else if (missing()) {
+      <h1 tabindex="-1">{{ 'errors.result_not_found' | translate }}</h1>
+    } @else if (error(); as error) {
+      <app-load-error role="alert" [error]="error" (retry)="load()" />
+    } @else if (game(); as game) {
+      <div class="stack tight">
+        <h1 tabindex="-1" class="verbatim">{{ game.quizTitle }}</h1>
+        <p class="soft">{{ game.finishedAt | when }}</p>
+        @if (game.questionsPlayed < game.questionCount) {
+          <p class="soft">
+            {{
+              'history.endedEarly'
+                | translate: { played: game.questionsPlayed, count: game.questionCount }
+            }}
+          </p>
+        }
+      </div>
+
+      @if (kind() === 'played') {
+        <p class="card facts">
+          @if (game.points! > 0) {
+            <span class="strong">{{
+              'history.place' | translate: { place: game.place, count: game.playerCount }
+            }}</span>
+          }
+          <span>{{
+            (game.points === 1 ? 'game.pointOne' : 'game.points')
+              | translate: { points: (game.points! | points) }
+          }}</span>
+          <span>{{
+            'history.correct' | translate: { correct: game.correct, count: game.questionsPlayed }
+          }}</span>
+        </p>
+
+        <ol class="stack">
+          @for (question of game.questions; track question.number) {
+            <li class="card stack">
+              <p class="soft small">
+                {{
+                  'game.questionOf'
+                    | translate: { number: question.number, count: game.questionCount }
+                }}
+              </p>
+              <h2>
+                @for (part of content(question); track $index) {
+                  @if (part.component) {
+                    <ng-container
+                      *ngComponentOutlet="part.component; inputs: { value: part.block }"
+                    />
+                  } @else {
+                    <span class="soft">{{ 'game.partMissing' | translate }}</span>
+                  }
+                }
+              </h2>
+              <app-question-media [content]="question.content" />
+              @if (review(question); as component) {
+                <ng-container *ngComponentOutlet="component; inputs: inputs(question)" />
+              } @else {
+                <p class="soft">{{ 'game.partMissing' | translate }}</p>
+              }
+              <p class="outcome strong">
+                @if (question.share === undefined && question.answer !== undefined) {
+                  <app-icon name="clock" />
+                  <span>{{ 'history.notJudged' | translate }}</span>
+                } @else if (question.share === undefined) {
+                  <span class="soft">{{ 'history.notIn' | translate }}</span>
+                } @else {
+                  @if (question.answer === undefined) {
+                    <app-icon name="clock" />
+                    <span>{{ 'history.noAnswer' | translate }}</span>
+                  } @else if (question.share >= 1) {
+                    <app-icon class="right" name="check" />
+                    <span>{{ 'result.right' | translate }}</span>
+                  } @else if (question.share > 0) {
+                    <app-icon name="check" />
+                    <span>{{ 'result.partly' | translate }}</span>
+                  } @else {
+                    <app-icon class="wrong" name="cross" />
+                    <span>{{ 'result.wrong' | translate }}</span>
+                  }
+                  <span class="push-end">{{
+                    (question.points === 1 ? 'game.pointOne' : 'game.points')
+                      | translate: { points: (question.points! | points) }
+                  }}</span>
+                }
+              </p>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p>
+          {{
+            (game.playerCount === 1 ? 'host.onePlayer' : 'host.playerCount')
+              | translate: { count: game.playerCount }
+          }}
+        </p>
+        @if (cleared()) {
+          <p class="banner">
+            <app-icon name="alert" /><span>{{ 'history.deletedNote' | translate }}</span>
+          </p>
+        }
+        @if (game.players!.length) {
+          <ol class="card players">
+            @for (player of game.players; track $index) {
+              <li>
+                <span class="number place">{{ player.place }}</span>
+                <span class="grow">
+                  @if (player.nickname !== undefined) {
+                    <span class="strong verbatim">{{ player.nickname }}</span>
+                  } @else {
+                    <span class="soft">{{ 'history.deletedPlayer' | translate }}</span>
+                  }
+                  @if (player.you) {
+                    <span class="soft">&ngsp;({{ 'history.you' | translate }})</span>
+                  }
+                </span>
+                <span>{{
+                  (player.points === 1 ? 'game.pointOne' : 'game.points')
+                    | translate: { points: (player.points | points) }
+                }}</span>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="soft">{{ 'host.noPlayers' | translate }}</p>
+        }
+      }
+    }
+  </app-shell>
+</app-account-guard>

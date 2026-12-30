@@ -1,0 +1,295 @@
+# The local stack: docker compose up. See README.md.
+# Each project name (by default the directory name) gets its own containers, images and data.
+
+# Development defaults only. Override them with environment variables or in an untracked .env file.
+x-db-password: &db-password ${DB_PASSWORD:-sunquizzed-dev-only}
+# Keycloak's own database role. db-setup sets its password at every start.
+x-keycloak-db-password: &keycloak-db-password ${KEYCLOAK_DB_PASSWORD:-${DB_PASSWORD:-sunquizzed-dev-only}}
+# Of the Keycloak client that the app logs in with. Keycloak sets it at every start.
+x-keycloak-client-secret: &keycloak-client-secret ${KEYCLOAK_CLIENT_SECRET:-sunquizzed-dev-only}
+x-keycloak-admin-password: &keycloak-admin-password ${KEYCLOAK_ADMIN_PASSWORD:-sunquizzed-dev-only}
+# The database, which keeps its first password, and what serves the app start only after the check.
+x-after-settings-check: &after-settings-check
+  condition: service_completed_successfully
+
+# At most 30 MB of log for each service: Docker would otherwise keep it all.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+# "unless-stopped": started again after a crash or a restart of the server, also while what a service
+# needs is not there yet; what you stopped stays stopped.
+services:
+  # Refuses an https PUBLIC_URL, an app that is online, with any secret at its development default.
+  # "up" shows what a post_start hook prints, also with -d; of a service that only fails, nothing.
+  # The hook needs a running container, so each waits for the other.
+  settings-check:
+    image: postgres:18.7-trixie
+    logging: *logging
+    user: postgres
+    network_mode: none
+    read_only: true
+    # /tmp is empty at every start. The image declares a volume at the other path.
+    tmpfs: [/tmp, /var/lib/postgresql]
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      DB_PASSWORD: *db-password
+      KEYCLOAK_DB_PASSWORD: *keycloak-db-password
+      KEYCLOAK_ADMIN_PASSWORD: *keycloak-admin-password
+      KEYCLOAK_CLIENT_SECRET: *keycloak-client-secret
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        dev=sunquizzed-dev-only
+        names=
+        case $$(printf %s "$$PUBLIC_URL" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]') in
+          https:*)
+            [ "$$DB_PASSWORD" != "$$dev" ] || names="$$names DB_PASSWORD"
+            # Unless set, it is that of DB_PASSWORD, which is then the one to set.
+            [ "$$KEYCLOAK_DB_PASSWORD" != "$$dev" ] || [ "$$DB_PASSWORD" = "$$dev" ] ||
+              names="$$names KEYCLOAK_DB_PASSWORD"
+            [ "$$KEYCLOAK_ADMIN_PASSWORD" != "$$dev" ] || names="$$names KEYCLOAK_ADMIN_PASSWORD"
+            [ "$$KEYCLOAK_CLIENT_SECRET" != "$$dev" ] || names="$$names KEYCLOAK_CLIENT_SECRET"
+            ;;
+        esac
+        status=0
+        if [ -n "$$names" ]; then
+          status=1
+          {
+            echo "ERROR: the app does not start: PUBLIC_URL is https, and these still have the"
+            echo "development password, which anyone can read in the code. Set them in .env:$$names"
+            echo "Has the app run before? Then follow \"Change the passwords\" in README.md first:"
+            echo "a new DB_PASSWORD in .env alone locks the app out of its database."
+          } > /tmp/message
+          cat /tmp/message >&2
+        fi
+        echo "$$status" > /tmp/status.new && mv /tmp/status.new /tmp/status
+        # Waits for a file, for at most this many tenths of a second.
+        await() {
+          tries=0
+          until [ -e "$$1" ] || [ "$$tries" -ge "$$2" ]; do sleep 0.1; tries=$$((tries + 1)); done
+        }
+        # "up" runs the hook at once; "start" and "restart" run none, and must not wait long for it.
+        await /tmp/reading 50
+        if [ -e /tmp/reading ]; then
+          # Until the hook has read the status, then time for the hook to end.
+          await /tmp/reported 600
+          sleep 1
+        fi
+        exit "$$status"
+    post_start:
+      - command:
+          - sh
+          - -c
+          - |
+            touch /tmp/reading
+            until [ -e /tmp/status ]; do sleep 0.1; done
+            status=$$(cat /tmp/status)
+            [ "$$status" -eq 0 ] || cat /tmp/message
+            touch /tmp/reported
+            exit "$$status"
+
+  db:
+    image: postgres:18.7-trixie
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: sunquizzed
+      POSTGRES_USER: sunquizzed
+      POSTGRES_PASSWORD: *db-password
+    depends_on:
+      settings-check: *after-settings-check
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the temporary server that initialises a new volume only listens on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sunquizzed", "-d", "sunquizzed"]
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
+      start_interval: 1s
+
+  # Keycloak's database and role. The init scripts of the image run only on an empty volume, so
+  # this runs at every start. It also ends well when it fails: "up" would otherwise stop before the
+  # frontend, and only Keycloak needs what it does.
+  db-setup:
+    image: postgres:18.7-trixie
+    logging: *logging
+    user: postgres
+    # The image declares a volume here, which would be left behind empty at every "down".
+    tmpfs: /var/lib/postgresql
+    environment:
+      PGHOST: db
+      PGUSER: sunquizzed
+      PGDATABASE: sunquizzed
+      PGPASSWORD: *db-password
+      KEYCLOAK_DB_PASSWORD: *keycloak-db-password
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        # Keycloak would rewrite some passwords, so the role gets a hash, as bin/start-keycloak does.
+        KEYCLOAK_DB_PASSWORD="$$(printf %s "$$KEYCLOAK_DB_PASSWORD" | sha256sum | cut -c 1-64)"
+        export KEYCLOAK_DB_PASSWORD
+        psql -v ON_ERROR_STOP=1 <<'SQL' || echo "ERROR: db-setup could not set up Keycloak's database. \
+        Keycloak may not start; the app runs without login." >&2
+        -- A statement that fails would be logged with the password in it.
+        SET log_min_error_statement = panic;
+        \getenv password KEYCLOAK_DB_PASSWORD
+        SELECT 'CREATE ROLE keycloak LOGIN'
+          WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'keycloak') \gexec
+        ALTER ROLE keycloak PASSWORD :'password';
+        SELECT 'CREATE DATABASE keycloak OWNER keycloak'
+          WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'keycloak') \gexec
+        SQL
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Accounts. Nothing depends on it: without it the app runs and guests play (ADR 0009).
+  keycloak:
+    build: ./keycloak
+    pull_policy: build
+    restart: unless-stopped
+    logging: *logging
+    # Room for the server with its heap, and for the second Java process of kcadm.
+    mem_limit: 1g
+    environment:
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      # Not KC_DB_PASSWORD: start-keycloak derives that one.
+      KEYCLOAK_DB_PASSWORD: *keycloak-db-password
+      # PostgreSQL has 100 connections for everyone: further logins wait for one of these.
+      KC_DB_POOL_MAX_SIZE: "20"
+      # The default is a share of the limit, half of it from the start: more than a few logins need.
+      JAVA_OPTS_KC_HEAP: -Xms64m -Xmx384m
+      # Fewer pools of native memory, which would grow with the number of processors.
+      MALLOC_ARENA_MAX: "2"
+      # Development defaults only, never for a real deployment. See README.md.
+      KC_BOOTSTRAP_ADMIN_PASSWORD: *keycloak-admin-password
+      KEYCLOAK_OLD_ADMIN_PASSWORD: ${KEYCLOAK_OLD_ADMIN_PASSWORD:-sunquizzed-dev-only}
+      KEYCLOAK_CLIENT_SECRET: *keycloak-client-secret
+    depends_on:
+      settings-check: *after-settings-check
+      db-setup:
+        condition: service_completed_successfully
+    healthcheck:
+      # Healthy when the secrets are set, and ready.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          [ -f /tmp/configured ] &&
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /auth/health/ready HTTP/1.0\r\n\r\n' >&3 &&
+          head -n 1 <&3 | grep -q ' 200 '
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      start_interval: 1s
+
+  backend:
+    build: ./backend
+    # Rebuild from the checkout on every up; unchanged layers come from the cache.
+    pull_policy: build
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: *db-password
+      # The address that players use, if it is not the one the app is opened on. See README.md.
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      # What it logs in to Keycloak with. No depends_on keycloak: guests can play without it.
+      KEYCLOAK_CLIENT_SECRET: *keycloak-client-secret
+      # The administrator's login: none without both. See "The administrator" in README.md.
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # The limits of uploaded files. See "Media files" in README.md.
+      MEDIA_IMAGE_MB: &media-image-mb ${MEDIA_IMAGE_MB:-5}
+      MEDIA_SOUND_MB: &media-sound-mb ${MEDIA_SOUND_MB:-5}
+      MEDIA_VIDEO_MB: &media-video-mb ${MEDIA_VIDEO_MB:-15}
+      MEDIA_TOTAL_GB: ${MEDIA_TOTAL_GB:-100}
+      MEDIA_USER_GB: ${MEDIA_USER_GB:-10}
+      # "ecs" for JSON lines. See "Logs and metrics" in README.md.
+      LOG_FORMAT: ${LOG_FORMAT:-}
+    volumes:
+      # A name is a Docker volume; a full path is a folder of this machine.
+      - ${MEDIA_FOLDER:-media}:/var/lib/sunquizzed/media
+    # A quarter of it is the heap, the rest is taken outside it: connections, threads and pictures.
+    # A backend whose heap runs out ends, and is started again.
+    mem_limit: 2g
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      settings-check: *after-settings-check
+      db:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl or wget, so bash speaks HTTP itself.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 &&
+          head -n 1 <&3 | grep -q ' 200 '
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      start_interval: 1s
+
+  frontend:
+    build: ./frontend
+    pull_policy: build
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      # The address or range of an HTTPS proxy in front of the app. See README.md.
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-}
+      # nginx accepts the host name of this address. See README.md.
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      # nginx accepts uploads as large as the largest of these.
+      MEDIA_IMAGE_MB: *media-image-mb
+      MEDIA_SOUND_MB: *media-sound-mb
+      MEDIA_VIDEO_MB: *media-video-mb
+    volumes:
+      - ${MEDIA_FOLDER:-media}:/var/lib/sunquizzed/media:ro
+    ports:
+      - "${FRONTEND_PORT:-8090}:8080"
+    depends_on:
+      settings-check: *after-settings-check
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      start_interval: 1s
+
+  # The browser tests, run on demand: see e2e/README.md.
+  e2e:
+    build: ./e2e
+    profiles: [e2e]
+    # No depends_on: it would start stopped services, and the tests must see the stack as it is.
+    environment:
+      BASE_URL: http://frontend:8080
+      PGHOST: db
+      PGDATABASE: sunquizzed
+      PGUSER: sunquizzed
+      PGPASSWORD: *db-password
+      # The tests of login remove the users that they make.
+      KEYCLOAK_CLIENT_SECRET: *keycloak-client-secret
+    # A test that must know one of Keycloak's messages reads it from the theme, whatever it says.
+    volumes:
+      - ./keycloak/themes/sunquizzed/login/messages:/theme-messages:ro
+      # Real video and sound files to upload.
+      - ./backend/src/test/resources/media:/media-samples:ro
+    # Recommended by Playwright for Chromium in a container.
+    init: true
+    ipc: host
+
+volumes:
+  db-data:
+  media:

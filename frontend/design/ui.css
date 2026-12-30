@@ -1,0 +1,473 @@
+/*
+ * The shared styles of the mock-ups, built from theme variables only. They are not shipped:
+ * the tasks that build a screen move the rules they need into the app.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-display);
+  line-height: var(--line-tight);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--text-title);
+}
+h2 {
+  font-size: var(--text-large);
+}
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+li {
+  list-style: none;
+}
+a {
+  color: var(--color-accent);
+}
+
+:focus-visible {
+  outline: var(--border-width-strong) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.soft {
+  color: var(--color-ink-soft);
+}
+.small {
+  font-size: var(--text-small);
+}
+.strong {
+  font-weight: var(--font-weight-strong);
+}
+.center {
+  text-align: center;
+}
+.number {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-display);
+  font-variant-numeric: tabular-nums;
+}
+.hidden-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon {
+  width: var(--size-icon);
+  height: var(--size-icon);
+  flex: none;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.stack.tight {
+  gap: var(--space-2);
+}
+.stack.loose {
+  gap: var(--space-6);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.spread {
+  justify-content: space-between;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-target);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-large);
+  font-weight: var(--font-weight-display);
+  text-decoration: none;
+}
+.wordmark .icon {
+  color: var(--color-accent);
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.card {
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+}
+
+/* Buttons */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-target);
+  min-width: var(--size-target);
+  padding: var(--space-2) var(--space-5);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: var(--font-weight-strong);
+  line-height: var(--line-tight);
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover {
+  background: var(--color-sunken);
+}
+.button.primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.button.primary:hover {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+.button.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-accent);
+  padding-inline: var(--space-3);
+}
+.button.quiet:hover {
+  background: var(--color-accent-wash);
+}
+.button.wide {
+  width: 100%;
+}
+.button.big {
+  min-height: 3.5rem;
+  font-size: var(--text-large);
+}
+.button.square {
+  padding: var(--space-2);
+}
+.button[aria-disabled='true'] {
+  border-style: dashed;
+  background: transparent;
+  color: var(--color-ink-soft);
+  cursor: not-allowed;
+}
+
+/* Fields */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.field label,
+.label {
+  font-weight: var(--font-weight-strong);
+}
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--size-target);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+textarea.input {
+  resize: vertical;
+}
+.input.code {
+  min-height: 4.5rem;
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-weight: var(--font-weight-display);
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+.input[aria-invalid='true'] {
+  border: var(--border-width-strong) solid var(--color-wrong);
+}
+.field-error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  color: var(--color-wrong);
+  font-weight: var(--font-weight-strong);
+}
+
+.banner {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-medium);
+  background: var(--color-notice-wash);
+  color: var(--color-ink);
+}
+.banner > .icon {
+  color: var(--color-notice);
+  margin-top: 0.1em;
+}
+.banner.error {
+  background: var(--color-wrong-wash);
+}
+.banner.error > .icon {
+  color: var(--color-wrong);
+}
+.banner.good {
+  background: var(--color-correct-wash);
+}
+.banner.good > .icon {
+  color: var(--color-correct);
+}
+
+/* The answer letter, as app-answer-mark draws it. */
+.mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.25em;
+  height: 2.25em;
+  border-radius: var(--radius-mark);
+  background: var(--mark-tint);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-display);
+}
+.mark[data-mark='1'] {
+  --mark-tint: var(--color-mark-1);
+}
+.mark[data-mark='2'] {
+  --mark-tint: var(--color-mark-2);
+}
+.mark[data-mark='3'] {
+  --mark-tint: var(--color-mark-3);
+}
+.mark[data-mark='4'] {
+  --mark-tint: var(--color-mark-4);
+}
+.mark[data-mark='5'] {
+  --mark-tint: var(--color-mark-5);
+}
+.mark[data-mark='6'] {
+  --mark-tint: var(--color-mark-6);
+}
+
+/* How far into the quiz: one segment for each question. */
+.steps {
+  display: flex;
+  gap: var(--space-1);
+}
+.steps i {
+  flex: 1;
+  height: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-sunken);
+}
+.steps i.done {
+  background: var(--color-accent);
+}
+.steps i.now {
+  background: var(--color-accent);
+  outline: 2px solid var(--color-accent);
+}
+
+/* Time left, as a line that shortens. */
+.timeline {
+  height: 0.625rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-sunken);
+  overflow: hidden;
+}
+.timeline span {
+  display: block;
+  width: var(--left, 0%);
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+/* Phone screens: one column, the action within reach of a thumb. */
+.phone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 30rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+.phone > .foot {
+  margin-top: auto;
+}
+.phone h1.question {
+  font-size: var(--text-large);
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.answer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 4rem;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-ink);
+  font: inherit;
+  line-height: var(--line-tight);
+  text-align: start;
+  cursor: pointer;
+}
+.answer[aria-pressed='true'],
+.answer.chosen {
+  border: var(--border-width-strong) solid var(--color-accent);
+  padding: calc(var(--space-3) - 2px);
+  background: var(--color-accent-wash);
+}
+.answer .box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--color-edge);
+  border-radius: var(--radius-small);
+}
+.answer[aria-pressed='true'] .box {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.answer:disabled {
+  cursor: default;
+  box-shadow: none;
+}
+.answer:disabled:not(.chosen) {
+  background: transparent;
+  border-style: dashed;
+  color: var(--color-ink-soft);
+}
+
+/* The verdict after a question, and other single big messages. */
+.verdict {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  margin: 0 auto;
+  border-radius: var(--radius-mark);
+  background: var(--color-sunken);
+}
+.verdict .icon {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+.verdict.right {
+  background: var(--color-correct-wash);
+  color: var(--color-correct);
+}
+.verdict.wrong {
+  background: var(--color-wrong-wash);
+  color: var(--color-wrong);
+}
+.verdict.calm {
+  background: var(--color-accent-wash);
+  color: var(--color-accent);
+}
+.points {
+  font-size: var(--text-hero);
+  line-height: 1;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.facts > div {
+  padding: var(--space-3);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-line);
+  text-align: center;
+}
+.facts .number {
+  display: block;
+  font-size: var(--text-title);
+}
+
+/*
+ * A button that stays in reach, such as "send", has a place of its own below the part that scrolls.
+ * It never lies over the content, so a focused control is never behind it, whatever the text size.
+ */
+.phone.with-bar {
+  height: 100dvh;
+  min-height: 0;
+  gap: 0;
+  padding: 0;
+}
+.phone .scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+  /* Room for the focus outline, which the edge of a scrolling box would cut. */
+  scroll-padding-block: var(--space-2);
+}
+.phone .scroll > * {
+  flex-shrink: 0;
+}
+.phone .bar {
+  padding: var(--space-3) var(--space-4);
+}

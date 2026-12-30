@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lägen: laddar, tomt, fel, frånkopplad</title>
+    <link rel="stylesheet" href="../../src/theme/calm.css" />
+    <link rel="stylesheet" href="../ui.css" />
+    <link rel="stylesheet" href="../author.css" />
+  </head>
+  <body>
+    <main class="page" style="max-width: 72rem">
+      <h1>Laddar, tomt, fel och frånkopplad</h1>
+      <div class="state-grid">
+        <section class="stack tight">
+          <h2>Laddar</h2>
+          <div class="card stack" role="status">
+            <p class="soft">Laddar dina quiz…</p>
+            <div class="skeleton" style="width: 70%"></div>
+            <div class="skeleton" style="width: 45%"></div>
+          </div>
+        </section>
+        <section class="stack tight">
+          <h2>Tomt</h2>
+          <div class="card stack center">
+            <div class="verdict calm">
+              <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#plus" /></svg>
+            </div>
+            <p class="strong">Du har inga quiz än.</p>
+            <p class="soft">Ge det första ett namn ovan.</p>
+          </div>
+        </section>
+        <section class="stack tight">
+          <h2>Fel</h2>
+          <div class="banner error" role="alert">
+            <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#alert" /></svg>
+            <div class="stack tight">
+              <p><strong>Servern går inte att nå just nu.</strong> Försök igen om en stund.</p>
+              <p><button type="button" class="button">Försök igen</button></p>
+            </div>
+          </div>
+        </section>
+        <section class="stack tight">
+          <h2>Ändrat av någon annan</h2>
+          <div class="banner" role="alert">
+            <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#alert" /></svg>
+            <div class="stack tight">
+              <p>Quizet har ändrats i ett annat fönster.</p>
+              <p><button type="button" class="button">Hämta senaste versionen</button></p>
+            </div>
+          </div>
+        </section>
+        <section class="stack tight">
+          <h2>Ta bort</h2>
+          <div class="card stack" role="group" aria-label="Ta bort quizet">
+            <p>
+              Ta bort quizet <strong>”Huvudstäder och sjöar”</strong> och dess frågor? Det går inte
+              att ångra.
+            </p>
+            <div class="row">
+              <button type="button" class="button">Avbryt</button
+              ><button type="button" class="button">
+                <svg class="icon" aria-hidden="true">
+                  <use href="../../public/icons.svg#trash" /></svg
+                >Ja, ta bort
+              </button>
+            </div>
+          </div>
+        </section>
+        <section class="stack tight">
+          <h2>Frånkopplad</h2>
+          <p class="banner" role="status">
+            <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#offline" /></svg
+            ><span><strong>Anslutningen bröts. Försöker igen…</strong></span>
+          </p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

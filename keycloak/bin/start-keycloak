@@ -1,0 +1,87 @@
+#!/bin/bash
+# Starts Keycloak, then makes the secrets those of the environment and sets the lock after wrong
+# passwords. The realm file is imported only once and the administrator is created only once, so
+# without this a changed secret, or setting, would be ignored.
+set -euo pipefail
+
+# Kept by a restarted container. The health check looks for it.
+rm -f /tmp/configured
+
+# Keycloak reads "$$", "${...}" and "\$" in a setting as expressions and trims spaces, so the password that
+# it keeps would not be the one that is set here. Refused rather than half applied.
+usable() {
+    local name=$1 value=$2
+    if [[ $value == *'$$'* || $value == *'${'* || $value == *'\$'* || $value == [[:space:]]* ||
+        $value == *[[:space:]] || $value == *[[:cntrl:]]* ]]; then
+        echo "ERROR: $name cannot be used: it may not contain \$\$, \${ or \\\$, start or end" \
+            "with a space, or have a line break or other control character. Keycloak stops; the app" \
+            "runs without login." >&2
+        exit 1
+    fi
+}
+usable KEYCLOAK_ADMIN_PASSWORD "$KC_BOOTSTRAP_ADMIN_PASSWORD"
+usable KEYCLOAK_CLIENT_SECRET "$KEYCLOAK_CLIENT_SECRET"
+
+# The database password may be any text: the role has a hash of it, made the same way by db-setup.
+if [ -n "${KEYCLOAK_DB_PASSWORD-}" ]; then
+    KC_DB_PASSWORD=$(printf %s "$KEYCLOAK_DB_PASSWORD" | sha256sum | cut -c 1-64)
+    export KC_DB_PASSWORD
+fi
+
+. /usr/local/bin/kc-admin
+
+# Every command that fails ends the script: see the trap below.
+configure() {
+    step="waiting for Keycloak"
+    until exec 3<>/dev/tcp/127.0.0.1/9000 &&
+        printf 'GET /auth/health/ready HTTP/1.0\r\n\r\n' >&3 &&
+        head -n 1 <&3 | grep -q ' 200 '; do
+        sleep 1
+    done 2>/dev/null
+
+    step="logging in as the administrator"
+    if ! login "$KC_BOOTSTRAP_ADMIN_PASSWORD"; then
+        if ! login "$KEYCLOAK_OLD_ADMIN_PASSWORD"; then
+            echo "ERROR: KEYCLOAK_ADMIN_PASSWORD is not the password of the Keycloak administrator," \
+                "and KEYCLOAK_OLD_ADMIN_PASSWORD is not either. Set KEYCLOAK_OLD_ADMIN_PASSWORD to" \
+                "the previous password to change it." >&2
+            return 1
+        fi
+        step="changing the administrator password"
+        KC_CLI_PASSWORD="$KC_BOOTSTRAP_ADMIN_PASSWORD" \
+            kc set-password -r master --username "$KC_BOOTSTRAP_ADMIN_USERNAME"
+        echo "The administrator password is now that of KEYCLOAK_ADMIN_PASSWORD."
+    fi
+
+    step="setting the client secret"
+    local id secret=$KEYCLOAK_CLIENT_SECRET
+    id=$(kc get clients -r sunquizzed -q clientId=sunquizzed --fields id --format csv --noquotes)
+    [ -n "$id" ]
+    # As a JSON string.
+    secret=${secret//\\/\\\\}
+    secret=${secret//\"/\\\"}
+    printf '{"secret":"%s"}' "$secret" | kc update "clients/$id" -r sunquizzed -m -f -
+
+    step="setting the lock after wrong passwords"
+    local line lines settings=()
+    lines=$(grep '^[a-z]' /opt/keycloak/lock-settings)
+    while read -r line; do settings+=(-s "$line"); done <<< "$lines"
+    kc update realms/sunquizzed "${settings[@]}"
+
+    touch /tmp/configured
+    echo "Keycloak is ready for the app."
+}
+
+# Beside the server, which stays the first process: stopping that one stops the container. Not
+# "configure || ...", which would switch off "set -e" inside the function.
+(
+    trap 'status=$?
+        rm -f "$kc_config"
+        if [ "$status" -ne 0 ]; then
+            echo "ERROR: Keycloak could not be configured: $step failed. Keycloak stops; the app" \
+                "runs without login." >&2
+            kill 1
+        fi' EXIT
+    configure
+) &
+exec /opt/keycloak/bin/kc.sh start --optimized --import-realm

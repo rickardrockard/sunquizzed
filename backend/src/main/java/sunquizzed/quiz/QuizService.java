@@ -1,0 +1,266 @@
+package sunquizzed.quiz;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import sunquizzed.account.Accounts;
+import sunquizzed.error.ApiException;
+import sunquizzed.error.ErrorCode;
+import sunquizzed.error.FieldError;
+import sunquizzed.error.ValidationFailedException;
+import sunquizzed.media.MediaLibrary;
+import sunquizzed.questiontype.QuestionType;
+import sunquizzed.questiontype.QuestionTypes;
+import sunquizzed.questiontype.QuestionValues;
+import sunquizzed.questiontype.Timing;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * Every change of a quiz starts by raising its version from the one that the client saw
+ * ({@link #claim}). That locks the quiz row until the transaction ends, so changes of one quiz run
+ * one after the other, and what a change reads after it cannot be altered by another. A refused
+ * change is rolled back, version and all.
+ *
+ * <p>A quiz has an owner or none, and each method takes who is asking: an account, or null for a
+ * guest. A quiz of anyone else is {@code quiz_not_found}, like one that does not exist; a guest has
+ * the quizzes without an owner. A change holds the account first, see {@link Accounts#hold}.
+ *
+ * <p>Errors are reported in the order of the contract: the request itself, {@code quiz_not_found},
+ * {@code quiz_changed}, and then what depends on the stored questions.
+ */
+@Service
+class QuizService {
+
+	static final int MAX_QUESTIONS = 100;
+	/** Quizzes that one account may make (ADR 0020). One that has more keeps them. */
+	static final int MAX_QUIZZES_PER_ACCOUNT = 200;
+
+	private final QuizRepository repository;
+	private final QuestionTypes types;
+	private final Clock clock;
+	private final Accounts accounts;
+	private final MediaLibrary media;
+
+	QuizService(QuizRepository repository, QuestionTypes types, Clock clock, Accounts accounts,
+			MediaLibrary media) {
+		this.accounts = accounts;
+		this.media = media;
+		this.repository = repository;
+		this.types = types;
+		this.clock = clock;
+	}
+
+	List<QuizSummary> list(UUID owner) {
+		return repository.list(owner);
+	}
+
+	/**
+	 * Deliberately no transaction of its own: the quiz is read before its questions, so under a
+	 * simultaneous change the version can only be too old.
+	 */
+	Quiz get(UUID quizId, UUID owner) {
+		return repository.find(quizId, owner).orElseThrow(() -> new ApiException(ErrorCode.QUIZ_NOT_FOUND));
+	}
+
+	/** As {@link #get}, whoever has it: for the administrator. */
+	Quiz getAnyones(UUID quizId) {
+		return get(quizId, ownerOf(quizId));
+	}
+
+	/**
+	 * As {@link #delete}, whoever has it and whatever its version: for the administrator. A running
+	 * game goes on.
+	 */
+	@Transactional
+	void deleteAnyones(UUID quizId) {
+		UUID owner = ownerOf(quizId);
+		// As in claim, the account first. Its deletion takes the quiz along.
+		if (owner != null && !accounts.holdIfPresent(owner) || !repository.lock(quizId, owner)) {
+			throw new ApiException(ErrorCode.QUIZ_NOT_FOUND);
+		}
+		media.release(repository.questionIds(quizId));
+		repository.delete(quizId);
+	}
+
+	private UUID ownerOf(UUID quizId) {
+		return repository.ownerOf(quizId).orElseThrow(() -> new ApiException(ErrorCode.QUIZ_NOT_FOUND)).account();
+	}
+
+	@Transactional
+	Quiz create(TitleRequest request, UUID owner) {
+		String title = RequestChecks.title(request);
+		UUID id = UUID.randomUUID();
+		accounts.hold(owner);
+		if (owner != null && repository.countForUpdate(owner) >= MAX_QUIZZES_PER_ACCOUNT) {
+			throw new ApiException(ErrorCode.TOO_MANY_QUIZZES);
+		}
+		repository.insert(id, title, now(), owner);
+		return get(id, owner);
+	}
+
+	@Transactional
+	Quiz change(UUID quizId, int version, QuizChangeRequest request, UUID owner) {
+		RequestChecks.QuizChange change = RequestChecks.change(request);
+		claim(quizId, version, owner);
+		repository.change(quizId, change.title(), change.timing(), change.playback());
+		return get(quizId, owner);
+	}
+
+	@Transactional
+	void delete(UUID quizId, int version, UUID owner) {
+		// Locks the quiz, so that no question is added meanwhile.
+		claim(quizId, version, owner);
+		media.release(repository.questionIds(quizId));
+		repository.delete(quizId);
+	}
+
+	@Transactional
+	Quiz addQuestion(UUID quizId, int version, QuestionRequest request, UUID owner) {
+		var errors = new ArrayList<FieldError>();
+		UUID id = RequestChecks.id(request.id());
+		if (id == null) {
+			errors.add(FieldError.required("/id"));
+		}
+		NewQuestion question = check(request, errors);
+		claim(quizId, version, owner);
+		if (repository.questionCount(quizId) >= MAX_QUESTIONS) {
+			errors.add(FieldError.tooMany("", MAX_QUESTIONS));
+		}
+		int faults = errors.size();
+		question = withFiles(question, owner, errors);
+		if (errors.size() > faults) {
+			// Before anything is stored: a name that is no file's may not even fit in the database.
+			throw new ValidationFailedException(errors);
+		}
+		// The database decides whether the id is free: another quiz may be adding it right now.
+		if (!repository.insertQuestion(quizId, id, question)) {
+			errors.add(FieldError.duplicate("/id"));
+		}
+		ValidationFailedException.throwIfAny(errors);
+		media.setUses(id, question.files());
+		return get(quizId, owner);
+	}
+
+	@Transactional
+	Quiz replaceQuestion(UUID quizId, UUID questionId, int version, QuestionRequest request,
+			UUID owner) {
+		NewQuestion question = check(request, new ArrayList<>());
+		claim(quizId, version, owner);
+		var errors = new ArrayList<FieldError>();
+		question = withFiles(question, owner, errors);
+		ValidationFailedException.throwIfAny(errors);
+		if (!repository.updateQuestion(quizId, questionId, question)) {
+			throw new ApiException(ErrorCode.QUESTION_NOT_FOUND);
+		}
+		media.setUses(questionId, question.files());
+		return get(quizId, owner);
+	}
+
+	@Transactional
+	Quiz deleteQuestion(UUID quizId, UUID questionId, int version, UUID owner) {
+		claim(quizId, version, owner);
+		// Only if it is this quiz's: a question of another is not to lose its files.
+		if (repository.questionIds(quizId).contains(questionId)) {
+			media.release(List.of(questionId));
+		}
+		if (!repository.deleteQuestion(quizId, questionId)) {
+			throw new ApiException(ErrorCode.QUESTION_NOT_FOUND);
+		}
+		return get(quizId, owner);
+	}
+
+	@Transactional
+	Quiz reorder(UUID quizId, int version, QuestionOrderRequest request, UUID owner) {
+		List<UUID> order = RequestChecks.questionOrder(request);
+		claim(quizId, version, owner);
+		List<UUID> stored = repository.questionIds(quizId);
+		// The same size and the same set, so every question is there exactly once.
+		if (order.size() != stored.size() || !new HashSet<>(order).equals(new HashSet<>(stored))) {
+			throw new ValidationFailedException(List.of(FieldError.mismatch("/questionIds")));
+		}
+		repository.reorder(quizId, order);
+		return get(quizId, owner);
+	}
+
+	/** Checks everything that needs no stored question, and throws if there is any fault. */
+	private NewQuestion check(QuestionRequest request, List<FieldError> errors) {
+		// First: a value that is no timing at all makes the request malformed.
+		Timing timing = RequestChecks.timing(request.timing());
+		UUID typeId = RequestChecks.id(request.typeId());
+		QuestionType type = typeId == null ? null : types.findUsable(typeId).orElse(null);
+		if (typeId == null) {
+			errors.add(FieldError.required("/typeId"));
+		}
+		else if (type == null) {
+			errors.add(FieldError.unknown("/typeId"));
+		}
+		RequestChecks.timeAndPoints(request, errors);
+		QuestionValues values = types.check(type,
+				new QuestionValues(request.content(), request.input(), request.scoring()), errors);
+		ValidationFailedException.throwIfAny(errors);
+		return new NewQuestion(typeId, timing, request.timeLimitSeconds(), request.readingTimeSeconds(),
+				request.maxPoints(), values, types.files(type, request.content()));
+	}
+
+	/**
+	 * Checks that the files are the owner's, and fills in the size of each image. After
+	 * {@link #claim}, so that every change locks the quiz before the files.
+	 */
+	private NewQuestion withFiles(NewQuestion question, UUID owner, List<FieldError> errors) {
+		var sizes = new HashMap<Integer, MediaLibrary.Size>();
+		question.named().forEach((index, name) -> media.find(name, owner).ifPresentOrElse(size -> sizes.put(index, size),
+				() -> errors.add(FieldError.unknown("/content/" + index + "/file"))));
+		return question.withValues(sized(question.values(), sizes));
+	}
+
+	/** With the width and height of each image, which only the server says. */
+	private static QuestionValues sized(QuestionValues values, Map<Integer, MediaLibrary.Size> sizes) {
+		var content = new ArrayList<>(values.content());
+		sizes.forEach((index, size) -> {
+			if (size.width() != null) {
+				ObjectNode value = (ObjectNode) content.get(index).deepCopy();
+				content.set(index, value.put("width", size.width()).put("height", size.height()));
+			}
+		});
+		return new QuestionValues(content, values.input(), values.scoring());
+	}
+
+	private void claim(UUID quizId, int version, UUID owner) {
+		accounts.hold(owner);
+		if (!repository.raiseVersion(quizId, version, now(), owner)) {
+			throw refusal(quizId, owner);
+		}
+	}
+
+	private ApiException refusal(UUID quizId, UUID owner) {
+		return new ApiException(repository.exists(quizId, owner) ? ErrorCode.QUIZ_CHANGED : ErrorCode.QUIZ_NOT_FOUND);
+	}
+
+	private Instant now() {
+		return clock.instant().truncatedTo(ChronoUnit.MILLIS);
+	}
+
+	/** A checked question that is about to be stored. */
+	record NewQuestion(UUID typeId, Timing timing, int timeLimitSeconds, int readingTimeSeconds, int maxPoints,
+			QuestionValues values, Map<Integer, String> named) {
+
+		/** The names of the files that it uses, by the index of their block. */
+		List<String> files() {
+			return List.copyOf(named.values());
+		}
+
+		NewQuestion withValues(QuestionValues other) {
+			return new NewQuestion(typeId, timing, timeLimitSeconds, readingTimeSeconds, maxPoints, other, named);
+		}
+	}
+}

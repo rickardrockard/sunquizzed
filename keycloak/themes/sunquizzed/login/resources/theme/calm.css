@@ -1,0 +1,154 @@
+/*
+ * The default theme: calm and clean. A theme is one file like this: it gives every variable
+ * below a value. Components use the variables only, never a colour or font of their own.
+ * See "Themes" in frontend/README.md. The fonts are under the SIL Open Font License.
+ */
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/fraunces-latin-opsz-normal.woff2') format('woff2');
+  unicode-range:
+    U+20-7E, U+A0-FF, U+131, U+152-153, U+1FA-1FB, U+22A-22D, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304,
+    U+308, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EA7, U+1EAA-1EAD,
+    U+1EB8-1EB9, U+1EBE-1EC1, U+1EC4-1EC7, U+1ECC-1ECD, U+1ED0-1ED3, U+1ED6-1ED9, U+2013-2014,
+    U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2212, U+2215;
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./fonts/fraunces-latin-ext-opsz-normal.woff2') format('woff2');
+  unicode-range:
+    U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0,
+    U+1C4-1CC, U+1D9-1DA, U+1E6-1E7, U+1EA-1EB, U+1FA-21B, U+22A-22D, U+230-233, U+237, U+259,
+    U+2B9-2BA, U+2BC, U+2C7, U+2DD, U+300-301, U+303-304, U+308, U+1E08-1E09, U+1E0C-1E0F,
+    U+1E14-1E17, U+1E1C-1E1D, U+1E20-1E21, U+1E24-1E25, U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E37,
+    U+1E3A-1E3B, U+1E42-1E43, U+1E46-1E49, U+1E4C-1E53, U+1E5A-1E5B, U+1E5E-1E5F, U+1E62-1E65,
+    U+1E6C-1E6F, U+1E78-1E7B, U+1E80-1E85, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1,
+    U+20A3-20A4, U+20A6-20A7, U+20A9, U+20AB, U+20AD, U+20B1-20B2, U+20B5, U+20B9-20BA, U+20BC-20BD;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('./fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-B4, U+B6-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304,
+    U+308, U+2009, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044,
+    U+20AC, U+2122, U+2212, U+2215;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('./fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+20, U+A0, U+100-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-130,
+    U+132-133, U+136-137, U+139-13E, U+141-148, U+150-151, U+154-155, U+158-15B, U+15E-165,
+    U+16A-16B, U+16E-17E, U+192, U+218-21B, U+237, U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+308,
+    U+1E80-1E85, U+1E9E, U+1EF2-1EF3, U+2020, U+20B9, U+2113;
+}
+
+:root {
+  /* Which controls and scrollbars the browser draws: a theme with only one of the two says so. */
+  color-scheme: light dark;
+
+  /* Surfaces, from the page upwards. Each colour is light-dark(light, dark). */
+  --color-paper: light-dark(#f5f2ea, #131a1b);
+  --color-surface: light-dark(#fffdf8, #1c2526);
+  --color-sunken: light-dark(#ebe6da, #253031);
+
+  /* Text. Both reach 4.5:1 on every surface. */
+  --color-ink: light-dark(#1c2b2e, #edefe9);
+  --color-ink-soft: light-dark(#4d5c60, #b0bbb8);
+
+  /* A line only decorates; an edge marks where a control is and reaches 3:1. */
+  --color-line: light-dark(#ddd6c6, #334041);
+  --color-edge: light-dark(#727d79, #7c8b88);
+
+  --color-accent: light-dark(#1f5a56, #93d1c4);
+  --color-accent-hover: light-dark(#17464a, #b2e0d6);
+  --color-on-accent: light-dark(#ffffff, #0e2624);
+  --color-accent-wash: light-dark(#dcebe6, #213d3a);
+  --color-focus: light-dark(#a34d0c, #ffc27d);
+
+  /* States. Never the only signal: always with an icon or a word. */
+  --color-correct: light-dark(#2a673a, #97d6a5);
+  --color-correct-wash: light-dark(#e0eedd, #1f3a28);
+  --color-wrong: light-dark(#9b3a25, #f5ac98);
+  --color-wrong-wash: light-dark(#f6e3da, #44271f);
+  --color-notice: light-dark(#6e4d00, #ecc675);
+  --color-notice-wash: light-dark(#f7eac4, #3c3218);
+
+  /* The medals of the first three places. The figure on each is what tells them apart. */
+  --color-gold: light-dark(#f2c443, #e8bc45);
+  --color-silver: light-dark(#cdd3da, #c2c9d1);
+  --color-bronze: light-dark(#dd9b6a, #d29061);
+  --color-on-medal: light-dark(#1c2b2e, #131a1b);
+
+  /* The tiles behind the answer letters A to F. The letter is what identifies the answer. */
+  --color-mark-1: light-dark(#cfe4dd, #2b4f49);
+  --color-mark-2: light-dark(#f2d8c6, #59392a);
+  --color-mark-3: light-dark(#d5dff0, #33415e);
+  --color-mark-4: light-dark(#f1e3b2, #524618);
+  --color-mark-5: light-dark(#e8d7e6, #4b3450);
+  --color-mark-6: light-dark(#dbe4c4, #3d4a28);
+
+  /* A QR code is dark on light in both, for every camera to read it. */
+  --color-code: light-dark(#000000, #000000);
+  --color-code-paper: light-dark(#ffffff, #ffffff);
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-weight-normal: 400;
+  --font-weight-strong: 700;
+  --font-weight-display: 560;
+
+  --text-small: 0.875rem;
+  --text-body: 1.0625rem;
+  --text-large: 1.3125rem;
+  --text-title: 1.75rem;
+  --text-hero: 2.75rem;
+  /* The host's large screen, read from across a room. */
+  --text-stage-body: clamp(1.25rem, 1.7vw, 2rem);
+  --text-stage-title: clamp(2rem, 3.4vw, 4rem);
+  --text-stage-hero: clamp(3.5rem, 8vw, 9rem);
+  --line-tight: 1.15;
+  --line-body: 1.5;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  --radius-small: 0.5rem;
+  --radius-medium: 0.875rem;
+  --radius-large: 1.5rem;
+  --radius-pill: 100vmax;
+  /* The shape of an answer letter: a pebble rather than a square or a circle. */
+  --radius-mark: 42% 58% 52% 48% / 52% 46% 54% 48%;
+
+  --border-width: 1px;
+  --border-width-strong: 3px;
+
+  --shadow-card:
+    0 1px 2px light-dark(#1c2b2e14, #00000066), 0 8px 24px -16px light-dark(#1c2b2e40, #000000aa);
+  --shadow-raised: 0 12px 32px -12px light-dark(#1c2b2e4d, #000000cc);
+
+  --size-target: 3rem;
+  --size-icon: 1.375em;
+}

@@ -1,0 +1,417 @@
+{
+  "app": {
+    "title": "Sunquizzed"
+  },
+  "titles": {
+    "play": "Play",
+    "host": "Host",
+    "loggedIn": "Logged in",
+    "answers": "Judge answers",
+    "files": "Your files",
+    "questionTypes": "Question types"
+  },
+  "language": {
+    "failed": "The language could not be loaded. Try again."
+  },
+  "start": {
+    "title": "Who knows the most?",
+    "intro": "Join a game with its PIN, or make your own quiz.",
+    "loading": "Loading…",
+    "quizzes": "Your quizzes",
+    "guest": "Log in to make quizzes and host games. Players need no account."
+  },
+  "quizzes": {
+    "title": "Your quizzes",
+    "home": "Back to the start page",
+    "loading": "Loading quizzes…",
+    "saving": "Saving…",
+    "loadingLatest": "Loading the latest version…",
+    "empty": "You have no quizzes yet.",
+    "newTitle": "Title of a new quiz",
+    "create": "Create quiz",
+    "checkList": "Check the list before trying again, so that you do not create the quiz twice.",
+    "created": "Created “{{title}}”.",
+    "questionCount": "{{count}} questions",
+    "rename": "Rename",
+    "renameNamed": "Rename “{{title}}”",
+    "renameTitle": "New title",
+    "save": "Save",
+    "renamed": "Renamed to “{{title}}”.",
+    "deleteNamed": "Delete “{{title}}”",
+    "deleteQuestion": "Delete the quiz “{{title}}” and its questions? This cannot be undone. Files used only in this quiz are deleted too.",
+    "confirmDelete": "Yes, delete",
+    "deleted": "Deleted “{{title}}”.",
+    "cancel": "Cancel",
+    "loadLatest": "Load the latest version",
+    "latestLoaded": "The latest version is loaded. The title is now “{{title}}”.",
+    "notListed": "This quiz is no longer in the list. It may have been deleted in another window.",
+    "oneQuestion": "1 question",
+    "changedToday": "changed today at {{time}}",
+    "changedOn": "changed {{date}} at {{time}}",
+    "emptyHint": "Give the first one a name above.",
+    "start": "Start game",
+    "startNamed": "Start game: “{{title}}”",
+    "starting": "Starting the game…",
+    "startNeedsQuestion": "Add a question to start a game.",
+    "files": "Your files",
+    "types": "Question types"
+  },
+  "quiz": {
+    "title": "Quiz",
+    "back": "Your quizzes",
+    "loading": "Loading the quiz…",
+    "noQuestions": "There are no questions yet.",
+    "saving": "Saving…",
+    "loadingLatest": "Loading the latest version…",
+    "loadLatest": "Load the latest version"
+  },
+  "errors": {
+    "title": "Something went wrong",
+    "retry": "Try again",
+    "noAnswer": "No answer from the server. Check your connection and try again.",
+    "unavailable": "The server is not available right now. Try again in a moment.",
+    "unexpected": "The server gave an answer that was not understood.",
+    "validation_failed": "The server did not accept what was sent.",
+    "malformed_request": "The server could not read the request.",
+    "reload": "This page may be out of date. Copy what you have written, reload the page and try again.",
+    "quiz_not_found": "This quiz does not exist. It may have been deleted.",
+    "question_not_found": "This question does not exist. It may have been deleted.",
+    "not_found": "The server does not have what was asked for.",
+    "method_not_allowed": "The server does not allow this.",
+    "quiz_changed": "This quiz has changed since it was loaded here, for example in another window. Load the latest version before you try again.",
+    "internal_error": "Something went wrong on the server.",
+    "database_unavailable": "The server cannot reach its database. Try again in a moment.",
+    "field": {
+      "required": "This field is required.",
+      "too_long": "Use at most {{max}} characters.",
+      "out_of_range": "Use a number from {{min}} to {{max}}.",
+      "too_few": "Add at least {{min}}.",
+      "too_many": "There can be at most {{max}}.",
+      "duplicate": "This is listed twice.",
+      "unknown": "This choice is not known to the server.",
+      "invalid": "This contains something that cannot be saved.",
+      "mismatch": "The list does not match the quiz.",
+      "number": "Enter a whole number, without decimals.",
+      "too_few_correct": "Mark at least {{min}} as correct.",
+      "too_many_correct": "Mark at most {{max}} as correct.",
+      "none_correct": "No answer is marked as correct."
+    },
+    "not_allowed": "Only the host can do this, or only a player.",
+    "player_removed": "The host removed you from the game.",
+    "game_not_found": "There is no game with that PIN. Check the digits.",
+    "no_players": "At least one player is needed.",
+    "quiz_not_playable": "This quiz cannot be played. It needs at least one question, and only kinds of questions that the server knows.",
+    "nickname_taken": "Someone in the game already has that nickname. Choose another.",
+    "game_full": "The game is full. No more players can join.",
+    "game_finished": "This game is over. No more players can join.",
+    "game_moved_on": "The game has already moved on.",
+    "question_closed": "The question is closed. The answer was not counted.",
+    "already_answered": "You have already answered this question.",
+    "not_playing": "You joined after this question started. You play from the next one.",
+    "too_many_attempts": "Too many tries with a wrong PIN. Wait a minute and try again.",
+    "login_required": "Your login has ended. Log in in a new tab, and then try again here. What you have written is kept.",
+    "csrf_failed": "That did not go through. Try again.",
+    "login_unavailable": "The login service is not answering. Try again in a moment.",
+    "answers_waiting": "Some answers still wait to be judged.",
+    "question_type_not_found": "Only the one who made this question type can change it.",
+    "too_many_connections": "This game is open in too many places. Close some of those tabs, then try again."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "There is nothing at this address.",
+    "home": "Go to the start page"
+  },
+  "questionType": {
+    "0d7835a3-52f2-4291-9a76-09498e903d3f": {
+      "name": "Multiple choice"
+    },
+    "aa69e2f4-b35f-41c8-ab8b-4b4d17367812": {
+      "name": "True or false",
+      "options": {
+        "true": "True",
+        "false": "False"
+      }
+    },
+    "5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25": {
+      "name": "Pick one"
+    },
+    "c4f2a9d6-3b71-4e58-9a0c-7d15e8b2f634": {
+      "name": "Free text"
+    },
+    "5b0e6a41-9d2c-4f6e-b1a7-3c8d2e9f4a10": {
+      "name": "Multiple choice with media"
+    },
+    "7a3f1c58-2e94-4b07-9c6d-1f5a8b0d3e72": {
+      "name": "True or false with media",
+      "options": {
+        "true": "True",
+        "false": "False"
+      }
+    },
+    "9d4b2e07-6c1a-43f8-a5e2-8b7c0d1f6a35": {
+      "name": "Pick one with media"
+    },
+    "e1c7a930-4f5b-4d26-8e1b-6a2f9c3d5b84": {
+      "name": "Free text with media"
+    },
+    "3e9a6b12-8d45-4c7f-9a21-5f0b7c3e8d64": {
+      "name": "Match pairs"
+    },
+    "b84d1f07-2a6c-4e93-8c5a-91d7e0a4f23b": {
+      "name": "Match pairs with media"
+    }
+  },
+  "join": {
+    "title": "Join the game",
+    "intro": "The PIN is on the host’s screen.",
+    "pin": "PIN",
+    "nickname": "Nickname",
+    "nicknameHint": "Everyone in the game can see it.",
+    "submit": "Join",
+    "joining": "Joining…",
+    "pinMissing": "Enter the PIN from the host’s screen.",
+    "pinDigits": "A PIN is six digits.",
+    "nicknameMissing": "Enter a nickname.",
+    "again": "Press Join again with the same nickname. You will not be added twice.",
+    "earlierOver": "Your earlier game with this PIN is over.",
+    "nicknameInvisible": "A nickname needs at least one visible letter, digit or symbol.",
+    "nicknameInvalid": "This nickname contains characters that cannot be used.",
+    "guest": "No account is needed to play.",
+    "lapsed": "Your login has ended. Log in before you join, to play with your account.",
+    "loginEnded": "Your login has ended, so you have not joined yet. Log in again, or play as a guest.",
+    "asGuest": "Play as a guest"
+  },
+  "game": {
+    "pin": "PIN {{pin}}",
+    "lost": "Connection lost. Trying again…",
+    "notConnected": "Not connected",
+    "pinShort": "PIN",
+    "questionOf": "Question {{number}} of {{count}}",
+    "pointOne": "1 point",
+    "points": "{{points}} points",
+    "seconds": "{{count}} s",
+    "secondsLeft": "{{count}} seconds left",
+    "oneSecondLeft": "1 second left",
+    "partMissing": "Part of this question cannot be shown here.",
+    "answersComing": "You can answer soon…",
+    "noTimeLimit": "No time limit",
+    "noSpeedBonus": "Speed gives no extra points",
+    "board": "Leaderboard",
+    "place": "{{place}} place",
+    "you": "You",
+    "scrollForAll": "Scroll to see all {{count}} players."
+  },
+  "lobby": {
+    "lostPlayer": "You are still in the game.",
+    "lostConnecting": "The page connects by itself.",
+    "lostHost": "The game is still there.",
+    "onePlayer": "1 player in the game",
+    "playerCount": "{{count}} players in the game"
+  },
+  "player": {
+    "connecting": {
+      "title": "Connecting to the game…",
+      "text": "This takes a moment."
+    },
+    "lobby": {
+      "title": "You’re in!",
+      "text": "Do you see your name on the host’s screen? The game starts soon."
+    },
+    "removed": {
+      "title": "The host removed you from the game",
+      "text": "You can join again.",
+      "again": "Join again"
+    },
+    "gone": {
+      "title": "This game has ended",
+      "text": "The host’s game is no longer there.",
+      "home": "Go to the start page"
+    },
+    "late": {
+      "title": "You’re in!",
+      "text": "The game has already started. You play from the next question.",
+      "note": "The question in progress does not count for you."
+    }
+  },
+  "host": {
+    "connecting": {
+      "title": "Opening the game…",
+      "text": "PIN {{pin}}"
+    },
+    "notHost": {
+      "title": "This browser is not the host",
+      "text": "The game with PIN {{pin}} is hosted from another browser or device, or it is over. Start a game from your quizzes."
+    },
+    "gone": {
+      "title": "This game has ended",
+      "text": "The game with PIN {{pin}} is no longer there. Start a new one from your quizzes."
+    },
+    "lobbyTitle": "Waiting for players",
+    "goTo": "Go to",
+    "enterPin": "and enter the PIN",
+    "scan": "or scan the code",
+    "qr": "QR code that opens the game with the PIN filled in",
+    "oneJoined": "1 player has joined",
+    "joined": "{{count}} players have joined",
+    "players": "Players",
+    "notConnected": "not connected",
+    "remove": "Remove {{name}}",
+    "empty": "No one has joined yet.",
+    "emptyHint": "Names appear here as players join.",
+    "unreachable": "Phones cannot reach this address.",
+    "unreachableHint": "“{{host}}” means this computer. Open this page with the computer’s network address instead, for example 192.168.1.20:{{port}}.",
+    "unreachableConfigured": "“{{host}}” means this computer. Change PUBLIC_URL to an address that phones can reach.",
+    "start": "Start the game",
+    "starting": "Starting…",
+    "end": "End the game",
+    "endConfirm": {
+      "title": "End the game now?",
+      "text": "The game ends for everyone and cannot be started again. A question that is open then gives no points.",
+      "keep": "Keep playing",
+      "yes": "Yes, end the game"
+    },
+    "help": {
+      "open": "Phone won’t connect?",
+      "title": "Phone won’t connect?",
+      "intro": "This applies when you play on the same network.",
+      "sameNetwork": "Check that the phone is on the same Wi-Fi as this computer, not on mobile data.",
+      "permission": "If the phone asks whether the page may reach devices on the local network, say yes.",
+      "otherBrowser": "If the browser says it cannot connect, try another one, for example Chrome.",
+      "address": "Type the address exactly as it is: {{url}}",
+      "close": "Close",
+      "addressLocal": "Open this page with the computer’s network address first: a phone cannot use the address it has now."
+    },
+    "removed": "removed",
+    "removeHint": "A removed player loses their points, but can join again.",
+    "removeAsk": "Remove?",
+    "confirmRemove": "Confirm: remove {{name}}",
+    "removeFailed": "{{name}} was not removed.",
+    "removedName": "{{name}} is removed",
+    "scrollForAll": "Scroll to see everyone.",
+    "lostDetail": "The game is still there. Players’ answers count while the question is open.",
+    "closeNow": "End question now",
+    "toLeaderboard": "Show the leaderboard",
+    "toFinal": "Show the final result",
+    "nextQuestion": "Next question",
+    "answeredOf": "{{received}} of {{expected}}",
+    "haveAnswered": "have answered",
+    "answerWord": "answer",
+    "answersWord": "answers",
+    "latest": "latest question",
+    "onePlayer": "1 player",
+    "playerCount": "{{count}} players",
+    "congratulations": "Congratulations, {{names}}!",
+    "result": "Result",
+    "noPoints": "No one scored any points.",
+    "noPlayers": "The game ended without players.",
+    "screen": {
+      "question": "Question {{number}}",
+      "closed": "The question is closed",
+      "leaderboard": "Leaderboard",
+      "finished": "Final result"
+    },
+    "waiting": "The question stays open until everyone has answered, or you end it.",
+    "waitingShort": "Waiting for answers"
+  },
+  "answer": {
+    "selectAll": "Select all that apply.",
+    "pickFirst": "Pick at least one. An answer cannot be changed once it is sent.",
+    "final": "An answer cannot be changed once it is sent.",
+    "send": "Send answer",
+    "sendOne": "Send 1 answer",
+    "sendMany": "Send {{count}} answers",
+    "sending": "Sending your answer…",
+    "retrying": "Your answer has not got through yet. Trying again…",
+    "arrived": "Your answer has arrived.",
+    "wait": "Wait for the others.",
+    "yours": "Your answer",
+    "cannot": "This kind of question cannot be answered here.",
+    "tooLong": "Use at most {{max}} characters."
+  },
+  "result": {
+    "partly": "Partly right",
+    "right": "Correct!",
+    "wrong": "Wrong answer",
+    "none": "Time’s up",
+    "pending": "The host is still judging",
+    "forQuestionOne": "point for this question",
+    "forQuestion": "points for this question",
+    "noAnswer": "No answer came in",
+    "tooLate": "Your answer did not arrive before the question closed.",
+    "place": "place of {{count}}",
+    "totalOne": "point in total",
+    "total": "points in total",
+    "correctOne": "Correct answer",
+    "correctMany": "Correct answers",
+    "youPicked": "You picked {{list}}. Every correct answer must be picked, and no others.",
+    "next": "The next question comes when the host goes on.",
+    "last": "That was the last question. The final result comes when the host goes on.",
+    "noneNoLimit": "The question closed",
+    "accepted": "Accepted answers"
+  },
+  "final": {
+    "won": "You won!",
+    "placed": "You came {{place}}!",
+    "over": "The game is over",
+    "join": "Join a new game"
+  },
+  "ordinal": {
+    "one": "{{n}}st",
+    "two": "{{n}}nd",
+    "few": "{{n}}rd",
+    "other": "{{n}}th"
+  },
+  "running": {
+    "back": "Back to the game “{{title}}” · PIN {{pin}}"
+  },
+  "account": {
+    "logIn": "Log in",
+    "logOut": "Log out",
+    "logInNewTab": "Log in in a new tab",
+    "loggedInAs": "Logged in as {{name}}.",
+    "lapsed": "Your login has ended.",
+    "loggingOut": "Logging out…",
+    "loggedOut": "You are logged out.",
+    "logoutFailed": "Logging out did not work. You may still be logged in.",
+    "loginFailed": "Logging in did not work. Try again. Players can join without logging in."
+  },
+  "loginPrompt": {
+    "title": "Log in to see your quizzes",
+    "text": "With an account you make quizzes and host games. Players need no account, just the PIN."
+  },
+  "loggedIn": {
+    "title": "You are logged in",
+    "text": "Close this tab and go back to where you were."
+  },
+  "away": {
+    "otherUser": "Somebody else is now logged in",
+    "otherText": "This page belongs to {{name}}. To go on here, log out on the start page and log in as {{name}}.",
+    "kept": "What you have written is kept.",
+    "startPage": "Start page in a new tab",
+    "mine": "Show my quizzes"
+  },
+  "media": {
+    "imageAlt": "Picture for the question",
+    "imageGone": "The picture is gone or could not be loaded.",
+    "sound": "Sound",
+    "playSound": "Play sound",
+    "playVideo": "Play video",
+    "pause": "Pause",
+    "again": "Play again",
+    "retry": "Try again",
+    "soundFails": "The sound cannot be played.",
+    "videoFails": "The video cannot be played.",
+    "onPhonesSound": "Each player plays the sound on their own device.",
+    "onPhonesVideo": "Each player plays the video on their own device."
+  },
+  "pairing": {
+    "how": "Pair up the rows: drag a box on the right onto another, or press two, to swap them. Nothing is sent before you press “Send answer”.",
+    "swapped": "Swapped. {{left}} goes with {{right}}, and {{otherLeft}} goes with {{otherRight}}.",
+    "right": "The right pairs",
+    "had": "You had: {{text}}",
+    "hit": "You had this right"
+  },
+  "board": {
+    "goesWith": "goes with"
+  }
+}

@@ -1,0 +1,257 @@
+# $from_proxy and set_real_ip_from, written at start-up by 06-trusted-proxy.sh. Behind the trusted
+# proxy, $remote_addr is the last address in its X-Forwarded-For instead of its own.
+include /tmp/trusted-proxy.conf;
+real_ip_header X-Forwarded-For;
+
+# The scheme that the client used: only the trusted proxy may tell.
+map "$from_proxy $http_x_forwarded_proto" $client_proto {
+    default $scheme;
+    "1 https" https;
+    "1 http" http;
+}
+
+# The port in the Host header, or nothing.
+map $http_host $client_port {
+    default "";
+    "~:(?<port>[0-9]+)$" $port;
+}
+
+# The port again, to follow the host name.
+map $client_port $host_suffix {
+    "" "";
+    default ":$client_port";
+}
+
+map $http_upgrade $upgrade_connection {
+    default upgrade;
+    "" "";
+}
+
+# The backend and Keycloak, written at start-up by 05-check-backend-url.sh. A name that is not there
+# while a container is replaced is looked up again soon: until then, its requests fail.
+resolver ${NGINX_LOCAL_RESOLVERS} valid=2s;
+include /tmp/upstreams.conf;
+
+# The client's address, which behind the trusted proxy is $remote_addr as that proxy told it, with an
+# IPv6 address cut to its /64 network (client-network.js).
+js_import client from /etc/nginx/client-network.js;
+js_set $client_network client.network;
+
+# Limits against misuse, by that address (ADR 0020). An empty key is not counted.
+limit_conn_zone $client_network zone=live_address:1m;
+limit_conn_zone $server_port zone=live_total:1m;
+# Requests with a body, whatever their method: nginx stores it before the backend answers.
+map $http_content_length$http_transfer_encoding $upload_address {
+    default $client_network;
+    "" "";
+}
+limit_conn_zone $upload_address zone=upload_address:1m;
+limit_conn_status 429;
+# Keycloak's pages, not their files.
+map $uri $login_page {
+    default "";
+    ~^/auth/realms/ $client_network;
+}
+map "$request_method $uri" $registration {
+    default "";
+    "~^POST /auth/realms/sunquizzed/login-actions/registration" $client_network;
+}
+limit_req_zone $login_page zone=login_pages:1m rate=1r/s;
+limit_req_zone $registration zone=registrations:1m rate=1r/m;
+limit_req_status 429;
+
+# Any other host name: it may be that of a hostile page (DNS rebinding, ADR 0009).
+server {
+    listen 8080 default_server;
+    listen [::]:8080 default_server;
+    server_name _;
+    default_type text/plain;
+    return 421 "This host name is not known to the app. Set PUBLIC_URL to the address that you use.\n";
+}
+
+server {
+    listen 8080;
+    listen [::]:8080;
+    # Names that no page on the internet can have: IP addresses, names without a dot and local
+    # domains. 07-public-host.sh adds the host of PUBLIC_URL.
+    server_name "~^[0-9]{1,3}(\.[0-9]{1,3}){3}$" "~^\[" "~^[^.]+$" "~\.(local|lan|internal|home\.arpa)$";
+    include /tmp/public-host.conf;
+    # A redirect must not name the port that nginx listens on inside the container.
+    absolute_redirect off;
+    root /usr/share/nginx/html;
+
+    # What the backend hears about the client. Each header replaces what the client sent, and an
+    # empty value removes it. X-Forwarded-For is not appended to: the backend believes every private
+    # address in it, so a phone on a local network could pose as any other client.
+    # The host name that was checked above, which $http_host need not be.
+    proxy_set_header Host $host$host_suffix;
+    # The address as nginx counts it, so that the backend's limits count the same.
+    proxy_set_header X-Forwarded-For $client_network;
+    proxy_set_header X-Forwarded-Proto $client_proto;
+    proxy_set_header X-Forwarded-Port $client_port;
+    proxy_set_header X-Forwarded-Host "";
+    proxy_set_header X-Forwarded-Prefix "";
+    proxy_set_header Forwarded "";
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $upgrade_connection;
+    # What kept connections need.
+    proxy_http_version 1.1;
+    proxy_connect_timeout 5s;
+
+    # Health and metrics are for who can reach the backend itself. Without this they would only get
+    # the app, but it says so outright.
+    location ^~ /actuator {
+        return 404;
+    }
+
+    # Nothing, or with an https PUBLIC_URL a 404 for the description of the API (07-public-host.sh).
+    # Before the next one: of two regular expressions, the first wins.
+    include /tmp/openapi.conf;
+
+    location ~ ^/api(/|$) {
+        proxy_pass $app_backend_scheme://app_backend;
+    }
+
+    # Uploads, as large as the limits of media files allow. nginx takes in the whole body before the
+    # backend hears of it, so a slow sender keeps none of the backend's threads waiting.
+    location = /api/media {
+        proxy_pass $app_backend_scheme://app_backend;
+        include /tmp/media-limit.conf;
+        error_page 413 = @file_too_large;
+        # nginx stores an upload before the login is checked.
+        limit_conn upload_address 20;
+        error_page 429 = @too_many_uploads;
+    }
+    location @too_many_uploads {
+        default_type application/problem+json;
+        return 429 '{"status":429,"title":"Too Many Requests","code":"too_many_uploads"}';
+    }
+    location @file_too_large {
+        default_type application/problem+json;
+        return 413 '{"status":413,"title":"Content Too Large","code":"file_too_large"}';
+    }
+
+    # Uploaded files, straight from the disk. Who knows a file's random name may read it. No type
+    # that can carry a script, whatever the file holds.
+    location ~ "^/media/[0-9a-f-]{36}\.(jpg|mp3|m4a|mp4)$" {
+        root /var/lib/sunquizzed;
+        types {
+            image/jpeg jpg;
+            audio/mpeg mp3;
+            audio/mp4 m4a;
+            video/mp4 mp4;
+        }
+        add_header Cache-Control "private, max-age=86400, immutable";
+        add_header X-Content-Type-Options nosniff;
+        add_header Content-Security-Policy "default-src 'none'; sandbox";
+        add_header Cross-Origin-Resource-Policy same-origin;
+        max_ranges 1;
+        try_files $uri =404;
+    }
+    # The build puts the app's fonts under /media/ as well. Nothing else there, and no uploaded file
+    # by another name, is served.
+    location /media/ {
+        add_header Cache-Control no-cache;
+        try_files $uri =404;
+    }
+
+    # Keycloak: only what a browser needs to log in, which is its login pages and their files. The
+    # rest, administration included, is not served.
+    # Not ".", which stops at a line break, and an encoded one is in the path as a real one.
+    location ~ "^/auth[^;]*;" { return 404; }
+    # Registration, the form and what it sends, only while one may register (ADR 0023). nginx matches
+    # the path decoded and normalised, and Keycloak gets it as matched, so that no other spelling of
+    # it gets past. Before the next one: of two regular expressions, the first wins.
+    location ~ "^/auth/realms/sunquizzed/login-actions/registration" {
+        auth_request /registration-gate;
+        # Refused; and any other answer of the backend, or none, which is a 500 here.
+        error_page 403 = @registration_closed;
+        error_page 500 = @login_down;
+        # As the next one.
+        rewrite ^ $uri break;
+        proxy_pass $app_keycloak_scheme://app_keycloak;
+        proxy_buffer_size 16k;
+        proxy_buffers 8 16k;
+        proxy_read_timeout 15s;
+        error_page 502 504 = @login_down;
+        limit_req zone=login_pages burst=199 nodelay;
+        limit_req zone=registrations burst=59 nodelay;
+        error_page 429 = @login_busy;
+    }
+    # Asks the backend. Of the client's request only its address and cookies, which the backend may
+    # know the client by: no body or other header.
+    location = /registration-gate {
+        internal;
+        rewrite ^ /api/registration break;
+        proxy_pass $app_backend_scheme://app_backend;
+        proxy_method GET;
+        proxy_pass_request_body off;
+        proxy_pass_request_headers off;
+        proxy_read_timeout 15s;
+        proxy_set_header Content-Length "";
+        proxy_set_header Host $host$host_suffix;
+        proxy_set_header X-Forwarded-For $client_network;
+        proxy_set_header X-Forwarded-Proto $client_proto;
+        proxy_set_header Cookie $http_cookie;
+        proxy_set_header Connection "";
+    }
+    location @registration_closed {
+        return 302 /?login=closed;
+    }
+    location ~ "^/auth/(realms/sunquizzed/(protocol/openid-connect/auth\z|login-actions/)|resources/[^/]+/(common|login)/)" {
+        # Keycloak gets the path as matched here, not as it was written, so that it cannot read
+        # "..%2F" its own way.
+        rewrite ^ $uri break;
+        proxy_pass $app_keycloak_scheme://app_keycloak;
+        proxy_buffer_size 16k;
+        proxy_buffers 8 16k;
+        proxy_read_timeout 15s;
+        # Keycloak down: back to the app.
+        error_page 502 504 = @login_down;
+        # One more than the burst goes through at once.
+        limit_req zone=login_pages burst=199 nodelay;
+        limit_req zone=registrations burst=59 nodelay;
+        error_page 429 = @login_busy;
+    }
+    location ~ ^/auth(/|$) { return 404; }
+    location @login_busy {
+        return 302 /?login=busy;
+    }
+    location @login_down {
+        return 302 /?login=failed;
+    }
+
+    # The WebSocket of the live game. Heartbeats keep it busy, but a quiet one must also outlast
+    # the longest question (120 s). The backend drops clients that stop answering.
+    location = /api/live {
+        proxy_pass $app_backend_scheme://app_backend;
+        proxy_read_timeout 5m;
+        # Those of a whole school may be one address. Refused is a handshake, with no error code.
+        limit_conn live_address 500;
+        limit_conn live_total 1000;
+    }
+
+    # Client routes: the app decides what to show.
+    location / {
+        add_header Cache-Control no-cache;
+        # The app loads nothing from elsewhere. Angular adds the styles of components as <style>
+        # elements. blob: is a picture that the app makes smaller before it is uploaded, and the worker that
+        # times the heartbeats of the live connection.
+        add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+        add_header X-Content-Type-Options nosniff;
+        add_header Referrer-Policy same-origin;
+        try_files $uri /index.html;
+    }
+
+    # A missing file must be a 404, not the app.
+    location /i18n/ {
+        add_header Cache-Control no-cache;
+        try_files $uri =404;
+    }
+
+    # Build output with a content hash in the name never changes.
+    location ~ "^/(main|chunk|polyfills|styles)-[A-Za-z0-9_-]{8}\.(js|css)$" {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+}

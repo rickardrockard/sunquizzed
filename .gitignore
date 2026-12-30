@@ -1,0 +1,23 @@
+# Claude Code, personal
+.claude/worktrees/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Build output
+target/
+node_modules/
+dist/
+test-results/
+.angular/
+__pycache__/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Editors
+.idea/
+.vscode/
+*.iml
+.DS_Store

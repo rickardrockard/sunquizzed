@@ -1,0 +1,17 @@
+# The lock after wrong passwords. bin/start-keycloak sets it at every start, and the realm file that
+# the app's image writes for an own Keycloak holds it (hosting/realm.mjs).
+#
+# After the fifth wrong password a name is locked for a minute, and again at each one after that.
+# The minute grows by one at every fifth, up to 15. A login that succeeds, or 12 hours without a
+# wrong password, starts the count again. Two within a second lock for a minute at once. Never
+# permanent: anyone who knows a name can lock it.
+bruteForceProtected=true
+permanentLockout=false
+maxTemporaryLockouts=0
+bruteForceStrategy=MULTIPLE
+failureFactor=5
+waitIncrementSeconds=60
+maxFailureWaitSeconds=900
+maxDeltaTimeSeconds=43200
+quickLoginCheckMilliSeconds=1000
+minimumQuickLoginWaitSeconds=60

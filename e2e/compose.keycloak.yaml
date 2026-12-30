@@ -1,0 +1,15 @@
+# Added to compose.yaml by keycloak-test.sh. Paths are relative to the repository root.
+
+services:
+  keycloak:
+    # Any user may run the image.
+    user: "12345:12345"
+    # A start that must be refused has to stay ended: compose.yaml would start it again.
+    restart: "no"
+
+  e2e:
+    command: [npx, playwright, test, -c, restarts.config.ts]
+    # The tests of registration choose its mode as the administrator.
+    environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}

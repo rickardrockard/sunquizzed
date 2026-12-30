@@ -1,0 +1,251 @@
+/* The host's screen; the stage itself is in styles.css. */
+
+:host {
+  display: block;
+}
+
+.join {
+  display: grid;
+  /* Wider when the text is larger than the window expects, so that the address stays whole. */
+  grid-template-columns: minmax(min(13em, 60%), 5fr) minmax(0, 7fr);
+  gap: 3vw;
+  align-items: start;
+}
+.join .card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1vh;
+  padding: 2vh min(1.5vw, 8vw);
+  text-align: center;
+}
+.join .card p {
+  max-width: 100%;
+}
+.address,
+.pin {
+  display: block;
+  line-height: var(--line-tight);
+}
+.address {
+  font-size: min(var(--text-stage-title), 9vw);
+}
+.pin {
+  /* Never wider than a narrow screen, however large the text. */
+  font-size: min(var(--text-stage-hero), 17vw);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+app-qr-code {
+  width: min(20vw, 27vh);
+}
+
+.roll {
+  overflow-y: auto;
+  /* A scroll bar that appears would narrow the list, and move names to other places. */
+  scrollbar-gutter: stable;
+  /* Room for the focus outline, which the edge of a scrolling box would cut. */
+  /* Also for the label on the edge of the first row. */
+  padding-block: var(--space-3);
+}
+
+.start {
+  justify-content: flex-end;
+}
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.messages:not(:has(.banner)) {
+  position: absolute;
+}
+footer > .messages {
+  flex-basis: 100%;
+}
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75em;
+}
+.progress app-steps {
+  width: min(12vw, 14rem);
+}
+.join-at {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.3em;
+}
+.about-footer {
+  flex: 1;
+  /* As wide as its longest word at least, which "anywhere" would not be. */
+  overflow-wrap: break-word;
+}
+.players-open {
+  color: var(--color-ink-soft);
+  font-weight: var(--font-weight-normal);
+}
+/* The icon alone where the footer is narrow: the name is still read. */
+@media (max-width: 50rem) {
+  /* Why the game cannot go on has a line of its own, above the buttons. */
+  .about-footer:has(strong) {
+    flex-basis: 100%;
+    order: -1;
+  }
+  .players-open .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* At the right edge, also when it has a line of its own: it stays where the finger is. */
+.go {
+  margin-inline-start: auto;
+}
+.go.settling {
+  pointer-events: none;
+}
+.steps-list li {
+  list-style: decimal;
+  margin-inline-start: 1.25em;
+}
+
+/* A small window, and also a large one with very large text: nothing may be cut off. */
+@media (max-width: 50rem) {
+  .join {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  app-qr-code {
+    width: min(12rem, 100%);
+  }
+}
+
+/* Two columns: the card is whole beside the list, and only the list of players scrolls. */
+@media (min-width: 50.01rem) and (min-height: 32rem) {
+  .lobby .join {
+    flex: 1 0 auto;
+    align-items: stretch;
+  }
+  .lobby .join .card {
+    align-self: start;
+  }
+  /* As high as the card or the window makes the row, whatever is in it. */
+  .lobby .players-side {
+    contain: size;
+    overflow-y: auto;
+  }
+  .lobby .roll {
+    flex: 1;
+    min-height: 6rem;
+  }
+  /*
+   * With very large text the sizes follow the height of the window, so that the code stays whole
+   * above the start button. At the usual size of text none of these limits is reached.
+   */
+  .lobby .address {
+    font-size: min(var(--text-stage-title), 9vw, 6vh);
+  }
+  .lobby .pin {
+    font-size: min(var(--text-stage-hero), 17vw, 12vh);
+  }
+  .lobby .join .card > p,
+  .lobby footer,
+  .stage.lobby footer .button {
+    font-size: min(var(--text-stage-body), 8vw, 3.5vh);
+  }
+  .stage.lobby footer .button {
+    min-height: min(3.5rem, 9vh);
+  }
+}
+
+/* A low window, such as a laptop's browser: the address, the PIN and the code come first. */
+@media (min-width: 50.01rem) and (max-height: 44rem) {
+  .join .card {
+    gap: 0.5vh;
+    padding-block: 1vh;
+  }
+  .address {
+    font-size: min(var(--text-stage-title), 9vw, 7vh);
+  }
+  .pin {
+    font-size: min(var(--text-stage-hero), 17vw, 14vh);
+  }
+  .scan {
+    display: none;
+  }
+}
+
+/*
+ * The host's screen is as high as the window: the button that starts the game or takes it on keeps
+ * its place and is in view, and the content above it scrolls if it has to. Only very little height,
+ * as with a phone's keyboard up, leaves the page to scroll.
+ */
+@media (min-height: 19em) {
+  .stage {
+    height: 100dvh;
+    grid-template-rows: auto minmax(5rem, 1fr) auto;
+  }
+  .stage main {
+    /* Holds what is positioned absolutely inside the box that scrolls. */
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .stage main > * {
+    flex-shrink: 0;
+  }
+  .stage footer {
+    max-height: 50dvh;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 50rem), (max-height: 31.99rem) {
+  .stage {
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+  }
+  .stage header {
+    gap: var(--space-1) var(--space-3);
+    font-size: min(var(--text-body), 8vw);
+  }
+  .stage footer {
+    gap: var(--space-2);
+  }
+  /* Should the footer not fit, as with very large text, its button to start comes first. */
+  .stage.lobby footer .start {
+    order: -1;
+  }
+  /* What has gone wrong stays above the button, which stays where it is. */
+  .stage.lobby footer .messages {
+    order: -2;
+  }
+  .stage.lobby footer .button {
+    min-height: var(--size-target);
+  }
+  /* The bar must not cover the PIN or the code. The button is still described by the sentence. */
+  .stage.lobby footer #start-why {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* The name of the app and the number of questions make room for the lobby. */
+  .stage.lobby header .wordmark,
+  .stage.lobby header .about > :not(.quiz-title) {
+    display: none;
+  }
+}
+@media (min-height: 19em) and (max-width: 50rem), (min-height: 19em) and (max-height: 31.99rem) {
+  /* The footer is never squeezed to make room for what can be scrolled to. */
+  .stage.lobby {
+    grid-template-rows: auto minmax(12vh, 1fr) auto;
+  }
+}

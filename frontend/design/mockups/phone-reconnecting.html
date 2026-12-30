@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Återansluter</title>
+    <link rel="stylesheet" href="../../src/theme/calm.css" />
+    <link rel="stylesheet" href="../ui.css" />
+  </head>
+  <body>
+    <main class="phone with-bar">
+      <div class="scroll">
+        <div class="stack tight">
+          <div class="row spread small">
+            <span class="strong">Åsa L</span><span class="soft">2 140 poäng</span>
+          </div>
+          <span class="steps" aria-hidden="true"
+            ><i class="done"></i><i class="done"></i><i class="now"></i><i class=""></i
+            ><i class=""></i><i class=""></i><i class=""></i><i class=""></i
+          ></span>
+          <div class="row spread">
+            <span class="small soft">Fråga 3 av 8</span
+            ><span class="row" role="timer" aria-label="9 sekunder kvar"
+              ><svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#clock" /></svg
+              ><span class="number">9 s</span></span
+            >
+          </div>
+          <div class="timeline" aria-hidden="true"><span style="--left: 45%"></span></div>
+        </div>
+        <p class="banner" role="status">
+          <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#offline" /></svg
+          ><span
+            ><strong>Anslutningen bröts. Försöker igen…</strong> Du är kvar i spelet och kan svara
+            som vanligt.</span
+          >
+        </p>
+        <div class="stack tight">
+          <h1 class="question">Vilken stad är Norges huvudstad?</h1>
+          <p class="strong">Välj alla som stämmer.</p>
+        </div>
+        <ul class="answers">
+          <li>
+            <button type="button" class="answer" aria-pressed="false">
+              <span class="mark" data-mark="1">A</span><span class="grow">Trondheim</span
+              ><span class="box" aria-hidden="true"></span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="answer" aria-pressed="false">
+              <span class="mark" data-mark="2">B</span><span class="grow">Umeå</span
+              ><span class="box" aria-hidden="true"></span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="answer" aria-pressed="true">
+              <span class="mark" data-mark="3">C</span><span class="grow">Oslo</span
+              ><span class="box" aria-hidden="true"
+                ><svg class="icon" aria-hidden="true">
+                  <use href="../../public/icons.svg#check" /></svg
+              ></span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="answer" aria-pressed="false">
+              <span class="mark" data-mark="4">D</span><span class="grow">Bergen</span
+              ><span class="box" aria-hidden="true"></span>
+            </button>
+          </li>
+        </ul>
+        <p class="center soft small" id="why">Svaret kan inte ändras när det är skickat.</p>
+      </div>
+      <div class="bar">
+        <button type="button" class="button primary wide big" aria-describedby="why">
+          Skicka 1 svar
+        </button>
+      </div>
+    </main>
+  </body>
+</html>

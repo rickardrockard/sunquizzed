@@ -1,0 +1,82 @@
+# Registration and administration
+
+ADR 0023-0025. Errors: [architecture](../architecture.md#errors).
+
+## Registration
+
+```
+GET    /api/registration      204, or 403 invite_needed or registration_closed
+POST   /api/invite-requests   {"email":"anna@example.com"}  204, 403 registration_closed, 429 too_many_attempts
+POST   /api/invite            {"token":"..."}  200 {"email":"anna@example.com"}, 404 invite_not_found
+GET    /api/login/keycloak?register=true&returnTo=/&language=sv   opened as a page
+```
+
+All are for anyone. With a session, a `POST` needs `X-XSRF-TOKEN`, as elsewhere.
+
+- **`GET /api/registration`:** 204 if this browser may register now: registration is `open`, or its cookie holds a valid invite. `invite_needed`: only with an invite, which can be requested. `registration_closed`: nor can one be requested. nginx and Keycloak's login page ask it.
+- **Requesting** works in the mode `approval`, while fewer than 100 rows began as requests, approved ones included. 204 says only that the request was received: it is the same for an address that already has a request, an invite or an account. An address, whatever its case, has one row; asking again sets a new `requestedAt`. A client address may send 10 in 24 hours.
+- **`email`** has at most 254 characters after trimming, and the form that [browsers require](https://html.spec.whatwg.org/multipage/input.html#valid-e-mail-address) with a dot in the domain; otherwise `required`, `too_long` or `invalid`.
+- **The link** is `<address of the app>/invite#<token>`. `POST /api/invite` sets the cookie `sunquizzed-invite` (`HttpOnly`, `Lax`, path `/`, 4 hours) and does not use up the invite. `email` is missing if the invite has none. `invite_not_found`: used, cancelled, replaced, run out or never valid.
+- **`register=true`** opens the registration form instead of the login.
+
+A login that creates an account uses up the invite in the cookie, also when registration is `open`. An existing account never does. Every successful login removes the cookie.
+
+A login or registration can end at `/?login=uninvited` (a user without an account, and no valid invite) or `/?login=closed` (no registering without an invite). After `uninvited`, `GET /api/account` says `lapsed`.
+
+## Administrator
+
+Every path here needs the administrator's session, except login. Without one: 401 `admin_login_required`. If no administrator is set up, all are 404 `not_found`. Changes, login too, need `X-XSRF-TOKEN`, whose cookie any answer sets, so `GET` something first.
+
+```
+POST   /api/admin/login      {"username":"...","password":"..."}  204, 403 wrong_password, 429 too_many_attempts
+POST   /api/admin/logout     204, also without a session
+GET    /api/admin/overview   200 {"registration":"approval","online":true,"publicUrl":"https://quiz.example.com","requests":3,"used":312000,"max":107374182400}
+PUT    /api/admin/registration  {"mode":"closed"}  204
+
+GET    /api/admin/invites    200 {"invites":[...]}
+POST   /api/admin/invites    {"email":"..."} or {}  201 {"id":"...","token":"...","expiresAt":"..."}, 409 invite_exists
+POST   /api/admin/invites/{id}/link     200 as above, or 404 invite_not_found
+POST   /api/admin/invites/remove        {"ids":["..."]}  204
+
+GET    /api/admin/users      200 {"users":[...]}
+GET    /api/admin/users/{id}
+POST   /api/admin/users/{id}/password   200 {"password":"..."}
+POST   /api/admin/users/{id}/unlock     204
+DELETE /api/admin/users/{id}            204
+
+GET    /api/admin/quizzes/{id}          200 as GET /api/quizzes/{id}
+DELETE /api/admin/quizzes/{id}          204
+DELETE /api/admin/media/{file}          204, or 409 media_in_use
+GET    /api/admin/question-types        200 {"questionTypes":[...]}
+PATCH  /api/admin/question-types/{id}   name, hidden or both; 200 with the type
+```
+
+**Invites.** Those without a link first, oldest first; then by `expiresAt`:
+
+`{"id":"6d29...","email":"anna@example.com","requestedAt":"2026-12-30T06:02:09Z","expiresAt":"2027-01-13T06:02:09Z"}`
+
+- `requestedAt` is missing if the administrator made it, `expiresAt` until it has a link, `email` if it has none. `requests` in the overview counts those without a link.
+- `/link` approves a request. If there is a link already, it makes a new one, for 14 days from now, and the old one stops working.
+- `token` is not shown again. The frontend makes the link of it and `publicUrl` in the overview, which is missing if `PUBLIC_URL` is not set; then the address that the page is open on.
+- `invite_exists`: the address has a row already; use that one.
+- `remove` takes 1-100 ids: it refuses requests and cancels invites, and passes over unknown ids.
+- An invite that has run out is not listed or counted, and is deleted within an hour.
+- The log names the `id`, never the address or the token.
+
+**Users.** `id` is Keycloak's. In the list, those without an account first, then by name:
+
+`{"id":"b657...","username":"anna","registeredAt":"2026-12-30T05:17:04Z","account":true,"email":"anna@example.com","quizzes":3,"files":4,"bytes":312000}`
+
+- `account` is false for a user of Keycloak who registered but has not logged in with a valid invite. Opening one and logging in gives the account; the administrator can delete the user.
+- `email` is missing if there is none.
+- `username` and `registeredAt` are missing if Keycloak no longer has the user; only deleting works then.
+- One user also has `locked`, and as lists `quizzes` (`id`, `title`, `questions`, `updatedAt`) and `files` (as in `/api/media`).
+- `mode` is `open`, `approval` or `closed`.
+- An unknown user is 404 `user_not_found`.
+- `password` is temporary: the user must replace it at the next login. It is not shown again.
+- What deleting a user removes: ADR 0010, 0017.
+- While Keycloak does not answer, what needs it is 503 `login_unavailable`. Invites and the overview do not.
+
+**Quizzes and files** go as when their owner deletes them. A running game goes on.
+
+**Question types** are as in [authoring](authoring.md#question-types), without `own` but with `builtIn`, and `maker`, the user's `id`, if there is one. A built-in type can be hidden, not renamed, as the app translates its name: `name` is then `invalid`.

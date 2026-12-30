@@ -1,0 +1,60 @@
+import { Component, computed, input } from '@angular/core';
+import { FieldTree, FormField } from '@angular/forms/signals';
+import { TranslatePipe } from '@ngx-translate/core';
+import { TIMINGS, Timing } from '../../game/game-state';
+
+/**
+ * How a question is timed, or a whole quiz. Every choice is written out, also the long ones: a
+ * list that drops down would cut them off on a phone.
+ */
+@Component({
+  selector: 'app-timing-choice',
+  imports: [FormField, TranslatePipe],
+  template: `
+    <fieldset>
+      <legend class="label" [class.visually-hidden]="headed()">{{ legend() | translate }}</legend>
+      @for (choice of choices(); track choice) {
+        <label class="check">
+          <input type="radio" [value]="choice" [formField]="field()" />
+          <span>
+            @if (choice === 'quiz') {
+              {{
+                'editor.timingQuiz'
+                  | translate: { timing: ('editor.timing.' + quizTiming() | translate) }
+              }}
+            } @else {
+              {{ 'editor.timing.' + choice | translate }}
+            }
+          </span>
+        </label>
+      }
+    </fieldset>
+  `,
+  styles: `
+    fieldset {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      min-width: 0;
+      margin: 0;
+      border: 0;
+      padding: 0;
+    }
+    legend {
+      padding: 0;
+    }
+  `,
+})
+export class TimingChoice {
+  readonly field = input.required<FieldTree<string>>();
+  /** The key of what the choice is called. */
+  readonly legend = input.required<string>();
+  /** A heading above says the same: the legend is then only read. */
+  readonly headed = input(false);
+  /** For a question: the quiz's timing, which it may follow. Null for the quiz itself. */
+  readonly quizTiming = input<Timing | null>(null);
+
+  protected readonly choices = computed(() =>
+    this.quizTiming() === null ? TIMINGS : (['quiz', ...TIMINGS] as const),
+  );
+}

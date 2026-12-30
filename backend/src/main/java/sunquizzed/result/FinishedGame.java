@@ -1,0 +1,58 @@
+package sunquizzed.result;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import sunquizzed.questiontype.Timing;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * A game as it ended, to be saved. Nothing in it changes later.
+ *
+ * @param quizId and {@code version} name the quiz that was played: the questions of one version are
+ * stored once
+ * @param host the host's account, or null for a guest
+ * @param questionsClosed how many questions closed, which are the first ones
+ * @param players those in the game when it ended, in the order that they joined
+ */
+public record FinishedGame(UUID id, UUID quizId, int version, String title, List<Question> questions, UUID host,
+		Instant finishedAt, int questionsClosed, List<Player> players) {
+
+	/**
+	 * A question as it was played: each block with its values.
+	 *
+	 * @param timing as played. Questions saved before there was a choice lack it, and had
+	 * {@link Timing#SPEED}.
+	 */
+	public record Question(int maxPoints, Timing timing, int timeLimitSeconds, List<JsonNode> content,
+			JsonNode input, JsonNode scoring) {
+
+		public Question {
+			if (timing == null) {
+				timing = Timing.SPEED;
+			}
+		}
+	}
+
+	/** @param account or null for a guest */
+	public record Player(UUID account, String nickname, int place, int points, List<Answered> answers) {
+	}
+
+	/**
+	 * A closed question that the player was in.
+	 *
+	 * @param number counted from 1
+	 * @param answer or null without one
+	 * @param share how correct, from 0 to 1, or null while it waits for the host
+	 */
+	public record Answered(int number, JsonNode answer, Double share, Integer points) {
+
+		public Answered {
+			// What is read back without an answer holds JSON's null, which the history leaves out.
+			if (answer != null && answer.isNull()) {
+				answer = null;
+			}
+		}
+	}
+}

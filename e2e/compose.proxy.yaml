@@ -1,0 +1,37 @@
+# Added to compose.yaml by proxy-test.sh. Paths are relative to the repository root.
+
+services:
+  frontend:
+    # Nothing is published, so the test stack can run beside any other.
+    ports: !reset []
+    networks:
+      default:
+        aliases: [first-door]
+      second:
+        aliases: [second-door]
+    volumes:
+      - ./e2e/short-proxy-timeout.sh:/docker-entrypoint.d/30-short-proxy-timeout.sh:ro
+
+  # In the frontend's network: it connects to the frontend from 127.0.0.1, which the tests can name
+  # as TRUSTED_PROXY, and they reach it at port 8443 of the frontend's names.
+  https-proxy:
+    build: ./e2e/https-proxy
+    network_mode: service:frontend
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+  e2e:
+    command: [npx, playwright, test, -c, proxy.config.ts]
+    environment:
+      BASE_URL: http://first-door:8080
+      PROXY_TEST_TRUSTED: ${PROXY_TEST_TRUSTED:-false}
+      # The test of invites approves as the administrator.
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    networks: [default, second]
+    volumes:
+      - ./frontend/nginx/default.conf.template:/nginx/default.conf.template:ro
+
+networks:
+  second: {}

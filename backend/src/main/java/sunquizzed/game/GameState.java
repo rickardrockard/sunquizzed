@@ -1,0 +1,59 @@
+package sunquizzed.game;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+import sunquizzed.questiontype.Timing;
+import sunquizzed.quiz.QuizCopy;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * What one participant sees of a game, sent whole after each change. A field that does not apply is
+ * null and left out. See "State" in {@code docs/contracts/live-game.md}, and {@link GameViews}, which
+ * decides who sees what.
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+record GameState(long revision, String role, Phase state, String quizTitle, int questionNumber, int questionCount,
+		int playerCount, Question question, JsonNode solution, Me me, Boolean playing, JsonNode answer, Result result,
+		Answers answers, List<PlayerEntry> players, List<Standing> leaderboard) {
+
+	enum Phase {
+		LOBBY, QUESTION_READING, QUESTION_OPEN, QUESTION_CLOSED, LEADERBOARD, FINISHED
+	}
+
+	/**
+	 * While the question is being read, {@code input} and {@code timeLeftMillis} are left out, and the
+	 * reading time and what is left of it are sent. Only then. Without a time limit, neither it nor
+	 * what is left of it is sent.
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	record Question(UUID typeId, Timing timing, Long timeLimitMillis, Long timeLeftMillis, Long readingTimeMillis,
+			Long readingTimeLeftMillis, int maxPoints,
+			QuizCopy.Playback playback,
+			List<JsonNode> content, JsonNode input) {
+	}
+
+	record Me(String nickname, int points, int rank) {
+	}
+
+	record Result(double share, int points) {
+	}
+
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	record Answers(int received, int expected, Map<String, Integer> counts, List<Group> groups) {
+	}
+
+	/** Equal answers that the host rules on as one. Without {@code correct}, they wait for that. */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	record Group(String key, String text, int count, Boolean correct) {
+	}
+
+	record PlayerEntry(UUID id, String nickname, boolean connected) {
+	}
+
+	record Standing(int rank, String nickname, int points, int gained) {
+	}
+}

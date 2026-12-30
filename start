@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Start a working session: sync with git, show the status, open the project lead.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+git config core.hooksPath .githooks
+
+if ! git fetch --quiet --prune origin; then
+  echo "Warning: could not reach GitHub; the status may be out of date." >&2
+elif [[ "$(git branch --show-current)" != main ]]; then
+  echo "Warning: you are not on main." >&2
+elif ! git merge --quiet --ff-only origin/main; then
+  echo "Warning: main could not be updated from GitHub." >&2
+fi
+
+if [[ -n "$(git status --porcelain)" ]]; then
+  echo "Note: there are uncommitted changes." >&2
+fi
+
+scripts/project.py status
+
+if [[ "${1:-}" == --status ]]; then
+  exit 0
+fi
+exec claude --agent lead "Start the session: brief me on the current status, your suggested next step, and any questions I should answer."

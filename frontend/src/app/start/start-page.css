@@ -1,0 +1,36 @@
+/* The headline's room, which is as high whether a game is running or not. */
+.lead {
+  position: relative;
+  min-height: 7.5rem;
+}
+.running {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  /* Room for the focus outline. */
+  padding: var(--space-1);
+}
+.running > .button {
+  margin-block: auto;
+}
+.continue {
+  border-radius: var(--radius-large);
+  text-align: start;
+}
+.what {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.quiz {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-large);
+}
+.small {
+  font-weight: var(--font-weight-normal);
+}

@@ -1,0 +1,78 @@
+{
+  "myAccount": {
+    "title": "Your account",
+    "delete": "Delete account",
+    "confirmTitle": "Delete your account?",
+    "quizzes": "Your quizzes are deleted.",
+    "played": "Hosts of games you played in keep your place and points, but not your name or answers.",
+    "hosted": "Your history is deleted. Games you hosted stay in the history of players with accounts; the names and answers of guests are deleted.",
+    "final": "This cannot be undone.",
+    "hosting": "This browser is hosting a game that is still running. If you delete your account and the game's screen is then reloaded, nobody can control the game any more.",
+    "confirm": "Yes, delete my account",
+    "deleting": "Deleting your account…",
+    "deleted": "Your account is deleted",
+    "checking": "Checking whether the account was deleted…",
+    "unreachableTitle": "Not known yet",
+    "unreachable": "No answer from the server, so it is not known yet whether your account was deleted.",
+    "check": "Check again",
+    "endedTitle": "Log in to check",
+    "ended": "You are no longer logged in here, and the server did not confirm the deletion. Log in to check. If your user name and password no longer work, the account is deleted. If they do, you can delete it again.",
+    "loginEnded": "Your login has ended, so nothing was deleted. Log in in a new tab, and then try again here.",
+    "refused": "Your account was not deleted.",
+    "loginTitle": "Log in to see your account",
+    "loginText": "Players need no account. With one, your quizzes and games are saved."
+  },
+  "history": {
+    "title": "Your games",
+    "played": "Played",
+    "hosted": "Hosted",
+    "playedEmpty": "You have not played any games yet.",
+    "playedEmptyHint": "Join a game while you are logged in, and it is saved here.",
+    "hostedEmpty": "You have not hosted any games yet.",
+    "hostedEmptyHint": "Start a game from your quizzes. It is saved here once a question has closed.",
+    "loading": "Loading your games…",
+    "loadingGame": "Loading the game…",
+    "more": "Show older games",
+    "place": "Place {{place}} of {{count}}",
+    "correct": "{{correct}} of {{count}} correct",
+    "endedEarly": "Ended after {{played}} of {{count}} questions",
+    "notIn": "You did not play this question.",
+    "noAnswer": "You did not answer.",
+    "deletedPlayer": "Deleted account",
+    "deletedNote": "A player who has deleted their account keeps place and points, but not the name.",
+    "you": "you",
+    "loginTitle": "Log in to see your games",
+    "loginText": "Games that you play or host while you are logged in are saved here.",
+    "notJudged": "The host never judged this answer"
+  },
+  "myGames": {
+    "back": "Back to your game",
+    "host": "You are the host · PIN {{pin}}",
+    "both": "Host and player · PIN {{pin}}",
+    "player": "You are playing · PIN {{pin}}",
+    "several": "{{count}} games are running",
+    "choose": "Choose a game",
+    "chooseRole": "Host or player?",
+    "loginToContinue": "If you started this game with your account, log in to go on with it."
+  },
+  "titles": {
+    "history": "Your games",
+    "game": "Game",
+    "account": "Your account"
+  },
+  "errors": {
+    "result_not_found": "This game is not in your history."
+  },
+  "account": {
+    "loginBusy": "Many people are logging in just now. Wait a little and try again. Players can join without logging in.",
+    "loginUninvited": "This user name has no account yet, so you are not logged in. Open your invite link again, and choose “I have already chosen a user name”.",
+    "loginClosed": "An invite is needed to register. If you have an account, log in as usual. Players need no account."
+  },
+  "start": {
+    "registerOpen": "New here? Choose “Register” on the login page.",
+    "inviteNeeded": "New here? An invite is needed.",
+    "requestInvite": "Request an invite",
+    "registrationClosed": "New here? You need an invite from whoever runs the app.",
+    "noInviteYet": "Never had an invite? You can request one."
+  }
+}

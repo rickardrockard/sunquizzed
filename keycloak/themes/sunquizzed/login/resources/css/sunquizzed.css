@@ -1,0 +1,469 @@
+/*
+ * The look of the app on Keycloak's own pages: its markup, dressed with the variables of the theme
+ * (../theme/calm.css, a copy of the app's that CI compares). The rules follow frontend/src/styles.css.
+ * Keycloak's styles are not loaded, so nothing here has to override them.
+ */
+
+:root {
+  --icon-logo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.00 2.70L12.00 0.90M18.58 5.42L19.85 4.15M21.30 12.00L23.10 12.00M18.58 18.58L19.85 19.85M12.00 21.30L12.00 23.10M5.42 18.58L4.15 19.85M2.70 12.00L0.90 12.00M5.42 5.42L4.15 4.15' stroke='%23d99a1c' stroke-width='1.8' stroke-linecap='round' fill='none' /%3E%3Ccircle cx='12' cy='12' r='7' fill='%23f2c443' /%3E%3Cpath d='M9.700 10.200C9.700 8.700 10.700 7.900 12 7.900 13.400 7.900 14.300 8.800 14.300 10 14.300 11.600 12 11.700 12 13.400' stroke='%231f5a56' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' fill='none' /%3E%3Ccircle cx='12' cy='16.200' r='1.05' fill='%231f5a56' /%3E%3C/svg%3E");
+  --icon-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4l9 16H3zM12 10v4M12 17h.01'/%3E%3C/svg%3E");
+  --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E");
+  --icon-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z'/%3E%3C/svg%3E");
+  --icon-eyeoff: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12zM4 4l16 16'/%3E%3C/svg%3E");
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-display);
+  font-size: min(var(--text-title), 9vw);
+  line-height: var(--line-tight);
+  text-wrap: balance;
+}
+
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+li {
+  list-style: none;
+}
+
+a {
+  color: var(--color-accent);
+}
+
+:focus-visible {
+  outline: var(--border-width-strong) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* One column, as on the app's start page. */
+.pf-v5-c-login__container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: var(--space-4) min(var(--space-4), 5vw) var(--space-7);
+}
+
+/* The app's name, which leads back to it. */
+#kc-header-wrapper a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-target);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: min(var(--text-large), 9vw);
+  font-weight: var(--font-weight-display);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+#kc-header-wrapper a::before {
+  content: '';
+  width: min(1.75rem, 9vw);
+  height: min(1.75rem, 9vw);
+  background: var(--icon-logo) center / contain no-repeat;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* The title above the card, and the choice of language below everything. */
+.pf-v5-c-login__main-header {
+  display: contents;
+}
+
+.pf-v5-c-login__main-header-utilities {
+  order: 1;
+  align-self: center;
+  /* A width of its own, so that the list shrinks on a narrow screen with large text. */
+  width: min(100%, 14rem);
+}
+
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control__utilities {
+  display: none;
+}
+
+select {
+  width: 100%;
+  min-height: var(--size-target);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pf-v5-c-login__main-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: min(var(--space-5), 8vw);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-card);
+}
+
+.pf-v5-c-login__main-body > :empty,
+.pf-v5-c-login__main-footer:not(:has(*)) {
+  display: none;
+}
+
+form,
+.pf-v5-c-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Every field is needed, so none is marked. */
+.subtitle,
+.pf-v5-c-form__label-required,
+.pf-v5-c-check__label-required,
+.pf-v5-c-login__main-body > .pf-v5-u-mb-md:has(> .subtitle:only-child) {
+  display: none;
+}
+
+/* Fields */
+.pf-v5-c-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.pf-v5-c-form__group:empty {
+  display: none;
+}
+
+label {
+  display: block;
+  font-weight: var(--font-weight-strong);
+}
+
+.pf-v5-c-form-control {
+  display: block;
+}
+
+input:not([type='checkbox'], [type='submit'], [type='hidden']) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--size-target);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+input[aria-invalid='true'] {
+  border: var(--border-width-strong) solid var(--color-wrong) !important;
+}
+
+input[readonly] {
+  background: var(--color-sunken) !important;
+}
+
+/* The message below the field says it, with its own icon. */
+.pf-v5-c-form-control__utilities .pf-m-status {
+  display: none;
+}
+
+.pf-v5-c-input-group {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.pf-v5-c-input-group__item.pf-m-fill {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The space below a password field is only for a checkbox or a message. */
+.pf-v5-c-form__helper-text:not(:has(.pf-v5-c-check, .pf-m-error)) {
+  display: none;
+}
+
+.pf-m-error.pf-v5-c-helper-text__item,
+.kc-feedback-text.pf-m-error {
+  color: var(--color-wrong);
+  font-weight: var(--font-weight-strong);
+}
+
+.pf-v5-c-helper-text__item.pf-m-error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.pf-v5-c-helper-text__item.pf-m-error::before {
+  content: '';
+  flex: none;
+  width: var(--size-icon);
+  height: var(--size-icon);
+  margin-top: 0.05em;
+  background: currentColor;
+  mask: var(--icon-alert) center / contain no-repeat;
+}
+
+/*
+ * Keycloak's script checks a new password when the field is left, for instance by a press on the
+ * next one. The message has its room from the start, so that nothing moves under that press.
+ */
+body[data-page-id='login-login-update-password'] #input-error-container-password-new,
+body[data-page-id='login-register'] #input-error-container-password {
+  min-height: calc(var(--text-body) * var(--line-body));
+}
+
+/* The button that shows a password: an icon, as Keycloak's icon font is not loaded. */
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.pf-m-control {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: var(--size-target);
+  min-height: var(--size-target);
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.pf-m-control:hover {
+  background: var(--color-sunken);
+}
+
+.fa-eye,
+.fa-eye-slash {
+  width: var(--size-icon);
+  height: var(--size-icon);
+  background: currentColor;
+  mask: var(--icon-eye) center / contain no-repeat;
+}
+
+.fa-eye-slash {
+  mask-image: var(--icon-eyeoff);
+}
+
+/* Who is logging in, and the way to be somebody else: Keycloak's "Restart login", in words. */
+.pf-v5-c-input-group:has(#kc-attempted-username) {
+  flex-direction: column;
+}
+
+#reset-login {
+  width: 100%;
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-weight-strong);
+  color: var(--color-accent);
+}
+
+#reset-login i {
+  display: none;
+}
+
+/*
+ * After many wrong passwords Keycloak adds an empty user name field below the known name, and ignores
+ * what is typed in it. Its message stays.
+ */
+.pf-v5-c-login__main-body:has(#kc-attempted-username) #kc-form-login :is(label[for='username'], #username) {
+  display: none;
+}
+
+/* Checkboxes: the whole row is pressed. */
+label.pf-v5-c-check {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-target);
+  font-weight: var(--font-weight-normal);
+  cursor: pointer;
+}
+
+input[type='checkbox'] {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+/* Buttons */
+.pf-v5-c-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.pf-m-primary,
+.pf-m-secondary,
+input[type='submit'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.5rem;
+  /* Less at the sides on a narrow screen with large text: the text of an input cannot wrap. */
+  padding: var(--space-2) min(var(--space-5), 2vw);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: min(var(--text-large), 9vw);
+  font-weight: var(--font-weight-strong);
+  line-height: var(--line-tight);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.pf-m-primary,
+input[type='submit'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.pf-m-primary:hover,
+input[type='submit']:hover {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
+/* Messages */
+.pf-v5-c-alert {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-medium);
+  background: var(--color-notice-wash);
+}
+
+.pf-v5-c-alert.pf-m-danger {
+  background: var(--color-wrong-wash);
+}
+
+.pf-v5-c-alert.pf-m-success {
+  background: var(--color-correct-wash);
+}
+
+.pf-v5-c-alert__icon span {
+  display: block;
+  width: var(--size-icon);
+  height: var(--size-icon);
+  margin-top: 0.1em;
+  background: var(--color-notice);
+  mask: var(--icon-alert) center / contain no-repeat;
+}
+
+.pf-m-danger .pf-v5-c-alert__icon span {
+  background-color: var(--color-wrong);
+}
+
+.pf-m-success .pf-v5-c-alert__icon span {
+  background-color: var(--color-correct);
+  mask-image: var(--icon-check);
+}
+
+/* Links that are pressed, each on a line of its own. */
+#kc-registration span {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+#kc-registration a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-target);
+  padding: var(--space-2) var(--space-5);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
+  font-weight: var(--font-weight-strong);
+  text-decoration: none;
+}
+
+#kc-registration a:hover {
+  background: var(--color-sunken);
+}
+
+.pf-v5-c-login__main-footer-band-item:has(> div > span > a) {
+  text-align: center;
+}
+
+/* Inside a sentence, with room above and below for a finger. */
+.instruction a {
+  display: inline-block;
+  padding-block: var(--space-3);
+  font-weight: var(--font-weight-strong);
+}
+
+#kc-form-options a,
+.quiet-link,
+#kc-error-message a,
+#kc-info-message a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--size-target);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-weight-strong);
+}
+
+/* The last part of the page: the way back to the app. */
+main > .pf-v5-c-login__main-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Without scripts, what only a script can work is not shown. */
+@media (scripting: none) {
+  .pf-v5-c-login__main-header-utilities,
+  #reset-login,
+  button[data-password-toggle] {
+    display: none;
+  }
+}

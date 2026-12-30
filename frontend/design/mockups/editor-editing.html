@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Redigera en fråga</title>
+    <link rel="stylesheet" href="../../src/theme/calm.css" />
+    <link rel="stylesheet" href="../ui.css" />
+    <link rel="stylesheet" href="../author.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <div class="body">
+        <header class="topbar">
+          <div>
+            <a class="button quiet" href="quizzes.html"
+              ><svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#back" /></svg
+              >Mina quiz</a
+            ><span class="grow"></span
+            ><button
+              type="button"
+              class="button wide-only"
+              aria-disabled="true"
+              aria-describedby="one"
+            >
+              <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#plus" /></svg
+              >Lägg till fråga</button
+            ><button type="button" class="button primary">
+              <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#play" /></svg
+              >Starta spel
+            </button>
+          </div>
+        </header>
+        <div class="content">
+          <main class="page">
+            <div class="row spread">
+              <div class="stack tight">
+                <h1>Huvudstäder och sjöar</h1>
+                <p class="soft">3 frågor</p>
+              </div>
+              <button type="button" class="button quiet">
+                <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#edit" /></svg
+                >Byt namn
+              </button>
+            </div>
+            <p class="banner" id="one">
+              <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#alert" /></svg
+              ><span
+                >Spara eller avbryt fråga 2 för att ändra, flytta, ta bort eller lägga till andra
+                frågor.</span
+              >
+            </p>
+            <ol class="stack">
+              <li class="card question-card">
+                <p class="small soft">Fråga 1 · Flerval · 20 sekunder · 1&nbsp;000 poäng</p>
+                <h2>Vilken stad är Norges huvudstad?</h2>
+                <ul class="key">
+                  <li class=""><span class="mark" data-mark="1">A</span><span>Trondheim</span></li>
+                  <li class=""><span class="mark" data-mark="2">B</span><span>Umeå</span></li>
+                  <li class="right">
+                    <span class="mark" data-mark="3">C</span><span>Oslo</span
+                    ><span class="tag"
+                      ><svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#check" /></svg
+                      >Rätt</span
+                    >
+                  </li>
+                  <li class=""><span class="mark" data-mark="4">D</span><span>Bergen</span></li>
+                </ul>
+                <div class="tools">
+                  <button
+                    type="button"
+                    class="button quiet"
+                    aria-label="Upp fråga 1"
+                    aria-disabled="true"
+                    aria-describedby="one"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#up" /></svg
+                    ><span>Upp</span></button
+                  ><button
+                    type="button"
+                    class="button quiet"
+                    aria-label="Ned fråga 1"
+                    aria-disabled="true"
+                    aria-describedby="one"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#down" /></svg
+                    ><span>Ned</span></button
+                  ><button
+                    type="button"
+                    class="button quiet"
+                    aria-label="Ändra fråga 1"
+                    aria-disabled="true"
+                    aria-describedby="one"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#edit" /></svg
+                    ><span>Ändra</span></button
+                  ><button
+                    type="button"
+                    class="button quiet"
+                    aria-label="Ta bort fråga 1"
+                    aria-disabled="true"
+                    aria-describedby="one"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#trash" /></svg
+                    ><span>Ta bort</span>
+                  </button>
+                </div>
+                <p class="hidden-text" id="edge1">Frågan ligger redan först.</p>
+              </li>
+              <li class="card question-card editing" aria-labelledby="eh">
+                <h2 id="eh">Fråga 2</h2>
+                <div class="field">
+                  <label for="type">Frågetyp</label
+                  ><select class="input" id="type">
+                    <option>Flerval</option>
+                    <option>Sant eller falskt</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="text">Fråga</label
+                  ><textarea class="input" id="text" rows="2">
+Vilka av dessa sjöar ligger i Sverige?</textarea>
+                </div>
+                <fieldset class="stack tight plain">
+                  <legend class="label">Svar</legend>
+                  <p class="soft small">Markera alla svar som är rätt.</p>
+                  <div class="option-row">
+                    <span class="mark" data-mark="1">A</span
+                    ><input class="input" aria-label="Svar 1" value="Vänern" />
+                    <label class="check"
+                      ><input type="checkbox" checked aria-label="Svar 1 är rätt" />Rätt</label
+                    >
+                    <button type="button" class="button quiet square" aria-label="Ta bort svar 1">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#trash" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="option-row">
+                    <span class="mark" data-mark="2">B</span
+                    ><input class="input" aria-label="Svar 2" value="Siljan" />
+                    <label class="check"
+                      ><input type="checkbox" checked aria-label="Svar 2 är rätt" />Rätt</label
+                    >
+                    <button type="button" class="button quiet square" aria-label="Ta bort svar 2">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#trash" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="option-row">
+                    <span class="mark" data-mark="3">C</span
+                    ><input class="input" aria-label="Svar 3" value="Saimen" />
+                    <label class="check"
+                      ><input type="checkbox" aria-label="Svar 3 är rätt" />Rätt</label
+                    >
+                    <button type="button" class="button quiet square" aria-label="Ta bort svar 3">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#trash" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="option-row">
+                    <span class="mark" data-mark="4">D</span
+                    ><input class="input" aria-label="Svar 4" value="Mjøsa" />
+                    <label class="check"
+                      ><input type="checkbox" aria-label="Svar 4 är rätt" />Rätt</label
+                    >
+                    <button type="button" class="button quiet square" aria-label="Ta bort svar 4">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#trash" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="option-row">
+                    <span class="mark" data-mark="5">E</span
+                    ><input class="input" aria-label="Svar 5" value="Storsjön" />
+                    <label class="check"
+                      ><input type="checkbox" checked aria-label="Svar 5 är rätt" />Rätt</label
+                    >
+                    <button type="button" class="button quiet square" aria-label="Ta bort svar 5">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#trash" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="option-row">
+                    <span class="mark" data-mark="6">F</span
+                    ><input class="input" aria-label="Svar 6" value="Inari" />
+                    <label class="check"
+                      ><input type="checkbox" aria-label="Svar 6 är rätt" />Rätt</label
+                    >
+                    <button type="button" class="button quiet square" aria-label="Ta bort svar 6">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#trash" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="row">
+                    <button
+                      type="button"
+                      class="button"
+                      aria-disabled="true"
+                      aria-describedby="max"
+                    >
+                      <svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#plus" /></svg
+                      >Lägg till svar</button
+                    ><span class="soft small" id="max"
+                      >Högst 6 svar. Ta bort ett för att lägga till ett annat.</span
+                    >
+                  </div>
+                </fieldset>
+                <div class="pair-fields">
+                  <div class="field">
+                    <label for="time">Tidsgräns i sekunder</label
+                    ><input
+                      class="input"
+                      id="time"
+                      inputmode="numeric"
+                      value="20,5"
+                      aria-invalid="true"
+                      aria-describedby="te"
+                    />
+                    <p class="field-error" id="te">
+                      <svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#alert" /></svg
+                      >Skriv ett heltal, utan decimaler.
+                    </p>
+                  </div>
+                  <div class="field">
+                    <label for="pts">Poäng</label
+                    ><input class="input" id="pts" inputmode="numeric" value="1000" />
+                  </div>
+                </div>
+                <div class="row" style="justify-content: flex-end">
+                  <button type="button" class="button">Avbryt</button
+                  ><button type="button" class="button primary">Spara fråga</button>
+                </div>
+              </li>
+              <li class="card question-card">
+                <p class="small soft">Fråga 3 · Flerval · 30 sekunder · 1&nbsp;000 poäng</p>
+                <h2>Vilka av dessa är självständiga stater?</h2>
+                <ul class="key">
+                  <li class="right">
+                    <span class="mark" data-mark="1">A</span><span>Island</span
+                    ><span class="tag"
+                      ><svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#check" /></svg
+                      >Rätt</span
+                    >
+                  </li>
+                  <li class=""><span class="mark" data-mark="2">B</span><span>Grönland</span></li>
+                  <li class="right">
+                    <span class="mark" data-mark="3">C</span><span>Danmark</span
+                    ><span class="tag"
+                      ><svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#check" /></svg
+                      >Rätt</span
+                    >
+                  </li>
+                  <li class="right">
+                    <span class="mark" data-mark="4">D</span><span>Estland</span
+                    ><span class="tag"
+                      ><svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#check" /></svg
+                      >Rätt</span
+                    >
+                  </li>
+                  <li class="right">
+                    <span class="mark" data-mark="5">E</span><span>Norge</span
+                    ><span class="tag"
+                      ><svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#check" /></svg
+                      >Rätt</span
+                    >
+                  </li>
+                  <li class=""><span class="mark" data-mark="6">F</span><span>Färöarna</span></li>
+                </ul>
+                <div class="tools">
+                  <button
+                    type="button"
+                    class="button quiet"
+                    aria-label="Upp fråga 3"
+                    aria-disabled="true"
+                    aria-describedby="one"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#up" /></svg
+                    ><span>Upp</span></button
+                  ><button
+                    type="button"
+                    class="button quiet"
+                    aria-label="Ned fråga 3"
+                    aria-disabled="true"
+                    aria-describedby="one"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#down" /></svg
+                    ><span>Ned</span></button
+                  ><button
+                    type="button"
+                    class="button quiet"
+                    aria-label="Ändra fråga 3"
+                    aria-disabled="true"
+                    aria-describedby="one"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#edit" /></svg
+                    ><span>Ändra</span></button
+                  ><button
+                    type="button"
+                    class="button quiet"
+                    aria-label="Ta bort fråga 3"
+                    aria-disabled="true"
+                    aria-describedby="one"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#trash" /></svg
+                    ><span>Ta bort</span>
+                  </button>
+                </div>
+              </li>
+            </ol>
+          </main>
+        </div>
+      </div>
+      <footer class="foot">
+        <div><span class="status" role="status"></span></div>
+      </footer>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,271 @@
+<app-account-guard [unsaved]="unsaved()" (back)="back()" (unsure)="fetchAnew()">
+  <app-shell>
+    <a shellTop class="wordmark" routerLink="/" aria-describedby="home-hint">
+      <app-icon name="logo" />{{ 'app.title' | translate }}
+    </a>
+    <span shellTop class="visually-hidden" id="home-hint">{{ 'quizzes.home' | translate }}</span>
+
+    <ng-container shellStatus>
+      @if (pending(); as waiting) {
+        <span>{{ waiting | translate }}</span>
+      } @else if (creating()) {
+        <span>{{ 'quizzes.saving' | translate }}</span>
+      } @else if (starting()) {
+        <span>{{ 'quizzes.starting' | translate }}</span>
+      } @else if (quizzes.isLoading()) {
+        <span>{{ 'quizzes.loading' | translate }}</span>
+      } @else if (notice(); as notice) {
+        <app-icon name="check" /><span>{{ notice.key | translate: notice.params }}</span>
+      }
+    </ng-container>
+
+    <!-- In the bar at the bottom: found a moment later, they move nothing in the list. -->
+    @for (game of running(); track game.pin) {
+      <a shellFoot class="button primary wide" [routerLink]="['/host', game.pin]">
+        <app-icon name="play" />{{
+          'running.back' | translate: { title: game.title, pin: game.shownPin }
+        }}
+      </a>
+    }
+
+    <h1 tabindex="-1">{{ 'quizzes.title' | translate }}</h1>
+
+    @if (needsLogin()) {
+      <app-login-prompt />
+    } @else {
+      <!-- Unseen until the server has answered: a guest gets the login in its place. -->
+      <app-title-form
+        #createForm
+        class="card"
+        [class.unseen]="quizzes.isLoading() && !quizzes.hasValue() && !newTitle()"
+        inputId="new-title"
+        label="quizzes.newTitle"
+        submitLabel="quizzes.create"
+        submitIcon="plus"
+        [inline]="true"
+        [(title)]="newTitle"
+        [busy]="creating() || quizzes.isLoading()"
+        [rejected]="createRejected()"
+        (save)="create($event)"
+      />
+      @if (createProblem(); as problem) {
+        <div class="banner error" role="alert">
+          <app-icon name="alert" />
+          <div class="stack tight">
+            <p>{{ problem.key | translate }}</p>
+            @if (asksForReload(problem)) {
+              <p>{{ 'errors.reload' | translate }}</p>
+            }
+            @if (problem.outcomeUnknown) {
+              <p>{{ 'quizzes.checkList' | translate }}</p>
+            }
+            @if (problem.code === 'login_required') {
+              <a class="button" appLogin [newTab]="true">
+                {{ 'account.logInNewTab' | translate }}
+              </a>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="row links">
+        <a class="button quiet" routerLink="/files">{{ 'quizzes.files' | translate }}</a>
+        <a class="button quiet" routerLink="/question-types">{{ 'quizzes.types' | translate }}</a>
+      </div>
+
+      @if (quizzes.error(); as error) {
+        <app-load-error role="alert" [error]="error" (retry)="retry()" />
+        @if (loginInNewTab()) {
+          <a class="button" appLogin [newTab]="true">{{ 'account.logInNewTab' | translate }}</a>
+        }
+      } @else if (quizzes.hasValue()) {
+        <ul class="quizzes stack">
+          @for (quiz of shown(); track quiz.id) {
+            <li class="card stack" [attr.data-quiz]="quiz.id">
+              <div class="quiz-row">
+                <div class="grow">
+                  <h2>
+                    <a [routerLink]="['/quizzes', quiz.id]">{{ quiz.title }}</a>
+                  </h2>
+                  <p class="soft small" [id]="'about-' + quiz.id">
+                    {{
+                      (quiz.questionCount === 1 ? 'quizzes.oneQuestion' : 'quizzes.questionCount')
+                        | translate: { count: quiz.questionCount }
+                    }}
+                    ·
+                    @let when = changed(quiz.updatedAt);
+                    {{ when.key | translate: when.params }}
+                  </p>
+                </div>
+                @if (action()?.quiz?.id !== quiz.id) {
+                  <button
+                    type="button"
+                    class="button primary"
+                    [attr.aria-label]="'quizzes.startNamed' | translate: { title: quiz.title }"
+                    [attr.aria-describedby]="
+                      (quiz.questionCount ? '' : 'unplayable-' + quiz.id + ' ') + 'about-' + quiz.id
+                    "
+                    [attr.aria-disabled]="
+                      !quiz.questionCount || starting() !== null || pending() !== null
+                    "
+                    (click)="startGame(quiz)"
+                  >
+                    <app-icon name="play" />{{ 'quizzes.start' | translate }}
+                  </button>
+                  <!-- One box, so that the two never end up on different lines. -->
+                  <div class="quiz-actions">
+                    <button
+                      type="button"
+                      class="button quiet square"
+                      [id]="'rename-' + quiz.id"
+                      [attr.aria-label]="'quizzes.renameNamed' | translate: { title: quiz.title }"
+                      [attr.aria-describedby]="'about-' + quiz.id"
+                      [attr.aria-disabled]="pending() !== null"
+                      (click)="startRename(quiz)"
+                    >
+                      <app-icon name="edit" />
+                    </button>
+                    <button
+                      type="button"
+                      class="button quiet square"
+                      [id]="'delete-' + quiz.id"
+                      [attr.aria-label]="'quizzes.deleteNamed' | translate: { title: quiz.title }"
+                      [attr.aria-describedby]="'about-' + quiz.id"
+                      [attr.aria-disabled]="pending() !== null"
+                      (click)="startDelete(quiz)"
+                    >
+                      <app-icon name="trash" />
+                    </button>
+                  </div>
+                }
+              </div>
+
+              @if (!quiz.questionCount) {
+                <p class="soft small" [id]="'unplayable-' + quiz.id">
+                  {{ 'quizzes.startNeedsQuestion' | translate }}
+                </p>
+              }
+              @if (startProblem()?.id === quiz.id) {
+                <div class="banner error" role="alert">
+                  <app-icon name="alert" />
+                  <div class="stack tight">
+                    <p>{{ startProblem()!.problem.key | translate }}</p>
+                    @if (startProblem()!.problem.code === 'login_required') {
+                      <a class="button" appLogin [newTab]="true">
+                        {{ 'account.logInNewTab' | translate }}
+                      </a>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (action()?.quiz?.id === quiz.id) {
+                <div
+                  class="stack tight"
+                  role="group"
+                  [attr.aria-labelledby]="'action-' + quiz.id"
+                  (keydown.escape)="cancel()"
+                >
+                  @let open = action()!;
+                  @if (open.kind === 'rename') {
+                    <p [id]="'action-' + quiz.id">
+                      {{ 'quizzes.renameNamed' | translate: { title: open.quiz.title } }}
+                    </p>
+                    <app-title-form
+                      #renameForm
+                      [inputId]="'title-' + quiz.id"
+                      label="quizzes.renameTitle"
+                      submitLabel="quizzes.save"
+                      [(title)]="draft"
+                      [busy]="pending() !== null"
+                      [rejected]="renameRejected()"
+                      (save)="rename(open.quiz, $event)"
+                    >
+                      <button
+                        type="button"
+                        class="button"
+                        [id]="'cancel-' + quiz.id"
+                        [attr.aria-disabled]="pending() !== null"
+                        (click)="cancel()"
+                      >
+                        {{ 'quizzes.cancel' | translate }}
+                      </button>
+                    </app-title-form>
+                  } @else {
+                    <p [id]="'action-' + quiz.id">
+                      {{ 'quizzes.deleteQuestion' | translate: { title: open.quiz.title } }}
+                    </p>
+                    <div class="row">
+                      <button
+                        type="button"
+                        class="button"
+                        [id]="'cancel-' + quiz.id"
+                        [attr.aria-disabled]="pending() !== null"
+                        (click)="cancel()"
+                      >
+                        {{ 'quizzes.cancel' | translate }}
+                      </button>
+                      <button
+                        type="button"
+                        class="button confirm-delete"
+                        [attr.aria-disabled]="pending() !== null"
+                        (click)="delete(open.quiz)"
+                      >
+                        <app-icon name="trash" />{{ 'quizzes.confirmDelete' | translate }}
+                      </button>
+                    </div>
+                  }
+                  @if (missing()) {
+                    <p class="banner" role="alert">
+                      <app-icon name="alert" /><span>{{ 'quizzes.notListed' | translate }}</span>
+                    </p>
+                  }
+                  @if (actionProblem(); as problem) {
+                    <div class="banner error" role="alert">
+                      <app-icon name="alert" />
+                      <div class="stack tight">
+                        <p>{{ problem.key | translate }}</p>
+                        @if (asksForReload(problem)) {
+                          <p>{{ 'errors.reload' | translate }}</p>
+                        }
+                        @if (problem.code === 'login_required') {
+                          <a class="button" appLogin [newTab]="true">
+                            {{ 'account.logInNewTab' | translate }}
+                          </a>
+                        }
+                      </div>
+                    </div>
+                  }
+                  @if (stale()) {
+                    <div class="row">
+                      <button
+                        type="button"
+                        class="button"
+                        [attr.aria-disabled]="pending() !== null"
+                        (click)="loadLatest()"
+                      >
+                        {{ 'quizzes.loadLatest' | translate }}
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="card stack center">
+              <div class="verdict calm"><app-icon name="plus" /></div>
+              <p class="strong">{{ 'quizzes.empty' | translate }}</p>
+              <p class="soft">{{ 'quizzes.emptyHint' | translate }}</p>
+            </li>
+          }
+        </ul>
+      } @else {
+        <!-- The status says what is being waited for. -->
+        <div class="card stack" aria-hidden="true">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      }
+    }
+  </app-shell>
+</app-account-guard>

@@ -1,0 +1,325 @@
+#!/usr/bin/env bash
+# Tests the app's one image (hosting/) as a person would host it: with an unchanged PostgreSQL and
+# Keycloak, started with "docker run" and no Compose, behind an HTTPS proxy. All that it makes is
+# named after the project, and removed afterwards. With --no-build, the images <project>-app, -e2e and
+# -https-proxy must exist already.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+name=${COMPOSE_PROJECT_NAME:-sunquizzed}-hosting-test
+app=$name-app
+e2e=$name-e2e
+proxy=$name-https-proxy
+keycloak_image=quay.io/keycloak/keycloak:26.8.4
+postgres_image=postgres:18.7-trixie
+state=$(mktemp -d)
+# The tests write here as another user.
+chmod 777 "$state"
+
+clean_up() {
+    status=$?
+    if [ "$status" -ne 0 ]; then
+        for each in app keycloak proxy; do
+            echo "--- log of $each"
+            docker logs "$name-$each" 2>&1 | tail -n 200 || true
+        done
+    fi
+    docker rm --force --volumes "$name-app" "$name-keycloak" "$name-proxy" "$name-postgres" "$name-tests" \
+        "$name-once" > /dev/null 2>&1 || true
+    docker volume rm "$name-media" > /dev/null 2>&1 || true
+    docker network rm "$name" > /dev/null 2>&1 || true
+    # Keycloak's files belong to its user.
+    docker run --rm --user 0 -v "$state:/state" --entrypoint rm "$app" -rf /state/keycloak \
+        > /dev/null 2>&1 || true
+    rm -rf "$state"
+    exit "$status"
+}
+trap clean_up EXIT
+trap 'exit 1' INT TERM
+
+fail() {
+    echo "FAILED: $*" >&2
+    exit 1
+}
+
+if [ "${1:-}" != --no-build ]; then
+    docker build -f hosting/Dockerfile -t "$app" .
+    docker build -t "$e2e" e2e
+    docker build -t "$proxy" e2e/https-proxy
+fi
+
+secret=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+database_password=hosting-test-db keycloak_database_password=hostingtestkeycloakdb
+admin_name=hosting-test admin_password=hosting-test-administrator
+media=/var/lib/sunquizzed/media
+app_container=$name-app
+
+# A command of the image that must fail and say this. Its output is left in $output.
+refuses() {
+    local message=$1
+    shift
+    if output=$(timeout 60 docker run --rm --name "$name-once" "$@" 2>&1); then
+        fail "expected to be refused: $message"
+    fi
+    echo "$output"
+    grep -qF "$message" <<< "$output" || fail "no message: $message"
+}
+
+echo "== keycloak-files"
+mkdir "$state/keycloak"
+files() {
+    docker run --rm --name "$name-once" --user 0 -v "$state/keycloak:/out" \
+        -e KEYCLOAK_CLIENT_SECRET="$1" "$app" keycloak-files "${@:2}"
+}
+for weak in "" short123 sunquizzed-dev-only "$(printf 'a%.0s' {1..48})"; do
+    refuses 'ERROR: KEYCLOAK_CLIENT_SECRET' --user 0 -v "$state/keycloak:/out" \
+        -e KEYCLOAK_CLIENT_SECRET="$weak" "$app" keycloak-files
+done
+refuses 'ERROR: mount the folder' --user 0 -e KEYCLOAK_CLIENT_SECRET="$secret" "$app" keycloak-files
+refuses 'ERROR: run this as root' -v "$state/keycloak:/out" -e KEYCLOAK_CLIENT_SECRET="$secret" \
+    "$app" keycloak-files
+files "$secret"
+refuses 'is there already. Nothing was changed' --user 0 -v "$state/keycloak:/out" \
+    -e KEYCLOAK_CLIENT_SECRET="$secret" "$app" keycloak-files
+files "$secret" --overwrite
+# Its owner, group and mode, and who can read it.
+seen() {
+    docker run --rm --name "$name-once" --user "$1" -v "$state/keycloak:/out:ro" --entrypoint sh "$app" -c "$2"
+}
+[ "$(seen 0:0 'stat -c "%u:%g %a" /out/import /out/import/sunquizzed.json')" = $'1000:0 700\n1000:0 400' ] ||
+    fail "the realm is not only Keycloak's to read"
+if seen 10001:0 'cat /out/import/sunquizzed.json' > /dev/null 2>&1; then
+    fail "another user can read the realm"
+fi
+
+echo "== PostgreSQL and Keycloak, unchanged"
+docker network create "$name" > /dev/null
+docker run --detach --name "$name-postgres" --network "$name" --network-alias postgres \
+    --tmpfs /var/lib/postgresql -e POSTGRES_PASSWORD=hosting-test-postgres "$postgres_image" > /dev/null
+# Over TCP: the temporary server of a new database only listens on a socket.
+timeout 60 sh -c "until docker exec $name-postgres pg_isready -q -h 127.0.0.1; do sleep 0.5; done"
+docker exec -i "$name-postgres" psql -q -U postgres -v ON_ERROR_STOP=1 \
+    -v app_password="$database_password" -v keycloak_password="$keycloak_database_password" \
+    < hosting/databases.sql
+docker run --detach --name "$name-keycloak" --network "$name" --network-alias keycloak --memory 1g \
+    -v "$state/keycloak/import:/opt/keycloak/data/import:ro" \
+    -v "$state/keycloak/providers:/opt/keycloak/providers:ro" \
+    -e KC_DB=postgres -e KC_DB_URL=jdbc:postgresql://postgres:5432/keycloak -e KC_DB_USERNAME=keycloak \
+    -e KC_DB_PASSWORD="$keycloak_database_password" -e KC_HTTP_RELATIVE_PATH=/auth -e KC_HTTP_ENABLED=true \
+    -e KC_HOSTNAME_STRICT=false -e KC_PROXY_HEADERS=xforwarded -e KC_CACHE=local \
+    -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=hosting-test-keycloak \
+    "$keycloak_image" start --import-realm > /dev/null
+
+echo "== The app says when it cannot write its media folder"
+refuses 'ERROR: the app cannot write to its media folder' --user 12345:12345 "$app"
+
+echo "== Behind a proxy, only with an https PUBLIC_URL"
+for url in '' http://quiz.example.com; do
+    refuses 'ERROR: TRUSTED_PROXY is set' -e TRUSTED_PROXY=192.168.1.1 -e PUBLIC_URL="$url" "$app"
+done
+
+echo "== A failed start says why, at the end of its log"
+refuses 'The app does not start: ' -e DB_HOST=127.0.0.1 -e DB_PASSWORD="$database_password" \
+    -e KEYCLOAK_CLIENT_SECRET="$secret" "$app"
+tail -n 3 <<< "$output" | grep -qF 'The app does not start: ' || fail "the reason is not at the end of the log"
+if grep -qF '[notice]' <<< "$output"; then
+    fail "nginx tells of its processes"
+fi
+
+# Under a user id that the image does not know, without its group 0, and with a volume that is that
+# user's. "nocopy": Docker would give an empty volume the owner that the image has, at each mount.
+docker volume create "$name-media" > /dev/null
+docker run --rm --name "$name-once" --user 0 -v "$name-media:$media" --entrypoint chown "$app" 12345:12345 "$media"
+docker run --detach --name "$name-app" --network "$name" --network-alias first-door --memory 2g \
+    --user 12345:12345 -v "$name-media:$media:nocopy" \
+    -e PUBLIC_URL=https://first-door:8443 -e TRUSTED_PROXY=127.0.0.1 \
+    -e DB_HOST=postgres -e DB_PASSWORD="$database_password" -e KEYCLOAK_CLIENT_SECRET="$secret" \
+    -e ADMIN_USERNAME="$admin_name" -e ADMIN_PASSWORD="$admin_password" "$app" > /dev/null
+# In the app's network: it connects to the app from 127.0.0.1, the trusted proxy.
+docker run --detach --name "$name-proxy" --network "container:$name-app" "$proxy" > /dev/null
+
+# Until the app and Keycloak's realm answer.
+ready() {
+    local tries=0
+    until docker exec "$name-app" curl -fsS -o /dev/null -o /dev/null http://127.0.0.1:8081/actuator/health/readiness \
+        http://keycloak:8080/auth/realms/sunquizzed 2> /dev/null; do
+        tries=$((tries + 1))
+        [ "$tries" -lt 180 ] || fail "the app and Keycloak did not get ready"
+        [ "$(docker inspect --format '{{.State.Running}}' "$name-app")" = true ] || fail "the app ended"
+        sleep 1
+    done
+}
+ready
+log=$(docker logs "$name-app" 2>&1)
+grep -q '^Sunquizzed ' <<< "$log" || fail "no version in the log"
+grep -q '^Java heap: -XX:MaxRAMPercentage=25$' <<< "$log" || fail "the heap ignores the memory limit"
+
+echo "== The backend cannot be reached from outside the container"
+docker run --rm --name "$name-once" --network "$name" --entrypoint bash "$app" -c '
+    curl -fsS -o /dev/null -H "Host: first-door" http://first-door:8080/api/info || exit 1
+    ! curl -sS -m 5 -o /dev/null http://first-door:8081/api/info 2> /dev/null' ||
+    fail "the backend answers on the network, or nginx does not"
+
+echo "== Keycloak has our look"
+page=$(docker exec "$name-app" curl -fsSL -c /tmp/jar -b /tmp/jar -H 'X-Forwarded-Proto: https' \
+    -H 'Host: first-door:8443' http://127.0.0.1:8080/api/login/keycloak --connect-to first-door:8443:127.0.0.1:8443 -k)
+grep -q 'theme/calm.css?v=' <<< "$page" || fail "the login page is not ours"
+
+# With an https PUBLIC_URL registration is closed until the administrator opens it, and the tests
+# register users.
+docker exec -e ADMIN_USERNAME="$admin_name" -e ADMIN_PASSWORD="$admin_password" "$name-app" sh -euc '
+    api=http://127.0.0.1:8080/api/admin
+    jar=$(mktemp)
+    send() {
+        token=$(awk "\$6 == \"XSRF-TOKEN\" { print \$7 }" "$jar")
+        curl --fail --silent --show-error --cookie "$jar" --cookie-jar "$jar" \
+            --header "X-XSRF-TOKEN: $token" --header "Content-Type: application/json" "$@"
+    }
+    curl --silent --output /dev/null --cookie-jar "$jar" "$api/overview"
+    send --data "{\"username\":\"$ADMIN_USERNAME\",\"password\":\"$ADMIN_PASSWORD\"}" "$api/login"
+    send --request PUT --data "{\"mode\":\"open\"}" "$api/registration"
+    rm "$jar"
+'
+
+tests() {
+    docker run --rm --name "$name-tests" --network "$name" --init --ipc host \
+        -e BASE_URL=https://first-door:8443 -e PROXY_TEST_TRUSTED=true -e PGHOST=postgres -e PGDATABASE=sunquizzed \
+        -e PGUSER=sunquizzed -e PGPASSWORD="$database_password" -e KEYCLOAK_CLIENT_SECRET="$secret" \
+        -e ADMIN_USERNAME="$admin_name" -e ADMIN_PASSWORD="$admin_password" \
+        -v "$PWD/keycloak/themes/sunquizzed/login/messages:/theme-messages:ro" \
+        -v "$PWD/backend/src/test/resources/media:/media-samples:ro" \
+        -v "$state:/state" "$e2e" npx playwright test "$@"
+}
+
+echo "== Invites, login, the administrator, an upload and a full game, over HTTPS"
+tests -c hosting.config.ts --grep-invert @saved-game
+
+echo "== \"docker stop\" ends the app cleanly, and a running game goes on"
+tests -c hosting.config.ts --grep @saved-game &
+job=$!
+# The test asks for the restart in the middle of its game.
+while [ ! -e "$state/restart" ] && kill -0 "$job" 2> /dev/null; do
+    sleep 0.2
+done
+if [ -e "$state/restart" ]; then
+    begin=$SECONDS
+    docker stop --time 30 "$name-app" > /dev/null
+    code=$(docker inspect --format '{{.State.ExitCode}}' "$name-app")
+    echo "stopped in $((SECONDS - begin)) s with exit status $code"
+    [ "$code" = 0 ] || fail "docker stop: exit status $code"
+    docker start "$name-app" > /dev/null
+    # The proxy is in the network that the app had.
+    docker restart --time 0 "$name-proxy" > /dev/null
+    ready
+    rm -f "$state/restart"
+fi
+wait "$job"
+
+log=$(docker logs "$name-app" 2>&1)
+grep -q '"GET /api/logged-in HTTP' <<< "$log" && grep -q 'Started SunquizzedApplication' <<< "$log" ||
+    fail "the log of nginx or the backend is not the container's"
+
+echo "== Back up and restore without Compose, and no other database is touched"
+# Someone else's database on the same server.
+database() {
+    docker exec -i "$name-postgres" psql -U postgres -qtA -v ON_ERROR_STOP=1 "$@"
+}
+database -c 'CREATE ROLE otherapp' -c 'CREATE DATABASE otherapp OWNER otherapp'
+database -d otherapp -c 'CREATE TABLE precious AS SELECT 1 AS kept'
+# One definition of the app's file names, in the three scripts that delete or read them.
+[ "$(grep -h '^media_files=' hosting/backup.sh hosting/restore.sh scripts/stack.sh | sort -u | wc -l)" = 1 ] ||
+    fail "the scripts do not agree on which files are the app's"
+# A step of restarts/, by its file and tag, as a user who is made for this.
+user=e2e-$(date +%s)-$$
+step() {
+    docker restart --time 0 "$name-proxy" > /dev/null
+    docker run --rm --name "$name-tests" --network "$name" --init --ipc host \
+        -e BASE_URL=https://first-door:8443 -e TEST_USER="$user" -e TEST_PASSWORD=E2e-first-password \
+        -v "$state:/state" "$e2e" npx playwright test -c restarts.config.ts "$1" --grep "@$2\\b"
+}
+containers=(--app "$app_container" --keycloak "$name-keycloak" --postgres "$name-postgres")
+restore() {
+    hosting/restore.sh "${containers[@]}" "$@" < /dev/null
+}
+# Must be refused, with this message, and leave the app running.
+not_restored() {
+    local message=$1
+    shift
+    if restore "$@" > "$state/refused" 2>&1; then
+        fail "restored, expected: $message"
+    fi
+    cat "$state/refused"
+    grep -qF "$message" "$state/refused" || fail "no message: $message"
+    [ "$(docker inspect --format '{{.State.Running}}' "$app_container")" = true ] || fail "the app is stopped"
+}
+step keycloak register
+step backup before-backup
+saved=$(hosting/backup.sh "${containers[@]}" "$state/backups" < /dev/null) && saved=${saved#Saved } ||
+    fail "no backup"
+[ "$(stat -c %a "$saved")" = 700 ] || fail "others can read the backup"
+[ "$(stat -c %a "$saved/settings.txt")" = 600 ] || fail "others can read the settings"
+grep -qF "DB_PASSWORD=$database_password" "$saved/settings.txt" || fail "the settings are not saved"
+
+not_restored 'no terminal to ask on' "$saved"
+cp -r "$saved" "$state/cut"
+truncate -s -100 "$state/cut/media.tar"
+not_restored 'was cut short' --yes "$state/cut"
+database -c 'ALTER DATABASE keycloak OWNER TO otherapp'
+not_restored "the database 'keycloak' belongs to 'otherapp'" --yes "$saved"
+database -c 'ALTER DATABASE keycloak OWNER TO keycloak'
+docker create --name "$name-once" -v "$name-media:$media" "$app" > /dev/null
+not_restored 'is also used by the container' --yes "$saved"
+docker rm --volumes "$name-once" > /dev/null
+docker exec --detach "$name-postgres" psql -U postgres -d sunquizzed -c 'SELECT pg_sleep(60)'
+not_restored 'something else is connected' --yes "$saved"
+database -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE query LIKE 'SELECT pg_sleep%'" > /dev/null
+
+# A sha256sum as BusyBox's, which knows no long options.
+mkdir "$state/short"
+cat > "$state/short/sha256sum" <<END
+#!/bin/sh
+case " \$* " in *" --"*) echo "sha256sum: unrecognized option" >&2 && exit 1 ;; esac
+exec $(command -v sha256sum) "\$@"
+END
+chmod +x "$state/short/sha256sum"
+cp -r "$saved" "$state/changed"
+printf x >> "$state/changed/keycloak.dump"
+PATH="$state/short:$PATH" not_restored 'is damaged' --yes "$state/changed"
+cp -r "$saved" "$state/half"
+sed -i '1s/^.\{32\}//' "$state/half/SHA256SUMS"
+not_restored 'is damaged' --yes "$state/half"
+
+# Lose it all, then restore: the files, the quizzes, and Keycloak's whole database.
+database -d sunquizzed -c 'DELETE FROM quiz'
+docker exec "$app_container" sh -c "rm $media/*.*"
+docker stop "$name-keycloak" > /dev/null
+database -c 'DROP DATABASE keycloak WITH (FORCE)'
+PATH="$state/short:$PATH" restore --yes "$saved" || fail "not restored"
+ready
+step backup restored
+[ "$(database -d otherapp -c 'SELECT kept FROM precious')" = 1 ] || fail "the other database was touched"
+
+echo "== If nginx or the backend ends, the container ends with a failure"
+for program in java nginx; do
+    docker start "$name-app" > /dev/null
+    ready
+    # The oldest of that name: of nginx the master.
+    docker exec "$name-app" bash -c '
+        for each in $(ls /proc | grep -E "^[0-9]+$" | sort -n); do
+            [ "$(cat /proc/$each/comm 2> /dev/null)" != "$0" ] || { kill -TERM "$each"; exit; }
+        done
+        exit 1' "$program" || fail "no process $program"
+    code=$(timeout 60 docker wait "$name-app")
+    echo "without $program: exit status $code"
+    [ "$code" != 0 ] || fail "the container ended well without $program"
+done
+
+echo "== Without a limit on the memory the heap is fixed, and the version is told"
+# With no proxy in front, a PUBLIC_URL without https is fine.
+docker run --detach --name "$name-once" --network "$name" --tmpfs /tmp -e PUBLIC_URL=http://tower:8090 \
+    "$app" > /dev/null
+sleep 2
+log=$(docker logs "$name-once" 2>&1)
+docker rm --force "$name-once" > /dev/null
+grep -q '^Java heap: -Xmx512m$' <<< "$log" || fail "no fixed heap: $log"
+docker run --rm --name "$name-once" "$app" version

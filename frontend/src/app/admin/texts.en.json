@@ -1,0 +1,172 @@
+{
+  "titles": {
+    "admin": "Administration"
+  },
+  "admin": {
+    "title": "Administration",
+    "logOut": "Log out",
+    "loggedOut": "You are logged out.",
+    "loading": "Loading…",
+    "cancel": "Cancel",
+    "refresh": "Refresh the lists",
+    "none": "No administrator is set up, so there is nothing here. It is set up where the app is installed.",
+    "stale": "What is shown may be out of date.",
+    "login": {
+      "title": "Administrator login",
+      "username": "User name",
+      "password": "Password",
+      "submit": "Log in",
+      "sending": "Logging in…",
+      "missing": "Enter the user name and the password.",
+      "ended": "Your login as administrator has ended. Log in again."
+    },
+    "registration": "Registration",
+    "requestCount": "Requests waiting: {{count}}",
+    "mode": {
+      "legend": "Who may register",
+      "now": "(current)",
+      "save": "Save",
+      "open": "Open",
+      "openHelp": "Anyone can register and use the app at once.",
+      "approval": "By request",
+      "approvalHelp": "An invite is needed to register. Anyone can request one, and you choose who gets a link. No more can be requested once there are 100 requests, approved ones included.",
+      "closed": "Closed",
+      "closedHelp": "An invite is needed to register, and none can be requested. Invites that you make or have approved still work.",
+      "online": "This applies to the app as it is online, with https. The mode for the app without https is chosen separately.",
+      "home": "This applies to the app without https, as it is run at home. The mode for the app online is chosen separately.",
+      "savedOpen": "Saved. Registration is open.",
+      "savedApproval": "Saved. An invite is needed, and anyone can request one.",
+      "savedClosed": "Saved. An invite is needed, and none can be requested."
+    },
+    "users": {
+      "loading": "Loading the users…",
+      "title": "Users",
+      "none": "There are no users yet.",
+      "manage": "Manage",
+      "manageNamed": "Manage {{name}}",
+      "deleted": "Deleted",
+      "deletedOne": "{{name}} is deleted.",
+      "registered": "Registered {{time}}",
+      "owns": "Quizzes: {{quizzes}} · Files: {{files}} ({{size}})",
+      "unknown": "Unknown user {{id}}",
+      "noAccount": "No account yet"
+    },
+    "user": {
+      "close": "Close",
+      "loading": "Loading the user…",
+      "saving": "Working…",
+      "locked": "Locked after too many wrong passwords",
+      "notLocked": "Not locked",
+      "unlocked": "Unlocked.",
+      "reset": "Reset password",
+      "unlock": "Unlock",
+      "delete": "Delete user",
+      "gone": "The login service no longer has this user. The only thing left to do is to delete what is saved.",
+      "quizzes": "Quizzes",
+      "noQuizzes": "No quizzes.",
+      "questions": "Questions: {{count}}",
+      "changed": "changed {{time}}",
+      "files": "Files",
+      "noFiles": "No files.",
+      "noAccountText": "Has registered, but has not logged in with a valid invite. Opening an invite link and logging in gives the account."
+    },
+    "reset": {
+      "question": "Reset the password?",
+      "text": "The old password stops working and the user is logged out everywhere. You get a temporary password to give them, and they choose a new one at the next login.",
+      "yes": "Yes, reset"
+    },
+    "password": {
+      "title": "Temporary password:",
+      "warning": "It is not shown again. Copy it or write it down before you go on.",
+      "copy": "Copy",
+      "copied": "Copied.",
+      "notCopied": "Could not copy. Write it down.",
+      "done": "Done"
+    },
+    "delete": {
+      "question": "Delete this user and all of this?",
+      "quizzes": "Quizzes that are deleted: {{count}}",
+      "files": "Files that are deleted: {{count}} ({{size}})",
+      "played": "Hosts of games they played in keep their place and points, but not their name or answers.",
+      "hosted": "Their history is deleted. Games they hosted stay in the history of players with accounts; the names and answers of guests are deleted.",
+      "final": "This cannot be undone.",
+      "yes": "Yes, delete"
+    },
+    "errors": {
+      "wrongPassword": "Wrong user name or password.",
+      "tooManyAttempts": "Too many wrong passwords. Wait 15 minutes and try again.",
+      "userGone": "This user no longer exists.",
+      "logOut": "Logging out did not work. You are still logged in.",
+      "unknownOutcome": "It may still have been done. Refresh the list to see.",
+      "inviteExists": "This address already has a request or an invite. Use that one.",
+      "inviteGone": "This request or invite no longer exists."
+    },
+    "quiz": {
+      "open": "Open",
+      "openNamed": "Open {{name}}",
+      "back": "Back to the user",
+      "delete": "Delete quiz",
+      "empty": "The quiz has no questions."
+    },
+    "file": {
+      "inUse": "Cannot be deleted while a question uses it."
+    },
+    "types": {
+      "loading": "Loading the question types…",
+      "made": "Made by hosts",
+      "maker": "Made by {{name}}"
+    },
+    "requests": {
+      "title": "Requests",
+      "loading": "Loading requests and invites…",
+      "none": "No requests are waiting.",
+      "selectAll": "Select all",
+      "selected": "Selected: {{count}}",
+      "refuseSelected": "Refuse selected",
+      "approve": "Approve",
+      "approveNamed": "Approve {{name}}",
+      "refuse": "Refuse",
+      "refuseNamed": "Refuse {{name}}",
+      "requested": "Requested {{time}}",
+      "known": "A user already has this address.",
+      "refused": "Refused",
+      "refusedOne": "{{name}} is refused.",
+      "refusedMany": "Refused: {{count}}.",
+      "refuseTitle": "Refuse {{name}}?",
+      "refuseMany": "Refuse {{count}} requests?",
+      "refuseText": "A refused request is deleted. The address can be used for a new request.",
+      "refuseYes": "Yes, refuse"
+    },
+    "invites": {
+      "title": "Invites",
+      "text": "Whoever has an invite link can register with it, once, whatever is chosen above. The app sends no email: you send the link yourself.",
+      "email": "Email address (not required)",
+      "emailInvalid": "Enter the whole address, such as anna@example.com.",
+      "make": "Make invite",
+      "none": "There are no invites.",
+      "noAddress": "No address",
+      "noAddressName": "the invite without an address",
+      "validUntil": "Link valid until {{time}}",
+      "newLink": "New link",
+      "newLinkNamed": "New link for {{name}}",
+      "remove": "Remove",
+      "removeNamed": "Remove the invite of {{name}}",
+      "removed": "Removed",
+      "gone": "No longer there",
+      "removedOne": "The invite of {{name}} is removed.",
+      "linkTitle": "New link for {{name}}?",
+      "linkText": "The old link stops working.",
+      "linkYes": "Yes, make a new link",
+      "removeTitle": "Remove the invite of {{name}}?",
+      "removeText": "Its link stops working.",
+      "removeYes": "Yes, remove the invite"
+    },
+    "link": {
+      "title": "Invite link",
+      "titleFor": "Invite link for {{email}}",
+      "warning": "It is not shown again. Copy it before you go on. A lost link can be replaced with a new one.",
+      "text": "Send it to the person yourself. It works once, until {{time}}.",
+      "localOnly": "This link works only on this computer. Open the app at the address that others use, and make a new link."
+    }
+  }
+}

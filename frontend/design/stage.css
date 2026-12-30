@@ -1,0 +1,378 @@
+/* The host's screen: large, few things, one obvious way on. */
+
+.stage {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5vh;
+  min-height: 100dvh;
+  padding: 2.5vh 3vw;
+  font-size: var(--text-stage-body);
+}
+.stage .button {
+  min-height: 3.5rem;
+}
+.stage .button.big {
+  font-size: var(--text-stage-body);
+}
+.stage h2 {
+  font-size: var(--text-stage-body);
+}
+.stage > header,
+.stage > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.stage > header .steps {
+  width: min(30vw, 24rem);
+}
+.stage h1 {
+  font-size: var(--text-stage-title);
+}
+
+.join {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 3vw;
+  align-items: start;
+}
+.join .card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1vh;
+  padding: 2vh 1.5vw;
+  text-align: center;
+}
+.pin {
+  font-size: var(--text-stage-hero);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.address {
+  font-size: var(--text-stage-title);
+  line-height: var(--line-tight);
+}
+.qr {
+  width: min(20vw, 27vh);
+  border-radius: var(--radius-medium);
+  border: var(--border-width) solid var(--color-line);
+}
+.players {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(11em, 100%), 1fr));
+  gap: var(--space-3);
+  align-content: start;
+}
+.players li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+.players .button {
+  min-height: var(--size-target);
+  color: var(--color-ink-soft);
+}
+
+.play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3vw;
+  align-content: center;
+}
+.play > .stack {
+  gap: 4vh;
+}
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2vh 1.5vw;
+}
+.options li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  min-height: max(5.5em, 18vh);
+  padding: 0.75em 1em;
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  line-height: var(--line-tight);
+}
+.options li.right {
+  border: var(--border-width-strong) solid var(--color-correct);
+  background: var(--color-correct-wash);
+}
+.options li.other {
+  box-shadow: none;
+  background: transparent;
+  color: var(--color-ink-soft);
+}
+.verdict-line {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--color-correct);
+  font-weight: var(--font-weight-strong);
+}
+.share {
+  position: absolute;
+  inset: auto 1em 0.5em 4.5em;
+  height: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-sunken);
+}
+.share span {
+  display: block;
+  width: var(--share, 0%);
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-edge);
+}
+.right .share span {
+  background: var(--color-correct);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4vh;
+  width: min(20vw, 22rem);
+  text-align: center;
+}
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(16vw, 32vh);
+  aspect-ratio: 1;
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.ring .track {
+  stroke: var(--color-sunken);
+}
+.ring .left {
+  stroke: var(--color-accent);
+}
+.ring .number {
+  font-size: var(--text-stage-title);
+}
+.big-count {
+  font-size: var(--text-stage-title);
+  line-height: 1;
+}
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5vh;
+  width: min(100%, 62em);
+  margin: auto;
+}
+.board li {
+  display: grid;
+  grid-template-columns: 2.5em minmax(0, 12em) minmax(0, 1fr) 4.5em 4.5em;
+  gap: 1em;
+  align-items: center;
+  padding: 1.6vh 1em;
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+}
+.board .number {
+  font-size: 1.4em;
+}
+.board .bar {
+  height: 0.625rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-sunken);
+}
+.board .bar span {
+  display: block;
+  width: var(--share, 0%);
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+.board .gain {
+  color: var(--color-ink-soft);
+  text-align: end;
+}
+.board .total {
+  text-align: end;
+}
+
+.rest {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+.rest li {
+  display: flex;
+  gap: 0.75em;
+  align-items: center;
+  padding: 1vh 1.25em;
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+}
+.podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1.5vw;
+  margin-top: 2vh;
+}
+.podium li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1vh;
+  width: min(22vw, 20rem);
+  text-align: center;
+}
+.podium .block {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  height: 13vh;
+  border-radius: var(--radius-large) var(--radius-large) 0 0;
+  background: var(--color-accent-wash);
+  border: var(--border-width) solid var(--color-line);
+  border-bottom: var(--border-width-strong) solid var(--color-accent);
+}
+.podium .place {
+  font-size: var(--text-stage-title);
+  line-height: 1;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+.scrim .card {
+  width: min(100%, 40em);
+  max-height: 100%;
+  overflow: auto;
+  box-shadow: var(--shadow-raised);
+}
+.scrim ol li {
+  list-style: decimal;
+  margin-inline-start: 1.25em;
+}
+
+/* A small window, such as a laptop that is half open: nothing may be cut off. */
+@media (max-width: 50rem) {
+  .join,
+  .play,
+  .options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .side {
+    width: auto;
+  }
+  .ring {
+    width: 8rem;
+  }
+  .qr {
+    width: 12rem;
+  }
+  .board li {
+    grid-template-columns: 2em minmax(0, 1fr) 4em;
+  }
+  .board .bar,
+  .board .gain {
+    display: none;
+  }
+}
+
+.players .name {
+  min-width: 0;
+}
+.players .away {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-ink-soft);
+}
+.players li.gone {
+  border-style: dashed;
+  border-color: var(--color-edge);
+}
+.roll {
+  overflow-y: auto;
+  /* Room for the focus outline, which the edge of a scrolling box would cut. */
+  padding: var(--space-1);
+}
+
+/*
+ * A lobby is exactly as high as the window: the PIN and the start button stay where they are, and
+ * only the list of players scrolls. It holds up to 200.
+ */
+@media (min-width: 50.01rem) and (min-height: 32rem) {
+  .stage.lobby {
+    height: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .lobby main,
+  .lobby .join {
+    min-height: 0;
+  }
+  .lobby .join {
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .lobby .join .card {
+    align-self: start;
+  }
+  .lobby .join > .stack {
+    height: 100%;
+    min-height: 0;
+  }
+  .lobby .roll {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+/* Ending the game early is there in every state, and out of the way. */
+.stage > header > :nth-child(2) {
+  margin-inline-start: auto;
+}
+.stage .button.end {
+  min-height: var(--size-target);
+  color: var(--color-ink-soft);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-normal);
+}
+.podium .block[data-rank='1'] {
+  height: 20vh;
+}
+.podium .block[data-rank='3'] {
+  height: 9vh;
+}

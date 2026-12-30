@@ -1,0 +1,60 @@
+/*
+ * "Rename" stands under the title on a narrow screen, so that it never breaks a word of it. Where
+ * there is room beside it, the title keeps at least a line of its own.
+ */
+.row.heading {
+  flex-direction: column;
+  align-items: stretch;
+}
+.heading .button {
+  align-self: flex-start;
+}
+@media (min-width: 40rem) {
+  .row.heading {
+    flex-direction: row;
+    align-items: center;
+  }
+  .heading .title {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
+  .heading .button {
+    align-self: center;
+  }
+}
+.editing {
+  border: var(--border-width-strong) solid var(--color-accent);
+}
+
+/* Four actions on one row, also at 320 px; with large text they wrap. */
+.tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
+  gap: var(--space-1);
+  border-top: var(--border-width) solid var(--color-line);
+  padding-top: var(--space-3);
+}
+.tools .button {
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding: var(--space-1);
+  border-radius: var(--radius-medium);
+  font-size: var(--text-small);
+}
+@media (min-width: 40rem) {
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .tools .button {
+    flex-direction: row;
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+  }
+}
+.confirm {
+  border-top: var(--border-width) solid var(--color-line);
+  padding-top: var(--space-3);
+}

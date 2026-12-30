@@ -1,0 +1,150 @@
+@if (over(); as over) {
+  <main class="hero">
+    <div class="row spread">
+      <span class="wordmark"><app-icon name="logo" />{{ 'app.title' | translate }}</span>
+      <app-language-choice class="push-end" />
+    </div>
+    <div class="stack" role="status">
+      @switch (over) {
+        @case ('deleted') {
+          <h1 tabindex="-1">{{ 'myAccount.deleted' | translate }}</h1>
+          <p>{{ 'account.loggedOut' | translate }}</p>
+        }
+        @case ('checking') {
+          <h1 tabindex="-1">{{ 'myAccount.checking' | translate }}</h1>
+        }
+        @case ('unreachable') {
+          <h1 tabindex="-1">{{ 'myAccount.unreachableTitle' | translate }}</h1>
+          <div class="banner error">
+            <app-icon name="alert" />
+            <p>{{ 'myAccount.unreachable' | translate }}</p>
+          </div>
+        }
+        @case ('ended') {
+          <h1 tabindex="-1">{{ 'myAccount.endedTitle' | translate }}</h1>
+          <p>{{ 'myAccount.ended' | translate }}</p>
+        }
+      }
+    </div>
+    @switch (over) {
+      @case ('deleted') {
+        <a class="button primary wide big" routerLink="/">{{ 'notFound.home' | translate }}</a>
+      }
+      @case ('unreachable') {
+        <button type="button" class="button primary wide big" (click)="deletion.check()">
+          {{ 'myAccount.check' | translate }}
+        </button>
+      }
+      @case ('ended') {
+        <a class="button primary wide big" appLogin="/account">{{ 'account.logIn' | translate }}</a>
+        <a class="button wide" routerLink="/">{{ 'notFound.home' | translate }}</a>
+      }
+    }
+  </main>
+} @else {
+  <app-account-guard>
+    <app-shell>
+      <a shellTop class="wordmark" routerLink="/">
+        <app-icon name="logo" />{{ 'app.title' | translate }}
+      </a>
+      <ng-container shellStatus>
+        @if (sending()) {
+          <span>{{ 'myAccount.deleting' | translate }}</span>
+        } @else if (accounts.state().kind === 'unknown') {
+          <span>{{ 'start.loading' | translate }}</span>
+        }
+      </ng-container>
+
+      <!-- In the bar at the bottom: seen wherever the page is, and it moves nothing above it. -->
+      @if (failure(); as failure) {
+        <div shellFoot class="banner error" role="alert">
+          <app-icon name="alert" />
+          <div class="stack tight">
+            <p>{{ failure.key | translate }}</p>
+            @if (failure.reason; as reason) {
+              <p>{{ reason | translate }}</p>
+            }
+            @if (failure.login) {
+              <a class="button" appLogin [newTab]="true">
+                {{ 'account.logInNewTab' | translate }}
+              </a>
+            }
+          </div>
+        </div>
+      }
+
+      @if (unsure()) {
+        <div shellFoot class="banner error" role="alert">
+          <app-icon name="alert" />
+          <div class="stack tight">
+            <p class="strong">{{ 'myAccount.unreachableTitle' | translate }}</p>
+            <p>{{ 'myAccount.unreachable' | translate }}</p>
+            <button type="button" class="button" (click)="deletion.check()">
+              {{ 'myAccount.check' | translate }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <h1 tabindex="-1">{{ 'myAccount.title' | translate }}</h1>
+
+      @if (username(); as name) {
+        <p>{{ 'account.loggedInAs' | translate: { name } }}</p>
+        <a class="button wide" routerLink="/history">
+          {{ 'history.title' | translate }}<app-icon name="next" />
+        </a>
+
+        <div class="card stack">
+          <button
+            type="button"
+            class="button wide"
+            [attr.aria-expanded]="confirming()"
+            [attr.aria-disabled]="busy()"
+            (click)="toggle()"
+          >
+            <app-icon name="trash" />{{ 'myAccount.delete' | translate }}
+          </button>
+          @if (confirming()) {
+            <!-- Below the button: a second press meant for it changes nothing but this. -->
+            <div class="stack" role="group" aria-labelledby="confirm-delete">
+              <h2 id="confirm-delete">{{ 'myAccount.confirmTitle' | translate }}</h2>
+              <ul class="stack tight consequences">
+                <li>{{ 'myAccount.quizzes' | translate }}</li>
+                <li>{{ 'myAccount.played' | translate }}</li>
+                <li>{{ 'myAccount.hosted' | translate }}</li>
+              </ul>
+              <p class="strong">{{ 'myAccount.final' | translate }}</p>
+              @if (mayHost()) {
+                <!-- Unseen, not gone, until a game is found: the button below stays put. -->
+                <div class="banner" [class.unseen]="!hosting()">
+                  <app-icon name="alert" />
+                  <p>{{ 'myAccount.hosting' | translate }}</p>
+                </div>
+              }
+              <button
+                type="button"
+                class="button primary wide big"
+                [attr.aria-disabled]="busy()"
+                (click)="confirm()"
+              >
+                {{ 'myAccount.confirm' | translate }}
+              </button>
+              <button
+                type="button"
+                class="button wide"
+                [attr.aria-disabled]="busy()"
+                (click)="toggle()"
+              >
+                {{ 'quizzes.cancel' | translate }}
+              </button>
+            </div>
+          }
+        </div>
+      } @else if (accounts.state().kind === 'failed') {
+        <app-load-error [error]="$any(accounts.state()).error" (retry)="accounts.refresh()" />
+      } @else if (accounts.state().kind !== 'unknown') {
+        <app-login-prompt heading="myAccount.loginTitle" explanation="myAccount.loginText" />
+      }
+    </app-shell>
+  </app-account-guard>
+}

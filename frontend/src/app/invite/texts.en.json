@@ -1,0 +1,26 @@
+{
+  "titles": {
+    "invite": "Invite",
+    "requestInvite": "Request an invite"
+  },
+  "invite": {
+    "requestText": "Your email address is used to send you an invite. Whoever runs the app reads the request and sends a link by hand, so it can take a while.",
+    "email": "Email address",
+    "send": "Send request",
+    "sending": "Sending…",
+    "emailInvalid": "Enter a whole email address, such as anna@example.com.",
+    "sentTitle": "Request received",
+    "sentText": "If it is approved, a link comes to that address.",
+    "requestClosed": "Invites cannot be requested just now.",
+    "requestTooMany": "Too many requests have come from your network. Try again tomorrow.",
+    "checking": "Checking the link…",
+    "validTitle": "You are invited",
+    "saved": "The email address {{email}} is saved with your account, and only the administrator sees it.",
+    "register": "Register",
+    "haveName": "I have already chosen a user name",
+    "loggedIn": "You are logged in as {{name}}. To use the invite for a new account, log out first.",
+    "lapsed": "If you have already chosen a user name, continue with it. To register another one, log out first.",
+    "invalidTitle": "This link does not work",
+    "invalidText": "It is used, too old, replaced or not whole. If you have registered with it, log in. Otherwise ask for a new one."
+  }
+}

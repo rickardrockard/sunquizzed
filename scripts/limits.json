@@ -1,0 +1,20 @@
+{
+  "comment": "Limits in words. Only the user may approve raising them. Instruction files that match no group fail the check.",
+  "instructions_total": 2500,
+  "instructions": {
+    "CLAUDE.md": {"words": 400, "files": 1},
+    "docs/process.md": {"words": 550, "files": 1},
+    ".claude/agents/lead.md": {"words": 400, "files": 1},
+    ".claude/agents/*.md": {"words": 260, "files": 8}
+  },
+  "documents": {
+    "docs/roadmap.md": {"words": 700},
+    "docs/architecture.md": {"words": 770},
+    "docs/contracts/authoring.md": {"words": 440},
+    "docs/contracts/accounts.md": {"words": 250},
+    "docs/contracts/live-game.md": {"words": 825},
+    "docs/questions.md": {"words": 600},
+    "docs/adr/*.md": {"words": 400},
+    "docs/tasks/*.md": {"words": 500, "files": 16}
+  }
+}

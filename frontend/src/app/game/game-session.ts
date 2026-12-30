@@ -1,0 +1,105 @@
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { GameState, Role } from './game-state';
+import { GameTokens } from './game-tokens';
+import { LiveConnection, Refusal } from './live-connection';
+
+function deadlineIn(millis: number | undefined): number | null {
+  return millis === undefined ? null : Date.now() + millis;
+}
+
+/**
+ * The game that a page takes part in: what the server last sent, and whether it can send more.
+ * Provided by the page's component, so that the connection ends when the page goes away.
+ */
+@Injectable()
+export class GameSession {
+  private readonly connection = inject(LiveConnection);
+  private readonly tokens = inject(GameTokens);
+
+  /** Kept while the connection is away. */
+  readonly state = signal<GameState | null>(null);
+  readonly status = signal<'connecting' | 'live' | 'lost'>('connecting');
+  /**
+   * When the open question's time is up, by this device's clock: the time left that the server
+   * sent, counted from when it arrived. The clock's own setting does not matter.
+   */
+  readonly deadline = signal<number | null>(null);
+  /** Likewise, when the options of the question being read are due. */
+  readonly readingDeadline = signal<number | null>(null);
+  /** Set when the game is over for this participant; the token is then forgotten. */
+  readonly ended = signal<Refusal | null>(null);
+  /** Refused as one connection too many: nothing is tried until `retry`. */
+  readonly crowded = signal(false);
+
+  private current: { role: Role; pin: string; token: string } | null = null;
+  private subscription: Subscription | null = null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.leave());
+  }
+
+  /** What proves who sends a command, such as an answer. Null when not in a game. */
+  token(): string | null {
+    return this.current?.token ?? null;
+  }
+
+  follow(role: Role, pin: string, token: string): void {
+    this.reset();
+    this.current = { role, pin, token };
+    this.connect(token);
+  }
+
+  /** Connects again after `crowded`, keeping what was last shown. */
+  retry(): void {
+    if (this.current && this.crowded()) {
+      this.crowded.set(false);
+      this.status.set(this.state() ? 'lost' : 'connecting');
+      this.connect(this.current.token);
+    }
+  }
+
+  private connect(token: string): void {
+    this.subscription = this.connection.watch(token).subscribe((event) => {
+      if (event.kind === 'state') {
+        const question = event.state.question;
+        this.deadline.set(deadlineIn(question?.timeLeftMillis));
+        this.readingDeadline.set(deadlineIn(question?.readingTimeLeftMillis));
+        this.state.set(event.state);
+        this.status.set('live');
+      } else if (event.kind === 'lost') {
+        this.status.set('lost');
+      } else if (event.kind === 'crowded') {
+        this.crowded.set(true);
+        this.status.set('lost');
+      } else {
+        this.end(event.code);
+      }
+    });
+  }
+
+  /** Also for a command that the server refused for the same reason. */
+  end(code: Refusal): void {
+    if (this.current) {
+      this.tokens.forget(this.current.role, this.current.pin, this.current.token);
+    }
+    this.leave();
+    this.ended.set(code);
+  }
+
+  reset(): void {
+    this.leave();
+    this.state.set(null);
+    this.deadline.set(null);
+    this.readingDeadline.set(null);
+    this.status.set('connecting');
+    this.ended.set(null);
+    this.crowded.set(false);
+  }
+
+  private leave(): void {
+    this.subscription?.unsubscribe();
+    this.subscription = null;
+    this.current = null;
+  }
+}

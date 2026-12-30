@@ -1,0 +1,40 @@
+{
+  "board": {
+    "write": "Players write their answers on their own devices.",
+    "noneAccepted": "No answer is accepted.",
+    "match": "Which belong together? Match them on your devices.",
+    "leftList": "Left list",
+    "rightList": "Right list",
+    "rightPairs": "The right pairs",
+    "hadRight": "had it right"
+  },
+  "judging": {
+    "title": "Judge answers",
+    "open": "Answers",
+    "onPhone": "To judge on your phone, open this address and log in.",
+    "qr": "QR code that opens the page for judging answers",
+    "oneWaits": "1 answer waits to be judged",
+    "waits": "{{count}} answers wait to be judged",
+    "noneWaits": "No answer waits to be judged",
+    "oneHolds": "1 answer waits. Judge it to go on.",
+    "hold": "{{count}} answers wait. Judge them to go on.",
+    "allJudged": "All answers are judged.",
+    "none": "No answers yet.",
+    "givenBy": "Given by {{count}}",
+    "right": "Right",
+    "wrong": "Wrong",
+    "rest": "The rest are wrong",
+    "restTitle": "Mark these answers as wrong?",
+    "restConfirm": "Yes, mark as wrong",
+    "cancel": "Cancel",
+    "close": "Close",
+    "nothing": {
+      "title": "Nothing to judge yet",
+      "text": "Answers to free text questions show up here."
+    },
+    "over": {
+      "title": "The game is over",
+      "text": "There is nothing more to judge."
+    }
+  }
+}

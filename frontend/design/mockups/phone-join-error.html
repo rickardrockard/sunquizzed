@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gå med, fel PIN</title>
+    <link rel="stylesheet" href="../../src/theme/calm.css" />
+    <link rel="stylesheet" href="../ui.css" />
+  </head>
+  <body>
+    <main class="phone">
+      <span class="wordmark"
+        ><svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#logo" /></svg
+        >Sunquizzed</span
+      >
+      <div class="stack loose">
+        <div class="stack tight">
+          <h1>Gå med i spelet</h1>
+          <p class="soft">PIN-koden står på värdens skärm.</p>
+        </div>
+        <form class="stack">
+          <div class="field">
+            <label for="pin">PIN-kod</label>
+            <input
+              class="input code"
+              id="pin"
+              inputmode="numeric"
+              autocomplete="off"
+              value="482 139"
+              aria-invalid="true"
+              aria-describedby="pin-error"
+            />
+            <p class="field-error" id="pin-error">
+              <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#alert" /></svg
+              >Det finns inget spel med den PIN-koden. Kontrollera siffrorna.
+            </p>
+          </div>
+          <div class="field">
+            <label for="nick">Smeknamn</label>
+            <input class="input" id="nick" maxlength="20" autocomplete="nickname" value="Åsa L" />
+            <p class="soft small">Syns för alla som spelar.</p>
+          </div>
+          <button class="button primary wide big">
+            Gå med
+            <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#next" /></svg>
+          </button>
+        </form>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,360 @@
+@if (view() === 'notHost' || view() === 'gone' || view() === 'connecting') {
+  <main class="phone">
+    <div class="row spread">
+      <span class="wordmark"><app-icon name="logo" />{{ 'app.title' | translate }}</span>
+      <app-language-choice class="push-end" />
+    </div>
+    <app-connection-status
+      [lost]="view() === 'connecting' && session.status() === 'lost'"
+      detail="lobby.lostConnecting"
+    />
+    <!-- Not asked is not the same as not the host: then the error stands alone. -->
+    @if (view() !== 'notHost' || !entry.lookUpError()) {
+      @let crowded = view() === 'connecting' && session.crowded();
+      <div class="stack loose center middle">
+        <div class="verdict" [class.calm]="view() === 'connecting' && !crowded">
+          <app-icon [name]="view() === 'connecting' && !crowded ? 'clock' : 'alert'" />
+        </div>
+        <div class="stack tight" role="status">
+          @if (crowded) {
+            <h1 tabindex="-1">{{ 'game.notConnected' | translate }}</h1>
+          } @else {
+            <h1 tabindex="-1">{{ 'host.' + view() + '.title' | translate }}</h1>
+            <p class="soft">{{ 'host.' + view() + '.text' | translate: { pin: shownPin() } }}</p>
+          }
+        </div>
+      </div>
+    }
+    @if (view() === 'notHost') {
+      @if (entry.lookUpError(); as error) {
+        <app-load-error role="alert" [error]="error" (retry)="entry.lookUp()" />
+      }
+      @if (entry.needsLogin()) {
+        <div class="stack tight center">
+          <p class="soft">{{ 'myGames.loginToContinue' | translate }}</p>
+          <a class="button wide" [appLogin]="'/host/' + pin()">{{ 'account.logIn' | translate }}</a>
+        </div>
+      }
+    }
+    @if (view() !== 'connecting') {
+      <a class="button primary wide big foot" routerLink="/quizzes">
+        {{ 'quiz.back' | translate }}
+      </a>
+    }
+  </main>
+} @else {
+  @let state = session.state()!;
+  <div class="stage" [class.lobby]="view() === 'lobby'" [class.live]="view() !== 'lobby'">
+    <header>
+      @if (view() === 'lobby' || view() === 'finished') {
+        <span class="wordmark"><app-icon name="logo" />{{ 'app.title' | translate }}</span>
+        <span class="about soft">
+          <!-- One line: a long title would push the QR code off the screen. -->
+          <span class="quiz-title" [title]="state.quizTitle">{{ state.quizTitle }}</span>
+          <span>
+            ·
+            {{
+              (state.questionCount === 1 ? 'quizzes.oneQuestion' : 'quizzes.questionCount')
+                | translate: { count: state.questionCount }
+            }}
+          </span>
+        </span>
+      } @else {
+        <span class="progress">
+          <span>{{
+            'game.questionOf'
+              | translate: { number: state.questionNumber, count: state.questionCount }
+          }}</span>
+          <app-steps
+            [current]="state.questionNumber"
+            [count]="state.questionCount"
+            [over]="view() !== 'reading' && view() !== 'question'"
+          />
+        </span>
+        <!-- For those who come late. -->
+        <span class="join-at">
+          <span>{{ address().hostname }}{{ address().portSuffix }}</span>
+          <span
+            >· {{ 'game.pinShort' | translate }} <span class="number">{{ shownPin() }}</span></span
+          >
+        </span>
+      }
+      @if (view() === 'lobby' || view() === 'finished') {
+        <app-language-choice class="push-end" />
+      }
+      @if (view() !== 'finished') {
+        <button
+          type="button"
+          class="button quiet end"
+          [attr.aria-disabled]="ending()"
+          (click)="dialog.set('end')"
+        >
+          <app-icon name="cross" />{{ 'host.end' | translate }}
+        </button>
+      }
+    </header>
+
+    <ng-template #messages>
+      <app-connection-status
+        [lost]="session.status() === 'lost' && !session.ended() && view() !== 'finished'"
+        [detail]="view() === 'lobby' ? 'lobby.lostHost' : 'host.lostDetail'"
+      />
+      @if (problem(); as problem) {
+        <div class="banner error" role="alert">
+          <app-icon name="alert" />
+          <p>{{ problem.key | translate }}</p>
+        </div>
+      }
+      @if (dialog() !== 'players' && failure(); as failure) {
+        <div class="banner error" role="alert">
+          <app-icon name="alert" />
+          <p>
+            {{ 'host.removeFailed' | translate: { name: failure.name } }}
+            {{ failure.problem.key | translate }}
+          </p>
+        </div>
+      }
+    </ng-template>
+
+    <main>
+      @if (view() === 'lobby') {
+        <h1 class="visually-hidden" tabindex="-1">{{ 'host.lobbyTitle' | translate }}</h1>
+        <div class="join">
+          <div class="card">
+            <p>
+              {{ 'host.goTo' | translate }}
+              <span class="address number"
+                >{{ address().hostname }}<wbr />{{ address().portSuffix }}</span
+              >
+            </p>
+            <p>
+              {{ 'host.enterPin' | translate }}
+              <span class="pin number">{{ shownPin() }}</span>
+            </p>
+            <app-qr-code [text]="joinUrl()" />
+            <p class="soft scan">{{ 'host.scan' | translate }}</p>
+          </div>
+          <div class="players-side stack">
+            <div role="status">
+              <h2>
+                {{
+                  (players().length === 0
+                    ? 'host.empty'
+                    : players().length === 1
+                      ? 'host.oneJoined'
+                      : 'host.joined'
+                  ) | translate: { count: players().length }
+                }}
+              </h2>
+            </div>
+            @if (address().localOnly) {
+              <div class="banner error" role="alert">
+                <app-icon name="alert" />
+                <p>
+                  <strong>{{ 'host.unreachable' | translate }}</strong>
+                  {{
+                    (address().configured ? 'host.unreachableConfigured' : 'host.unreachableHint')
+                      | translate: { host: address().host, port: address().port || '80' }
+                  }}
+                </p>
+              </div>
+            }
+            @if (rows().length) {
+              <app-player-list
+                #roll
+                class="roll"
+                role="region"
+                tabindex="0"
+                [attr.aria-label]="'host.players' | translate"
+                [rows]="rows()"
+                (removal)="remove($event)"
+                (pointermove)="over(true)"
+                (pointerleave)="over(false)"
+                (scroll)="scrolled($any($event.target))"
+              />
+              <!-- Below the list: appearing, it moves no row. -->
+              @if (many()) {
+                <p class="soft small">{{ 'host.scrollForAll' | translate }}</p>
+              }
+            } @else {
+              <p class="card center soft">{{ 'host.emptyHint' | translate }}</p>
+            }
+            @if (!compact()) {
+              <div class="messages">
+                <ng-container *ngTemplateOutlet="messages" />
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <p class="visually-hidden" role="status">
+          <!-- Nothing while the question is read. -->
+          @if (view() !== 'reading') {
+            {{ 'host.screen.' + view() | translate: { number: state.questionNumber } }}
+          }
+        </p>
+        @switch (view()) {
+          @case ('leaderboard') {
+            <app-host-leaderboard />
+          }
+          @case ('finished') {
+            <app-host-final />
+          }
+          @default {
+            <app-host-question [judgeAt]="address()" [pin]="pin()" />
+          }
+        }
+        @if (view() !== 'finished') {
+          <!-- Last, under what the game shows: it takes no room from that. -->
+          <!-- Unseen while reading: the options would push it from under a finger. -->
+          <app-language-choice class="last" [class.unseen]="view() === 'reading'" />
+        }
+      }
+    </main>
+
+    <footer>
+      <!-- What goes wrong appears above the button, which stays where it is. -->
+      @if (view() !== 'lobby' || compact()) {
+        <div class="messages">
+          <ng-container *ngTemplateOutlet="messages" />
+        </div>
+      }
+      @if (view() === 'lobby') {
+        <button type="button" class="button quiet" (click)="dialog.set('help')">
+          <app-icon name="help" />{{ 'host.help.open' | translate }}
+        </button>
+        <span class="row start">
+          @if (!players().length) {
+            <span class="soft" id="start-why">{{ 'errors.no_players' | translate }}</span>
+          }
+          <button
+            type="button"
+            class="button primary big"
+            [attr.aria-disabled]="!players().length || sending() || settling()"
+            [attr.aria-describedby]="players().length ? null : 'start-why'"
+            (click)="start()"
+            (keydown.enter)="once($event)"
+          >
+            <app-icon name="play" />{{ 'host.start' | translate }}
+          </button>
+        </span>
+        <p class="soft" role="status">
+          @if (sending()) {
+            {{ 'host.starting' | translate }}
+          }
+        </p>
+      } @else {
+        @if (view() !== 'finished') {
+          <!-- At the other end from the button that takes the game on, which keeps its place. -->
+          <button type="button" class="button quiet players-open" (click)="showPlayers()">
+            <app-icon name="people" /><span class="name">{{ 'host.players' | translate }}</span>
+          </button>
+        }
+        @if (judgeable()) {
+          <button
+            type="button"
+            class="button"
+            [attr.aria-disabled]="settling()"
+            (click)="settling() || dialog.set('answers')"
+          >
+            <app-icon name="check" />{{ 'judging.open' | translate }}
+          </button>
+        }
+        <p class="about-footer" id="why-not-on" [class.soft]="!unjudged()">
+          @if (unjudged()) {
+            <strong>{{
+              (waiting() === 1 ? 'judging.oneHolds' : 'judging.hold')
+                | translate: { count: waiting() }
+            }}</strong>
+          } @else if (view() === 'finished') {
+            {{
+              (state.playerCount === 1 ? 'host.onePlayer' : 'host.playerCount')
+                | translate: { count: state.playerCount }
+            }}
+          }
+        </p>
+        @if (next(); as next) {
+          @if (next.unseen) {
+            <!-- No button: there is nothing to press until the options are there. -->
+            <span class="button big go unseen" aria-hidden="true">{{ next.key | translate }}</span>
+          } @else {
+            <button
+              type="button"
+              class="button big go"
+              [class.primary]="next.primary"
+              [attr.aria-disabled]="sending() || settling() || unjudged()"
+              [attr.aria-describedby]="unjudged() ? 'why-not-on' : null"
+              (click)="goOn()"
+              (keydown.enter)="once($event)"
+            >
+              {{ next.key | translate }}
+              @if (next.primary) {
+                <app-icon name="next" />
+              }
+            </button>
+          }
+        } @else {
+          <a class="button primary big go" [class.settling]="settling()" routerLink="/quizzes">
+            <app-icon name="back" />{{ 'quiz.back' | translate }}
+          </a>
+        }
+      }
+    </footer>
+
+    @if (dialog() === 'help') {
+      <app-dialog labelledBy="help-title" (closed)="dialog.set(null)">
+        <!-- Where reading starts; the button would scroll a long dialog past its title. -->
+        <h2 id="help-title" tabindex="-1" data-first-focus>{{ 'host.help.title' | translate }}</h2>
+        <p>{{ 'host.help.intro' | translate }}</p>
+        <ol class="stack tight steps-list">
+          <li>{{ 'host.help.sameNetwork' | translate }}</li>
+          <li>{{ 'host.help.permission' | translate }}</li>
+          <li>{{ 'host.help.otherBrowser' | translate }}</li>
+          <li>
+            {{
+              (address().localOnly ? 'host.help.addressLocal' : 'host.help.address')
+                | translate: { url: address().origin }
+            }}
+          </li>
+        </ol>
+        <div class="row end">
+          <button type="button" class="button primary" (click)="closeDialog()">
+            {{ 'host.help.close' | translate }}
+          </button>
+        </div>
+      </app-dialog>
+    } @else if (dialog() === 'answers') {
+      <app-dialog labelledBy="answers-title" [tall]="true" (closed)="dialog.set(null)">
+        <div class="row spread">
+          <h2 id="answers-title" tabindex="-1" data-first-focus>
+            {{ 'judging.title' | translate }}
+          </h2>
+          <button type="button" class="button quiet push-end" (click)="closeDialog()">
+            <app-icon name="cross" />{{ 'judging.close' | translate }}
+          </button>
+        </div>
+        <app-judging-list [pin]="pin()" />
+      </app-dialog>
+    } @else if (dialog() === 'players') {
+      <app-host-players
+        [pending]="pending()"
+        [failure]="failure()"
+        (removal)="removeInGame($event)"
+        (closed)="dialog.set(null)"
+      />
+    } @else if (dialog() === 'end') {
+      <app-dialog labelledBy="end-title" (closed)="dialog.set(null)">
+        <h2 id="end-title">{{ 'host.endConfirm.title' | translate }}</h2>
+        <p>{{ 'host.endConfirm.text' | translate }}</p>
+        <div class="row end">
+          <button type="button" class="button" (click)="closeDialog()">
+            {{ 'host.endConfirm.keep' | translate }}
+          </button>
+          <button type="button" class="button primary" (click)="end()">
+            {{ 'host.endConfirm.yes' | translate }}
+          </button>
+        </div>
+      </app-dialog>
+    }
+  </div>
+}

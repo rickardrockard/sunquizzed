@@ -1,0 +1,12 @@
+# Sourced by start-keycloak and reset-password: kcadm as the administrator of this Keycloak.
+
+kc_config=$(mktemp)
+trap 'rm -f "$kc_config"' EXIT
+
+kc() { KC_OPTS=-Xmx64m /opt/keycloak/bin/kcadm.sh "$@" --config "$kc_config"; }
+
+# The password goes in the environment, where the process list does not show it.
+login() {
+    KC_CLI_PASSWORD="$1" kc config credentials --server http://127.0.0.1:8080/auth \
+        --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME"
+}

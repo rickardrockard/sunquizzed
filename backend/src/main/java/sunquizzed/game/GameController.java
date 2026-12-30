@@ -1,0 +1,240 @@
+package sunquizzed.game;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.servlet.http.HttpServletRequest;
+import sunquizzed.account.Accounts;
+import sunquizzed.error.ApiException;
+import sunquizzed.error.ErrorCode;
+import sunquizzed.error.FieldError;
+import sunquizzed.error.Ids;
+import sunquizzed.error.TextChecks;
+import sunquizzed.error.ValidationFailedException;
+import sunquizzed.media.MediaLibrary;
+import sunquizzed.quiz.QuizCopies;
+import tools.jackson.databind.JsonNode;
+
+/** The commands of a live game, see "Commands" in {@code docs/contracts/live-game.md}. */
+@RestController
+@RequestMapping("/api/games")
+class GameController {
+
+	static final String TOKEN_HEADER = "Game-Token";
+	/** One for each player, at most. */
+	static final int MAX_RULINGS = GameService.MAX_PLAYERS;
+
+	private final GameService games;
+	private final QuizCopies quizzes;
+
+	private final Accounts accounts;
+	private final MediaLibrary media;
+
+	private static final Logger log = LoggerFactory.getLogger(GameController.class);
+
+	GameController(GameService games, QuizCopies quizzes, Accounts accounts, MediaLibrary media) {
+		this.media = media;
+		this.accounts = accounts;
+		this.games = games;
+		this.quizzes = quizzes;
+	}
+
+	@PostMapping
+	@ResponseStatus(HttpStatus.CREATED)
+	CreatedGame create(@RequestBody NewGame request) {
+		UUID account = accounts.current();
+		UUID quizId = required(request.quizId(), "/quizId");
+		// Until the game is there to say that it holds them, no file of the quiz may be removed.
+		Game game = media.holding(() -> games.create(quizzes.playableCopy(quizId, account), account));
+		return new CreatedGame(game.pin, game.host.token);
+	}
+
+	@PostMapping("/{pin}/players")
+	@ResponseStatus(HttpStatus.CREATED)
+	Joined join(@PathVariable String pin, @RequestBody Join request, HttpServletRequest client) {
+		UUID joinId = required(request.joinId(), "/joinId");
+		UUID account = null;
+		if (Boolean.TRUE.equals(request.asAccount())) {
+			account = accounts.current();
+			// Never a guest's place for one who believes to be logged in (ADR 0010).
+			if (account == null) {
+				throw new ApiException(ErrorCode.LOGIN_REQUIRED);
+			}
+		}
+		Player player = games.join(pin, joinId, request.nickname(), client.getRemoteAddr(), account);
+		if (account != null) {
+			remember(account, player.nickname);
+		}
+		return new Joined(player.token);
+	}
+
+	/** The player is in the game whatever happens here, so a failure does not refuse the join. */
+	private void remember(UUID account, String nickname) {
+		try {
+			accounts.rememberNickname(account, nickname);
+		}
+		catch (RuntimeException failure) {
+			log.warn("Could not remember the nickname of an account: {}", failure.toString());
+		}
+	}
+
+	/** The running games of the account, so that it can go on with them in another browser. */
+	@GetMapping
+	RunningGames running() {
+		UUID account = accounts.current();
+		if (account == null) {
+			throw new ApiException(ErrorCode.LOGIN_REQUIRED);
+		}
+		return new RunningGames(games.gamesOf(account));
+	}
+
+	@PostMapping("/{pin}/answers")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void answer(@PathVariable String pin, @RequestBody SentAnswer request,
+			@RequestHeader(name = TOKEN_HEADER, required = false) String token) {
+		var errors = new ArrayList<FieldError>();
+		if (request.questionNumber() == null) {
+			errors.add(FieldError.required("/questionNumber"));
+			// Whether an answer fits depends on the question, so only its absence can be told.
+			if (request.answer() == null || request.answer().isNull()) {
+				errors.add(FieldError.required("/answer"));
+			}
+		}
+		ValidationFailedException.throwIfAny(errors);
+		games.answer(pin, token, request.questionNumber(), request.answer());
+	}
+
+	@PostMapping("/{pin}/advance")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void advance(@PathVariable String pin, @RequestBody Advance request,
+			@RequestHeader(name = TOKEN_HEADER, required = false) String token) {
+		var errors = new ArrayList<FieldError>();
+		if (request.state() == null || request.state().isNull()) {
+			errors.add(FieldError.required("/state"));
+		}
+		if (request.questionNumber() == null) {
+			errors.add(FieldError.required("/questionNumber"));
+		}
+		ValidationFailedException.throwIfAny(errors);
+		games.advance(pin, token, phase(request.state()), request.questionNumber());
+	}
+
+	@PostMapping("/{pin}/rulings")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void rule(@PathVariable String pin, @RequestBody SentRulings request,
+			@RequestHeader(name = TOKEN_HEADER, required = false) String token) {
+		var errors = new ArrayList<FieldError>();
+		if (request.questionNumber() == null) {
+			errors.add(FieldError.required("/questionNumber"));
+		}
+		var rulings = rulings(request.rulings(), errors);
+		ValidationFailedException.throwIfAny(errors);
+		games.rule(pin, token, request.questionNumber(), rulings);
+	}
+
+	/** Adds the faults of the sent rulings; only those without any are returned. */
+	private static List<GameService.Ruling> rulings(List<SentRuling> sent, List<FieldError> errors) {
+		var rulings = new ArrayList<GameService.Ruling>();
+		if (sent == null) {
+			errors.add(FieldError.required("/rulings"));
+		}
+		else if (sent.isEmpty()) {
+			errors.add(FieldError.tooFew("/rulings", 1));
+		}
+		else if (sent.size() > MAX_RULINGS) {
+			errors.add(FieldError.tooMany("/rulings", MAX_RULINGS));
+		}
+		else {
+			for (int i = 0; i < sent.size(); i++) {
+				SentRuling ruling = sent.get(i);
+				String at = "/rulings/" + i;
+				if (ruling == null) {
+					errors.add(FieldError.required(at));
+					continue;
+				}
+				if (TextChecks.isBlank(ruling.key())) {
+					errors.add(FieldError.required(at + "/key"));
+				}
+				if (ruling.correct() == null) {
+					errors.add(FieldError.required(at + "/correct"));
+				}
+				else {
+					rulings.add(new GameService.Ruling(ruling.key(), ruling.correct()));
+				}
+			}
+		}
+		return rulings;
+	}
+
+	@PostMapping("/{pin}/finish")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void finish(@PathVariable String pin, @RequestHeader(name = TOKEN_HEADER, required = false) String token) {
+		games.finish(pin, token);
+	}
+
+	/** Only the names of the states: a mapper would also take their ordinal numbers. */
+	private static GameState.Phase phase(JsonNode name) {
+		for (GameState.Phase phase : GameState.Phase.values()) {
+			if (name.isString() && phase.name().equals(name.asString())) {
+				return phase;
+			}
+		}
+		throw new ApiException(ErrorCode.MALFORMED_REQUEST);
+	}
+
+	@DeleteMapping("/{pin}/players/{playerId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void removePlayer(@PathVariable String pin, @PathVariable String playerId,
+			@RequestHeader(name = TOKEN_HEADER, required = false) String token) {
+		games.removePlayer(pin, token, Ids.parse(playerId));
+	}
+
+	private static UUID required(JsonNode value, String pointer) {
+		UUID id = Ids.read(value);
+		if (id == null) {
+			throw new ValidationFailedException(List.of(FieldError.required(pointer)));
+		}
+		return id;
+	}
+
+	record NewGame(JsonNode quizId) {
+	}
+
+	record CreatedGame(String pin, String token) {
+	}
+
+	record Join(JsonNode joinId, String nickname, Boolean asAccount) {
+	}
+
+	record Joined(String token) {
+	}
+
+	record RunningGames(List<GameService.RunningGame> games) {
+	}
+
+	record SentAnswer(Integer questionNumber, JsonNode answer) {
+	}
+
+	record Advance(JsonNode state, Integer questionNumber) {
+	}
+
+	record SentRulings(Integer questionNumber, List<SentRuling> rulings) {
+	}
+
+	record SentRuling(String key, Boolean correct) {
+	}
+}

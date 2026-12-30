@@ -1,0 +1,765 @@
+/*
+ * The shared look of the app: page layout, buttons, fields, cards and messages, built from the
+ * variables of the theme. See "Shared parts" in frontend/README.md. What only one component
+ * shows is in that component's styles.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--line-body);
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-display);
+  line-height: var(--line-tight);
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--text-title);
+}
+h2 {
+  font-size: var(--text-large);
+}
+
+p,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+li {
+  list-style: none;
+}
+a {
+  color: var(--color-accent);
+}
+
+:focus-visible {
+  outline: var(--border-width-strong) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Text */
+.soft {
+  color: var(--color-ink-soft);
+}
+.small {
+  font-size: var(--text-small);
+}
+.strong {
+  font-weight: var(--font-weight-strong);
+}
+.center {
+  text-align: center;
+}
+/* Figures that are read at a glance, such as points and ranks. */
+.number {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-display);
+  font-variant-numeric: tabular-nums;
+}
+/* Quiz text is shown as the host wrote it, with its line breaks and spaces. */
+.verbatim {
+  white-space: pre-wrap;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Keeps its room, and is neither seen, read out nor pressed. */
+.unseen {
+  visibility: hidden;
+}
+
+/* Layout */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.stack.tight {
+  gap: var(--space-2);
+}
+.stack.loose {
+  gap: var(--space-6);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.row.spread {
+  justify-content: space-between;
+}
+.row.end {
+  justify-content: flex-end;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+/* At the far end of its row, also when the row wraps. */
+.push-end {
+  margin-inline-start: auto;
+}
+
+.card {
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-card);
+  /* Less on a narrow screen with large text, where every pixel is needed. */
+  padding: min(var(--space-5), 8vw);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-target);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  /* Smaller rather than broken, on a narrow screen with large text. */
+  font-size: min(var(--text-large), 9vw);
+  font-weight: var(--font-weight-display);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.wordmark .icon {
+  width: min(1.75rem, 9vw);
+  height: min(1.75rem, 9vw);
+}
+
+/* Buttons, and links that look like them */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--size-target);
+  min-height: var(--size-target);
+  padding: var(--space-2) min(var(--space-5), 6vw);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: var(--font-weight-strong);
+  line-height: var(--line-tight);
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover {
+  background: var(--color-sunken);
+}
+.button.primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.button.primary:hover {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+.button.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-accent);
+  padding-inline: var(--space-3);
+}
+.button.quiet:hover {
+  background: var(--color-accent-wash);
+}
+.button.wide {
+  width: 100%;
+}
+.button.square {
+  padding: var(--space-2);
+}
+.button.big {
+  min-height: 3.5rem;
+  font-size: var(--text-large);
+}
+/* Says that it cannot be used and stays focusable, so that the reason can be read. */
+.button[aria-disabled='true'],
+.button[aria-disabled='true']:hover {
+  border-style: dashed;
+  border-color: var(--color-edge);
+  background: transparent;
+  color: var(--color-ink-soft);
+  cursor: not-allowed;
+}
+.button.quiet[aria-disabled='true'],
+.button.quiet[aria-disabled='true']:hover {
+  border-color: transparent;
+}
+
+/* Fields */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.label,
+.field label {
+  font-weight: var(--font-weight-strong);
+}
+.input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--size-target);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+}
+textarea.input {
+  resize: vertical;
+}
+/* A short code to type, such as the PIN of a game. */
+.input.code {
+  min-height: 4.5rem;
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-weight: var(--font-weight-display);
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+/* All six digits are seen, however narrow the field and large the text. */
+.field:has(> .input.code) {
+  container-type: inline-size;
+}
+.field > .input.code {
+  padding-inline: var(--space-1);
+  font-size: min(var(--text-hero), 16cqi);
+}
+.input[aria-invalid='true'] {
+  border: var(--border-width-strong) solid var(--color-wrong);
+}
+.field-error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  color: var(--color-wrong);
+  font-weight: var(--font-weight-strong);
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--size-target);
+  min-height: var(--size-target);
+}
+.check input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+/* Messages: a notice, or with "error" something that went wrong, or "good" news. */
+.banner {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-medium);
+  background: var(--color-notice-wash);
+  color: var(--color-ink);
+}
+.banner > .icon {
+  color: var(--color-notice);
+  margin-top: 0.1em;
+}
+.banner.error {
+  background: var(--color-wrong-wash);
+}
+.banner.error > .icon {
+  color: var(--color-wrong);
+}
+.banner.good {
+  background: var(--color-correct-wash);
+}
+.banner.good > .icon {
+  color: var(--color-correct);
+}
+/* A button in a message stands on its own surface. */
+.banner .button {
+  align-self: flex-start;
+}
+
+/* A large round mark over a single message, such as a verdict or "nothing here yet". */
+.verdict {
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  max-width: 100%;
+  height: 7rem;
+  margin: 0 auto;
+  border-radius: var(--radius-mark);
+  background: var(--color-sunken);
+}
+.verdict.right {
+  background: var(--color-correct-wash);
+  color: var(--color-correct);
+}
+.verdict.wrong {
+  background: var(--color-wrong-wash);
+  color: var(--color-wrong);
+}
+.verdict.calm {
+  background: var(--color-accent-wash);
+  color: var(--color-accent);
+}
+.verdict .icon {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.skeleton {
+  height: 1.25rem;
+  border-radius: var(--radius-small);
+  background: var(--color-sunken);
+}
+
+.icon {
+  display: inline-block;
+  width: var(--size-icon);
+  height: var(--size-icon);
+  flex: none;
+}
+.icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * The pages of app-shell. The bars have places of their own and never lie over the content, so a
+ * focused control is never behind one. On a narrow or low screen, and so also with very large
+ * text, only the bar at the bottom stays: the one at the top scrolls away with the content.
+ */
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.shell > .body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.shell .content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.shell .content,
+.shell > .body {
+  /*
+   * Holds what is positioned absolutely, such as visually hidden text, inside the box that scrolls.
+   * Outside it, it would make the document scroll, past the whole app.
+   */
+  position: relative;
+  /* Room for the focus outline, which the edge of a scrolling box would cut. */
+  scroll-padding-block: var(--space-2);
+}
+.shell .topbar {
+  border-bottom: var(--border-width) solid var(--color-line);
+}
+/* It never takes the screen from the content, whatever the message and the size of the text. */
+.shell > .foot {
+  position: relative;
+  flex: none;
+  max-height: 40dvh;
+  overflow-y: auto;
+  border-top: var(--border-width) solid var(--color-line);
+}
+.shell .topbar > div,
+.shell > .foot > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+}
+/* A message in the bottom bar has a line of its own. */
+.shell > .foot > div > .banner {
+  flex-basis: 100%;
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--space-5) min(var(--space-4), 5vw) var(--space-8);
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 8rem;
+  color: var(--color-ink-soft);
+}
+.status .icon {
+  color: var(--color-correct);
+}
+.status .icon.warning {
+  color: var(--color-notice);
+}
+/*
+ * An empty status takes no room, and nor does a bar with nothing else to show. Not display: none,
+ * which would keep screen readers from announcing the next message.
+ */
+.status:empty {
+  position: absolute;
+}
+.shell > .foot:has(.status:empty):not(:has(> div > :not(.status))) {
+  border-top: 0;
+}
+.shell > .foot:has(.status:empty):not(:has(> div > :not(.status))) > div {
+  padding-block: 0;
+}
+/* On a wide screen what is only for narrow ones is not shown, so it does not hold the bar open. */
+@media (min-width: 40rem) {
+  .shell > .foot:has(.status:empty):not(:has(> div > :not(.status, .narrow-only))) {
+    border-top: 0;
+  }
+  .shell > .foot:has(.status:empty):not(:has(> div > :not(.status, .narrow-only))) > div {
+    padding-block: 0;
+  }
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+h1.headline {
+  font-size: var(--text-hero);
+}
+
+.narrow-only {
+  display: none;
+}
+/* What belongs in the top bar moves to the bottom one, within reach of a thumb. */
+@media (max-width: 39.99rem) {
+  .button.narrow-only {
+    display: inline-flex;
+  }
+  .button.wide-only {
+    display: none;
+  }
+  .shell > .foot .status:not(:empty) {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 39.99rem), (max-height: 32rem) {
+  .shell > .body {
+    display: block;
+    overflow-y: auto;
+  }
+  .shell .content {
+    overflow: visible;
+  }
+}
+/* A button that goes with a message in the bottom bar shares the row where it can. */
+@media (max-width: 39.99rem) {
+  .shell > .foot .bar-action {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+/*
+ * Little room for the height of the text, as with large text or a phone on its side: the status
+ * and the button share a line.
+ */
+@media (max-width: 39.99rem) and (max-height: 30em) {
+  .shell > .foot .status:not(:empty) {
+    flex-basis: 0;
+    min-width: 0;
+  }
+  .shell > .foot .status:not(:empty) ~ .button.wide {
+    width: auto;
+  }
+}
+/* And narrow too: a button that has a short form, its icon, takes it. */
+@media (max-width: 18em) {
+  .shell > .foot > div {
+    padding-inline: var(--space-2);
+  }
+  .shell > .foot .status {
+    font-size: var(--text-small);
+  }
+  .shell > .foot .shortens {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* With the icon alone, it shares a row with the button that goes with a message. */
+  .shell > .foot .bar-action ~ .button.wide {
+    width: auto;
+  }
+}
+
+/*
+ * The pages of a live game. A phone: one column, what there is to press within reach of a thumb.
+ */
+.phone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 30rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--space-4) min(var(--space-4), 5vw);
+}
+.phone > .middle {
+  margin-block: auto;
+}
+.phone > .foot {
+  margin-top: auto;
+}
+/*
+ * A player's page on a computer, or a tablet, uses more of the room: see also the open question in
+ * player-answering.ts. No phone is this wide and this high, upright or on its side.
+ */
+@media (min-width: 48rem) and (min-height: 32rem) {
+  .phone.player {
+    max-width: 40rem;
+  }
+  .phone.player.with-bar {
+    max-width: 48rem;
+  }
+  /* Also for two lists side by side. */
+  .phone.player.with-bar.pictured,
+  .phone.player.with-bar:has(app-pairing-answer) {
+    max-width: 64rem;
+  }
+}
+/* The host's screen: large, few things, one obvious way on. */
+.stage {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5vh;
+  min-height: 100dvh;
+  padding: 2.5vh 3vw;
+  font-size: min(var(--text-stage-body), 8vw);
+}
+.stage h1 {
+  font-size: min(var(--text-stage-title), 10vw);
+}
+.stage h2 {
+  font-size: inherit;
+}
+.stage .button {
+  min-height: 3.5rem;
+}
+.stage .button.big {
+  font-size: min(var(--text-stage-body), 8vw);
+}
+.stage > header,
+.stage > footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.stage > header > .about {
+  display: flex;
+  /* Small, so that the buttons keep their place beside it also with large text. */
+  flex: 1 1 6em;
+  gap: 0.3em;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.stage .quiz-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Ending the game early is there in every state, and out of the way. */
+.stage .button.end {
+  min-height: var(--size-target);
+  margin-inline-start: auto;
+  color: var(--color-ink-soft);
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-normal);
+}
+.stage app-language-choice .button {
+  min-height: var(--size-target);
+  color: var(--color-ink-soft);
+}
+/* With the button to end the game at its side, both at the far end. */
+.stage > header app-language-choice ~ .button.end {
+  margin-inline-start: 0;
+}
+.stage > main > app-language-choice {
+  margin-block-start: auto;
+}
+/* Small, so that the two buttons keep their line beside the title, also with large text. */
+.stage.lobby > header {
+  column-gap: var(--space-3);
+}
+.stage.lobby > header > .about {
+  flex-basis: 2em;
+}
+/*
+ * The globe alone where the line is short for its text, as on a narrow screen or with large text:
+ * the lobby needs the room. The name of the language is still read.
+ */
+.stage > header {
+  container-type: inline-size;
+}
+@container (max-width: 45em) {
+  .stage > header app-language-choice .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/*
+ * Both can scroll, and a box that scrolls cuts what reaches outside it, such as the focus ring of a
+ * button at its edge. Room for the ring, taken from around the box, so that nothing moves.
+ */
+.stage > main,
+.stage > footer,
+.stage .players-side {
+  --ring: calc(var(--border-width-strong) + 2px);
+  margin: calc(-1 * var(--ring));
+  padding: var(--ring);
+}
+.stage > footer > [role='status']:empty {
+  position: absolute;
+}
+
+/*
+ * A phone page with a bar that stays in reach, such as for sending an answer. The bar has a place
+ * of its own below the part that scrolls: it never lies over it, and what appears in it pushes
+ * nothing above it.
+ */
+.phone.with-bar {
+  height: 100dvh;
+  min-height: 0;
+  gap: 0;
+  padding-block: 0;
+  padding-inline: 0;
+}
+.phone.with-bar > .scroll {
+  /* Holds what is positioned absolutely inside the box that scrolls. */
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) min(var(--space-4), 5vw);
+  /* Room for the focus outline, which the edge of a scrolling box would cut. */
+  scroll-padding-block: var(--space-2);
+}
+.phone.with-bar > .scroll > * {
+  flex-shrink: 0;
+}
+.phone.with-bar > .bar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 45dvh;
+  overflow-y: auto;
+  padding: var(--space-2) min(var(--space-4), 5vw);
+}
+.phone.with-bar > .bar > [role='status']:empty {
+  position: absolute;
+}
+.phone.with-bar > .bar:not(:has(.banner, .button, p)) {
+  padding-block: 0;
+}
+.phone h1 {
+  outline-offset: 4px;
+}
+.phone.with-bar .question h1,
+/* The judging page: the answers are what the host came for. */
+.judge-answers h1 {
+  font-size: var(--text-large);
+}
+
+/* A small phone on its side: the code beside the address and the PIN, so that both are whole. */
+@media (max-width: 50rem) and (min-width: 30em) and (max-height: 25em) {
+  .stage.lobby main .join .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+  }
+  .stage.lobby main .join .card > p {
+    grid-column: 1;
+  }
+  .stage.lobby main .join app-qr-code {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    width: min(10rem, 40vh);
+  }
+  /* The code beside them says it. */
+  .stage.lobby main .join .scan {
+    display: none;
+  }
+}
+
+/* A long question, or many long answers, is set smaller on the host's screen, so that all fits. */
+.stage .dense h1 {
+  font-size: min(calc(var(--text-stage-body) * 1.1), 8vw);
+}
+
+/*
+ * Under a picture or a video on a wide screen, the language button lies in the free corner below
+ * the side column, and leaves its row to the picture.
+ */
+@media (min-width: 50.01rem) and (min-height: 32rem) {
+  .stage main:has(.play.pictured) > app-language-choice.last {
+    position: absolute;
+    right: var(--ring);
+    bottom: var(--ring);
+  }
+}

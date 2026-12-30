@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sunquizzed</title>
+    <link rel="stylesheet" href="../../src/theme/calm.css" />
+    <link rel="stylesheet" href="../ui.css" />
+    <link rel="stylesheet" href="../author.css" />
+  </head>
+  <body>
+    <main class="hero">
+      <span class="wordmark"
+        ><svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#logo" /></svg
+        >Sunquizzed</span
+      >
+      <div class="stack tight">
+        <h1 class="headline">Vem vet mest?</h1>
+        <p class="soft">Gå med i ett spel med PIN-koden, eller gör ett eget quiz.</p>
+      </div>
+      <form class="card stack">
+        <div class="field">
+          <label for="pin">PIN-kod</label><input class="input code" id="pin" inputmode="numeric" />
+        </div>
+        <button class="button primary wide big">
+          Gå med
+          <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#next" /></svg>
+        </button>
+      </form>
+      <a class="button wide" href="quizzes.html">Mina quiz</a>
+    </main>
+  </body>
+</html>

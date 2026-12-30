@@ -1,0 +1,129 @@
+<app-account-guard (back)="load()" (unsure)="load()">
+  <app-shell>
+    <a shellTop class="wordmark" routerLink="/">
+      <app-icon name="logo" />{{ 'app.title' | translate }}
+    </a>
+    <ng-container shellStatus>
+      @if (loading()) {
+        <span>{{ 'history.loading' | translate }}</span>
+      }
+    </ng-container>
+
+    @if (problem(); as problem) {
+      <div shellFoot class="banner error" role="alert">
+        <app-icon name="alert" />
+        <div class="stack tight">
+          <p>{{ problem.key | translate }}</p>
+          @if (problem.code === 'login_required') {
+            <a class="button" appLogin [newTab]="true">
+              {{ 'account.logInNewTab' | translate }}
+            </a>
+          }
+        </div>
+      </div>
+    }
+
+    <h1 tabindex="-1">{{ 'history.title' | translate }}</h1>
+
+    @if (needsLogin()) {
+      <app-login-prompt heading="history.loginTitle" explanation="history.loginText" />
+    } @else {
+      <!-- The one shown is marked with a sign as well as its colour. -->
+      <nav class="tabs">
+        <a
+          class="button"
+          routerLink="/history"
+          [class.primary]="kind() === 'played'"
+          [attr.aria-current]="kind() === 'played' ? 'page' : null"
+        >
+          @if (kind() === 'played') {
+            <app-icon name="check" />
+          }
+          {{ 'history.played' | translate }}
+        </a>
+        <a
+          class="button"
+          routerLink="/history/hosted"
+          [class.primary]="kind() === 'hosted'"
+          [attr.aria-current]="kind() === 'hosted' ? 'page' : null"
+        >
+          @if (kind() === 'hosted') {
+            <app-icon name="check" />
+          }
+          {{ 'history.hosted' | translate }}
+        </a>
+      </nav>
+
+      @if (error(); as error) {
+        <app-load-error role="alert" [error]="error" (retry)="load()" />
+      } @else if (games(); as games) {
+        @if (games.length === 0) {
+          <div class="stack center">
+            <div class="verdict calm"><app-icon name="clock" /></div>
+            <h2>{{ 'history.' + kind() + 'Empty' | translate }}</h2>
+            <p class="soft">{{ 'history.' + kind() + 'EmptyHint' | translate }}</p>
+          </div>
+        } @else {
+          <ul class="stack">
+            @for (game of games; track game.gameId; let index = $index) {
+              <li>
+                <a
+                  class="card game"
+                  [id]="'game-' + game.gameId"
+                  [class.settling]="fresh() !== null && index >= fresh()!"
+                  [routerLink]="['/history', kind(), game.gameId]"
+                  (click)="open(game.gameId)"
+                >
+                  <span class="stack tight grow">
+                    <span class="title verbatim">{{ game.quizTitle }}</span>
+                    <span class="soft small">{{ game.finishedAt | when }}</span>
+                    @if (kind() === 'played') {
+                      <span class="facts">
+                        @if (game.points! > 0) {
+                          <span class="strong">{{
+                            'history.place'
+                              | translate: { place: game.place, count: game.playerCount }
+                          }}</span>
+                        }
+                        <span>{{
+                          (game.points === 1 ? 'game.pointOne' : 'game.points')
+                            | translate: { points: (game.points! | points) }
+                        }}</span>
+                        <span>{{
+                          'history.correct'
+                            | translate: { correct: game.correct, count: game.questionsPlayed }
+                        }}</span>
+                      </span>
+                    } @else {
+                      <span>{{
+                        (game.playerCount === 1 ? 'host.onePlayer' : 'host.playerCount')
+                          | translate: { count: game.playerCount }
+                      }}</span>
+                    }
+                    @if (game.questionsPlayed < game.questionCount) {
+                      <span class="soft small">{{
+                        'history.endedEarly'
+                          | translate: { played: game.questionsPlayed, count: game.questionCount }
+                      }}</span>
+                    }
+                  </span>
+                  <app-icon name="next" />
+                </a>
+              </li>
+            }
+          </ul>
+        }
+        @if (next()) {
+          <button
+            type="button"
+            class="button wide"
+            [attr.aria-disabled]="loading()"
+            (click)="more()"
+          >
+            {{ 'history.more' | translate }}
+          </button>
+        }
+      }
+    }
+  </app-shell>
+</app-account-guard>

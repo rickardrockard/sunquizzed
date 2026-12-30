@@ -1,0 +1,18 @@
+# For hosting/Dockerfile, whose context is the repository. The other images have their own folders.
+*
+!backend/.mvn
+!backend/mvnw
+!backend/pom.xml
+!backend/src/main
+!frontend
+frontend/node_modules
+frontend/dist
+frontend/.angular
+!LICENSE
+!hosting/NOTICE
+!hosting/start
+!hosting/realm.mjs
+!keycloak/providers
+!keycloak/themes
+!keycloak/realm.json
+!keycloak/lock-settings

@@ -1,0 +1,7 @@
+# Added to compose.yaml for a run of all browser tests, see README.md in this folder. Paths are
+# relative to the repository root.
+
+services:
+  frontend:
+    volumes:
+      - ./e2e/raise-login-limits.sh:/docker-entrypoint.d/30-raise-login-limits.sh:ro

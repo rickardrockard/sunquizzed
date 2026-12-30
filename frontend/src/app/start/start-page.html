@@ -1,0 +1,222 @@
+<main class="hero">
+  <div class="row spread">
+    <span class="wordmark"><app-icon name="logo" />{{ 'app.title' | translate }}</span>
+    <app-language-choice class="push-end" />
+  </div>
+  <!--
+    A running game takes the place of the headline, which has nothing to press. It comes when the
+    server has answered, and lies in the room that is there already: nothing moves.
+  -->
+  <div class="lead">
+    <div class="stack tight" [class.unseen]="running().length">
+      <h1 class="headline">{{ 'start.title' | translate }}</h1>
+      <p class="soft">{{ 'start.intro' | translate }}</p>
+    </div>
+    @let games = running();
+    @if (games.length) {
+      <div class="running">
+        @if (games.length === 1) {
+          @let game = games[0];
+          <a
+            class="button primary wide continue"
+            [routerLink]="[game.role === 'host' ? '/host' : '/play', game.pin]"
+            (click)="takeUp(game)"
+          >
+            <span class="what">
+              <span>{{ 'myGames.back' | translate }}</span>
+              <span class="quiz">{{ game.title }}</span>
+              <span class="small">{{
+                'myGames.' + game.role | translate: { pin: game.shownPin }
+              }}</span>
+            </span>
+            <app-icon name="next" />
+          </a>
+        } @else {
+          <button type="button" class="button primary wide continue" (click)="choosing.set(true)">
+            @if (gameCount() === 1) {
+              <span class="what">
+                <span>{{ 'myGames.back' | translate }}</span>
+                <span class="quiz">{{ games[0].title }}</span>
+                <span class="small">{{
+                  'myGames.both' | translate: { pin: games[0].shownPin }
+                }}</span>
+              </span>
+            } @else {
+              <span class="what">{{ 'myGames.several' | translate: { count: gameCount() } }}</span>
+            }
+            <app-icon name="next" />
+          </button>
+        }
+      </div>
+    }
+  </div>
+  @if (choosing()) {
+    <app-dialog #dialog labelledBy="choose-game" (closed)="choosing.set(false)">
+      <h2 id="choose-game">
+        {{ (gameCount() === 1 ? 'myGames.chooseRole' : 'myGames.choose') | translate }}
+      </h2>
+      @for (game of running(); track game.role + game.pin) {
+        <a
+          class="button wide continue"
+          [routerLink]="[game.role === 'host' ? '/host' : '/play', game.pin]"
+          (click)="takeUp(game)"
+        >
+          <span class="what">
+            <span class="quiz">{{ game.title }}</span>
+            <span class="small">{{
+              'myGames.' + game.role | translate: { pin: game.shownPin }
+            }}</span>
+          </span>
+          <app-icon name="next" />
+        </a>
+      }
+      <button type="button" class="button wide" (click)="dialog.close()">
+        {{ 'host.help.close' | translate }}
+      </button>
+    </app-dialog>
+  }
+
+  <!-- There from the first moment, as the address says it, so it moves nothing. -->
+  @if (login() === 'failed') {
+    <div class="banner error" role="alert">
+      <app-icon name="alert" />
+      <p>{{ 'account.loginFailed' | translate }}</p>
+    </div>
+  } @else if (login() === 'busy') {
+    <div class="banner" role="alert">
+      <app-icon name="clock" />
+      <p>{{ 'account.loginBusy' | translate }}</p>
+    </div>
+  } @else if (login() === 'uninvited') {
+    <div class="banner" role="alert">
+      <app-icon name="alert" />
+      <p>{{ 'account.loginUninvited' | translate }}</p>
+    </div>
+  } @else if (login() === 'closed') {
+    <!--
+      Not said to one who is logged in, as a second tab can end here. Its room is kept, so that
+      nothing moves when the server has said who this is.
+    -->
+    @let here = accounts.state().kind;
+    <div class="banner" role="alert" [class.unseen]="here === 'unknown' || here === 'user'">
+      <app-icon name="alert" />
+      <p>{{ 'account.loginClosed' | translate }}</p>
+    </div>
+  }
+
+  <!--
+    Players first. Nothing above or in this form waits for the server: what does comes below, and
+    moves nothing that is there to press.
+  -->
+  <form class="card stack" novalidate (submit)="join($event)">
+    <div class="field">
+      <label for="pin">{{ 'join.pin' | translate }}</label>
+      <input
+        #pinField
+        class="input code"
+        id="pin"
+        inputmode="numeric"
+        autocomplete="off"
+        enterkeyhint="go"
+        [value]="pin()"
+        (input)="pin.set(pinField.value)"
+        [attr.aria-invalid]="pinError() !== null"
+        [attr.aria-describedby]="pinError() ? 'pin-error' : null"
+      />
+      @if (pinError(); as error) {
+        <p class="field-error" role="alert" id="pin-error">
+          <app-icon name="alert" /><span>{{ error | translate }}</span>
+        </p>
+      }
+    </div>
+    <button type="submit" class="button primary wide big">
+      {{ 'join.submit' | translate }}<app-icon name="next" />
+    </button>
+  </form>
+  <a class="button wide" routerLink="/quizzes">{{ 'start.quizzes' | translate }}</a>
+
+  <div class="stack tight center">
+    @let account = accounts.state();
+    @switch (account.kind) {
+      @case ('guest') {
+        <!-- The message above says it already. -->
+        @if (login() !== 'closed') {
+          <p class="soft">{{ 'start.guest' | translate }}</p>
+        }
+        <a class="button wide" appLogin="/">{{ 'account.logIn' | translate }}</a>
+      }
+      @case ('user') {
+        <p class="soft">{{ 'account.loggedInAs' | translate: { name: account.username } }}</p>
+        <a class="button wide" routerLink="/history">{{ 'history.title' | translate }}</a>
+        <div class="row">
+          <a class="button grow" routerLink="/account">{{ 'myAccount.title' | translate }}</a>
+          <button
+            type="button"
+            class="button grow"
+            [attr.aria-disabled]="accounts.loggingOut()"
+            (click)="logOut()"
+          >
+            {{ 'account.logOut' | translate }}
+          </button>
+        </div>
+      }
+      @case ('lapsed') {
+        <!-- Why is said above; that a login has ended would only puzzle. -->
+        @if (login() !== 'uninvited') {
+          <p>{{ 'account.lapsed' | translate }}</p>
+        }
+        <div class="row">
+          <a class="button grow" appLogin="/">{{ 'account.logIn' | translate }}</a>
+          <button
+            type="button"
+            class="button grow"
+            [attr.aria-disabled]="accounts.loggingOut()"
+            (click)="logOut()"
+          >
+            {{ 'account.logOut' | translate }}
+          </button>
+        </div>
+      }
+    }
+    @if (accounts.logoutProblem(); as problem) {
+      <div class="banner error" role="alert">
+        <app-icon name="alert" />
+        <div class="stack tight">
+          <p>{{ 'account.logoutFailed' | translate }}</p>
+          <p>{{ problem.key | translate }}</p>
+        </div>
+      </div>
+    }
+
+    <!-- What is waited for and what failed; otherwise nothing is said. -->
+    <div #status class="stack tight" role="status" tabindex="-1">
+      @if (info.isLoading() || account.kind === 'unknown') {
+        <p class="soft">{{ 'start.loading' | translate }}</p>
+      } @else if (error(); as error) {
+        <app-load-error [error]="error" (retry)="retry()" />
+      } @else if (accounts.loggingOut()) {
+        <p class="soft">{{ 'account.loggingOut' | translate }}</p>
+      } @else if (accounts.loggedOut()) {
+        <p>{{ 'account.loggedOut' | translate }}</p>
+      }
+    </div>
+
+    <!--
+      Last, as it comes when the server has answered, and only once nothing above it is still
+      loading, so that its link does not move.
+    -->
+    @if (account.kind === 'guest' && !info.isLoading()) {
+      <app-newcomer-hint [registration]="registration.state()" />
+    } @else if (
+      account.kind === 'lapsed' &&
+      login() === 'uninvited' &&
+      registration.state() === 'invite_needed' &&
+      !info.isLoading()
+    ) {
+      <p class="soft">{{ 'start.noInviteYet' | translate }}</p>
+      <a class="button wide" routerLink="/request-invite">{{
+        'start.requestInvite' | translate
+      }}</a>
+    }
+  </div>
+</main>

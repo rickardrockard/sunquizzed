@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lobby med 60 spelare</title>
+    <link rel="stylesheet" href="../../src/theme/calm.css" />
+    <link rel="stylesheet" href="../ui.css" />
+    <link rel="stylesheet" href="../stage.css" />
+  </head>
+  <body>
+    <div class="stage lobby">
+      <header>
+        <span class="wordmark"
+          ><svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#logo" /></svg
+          >Sunquizzed</span
+        ><span class="soft">Huvudstäder och sjöar · 8 frågor</span
+        ><button type="button" class="button quiet end">
+          <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#cross" /></svg
+          >Avsluta spelet
+        </button>
+      </header>
+      <main>
+        <div class="join">
+          <div class="card">
+            <p>
+              Gå till <span class="address number" style="display: block">quiz.example.se</span>
+            </p>
+            <p>
+              och skriv in PIN-koden<span class="pin number" style="display: block">482 193</span>
+            </p>
+            <img class="qr" src="qr.svg" alt="QR-kod som öppnar spelet med PIN-koden ifylld" />
+            <p class="soft">eller skanna koden</p>
+          </div>
+          <div class="stack">
+            <div class="row spread">
+              <h2 role="status">60 spelare är med</h2>
+              <span class="soft small">Senast anslutna först · scrolla för att se alla</span>
+            </div>
+
+            <div class="roll" role="region" aria-label="Spelare" tabindex="0">
+              <ul class="players">
+                <li>
+                  <span class="name">Kalle</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Kalle">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Ida</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Ida">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li class="gone">
+                  <span class="name"
+                    >Mehmet<span class="away small"
+                      ><svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#offline" /></svg
+                      >ej ansluten</span
+                    ></span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Mehmet">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Sofia</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Sofia">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Gunnar</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Gunnar">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Linnéa</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Linnéa">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Olof</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Olof">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Zahra</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Zahra">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Petra</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Petra">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Nils</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Nils">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Agneta</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Agneta">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Viktor</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Viktor">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Maja</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Maja">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Hassan</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Hassan">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Birgitta</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Birgitta">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Anton</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Anton">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Freja</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Freja">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Lars-Göran</span
+                  ><button
+                    type="button"
+                    class="button quiet square"
+                    aria-label="Ta bort Lars-Göran"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Wilma</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Wilma">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Ahmed</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Ahmed">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Kerstin</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Kerstin">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Oskar</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Oskar">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Tuva</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Tuva">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li class="gone">
+                  <span class="name"
+                    >Rolf<span class="away small"
+                      ><svg class="icon" aria-hidden="true">
+                        <use href="../../public/icons.svg#offline" /></svg
+                      >ej ansluten</span
+                    ></span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Rolf">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Amina</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Amina">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Ebba</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Ebba">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Stefan</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Stefan">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Lovisa</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Lovisa">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Jonas</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Jonas">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Ulla</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Ulla">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Isak</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Isak">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Camilla</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Camilla">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Bosse</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Bosse">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Selma</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Selma">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Arvid</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Arvid">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Yusuf</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Yusuf">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Gunilla</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Gunilla">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Hugo</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Hugo">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Alva</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Alva">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Per-Olof</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Per-Olof">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Quizdrottningen</span
+                  ><button
+                    type="button"
+                    class="button quiet square"
+                    aria-label="Ta bort Quizdrottningen"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Noah</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Noah">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Signe</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Signe">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Mikael</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Mikael">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Leyla</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Leyla">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Torbjörn</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Torbjörn">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Åsa L</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Åsa L">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Björn</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Björn">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Märta</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Märta">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Gustav</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Gustav">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Fatima</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Fatima">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Örjan</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Örjan">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Lillemor</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Lillemor">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Sven-Erik</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Sven-Erik">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Nour</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Nour">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Elin</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Elin">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Johan B</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Johan B">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Snabbtänkt</span
+                  ><button
+                    type="button"
+                    class="button quiet square"
+                    aria-label="Ta bort Snabbtänkt"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Frågesportfantasten</span
+                  ><button
+                    type="button"
+                    class="button quiet square"
+                    aria-label="Ta bort Frågesportfantasten"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+                <li>
+                  <span class="name">Pelle</span
+                  ><button type="button" class="button quiet square" aria-label="Ta bort Pelle">
+                    <svg class="icon" aria-hidden="true">
+                      <use href="../../public/icons.svg#cross" />
+                    </svg>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </main>
+      <footer>
+        <button type="button" class="button quiet">
+          <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#help" /></svg>Får
+          du inte in telefonen?</button
+        ><button type="button" class="button primary big">
+          <svg class="icon" aria-hidden="true"><use href="../../public/icons.svg#play" /></svg
+          >Starta spelet
+        </button>
+      </footer>
+    </div>
+  </body>
+</html>

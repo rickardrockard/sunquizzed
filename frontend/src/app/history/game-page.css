@@ -1,0 +1,41 @@
+.back {
+  align-self: flex-start;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  /* Sets the result of the whole question apart from the marks on its options. */
+  border-block-start: var(--border-width) solid var(--color-line);
+  padding-block-start: var(--space-3);
+}
+.right {
+  color: var(--color-correct);
+}
+.wrong {
+  color: var(--color-wrong);
+}
+.players {
+  padding-block: var(--space-2);
+}
+.players li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+}
+.players li + li {
+  border-top: var(--border-width) solid var(--color-line);
+}
+.place {
+  flex: none;
+  min-width: 2ch;
+  text-align: end;
+}

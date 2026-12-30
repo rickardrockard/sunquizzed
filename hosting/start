@@ -1,0 +1,138 @@
+#!/bin/bash
+# The entry point of the app's one image (ADR 0026): without a command, nginx and the backend.
+set -u
+
+version=${SUNQUIZZED_VERSION:-unknown}
+
+fail() {
+    echo "ERROR: $*" >&2
+    exit 1
+}
+
+# "keycloak-files": writes what an own, unchanged Keycloak needs to /out: the realm, for its import
+# folder, and our look and extension, for its folder "providers".
+keycloak_files() {
+    local overwrite='' secret=${KEYCLOAK_CLIENT_SECRET-} owner=${KEYCLOAK_USER:-1000:0}
+    local realm=/out/import/sunquizzed.json jar=/out/providers/sunquizzed-keycloak.jar template file
+    case "$#:${1-}" in
+        0:) ;;
+        1:--overwrite) overwrite=true ;;
+        *) fail "usage: keycloak-files [--overwrite]" ;;
+    esac
+    # Not a placeholder for Keycloak to fill in: left unset, it gives a client with an empty secret.
+    # A few different characters are no secret, however many there are.
+    if ! [[ $secret =~ ^[A-Za-z0-9]{32,}$ ]] ||
+        [ "$(fold -w1 <<< "$secret" | sort -u | wc -l)" -lt 10 ]; then
+        fail "KEYCLOAK_CLIENT_SECRET must be 32 or more random letters and digits, such as from:" \
+            "openssl rand -hex 24"
+    fi
+    [[ $owner =~ ^[0-9]+:[0-9]+$ ]] ||
+        fail "KEYCLOAK_USER is '$owner'. It must be the ids that Keycloak runs as, such as 1000:0."
+    grep -q ' /out ' /proc/self/mountinfo ||
+        fail "mount the folder to write to at /out, such as with: -v /srv/sunquizzed-keycloak:/out"
+    # The realm holds the secret: only Keycloak's user may read it, and only root gives a file away.
+    if [ "$(id -u)" != 0 ] && [ "$(id -u)" != "${owner%:*}" ]; then
+        fail "run this as root (--user 0), so that the files can be given to Keycloak's user" \
+            "$owner (KEYCLOAK_USER), or run it as that user."
+    fi
+    for file in "$realm" "$jar"; do
+        [ ! -e "$file" ] || [ -n "$overwrite" ] ||
+            fail "${file#/out/} is there already. Nothing was changed. To replace both files, add" \
+                "--overwrite; Keycloak imports the realm only once, so a new secret does not reach" \
+                "a realm that it has."
+    done
+
+    umask 077
+    mkdir -p /out/import /out/providers || fail "cannot write to /out as user $(id -u):$(id -g)"
+    template=$(< /keycloak/realm.json)
+    # Moved into place when whole. Keycloak imports files named *.json only.
+    printf '%s\n' "${template//@SECRET@/$secret}" > "$realm.new" &&
+        chmod 400 "$realm.new" &&
+        cp /keycloak/sunquizzed-keycloak.jar "$jar.new" &&
+        chmod 644 "$jar.new" || fail "cannot write to /out as user $(id -u):$(id -g)"
+    if [ "$(id -u)" = 0 ]; then
+        chown "$owner" /out/import /out/providers "$realm.new" "$jar.new" || fail "cannot change the owner"
+    fi
+    # The jar is no secret.
+    chmod 700 /out/import && chmod 755 /out/providers &&
+        mv -f "$realm.new" "$realm" && mv -f "$jar.new" "$jar" || fail "cannot write to /out"
+    echo "Written by Sunquizzed $version, for Keycloak running as $owner:"
+    echo "  import/sunquizzed.json, mount the folder at /opt/keycloak/data/import (holds the secret)"
+    echo "  providers/sunquizzed-keycloak.jar, mount the folder at /opt/keycloak/providers"
+}
+
+case "${1-}" in
+    "") ;;
+    keycloak-files)
+        shift
+        keycloak_files "$@"
+        exit
+        ;;
+    version)
+        echo "$version"
+        exit
+        ;;
+    *) fail "unknown command '$1'. The commands are: keycloak-files, version; none starts the app." ;;
+esac
+
+echo "Sunquizzed $version"
+
+# Behind a proxy the app is meant to be online, and only an https PUBLIC_URL, read as the backend reads
+# it, closes registration to start with.
+public=${PUBLIC_URL-}
+public=${public#"${public%%[![:space:]]*}"}
+if [ -n "${TRUSTED_PROXY-}" ] && [[ ${public,,} != https:* ]]; then
+    fail "TRUSTED_PROXY is set, but PUBLIC_URL is '${PUBLIC_URL-}': anyone who reaches the proxy could" \
+        "register. Set PUBLIC_URL to the https address that players use, such as" \
+        "PUBLIC_URL=https://quiz.example.com. With no proxy in front, leave TRUSTED_PROXY empty instead."
+fi
+
+media=/var/lib/sunquizzed/media
+if probe=$(mktemp "$media/.write-XXXXXX" 2> /dev/null); then
+    rm -f "$probe"
+else
+    fail "the app cannot write to its media folder $media as user $(id -u):$(id -g). Mount a folder" \
+        "there that this user may write to: on the server, chown -R $(id -u):$(id -g) <folder>"
+fi
+grep -q " $media " /proc/self/mountinfo ||
+    echo "WARNING: nothing is mounted at $media: uploaded files are lost with this container." >&2
+
+# The heap. As a share of the memory it is, without a limit on the container, a share of the whole
+# server's, so then it is fixed.
+if [ -n "${JAVA_HEAP-}" ]; then
+    heap=-Xmx$JAVA_HEAP
+else
+    # cgroup 2, or 1, where no limit is a number larger than any memory.
+    limit=$(cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory/memory.limit_in_bytes 2> /dev/null | head -n 1)
+    total=$(awk '$1 == "MemTotal:" { printf "%.0f", $2 * 1024 }' /proc/meminfo)
+    if [[ $limit =~ ^[0-9]+$ ]] && [ "$limit" -lt "$total" ]; then
+        heap=-XX:MaxRAMPercentage=25
+    else
+        heap=-Xmx512m
+    fi
+fi
+echo "Java heap: $heap"
+
+# The backend listens inside the container only: it believes what nginx says about the client.
+export BACKEND_URL=http://127.0.0.1:8081 SERVER_ADDRESS=127.0.0.1 SERVER_PORT=8081 MEDIA_PATH=$media
+
+# If either ends, the container ends, to be started again. "docker stop" stops both, and the backend
+# saves the running games as it ends.
+stopping='' nginx='' java=''
+stop() { kill -TERM $nginx $java 2> /dev/null; }
+trap 'stopping=true; stop' TERM INT
+
+/docker-entrypoint.sh nginx -g 'daemon off;' &
+nginx=$!
+"$JAVA_HOME/bin/java" -XX:+ExitOnOutOfMemoryError "$heap" -jar /app/backend.jar &
+java=$!
+
+# One that came between the two starts.
+[ -z "$stopping" ] || stop
+wait -n "$nginx" "$java"
+status=$?
+stop
+wait
+[ -z "$stopping" ] || exit 0
+echo "ERROR: nginx or the backend ended (status $status), so the container ends." >&2
+exit "$((status == 0 ? 1 : status))"
