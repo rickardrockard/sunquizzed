@@ -114,7 +114,8 @@ test('register, make a quiz, host it, and find it in the histories', async ({
       await expect(entry).toContainText('1 of 2 correct');
       await entry.click();
       await expect(heading(anna)).toHaveText(title);
-      const questions = anna.getByRole('listitem').filter({ has: anna.getByRole('heading') });
+      // A question with a design has no heading of its own: each says which it is.
+      const questions = anna.getByRole('listitem').filter({ hasText: /Question \d of 2/ });
       await expect(questions).toHaveCount(2);
       await expect(questions.nth(0)).toContainText('Capital of Norway?');
       await expect(questions.nth(0)).toContainText('Correct!');

@@ -74,7 +74,8 @@ test('a question is made, saved, opened again and played', async ({ browser, pag
     await page.getByRole('button', { name: 'Start the game' }).click();
     await expect(phone.getByText('Is this one dot?')).toBeVisible();
     const yes = option(phone, /True/);
-    await expect(yes).toBeVisible();
+    // A question with a picture is read before it can be answered.
+    await expect(yes).toBeVisible({ timeout: 10_000 });
     // What has just appeared takes no press for a moment.
     await phone.waitForTimeout(500);
     await yes.click();

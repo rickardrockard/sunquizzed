@@ -21,6 +21,7 @@
   border: 2px solid var(--color-accent);
 }
 .ahead,
+.afoot,
 .acts {
   display: flex;
   flex-wrap: wrap;
@@ -35,6 +36,13 @@
   font-size: var(--text-small);
   font-weight: var(--font-weight-strong);
 }
+.tool,
+.rightb,
+.pic,
+.seg button {
+  font: inherit;
+  cursor: pointer;
+}
 .tool {
   display: inline-flex;
   align-items: center;
@@ -47,10 +55,8 @@
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-ink-soft);
-  font: inherit;
   font-size: var(--text-small);
   font-weight: var(--font-weight-strong);
-  cursor: pointer;
 }
 .tool:hover {
   background: var(--color-accent-wash);
@@ -85,10 +91,8 @@ textarea.input {
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-ink);
-  font: inherit;
   font-weight: var(--font-weight-strong);
   white-space: nowrap;
-  cursor: pointer;
 }
 .rightb.nudge {
   border: 2px solid var(--color-focus);
@@ -131,9 +135,7 @@ textarea.input {
   border-radius: var(--radius-medium);
   background: var(--color-surface);
   color: var(--color-accent);
-  font: inherit;
   font-weight: var(--font-weight-strong);
-  cursor: pointer;
 }
 .pic:hover,
 .pic.over {
@@ -149,9 +151,6 @@ textarea.input {
   object-fit: contain;
 }
 .afoot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: var(--space-2);
 }
 .afoot .button {
@@ -188,9 +187,7 @@ textarea.input {
   border: 0;
   background: transparent;
   color: var(--color-ink);
-  font: inherit;
   font-weight: var(--font-weight-strong);
-  cursor: pointer;
 }
 .seg button[aria-pressed='true'] {
   background: var(--color-accent);
@@ -217,6 +214,16 @@ textarea.input {
   }
   .rightb {
     padding-inline: var(--space-2);
+  }
+}
+/* Beside each other: the answer gets a line of its own. */
+@container (max-width: 19rem) {
+  .block.answer {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .block.answer .main {
+    flex-basis: 100%;
   }
 }
 @media (max-width: 56rem) {

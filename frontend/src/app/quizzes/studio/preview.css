@@ -11,6 +11,10 @@ h2 {
   min-height: 3rem;
   font-size: var(--text-body);
 }
+h2 b {
+  flex: none;
+  font-weight: inherit;
+}
 h2 span {
   font-family: var(--font-body);
   font-weight: var(--font-weight-normal);
