@@ -1,0 +1,26 @@
+:host {
+  display: block;
+}
+p {
+  margin: 0;
+}
+.leave {
+  padding-inline: var(--space-2);
+}
+.total {
+  font-size: var(--text-title);
+}
+.record {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.pair > * {
+  flex: 1 1 8rem;
+}

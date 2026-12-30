@@ -16,7 +16,8 @@
     "invite": "Inbjudan",
     "requestInvite": "Begär en inbjudan",
     "studio": "Frågestudion",
-    "trial": "Test"
+    "trial": "Test",
+    "practice": "Öva"
   },
   "language": {
     "title": "Språk",
@@ -1530,5 +1531,39 @@
     "clue": "Ledtråd {{step}}",
     "stop": "Stoppa",
     "onStage": "Spelas på storskärmen"
+  },
+  "practice": {
+    "open": "Öva",
+    "openNamed": "Öva på ”{{title}}”",
+    "listBest": "Bäst: {{right}} av {{parts}} rätt",
+    "loginTitle": "Logga in för att öva",
+    "loginText": "Det krävs ett konto för att öva. Det bästa resultatet sparas.",
+    "leave": "Sluta öva",
+    "loading": "Hämtar quizet…",
+    "question": "Fråga {{number}} av {{count}}",
+    "onlyWrong": "Bara det som blev fel",
+    "changed": "Quizet har ändrats, så det börjar om.",
+    "show": "Visa svaret",
+    "clue": "Nästa ledtråd",
+    "checking": "Rättar…",
+    "next": "Nästa fråga",
+    "result": "Se resultatet",
+    "point": "+1 poäng",
+    "points": "+{{points}} poäng",
+    "noPoints": "0 poäng",
+    "wrote": "Du skrev ”{{text}}”. Räknas det som rätt?",
+    "accepted": "Rätt svar: {{text}}",
+    "yes": "Ja, det är rätt",
+    "no": "Nej",
+    "done": "Klart",
+    "allRight": "Alla rätt!",
+    "right": "{{right}} av {{parts}} rätt",
+    "score": "{{points}} av {{max}} poäng",
+    "best": "Ditt bästa: {{right}} av {{parts}} rätt, {{points}} poäng",
+    "record": "Nytt rekord!",
+    "saving": "Sparar ditt bästa resultat…",
+    "notSaved": "Resultatet kunde inte sparas.",
+    "wrongAgain": "Öva på det som blev fel",
+    "allAgain": "Öva på allt igen"
   }
 }
