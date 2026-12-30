@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
-
-const MULTIPLE_CHOICE = '0d7835a3-52f2-4291-9a76-09498e903d3f';
+import { choice } from './questions';
 
 export interface TestGame {
   pin: string;
@@ -17,18 +16,10 @@ export async function createGame(request: APIRequestContext): Promise<TestGame> 
   const added = await request.post(`/api/quizzes/${id}/questions?version=1`, {
     data: {
       id: randomUUID(),
-      typeId: MULTIPLE_CHOICE,
       timeLimitSeconds: 20,
       readingTimeSeconds: 3,
       maxPoints: 1000,
-      content: [{ text: 'E2E?' }],
-      input: {
-        options: [
-          { id: 'a', text: 'A' },
-          { id: 'b', text: 'B' },
-        ],
-      },
-      scoring: { correct: ['a'] },
+      design: choice('E2E?', ['A', 'B']),
     },
   });
   expect(added.status()).toBe(201);

@@ -1,10 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { test } from '../host';
+import { choice } from '../questions';
 
-const MULTIPLE_CHOICE = '0d7835a3-52f2-4291-9a76-09498e903d3f';
-const TRUE_OR_FALSE = 'aa69e2f4-b35f-41c8-ab8b-4b4d17367812';
-const PICK_ONE = '5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25';
 const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true };
 
 /** A quiz of this run's own. Its games end on their own. */
@@ -16,44 +14,29 @@ test.beforeEach(async ({ request }) => {
   expect(created.status()).toBe(201);
   const { id, version } = await created.json();
   quiz = { id, title };
-  const question = { id: randomUUID(), timeLimitSeconds: 60, readingTimeSeconds: 3, maxPoints: 1000 };
+  const question = {
+    id: randomUUID(),
+    timeLimitSeconds: 60,
+    readingTimeSeconds: 3,
+    maxPoints: 1000,
+  };
   const questions = [
     {
       ...question,
       timeLimitSeconds: 30,
-      typeId: MULTIPLE_CHOICE,
-      content: [{ text: 'Which are capitals?' }],
-      input: {
-        options: [
-          { id: 'a', text: 'Oslo' },
-          { id: 'b', text: 'Bergen' },
-          { id: 'c', text: 'Stockholm' },
-        ],
-      },
-      scoring: { correct: ['a', 'c'] },
+      design: choice('Which are capitals?', ['Oslo', 'Bergen', 'Stockholm'], ['a', 'c']),
     },
     {
       ...question,
       id: randomUUID(),
-      typeId: TRUE_OR_FALSE,
-      content: [{ text: 'Vänern is the larger lake.' }],
-      input: {},
-      scoring: { correct: ['true'] },
+      design: choice('Vänern is the larger lake.', ['True', 'False']),
     },
     {
       // Worth one point however fast, so that two who get it right share a place.
       ...question,
       id: randomUUID(),
       maxPoints: 1,
-      typeId: PICK_ONE,
-      content: [{ text: 'Where is Oslo?' }],
-      input: {
-        options: [
-          { id: 'a', text: 'Norway' },
-          { id: 'b', text: 'Sweden' },
-        ],
-      },
-      scoring: { correct: ['a'] },
+      design: choice('Where is Oslo?', ['Norway', 'Sweden']),
     },
   ];
   for (const [index, data] of questions.entries()) {
@@ -74,7 +57,7 @@ const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 /** Options that have just appeared take no press: a moment, as a player needs to read them. */
 async function read(...phones: Page[]) {
   for (const phone of phones) {
-    await expect(phone.locator('button.answer').first()).toBeVisible();
+    await expect(phone.locator('.d-press').first()).toBeVisible();
   }
   await phones[0].waitForTimeout(500);
 }
@@ -155,7 +138,7 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
 
   await test.step('the question is read before the options appear', async () => {
     for (const page of [host, anna]) {
-      await expect(heading(page)).toHaveText('Which are capitals?');
+      await expect(page.locator('.d-words')).toHaveText('Which are capitals?');
       await expect(page.getByText('You can answer soon…').first()).toBeVisible();
       await expect(page.locator('app-answers-coming app-timeline')).toBeVisible();
     }
@@ -167,7 +150,9 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
     // An impatient tap on Eva's phone, the moment that the options are there.
     await eva.evaluate(() => {
       new MutationObserver((_, observer) => {
-        const option = document.querySelector<HTMLButtonElement>('button.answer');
+        const option = [...document.querySelectorAll<HTMLButtonElement>('.d-press')].find(
+          (button) => button.textContent!.includes('Oslo'),
+        );
         if (option) {
           observer.disconnect();
           option.click();
@@ -195,7 +180,7 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
 
   await test.step('several answers are picked and sent', async () => {
     for (const page of [host, ...phones]) {
-      await expect(heading(page)).toHaveText('Which are capitals?');
+      await expect(page.locator('.d-words')).toHaveText('Which are capitals?');
     }
     await read(...phones);
     await anna.getByRole('button', { name: /Oslo/ }).click();
@@ -263,7 +248,7 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
       await phone.getByRole('button', { name: /False/ }).click();
     }
     await expect(host.getByText('4 of 5', { exact: true })).toBeVisible();
-    await dan.getByRole('button', { name: /Falskt/ }).click();
+    await dan.getByRole('button', { name: /False/ }).click();
 
     // No one presses anything more.
     await expect(host.getByText('Correct answer').filter({ visible: true })).toHaveCount(1);
@@ -288,7 +273,7 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
   await test.step('pick one takes one press, and two who score the same share a place', async () => {
     await host.getByRole('button', { name: 'Next question' }).click();
     for (const phone of phones) {
-      await expect(heading(phone)).toHaveText('Where is Oslo?');
+      await expect(phone.locator('.d-words')).toHaveText('Where is Oslo?');
     }
     await read(...phones);
     await cissi.getByRole('button', { name: /Norway/ }).click();
@@ -379,8 +364,10 @@ test('an answer survives a reload, and no press counts for a question that was n
     // Presses the first option the moment that the next question shows.
     await anna.evaluate(() => {
       new MutationObserver((_, observer) => {
-        const shown = document.querySelector('h1')?.textContent?.includes('Vänern');
-        const option = document.querySelector<HTMLButtonElement>('button.answer');
+        const shown = document.querySelector('.d-words')?.textContent?.includes('Vänern');
+        const option = [...document.querySelectorAll<HTMLButtonElement>('.d-press')].find(
+          (button) => button.textContent!.includes('True'),
+        );
         if (shown && option) {
           observer.disconnect();
           option.click();
@@ -392,7 +379,7 @@ test('an answer survives a reload, and no press counts for a question that was n
     await host.getByRole('button', { name: 'End question now' }).click();
     await host.getByRole('button', { name: 'Show the leaderboard' }).click();
     await host.getByRole('button', { name: 'Next question' }).click();
-    await expect(heading(host)).toHaveText('Vänern is the larger lake.');
+    await expect(host.locator('.d-words')).toHaveText('Vänern is the larger lake.');
     // Not before the options are there: a phone that is back in time to read them needs no guard.
     await expect(host.getByRole('button', { name: 'End question now' })).toBeVisible();
     // A new connection is told where the game is now, and nothing of what was in between.

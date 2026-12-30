@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { test } from '../host';
+import { choice } from '../questions';
 
 /** The bar that fills while a question is read, before its options appear. */
 
-const PICK_ONE = '5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25';
 const READING_SECONDS = 8;
 
 let quiz: string;
@@ -18,18 +18,10 @@ test.beforeEach(async ({ request }) => {
   const added = await request.post(`/api/quizzes/${quiz}/questions?version=${version}`, {
     data: {
       id: randomUUID(),
-      typeId: PICK_ONE,
       timeLimitSeconds: 30,
       readingTimeSeconds: READING_SECONDS,
       maxPoints: 1000,
-      content: [{ text: 'Where is Oslo?' }],
-      input: {
-        options: [
-          { id: 'a', text: 'Norway' },
-          { id: 'b', text: 'Sweden' },
-        ],
-      },
-      scoring: { correct: ['a'] },
+      design: choice('Where is Oslo?', ['Norway', 'Sweden']),
     },
   });
   expect(added.status()).toBe(201);
@@ -48,8 +40,7 @@ const filled = (page: Page) =>
   bar(page).evaluate((track) => {
     const fill = track.firstElementChild!;
     const style = getComputedStyle(track);
-    const room =
-      track.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const room = track.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     return fill.getBoundingClientRect().width / room;
   });
 
@@ -138,7 +129,7 @@ test('fills while the question is read, and stands where it should after a reloa
   // Nearly full when the options take its place.
   await phone.page.evaluate(() => {
     new MutationObserver((_, observer) => {
-      if (document.querySelector('button.answer')) {
+      if (document.querySelector('.d-press')) {
         observer.disconnect();
         return;
       }

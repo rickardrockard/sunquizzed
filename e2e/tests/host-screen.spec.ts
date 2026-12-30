@@ -1,14 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { test } from '../host';
+import { choice } from '../questions';
 
 /**
  * Nothing on the host's screen moves when the options appear, or when the question closes, and
  * the options give up their growth where the screen would otherwise scroll.
  */
 
-const PICK_ONE = '5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25';
-const MULTIPLE = '0d7835a3-52f2-4291-9a76-09498e903d3f';
 const QUESTION = 'Capital of Norway?';
 /** Long enough for a second line, so that six options at their full size would not fit. */
 const LONG_QUESTION = 'Which of these cities have been capitals of Norway?';
@@ -25,22 +24,18 @@ test.beforeEach(async ({ request }) => {
 
 async function addQuestion(
   request: APIRequestContext,
-  typeId: string,
+  multiple: boolean,
   text: string,
   answers: string[],
 ) {
   const { version } = await (await request.get(`/api/quizzes/${quiz}`)).json();
-  const options = answers.map((answer, i) => ({ id: 'abcdef'[i], text: answer }));
   const added = await request.post(`/api/quizzes/${quiz}/questions?version=${version}`, {
     data: {
       id: randomUUID(),
-      typeId,
       timeLimitSeconds: 60,
       readingTimeSeconds: 3,
       maxPoints: 1000,
-      content: [{ text }],
-      input: { options },
-      scoring: { correct: ['a'] },
+      design: choice(text, answers, multiple ? ['a', 'b'] : ['a']),
     },
   });
   expect(added.status()).toBe(201);
@@ -52,10 +47,11 @@ test.afterEach(async ({ request }) => {
   expect(deleted.status()).toBe(204);
 });
 
-const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+/** The words of the question. */
+const heading = (page: Page) => page.locator('.d-words');
 const at = async (page: Page) => (await heading(page).boundingBox())!;
 const boxes = async (page: Page) =>
-  Promise.all((await page.locator('app-choice-board li').all()).map((box) => box.boundingBox()));
+  Promise.all((await page.locator('app-design-view .dc').all()).map((box) => box.boundingBox()));
 /** How far the middle of the screen can be scrolled. */
 const hidden = (page: Page) =>
   page.locator('main').evaluate((main) => main.scrollHeight - main.clientHeight);
@@ -97,7 +93,7 @@ test('the question and the options keep their places, in both languages', async 
   browser,
   request,
 }) => {
-  await addQuestion(request, PICK_ONE, QUESTION, ['Oslo', 'Bergen', 'Molde', 'Voss']);
+  await addQuestion(request, false, QUESTION, ['Oslo', 'Bergen', 'Molde', 'Voss']);
   // Two laptops' browsers, where the options grow, and a narrow window of one column.
   const { hosts, advance } = await hostGame(browser, request, [
     { locale: 'en-US', width: 1366, height: 625 },
@@ -114,7 +110,7 @@ test('the question and the options keep their places, in both languages', async 
   }
   const open = [];
   for (const [index, { page, wide }] of hosts.entries()) {
-    await expect(page.locator('app-choice-board li')).toHaveCount(4);
+    await expect(page.locator('app-design-view .dc')).toHaveCount(4);
     expect(await at(page)).toEqual(read[index]);
     if (wide) {
       expect(await hidden(page)).toBe(0);
@@ -139,7 +135,7 @@ test('six options under a question of two lines do not make the screen scroll', 
   request,
 }) => {
   const cities = ['Oslo', 'Bergen', 'Trondheim', 'Stavanger', 'Tromsø', 'Kristiansand'];
-  await addQuestion(request, MULTIPLE, LONG_QUESTION, cities);
+  await addQuestion(request, true, LONG_QUESTION, cities);
   const { hosts, advance } = await hostGame(browser, request, [
     { locale: 'en-US', width: 1366, height: 657 },
     { locale: 'sv-SE', width: 1366, height: 657 },
@@ -147,7 +143,7 @@ test('six options under a question of two lines do not make the screen scroll', 
   await advance('LOBBY');
 
   for (const { page } of hosts) {
-    await expect(page.locator('app-choice-board li')).toHaveCount(6);
+    await expect(page.locator('app-design-view .dc')).toHaveCount(6);
     // The options give up their size once they are there, which may take a moment.
     await expect.poll(() => hidden(page)).toBe(0);
   }

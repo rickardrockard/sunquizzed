@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
+import { choice } from '../questions';
 
-const TRUE_OR_FALSE = 'aa69e2f4-b35f-41c8-ab8b-4b4d17367812';
 const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true };
 
 /** A quiz of this run's own. Its games end on their own. */
@@ -17,13 +17,10 @@ test.beforeEach(async ({ request }) => {
   const added = await request.post(`/api/quizzes/${id}/questions?version=${version}`, {
     data: {
       id: randomUUID(),
-      typeId: TRUE_OR_FALSE,
+      design: choice('E2E?', ['True', 'False']),
       timeLimitSeconds: 20,
       readingTimeSeconds: 3,
       maxPoints: 1000,
-      content: [{ text: 'E2E?' }],
-      input: {},
-      scoring: { correct: ['true'] },
     },
   });
   expect(added.status()).toBe(201);
@@ -117,7 +114,7 @@ test('a host opens a game, players join, and both find their way back', async ({
   await test.step('starting moves everyone on', async () => {
     await start.click();
     for (const page of [host, anna, bo]) {
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('E2E?');
+      await expect(page.locator('.d-words')).toHaveText('E2E?');
     }
   });
 

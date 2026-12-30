@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { test } from '../host';
-
-const MULTIPLE_CHOICE = '0d7835a3-52f2-4291-9a76-09498e903d3f';
+import { choice } from '../questions';
 
 /** A question of a type, and one with a design. */
 let quiz: { id: string; title: string };
@@ -18,17 +17,11 @@ test.beforeEach(async ({ request }) => {
     {
       ...timing,
       id: randomUUID(),
-      typeId: MULTIPLE_CHOICE,
-      content: [{ text: 'Which are capitals?' }],
-      input: {
-        options: [
-          { id: 'a', text: 'Oslo' },
-          { id: 'b', text: 'Bergen' },
-          { id: 'c', text: 'Stockholm' },
-          { id: 'd', text: 'Gothenburg' },
-        ],
-      },
-      scoring: { correct: ['a', 'c'] },
+      design: choice(
+        'Which are capitals?',
+        ['Oslo', 'Bergen', 'Stockholm', 'Gothenburg'],
+        ['a', 'c'],
+      ),
     },
     {
       ...timing,

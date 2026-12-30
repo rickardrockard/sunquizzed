@@ -4,8 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, writeFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
-
-const TRUE_OR_FALSE = 'aa69e2f4-b35f-41c8-ab8b-4b4d17367812';
+import { choice } from '../questions';
 
 async function killBackend() {
   writeFileSync('/state/restart', '');
@@ -13,6 +12,8 @@ async function killBackend() {
 }
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
+/** The words of a question. */
+const asked = (page: Page) => page.locator('.d-words');
 /** Options that have just appeared take no press: a moment, as a player needs to read them. */
 async function answer(page: Page, option: 'True' | 'False') {
   await expect(page.getByRole('button', { name: option })).toBeVisible();
@@ -39,9 +40,7 @@ test('a game goes on after the backend was killed @saved-game', async ({
         timeLimitSeconds: 60,
         readingTimeSeconds: 0,
         maxPoints: 1000,
-        content: [{ text: `Question ${version}` }],
-        input: {},
-        scoring: { correct: ['true'] },
+        design: choice(`Question ${version}`, ['True', 'False']),
       },
     });
     expect(added.status()).toBe(201);

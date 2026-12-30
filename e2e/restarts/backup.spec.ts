@@ -4,13 +4,13 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { fillLogin, logIn } from '../login';
 import { png, upload } from '../media';
+import { choice } from '../questions';
 
 const base = new URL(process.env.BASE_URL!).origin;
 const username = process.env.TEST_USER!;
 // hosting-test.sh backs up a user whose password was never reset.
 const password = process.env.TEST_PASSWORD ?? 'E2e-second-password';
 const title = 'E2E backup';
-const PICK_ONE_WITH_FILE = '9d4b2e07-6c1a-43f8-a5e2-8b7c0d1f6a35';
 
 async function changes(page: Page) {
   const cookies = await page.context().cookies(base);
@@ -29,18 +29,10 @@ test('a quiz with a picture is made @before-backup', async ({ page }) => {
     headers,
     data: {
       id: randomUUID(),
-      typeId: PICK_ONE_WITH_FILE,
       timeLimitSeconds: 60,
       readingTimeSeconds: 0,
       maxPoints: 1000,
-      content: [{ text: 'What is in the picture?' }, { file }],
-      input: {
-        options: [
-          { id: 'a', text: 'Oslo' },
-          { id: 'b', text: 'Lund' },
-        ],
-      },
-      scoring: { correct: ['a'] },
+      design: choice('What is in the picture?', ['Oslo', 'Lund'], ['a'], [file]),
     },
   });
   expect(added.status(), await added.text()).toBe(201);
