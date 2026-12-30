@@ -110,6 +110,15 @@ server {
     # Before the next one: of two regular expressions, the first wins.
     include /tmp/openapi.conf;
 
+    # The map's files are large: compressed harder than the rest, and also behind a proxy that adds
+    # "Via". Before the next one: of two regular expressions, the first wins.
+    location ~ ^/api/map/ {
+        gzip_comp_level 6;
+        gzip_proxied any;
+        gzip_vary on;
+        proxy_pass $app_backend_scheme://app_backend;
+    }
+
     location ~ ^/api(/|$) {
         proxy_pass $app_backend_scheme://app_backend;
     }

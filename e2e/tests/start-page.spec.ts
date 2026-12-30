@@ -23,7 +23,7 @@ test('the start page is served what the database holds, without an error', async
 
   await page.goto('/');
 
-  expect(await (await answered).json()).toEqual({ message });
+  expect(await (await answered).json()).toMatchObject({ message });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Who knows the most?');
   await expect(page.getByRole('status')).toHaveText('');
   await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);

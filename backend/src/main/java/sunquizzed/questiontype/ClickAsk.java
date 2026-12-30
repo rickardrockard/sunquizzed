@@ -39,8 +39,8 @@ class ClickAsk implements AskKind {
 	}
 
 	@Override
-	public void check(ObjectNode ask, String pointer, Set<String> blockIds, boolean type, List<FieldError> errors) {
-		Set<String> asked = ids(array(ask.get("blocks")), pointer + "/blocks", MIN_BLOCKS, blockIds, errors);
+	public void check(ObjectNode ask, String pointer, Map<String, String> blocks, boolean type, List<FieldError> errors) {
+		Set<String> asked = ids(array(ask.get("blocks")), pointer + "/blocks", MIN_BLOCKS, blocks.keySet(), errors);
 		String pick = string(ask.get("pick"));
 		if (TextChecks.isBlank(pick)) {
 			errors.add(FieldError.required(pointer + "/pick"));
@@ -120,11 +120,12 @@ class ClickAsk implements AskKind {
 	}
 
 	@Override
-	public boolean right(JsonNode ask, JsonNode answer) {
+	public double share(JsonNode ask, JsonNode answer) {
 		Set<String> right = strings(ask.path("right"));
 		Set<String> picked = strings(answer);
-		return ask.path("pick").asString().equals("one") ? !picked.isEmpty() && right.containsAll(picked)
+		boolean correct = ask.path("pick").asString().equals("one") ? !picked.isEmpty() && right.containsAll(picked)
 				: right.equals(picked);
+		return correct ? 1 : 0;
 	}
 
 	@Override

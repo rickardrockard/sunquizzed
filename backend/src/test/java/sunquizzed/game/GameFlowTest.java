@@ -513,14 +513,14 @@ class GameFlowTest {
 		games.tick();
 		games.tick();
 		assertThat(publisher.to(game.host)).hasSize(sent + 1);
-		assertThat(publisher.to(game.host).getLast().answers()).isEqualTo(new GameState.Answers(2, 4, null, null));
+		assertThat(publisher.to(game.host).getLast().answers()).isEqualTo(new GameState.Answers(2, 4, null, null, null));
 
 		answer(game, seats.get(2), 1, RIGHT);
 		games.removePlayer(game.pin, game.host.token, seats.get(1).player().id);
 		assertThat(game.phase).isEqualTo(QUESTION_OPEN);
 		advance(game);
 		GameState.Answers answers = publisher.to(game.host).getLast().answers();
-		assertThat(answers).isEqualTo(new GameState.Answers(2, 3, Map.of("a", 2, "b", 1, "c", 0), null));
+		assertThat(answers).isEqualTo(new GameState.Answers(2, 3, Map.of("a", 2, "b", 1, "c", 0), null, null));
 		assertThat(answers.counts().keySet()).containsExactly("a", "b", "c");
 	}
 
@@ -565,7 +565,7 @@ class GameFlowTest {
 		games.disconnected(seats.get(0).token());
 		clock.advance(GameService.PLAYER_GRACE);
 		games.tick();
-		assertThat(view(game, game.host).answers()).isEqualTo(new GameState.Answers(1, 2, null, null));
+		assertThat(view(game, game.host).answers()).isEqualTo(new GameState.Answers(1, 2, null, null, null));
 
 		games.removePlayer(game.pin, game.host.token, seats.get(0).player().id);
 		games.disconnected(seats.get(1).token());
@@ -641,7 +641,7 @@ class GameFlowTest {
 			assertThat(results).containsOnly("ok");
 			assertThat(game.phase).isEqualTo(QUESTION_CLOSED);
 			assertThat(view(game, game.host).answers()).isEqualTo(new GameState.Answers(GameService.MAX_PLAYERS,
-					GameService.MAX_PLAYERS, Map.of("a", 100, "b", 100, "c", 0), null));
+					GameService.MAX_PLAYERS, Map.of("a", 100, "b", 100, "c", 0), null, null));
 			assertThat(seats).extracting(seat -> seat.player().points)
 					.containsExactlyElementsOf(IntStream.range(0, seats.size())
 							.mapToObj(i -> i % 2 == 0 ? 1000 : 0)

@@ -58,7 +58,7 @@ class HostBlocksTest {
 			"[{\"block\":\"text\"},{\"block\":\"media\"},{\"block\":\"media\"},{\"block\":\"media\"},{\"block\":\"media\"}];/content;too_many",
 			"[null];/content/0;required",
 			"[{}];/content/0/block;required",
-			"[{\"block\":\"map\"}];/content/0/block;unknown",
+			"[{\"block\":\"sound\"}];/content/0/block;unknown",
 			"[{\"block\":\"media\"}];/content/0/block;invalid",
 			"[{\"block\":\"text\"},{\"block\":\"text\"}];/content/1/block;invalid" })
 	void oneTextThenAtMostThreeFiles(String content, String pointer, String code) {

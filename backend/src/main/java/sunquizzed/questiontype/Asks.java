@@ -2,12 +2,14 @@ package sunquizzed.questiontype;
 
 import static sunquizzed.questiontype.Json.array;
 import static sunquizzed.questiontype.Json.object;
+import static sunquizzed.questiontype.Json.refuseOthers;
 import static sunquizzed.questiontype.Json.string;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -120,21 +122,30 @@ public final class Asks {
 	}
 
 	/**
-	 * The design as players and the screen may see it while the question is open: without any right
-	 * answer. While it is read, the blocks to answer with are hidden too, but keep their room.
+	 * The design as players and the screen may see it: never with a right answer in it, and until the
+	 * question is closed without what would tell it. While it is read, the blocks to answer with are
+	 * hidden too, but keep their room.
 	 */
-	public JsonNode shown(JsonNode design, boolean reading) {
+	public JsonNode shown(JsonNode design, boolean reading, boolean closed) {
 		ObjectNode shown = (ObjectNode) design.deepCopy();
-		shown.path("asks").forEach(ask -> ((ObjectNode) ask).remove("right"));
-		if (reading) {
-			Set<String> asked = asked(design);
-			blocksOf(shown).forEach((id, block) -> {
-				if (asked.contains(id)) {
-					block.remove(List.of("text", "file"));
-					block.put("hidden", true);
-				}
-			});
+		var telling = new LinkedHashSet<String>();
+		if (!closed) {
+			design.path("asks").forEach(ask -> telling.addAll(kind(ask).telling(ask)));
 		}
+		shown.path("asks").forEach(ask -> ((ObjectNode) ask).remove("right"));
+		Set<String> asked = reading ? asked(design) : Set.of();
+		blocksOf(shown).forEach((id, block) -> {
+			ContentBlock kind = blocks.get(block.path("block").asString(""));
+			if (asked.contains(id)) {
+				var kept = new LinkedHashSet<>(List.of("id", "block"));
+				kept.addAll(kind.shownWhileHidden());
+				block.retain(kept);
+				block.put("hidden", true);
+			}
+			else if (!closed) {
+				kind.conceal(block, telling);
+			}
+		});
 		return shown;
 	}
 
@@ -172,15 +183,17 @@ public final class Asks {
 	}
 
 	/**
-	 * One verdict per answer, in the same order: all asks must be right.
+	 * One verdict per answer, in the same order: the share of the ask that is least right.
 	 *
 	 * @param answers with values from {@link #checkAnswer} for this design
 	 */
 	public List<Verdict> judge(JsonNode design, List<Answer> answers) {
 		return answers.stream().map(answer -> {
-			boolean right = design.path("asks").valueStream()
-					.allMatch(ask -> kind(ask).right(ask, answer.value().path(ask.path("id").asString())));
-			return new Verdict(right ? 1.0 : 0.0);
+			double least = design.path("asks").valueStream()
+					.mapToDouble(ask -> kind(ask).share(ask, answer.value().path(ask.path("id").asString())))
+					.min()
+					.orElseThrow();
+			return new Verdict(least);
 		}).toList();
 	}
 
@@ -193,13 +206,17 @@ public final class Asks {
 		return solution;
 	}
 
-	/** By ask, how many answered with each block, 0 included. */
+	/** By ask, how many answered with each block, 0 included. An ask that is not counted is left out. */
 	public Map<String, Map<String, Integer>> counts(JsonNode design, List<JsonNode> answers) {
 		var counts = new LinkedHashMap<String, Map<String, Integer>>();
 		List<String> order = List.copyOf(blocksOf((ObjectNode) design.deepCopy()).keySet());
 		for (JsonNode ask : design.path("asks")) {
 			String id = ask.path("id").asString();
-			counts.put(id, kind(ask).counts(ask, answers.stream().map(answer -> answer.path(id)).toList(), order));
+			Map<String, Integer> counted = kind(ask)
+					.counts(ask, answers.stream().map(answer -> answer.path(id)).toList(), order);
+			if (counted != null) {
+				counts.put(id, counted);
+			}
 		}
 		return counts;
 	}
@@ -228,16 +245,6 @@ public final class Asks {
 		return found;
 	}
 
-	private static void refuseOthers(ObjectNode value, Set<String> known, String pointer, List<FieldError> errors) {
-		// Only the first: a large request is not to give a far larger answer.
-		value.propertyNames()
-				.stream()
-				.filter(name -> !known.contains(name))
-				.findFirst()
-				.ifPresent(name -> errors.add(
-						FieldError.unknown(pointer + "/" + name.replace("~", "~0").replace("/", "~1"))));
-	}
-
 	private void validate(JsonNode sent, boolean type, List<FieldError> errors) {
 		ObjectNode design = object(sent);
 		if (design == null) {
@@ -247,12 +254,12 @@ public final class Asks {
 		refuseOthers(design, Set.of("rows", "asks"), "/design", errors);
 		var ids = new LinkedHashSet<String>();
 		checkRows(array(design.get("rows")), type, ids, errors);
-		// Every block's id as sent, so that a fault in the rows does not make those of an ask unknown.
-		Set<String> blockIds = design.path("rows").valueStream()
+		// Every block as sent, so that a fault in the rows does not make those of an ask unknown.
+		var named = new HashMap<String, String>();
+		design.path("rows").valueStream()
 				.flatMap(row -> row.valueStream())
 				.flatMap(area -> area.path("blocks").valueStream())
-				.map(block -> block.path("id").asString(""))
-				.collect(Collectors.toSet());
+				.forEach(block -> named.putIfAbsent(block.path("id").asString(""), block.path("block").asString("")));
 		ArrayNode asks = array(design.get("asks"));
 		if (asks == null) {
 			errors.add(FieldError.required("/design/asks"));
@@ -265,7 +272,7 @@ public final class Asks {
 		}
 		else {
 			for (int i = 0; i < asks.size(); i++) {
-				checkAsk(asks.get(i), "/design/asks/" + i, type, ids, blockIds, errors);
+				checkAsk(asks.get(i), "/design/asks/" + i, type, ids, named, errors);
 			}
 		}
 	}
@@ -356,24 +363,12 @@ public final class Asks {
 			errors.add(FieldError.unknown(pointer + "/block"));
 			return;
 		}
-		boolean media = name.equals("media");
-		refuseOthers(block, media ? Set.of("id", "block", "file", "width", "height") : Set.of("id", "block", "text"),
-				pointer, errors);
-		string(block.get(media ? "file" : "text"));
-		if (!type) {
-			blocks.get(name).read(block, pointer, reader).check(errors);
-		}
-		else if (media) {
-			for (String field : List.of("file", "width", "height")) {
-				if (block.hasNonNull(field)) {
-					errors.add(FieldError.invalid(pointer + "/" + field));
-				}
-			}
-		}
-		// A layout may leave its texts for the host to fill in.
-		else if (!TextChecks.isBlank(string(block.get("text")))) {
-			blocks.get(name).read(block, pointer, reader).check(errors);
-		}
+		ContentBlock kind = blocks.get(name);
+		var fields = new LinkedHashSet<>(kind.fields());
+		fields.add("id");
+		fields.add("block");
+		refuseOthers(block, fields, pointer, errors);
+		kind.checkDesign(block, pointer, type, reader, errors);
 	}
 
 	private static void checkId(ObjectNode value, String pointer, Set<String> ids, List<FieldError> errors) {
@@ -391,7 +386,7 @@ public final class Asks {
 		}
 	}
 
-	private void checkAsk(JsonNode sent, String pointer, boolean type, Set<String> ids, Set<String> blockIds,
+	private void checkAsk(JsonNode sent, String pointer, boolean type, Set<String> ids, Map<String, String> named,
 			List<FieldError> errors) {
 		ObjectNode ask = object(sent);
 		if (ask == null) {
@@ -412,7 +407,7 @@ public final class Asks {
 			fields.add("id");
 			fields.add("do");
 			refuseOthers(ask, fields, pointer, errors);
-			kind.check(ask, pointer, blockIds, type, errors);
+			kind.check(ask, pointer, named, type, errors);
 		}
 	}
 
@@ -437,8 +432,9 @@ public final class Asks {
 				for (JsonNode block : area.path("blocks")) {
 					String id = block.path("id").asString();
 					String name = block.path("block").asString();
-					String text = block.path("text").asString("");
-					String empty = !TextChecks.isBlank(text) ? null
+					ObjectNode newBlock = json.createObjectNode().put("id", "").put("block", name);
+					blocks.get(name).layout(block, newBlock);
+					String empty = newBlock.size() > 2 ? null
 							: name + design.path("asks").valueStream()
 									.map(ask -> String.valueOf(ask.path("blocks").valueStream()
 											.anyMatch(asked -> asked.asString().equals(id))))
@@ -447,10 +443,7 @@ public final class Asks {
 						continue;
 					}
 					earlier = empty;
-					ObjectNode newBlock = content.addObject().put("id", "b" + ++count).put("block", name);
-					if (empty == null) {
-						newBlock.put("text", text);
-					}
+					content.add(newBlock.put("id", "b" + ++count));
 					renamed.put(id, "b" + count);
 				}
 			}

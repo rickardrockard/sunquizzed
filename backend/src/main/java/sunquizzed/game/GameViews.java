@@ -74,7 +74,7 @@ class GameViews {
 				reading ? current.readingTime().toMillis() : null,
 				reading ? millisUntil(now, game.readingSince.plus(current.readingTime())) : null, current.maxPoints(),
 				game.quiz.playback(), current.content(), reading ? null : current.input(),
-				current.design() == null ? null : types.asks().shown(current.design(), reading));
+				current.design() == null ? null : types.asks().shown(current.design(), reading, closed));
 	}
 
 	private static long millisUntil(Instant now, Instant then) {
@@ -135,7 +135,41 @@ class GameViews {
 				.map(Player.Submitted::value)
 				.toList();
 		Map<String, ?> counts = closed ? game.question().counts(types, received) : null;
-		return new GameState.Answers(received.size(), game.expectedAnswers(), counts, groups);
+		Map<String, List<GameState.Given>> given = closed ? given(counts) : null;
+		// Null and not empty, so that it is left out where all asks are answered as given.
+		return new GameState.Answers(received.size(), game.expectedAnswers(),
+				counts == null || counts.isEmpty() ? null : counts, given, groups);
+	}
+
+	/**
+	 * Of each ask of a design whose answers are not counted: each answer, the most right first, and
+	 * among equals by arrival. Null if there is no such ask.
+	 */
+	private Map<String, List<GameState.Given>> given(Map<String, ?> counts) {
+		JsonNode design = game.question().design();
+		if (design == null) {
+			return null;
+		}
+		var given = new LinkedHashMap<String, List<GameState.Given>>();
+		for (JsonNode ask : design.path("asks")) {
+			String id = ask.path("id").asString();
+			if (!counts.containsKey(id)) {
+				given.put(id, game.players.values()
+						.stream()
+						.filter(player -> player.answers.containsKey(game.questionNumber))
+						.sorted(Comparator.comparing((Player player) -> share(player)).reversed()
+								.thenComparing(player -> player.answers.get(game.questionNumber).elapsed()))
+						.map(player -> new GameState.Given(player.answers.get(game.questionNumber).value().path(id),
+								player.nickname, share(player)))
+						.toList());
+			}
+		}
+		return given.isEmpty() ? null : given;
+	}
+
+	/** Of an answer to the current question, once that has closed. */
+	private double share(Player player) {
+		return player.results.get(game.questionNumber).share();
 	}
 
 	GameState of(Participant participant) {
