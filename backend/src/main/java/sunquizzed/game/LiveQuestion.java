@@ -82,6 +82,21 @@ record LiveQuestion(UUID typeId, Timing timing, Duration timeLimit, Duration rea
 		return design != null ? types.asks().steps(design) : 1;
 	}
 
+	/**
+	 * The time of a step: a clue's holds its parts of sound and video too. Those of the first are
+	 * partly played while the question is read.
+	 */
+	Duration timeLimit(QuestionTypes types, int step) {
+		if (steps(types) == 1) {
+			return timeLimit;
+		}
+		Duration parts = Duration.ofSeconds(types.asks().partsSeconds(design, step));
+		if (step == 1 && isRead(types)) {
+			parts = parts.minus(readingTime);
+		}
+		return parts.isNegative() ? timeLimit : timeLimit.plus(parts);
+	}
+
 	/** What a right part, or a right answer, gives at a step. */
 	int maxPoints(int step) {
 		return step > 1 ? design.path("stepPoints").path(step - 2).asInt() : maxPoints;
