@@ -16,6 +16,7 @@
           [design]="design()"
           [solution]="solution()"
           [counts]="counts()"
+          [given]="given()"
           [total]="sent() ? 1 : 0"
           [ghosts]="true"
           [locked]="true"
@@ -63,7 +64,12 @@
           @if (won()) {
             <p class="banner good">
               <app-icon name="check" /><span
-                ><strong>{{ 'studio.preview.right' | translate }}</strong>
+                ><strong>{{
+                  (close() ? 'studio.preview.near' : 'studio.preview.right') | translate
+                }}</strong>
+                @if (off(); as off) {
+                  {{ 'studio.preview.distance' | translate: off }}
+                }
                 {{
                   (one() ? 'studio.preview.awardOne' : 'studio.preview.award')
                     | translate: { points: award() }
@@ -72,7 +78,16 @@
             </p>
           } @else {
             <p class="banner error">
-              <app-icon name="cross" /><span>{{ 'studio.preview.wrong' | translate }}</span>
+              <app-icon name="cross" /><span
+                >{{ 'studio.preview.wrong' | translate }}
+                @if (off(); as off) {
+                  {{ 'studio.preview.distance' | translate: off }}
+                } @else if (instead()) {
+                  {{ 'studio.preview.pinIn' | translate: { name: instead() } }}
+                } @else if (instead() === '') {
+                  {{ 'studio.preview.pinSea' | translate }}
+                }
+              </span>
             </p>
           }
           <button type="button" class="button wide" (click)="again()">
@@ -83,14 +98,17 @@
             <app-icon name="check" /><span>{{ 'studio.preview.sent' | translate }}</span>
           </p>
         } @else if (!todo()) {
-          @if (many()) {
+          @if (many() || pinned()) {
             <button
               type="button"
-              class="button primary wide big"
-              [attr.aria-disabled]="!picked().length"
+              class="button primary wide big send"
+              [attr.aria-disabled]="!answered()"
               (click)="send()"
             >
-              {{ 'studio.preview.send' | translate }}
+              {{
+                (pinned() && !answered() ? 'studio.preview.place' : 'studio.preview.send')
+                  | translate
+              }}
             </button>
           } @else {
             <p class="center soft small">{{ 'studio.preview.press' | translate }}</p>

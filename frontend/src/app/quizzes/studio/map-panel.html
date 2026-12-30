@@ -1,0 +1,201 @@
+@let at = blockId();
+@if (ask(); as ask) {
+  <div class="ask" role="group" [attr.aria-label]="'studio.map.choose' | translate">
+    <span class="strong">{{ 'studio.map.choose' | translate }}</span>
+    <span class="seg">
+      <button
+        type="button"
+        [attr.aria-pressed]="choosing() === 'right'"
+        (click)="choosing.set('right')"
+      >
+        {{ 'studio.map.right' | translate }}
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="choosing() === 'mark'"
+        (click)="choosing.set('mark')"
+      >
+        {{ 'studio.map.mark' | translate }}
+      </button>
+    </span>
+  </div>
+  @if (ask.right; as right) {
+    <div class="answer">
+      <app-icon name="check" />
+      <strong>{{ nameOf(right) }}</strong>
+      @let kind = kindOf(right);
+      <span class="small">{{ kind.key | translate: kind }}</span>
+      <button type="button" class="button clear" (click)="clear()">
+        {{ 'studio.map.change' | translate }}
+      </button>
+    </div>
+    @if ('lat' in right) {
+      <div class="field">
+        <label [for]="'name-' + at">{{ 'studio.map.placeName' | translate }}</label>
+        <input
+          class="input place-name"
+          [id]="'name-' + at"
+          autocomplete="off"
+          [maxLength]="maxPlace"
+          [value]="right.name"
+          (input)="rename($event)"
+        />
+      </div>
+      <div class="distances">
+        <div class="field">
+          <label [for]="'full-' + at">{{ 'studio.map.full' | translate }}</label>
+          <input
+            class="input full"
+            [id]="'full-' + at"
+            inputmode="numeric"
+            [value]="ask.full"
+            [attr.aria-invalid]="wrong('full')"
+            (input)="setDistance('full', $event)"
+          />
+        </div>
+        @if (partly()) {
+          <div class="field">
+            <label [for]="'none-' + at">{{ 'studio.map.none' | translate }}</label>
+            <input
+              class="input none"
+              [id]="'none-' + at"
+              inputmode="numeric"
+              [value]="ask.none"
+              [attr.aria-invalid]="wrong('none')"
+              (input)="setDistance('none', $event)"
+            />
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="small soft">{{ 'studio.map.insideOnly' | translate }}</p>
+    }
+  }
+}
+
+@if (marking() || !ask()?.right) {
+  <div class="field">
+    <label [for]="'find-' + at">{{
+      (marking() ? 'studio.map.findMark' : 'studio.map.findRight') | translate
+    }}</label>
+    <input
+      class="input find"
+      [id]="'find-' + at"
+      autocomplete="off"
+      [placeholder]="'studio.map.findHint' | translate"
+      [value]="written()"
+      (input)="search($any($event.target).value)"
+      (keydown.enter)="$event.preventDefault(); found()?.length && take(found()![0])"
+    />
+    <ul class="found">
+      @for (hit of found() ?? []; track $index) {
+        <li>
+          <button type="button" [attr.aria-pressed]="isMarked(hit)" (click)="take(hit)">
+            <strong>{{ hit.name }}</strong>
+            @let kind = kindOf(hit, hit.within);
+            <span class="small soft">{{ kind.key | translate: kind }}</span>
+            @if (isMarked(hit)) {
+              <span class="small"
+                ><app-icon name="check" />{{ 'studio.map.marked' | translate }}</span
+              >
+            }
+          </button>
+        </li>
+      }
+    </ul>
+    <p class="small soft" role="status">
+      @if (found()?.length === 0) {
+        {{ 'studio.map.nothing' | translate }}
+      }
+    </p>
+  </div>
+}
+
+<div class="ask" role="group" [attr.aria-label]="'studio.map.press' | translate">
+  <span class="strong">{{ 'studio.map.press' | translate }}</span>
+  <span class="seg">
+    <button type="button" [attr.aria-pressed]="press() === 'area'" (click)="press.set('area')">
+      {{ 'studio.map.pressArea' | translate }}
+    </button>
+    <button type="button" [attr.aria-pressed]="press() === 'place'" (click)="press.set('place')">
+      {{ 'studio.map.pressPlace' | translate }}
+    </button>
+  </span>
+</div>
+
+<div class="map">
+  <app-map
+    use="press"
+    [map]="shown()"
+    [right]="ask()?.right ?? null"
+    (pressed)="pressed($event)"
+    (moved)="moved($event)"
+  />
+</div>
+
+@if (marks().length) {
+  <div class="marks">
+    <p class="label">{{ 'studio.map.marks' | translate }}</p>
+    <ul>
+      @for (mark of marks(); track $index) {
+        <li>
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-label]="'studio.map.unmark' | translate: { name: nameOf(mark) }"
+            (click)="unmark($index)"
+          >
+            {{ nameOf(mark) }}<app-icon name="cross" />
+          </button>
+        </li>
+      }
+    </ul>
+    <p class="small soft marks-say">{{ 'studio.map.marksSay' | translate }}</p>
+  </div>
+}
+
+<div class="field">
+  <label [for]="'part-' + at">{{ 'studio.map.shows' | translate }}</label>
+  <select class="input part" [id]="'part-' + at" (change)="show($event)">
+    @if (part() === 'own') {
+      <option value="own" selected>{{ 'studio.map.part.own' | translate }}</option>
+    }
+    @for (other of parts; track other.id) {
+      <option [value]="other.id" [selected]="part() === other.id">
+        {{ other.name | translate }}
+      </option>
+    }
+    <optgroup [label]="'studio.map.part.country' | translate">
+      @for (country of sorted(); track country.id) {
+        <option [value]="'c:' + country.id" [selected]="part() === 'c:' + country.id">
+          {{ country.name }}
+        </option>
+      }
+    </optgroup>
+  </select>
+  <p class="small soft">{{ 'studio.map.orMove' | translate }}</p>
+</div>
+
+@if (state() === 'failed') {
+  <p class="banner error" role="alert">
+    <app-icon name="alert" /><span>{{ 'studio.map.failed' | translate }}</span>
+  </p>
+  <button type="button" class="button retry" (click)="retry()">
+    {{ 'errors.retry' | translate }}
+  </button>
+}
+<div class="drawn">
+  <p class="label" [id]="'draw-' + at">{{ 'studio.map.draw' | translate }}</p>
+  <div class="chips" role="group" [attr.aria-labelledby]="'draw-' + at">
+    @for (layer of layers(); track layer.id) {
+      @let on = settings().layers.includes(layer.id);
+      <button type="button" class="chip" [attr.aria-pressed]="on" (click)="toggle(layer.id)">
+        <span class="box"><app-icon name="check" /></span>{{ layer.name | translate }}
+      </button>
+    }
+  </div>
+  <p class="small soft">{{ 'studio.map.seen' | translate }}</p>
+  @if (secret(); as key) {
+    <p class="small soft secret">{{ key | translate }}</p>
+  }
+</div>

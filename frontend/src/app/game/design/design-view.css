@@ -108,5 +108,18 @@ app-map {
   display: flex;
   flex-direction: column;
   grid-column: 1 / -1;
-  height: clamp(15rem, 50dvh, 36rem);
+  /* Less where answers follow: --map-room is what they leave. */
+  height: min(var(--map-room, 100dvh), clamp(15rem, 50dvh, 36rem));
+  min-height: 9rem;
+}
+/* Closer together under a map. The whole card is pressed. */
+.dp:has(.d-map) .da {
+  gap: var(--space-2);
+}
+.dp:has(.d-map) button.d-press {
+  min-height: 0;
+}
+.dp:has(.d-map) .dc {
+  min-height: var(--size-target);
+  padding-block: var(--space-2) var(--space-4);
 }

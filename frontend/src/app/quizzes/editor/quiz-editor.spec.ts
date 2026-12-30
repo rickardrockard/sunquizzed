@@ -1913,7 +1913,7 @@ describe('When the login ends while a quiz is edited', () => {
 });
 
 describe('A question answered with a pin', () => {
-  it('is listed with its text, and no options to tick', async () => {
+  it('is listed with its text, and the place that is right', async () => {
     const design = {
       rows: [
         [
@@ -1926,7 +1926,7 @@ describe('A question answered with a pin', () => {
           },
         ],
       ],
-      asks: [{ id: 'k', do: 'pin', blocks: ['m'], right: { lat: 59.9, lon: 10.7 } }],
+      asks: [{ id: 'k', do: 'pin', blocks: ['m'], right: { lat: 59.9, lon: 10.7, name: 'Oslo' } }],
     };
     await startWith(questionTypes, {
       id: 'p',
@@ -1938,7 +1938,10 @@ describe('A question answered with a pin', () => {
       design,
     });
     expect(questionTexts()).toContain('Var ligger Oslo?');
-    expect(page.querySelectorAll('.questions app-question-summary li')).toHaveLength(0);
+    expect(shownAnswers(page.querySelector('.questions')!)).toEqual([
+      `Oslo (${editorTexts.editor.correct})`,
+    ]);
+    expect(page.querySelector('.questions app-answer-mark')).toBeNull();
   });
 });
 
