@@ -14,17 +14,15 @@ POST   G/finish                          204 host
 DELETE G/players/{playerId}              204 host, also if already gone
 ```
 
-**Identity.** A random token alone proves who is host or player. Send it as header `Game-Token`, never in a URL. Join address: `/play/{pin}`.
+**Identity.** A random token proves host or player. Send it as header `Game-Token`, never in a URL. Join: `/play/{pin}`.
 
 ## Connection
 
-WebSocket `/api/live`, ignoring sessions, STOMP 1.2, token as `passcode` in `CONNECT`, heartbeats every 5 s both ways. Clients may only subscribe to `/user/queue/game`, once per connection, and never send.
+WebSocket `/api/live`, ignoring sessions, STOMP 1.2, token as `passcode` in `CONNECT`, heartbeats every 5 s. Clients may only subscribe to `/user/queue/game`, once per connection, and never send.
 
-**Refused connections** get a STOMP `ERROR` with the code as `message`. On `game_not_found` or `player_removed`, forget the token; otherwise reconnect. A token has at most 10 connections, then `too_many_connections`: wait for a press.
+**Refused connections** get a STOMP `ERROR`, the code as `message`. On `game_not_found` or `player_removed`, forget the token; otherwise reconnect. A token has at most 10 connections, then `too_many_connections`: wait for a press. No token: 5 s; 250 per address, 400 in all; the busiest address loses its oldest.
 
 ## State
-
-Example with all fields:
 
 ```json
 {"revision":41,"role":"player","state":"QUESTION_CLOSED","quizTitle":"Huvudstäder",
@@ -41,7 +39,7 @@ Example with all fields:
  "leaderboard":[{"rank":1,"nickname":"Bo","points":1900,"gained":930}]}
 ```
 
-It comes on subscribing and on changes, always whole; ignore a lower `revision`. Fields that do not apply are left out:
+Sent on subscribing and on changes, whole; ignore a lower `revision`. Inapplicable fields are left out:
 
 - `question`: all, until the next opens or the game finishes. In it:
   - `playback`: always, also without media; the quiz's setting
@@ -59,15 +57,15 @@ It comes on subscribing and on changes, always whole; ignore a lower `revision`.
 
 `LOBBY → QUESTION_READING → QUESTION_OPEN → QUESTION_CLOSED → LEADERBOARD → QUESTION_READING`; the last question goes from closed to `FINISHED`. `advance` takes the step after the state it names, or gives `game_moved_on`. `finish` works in any state; an open question then gives no points.
 
-**Reading** lasts `readingTimeSeconds`, skipped at 0 and with the timing `none`. Only time ends it: `advance` naming it gives `game_moved_on`.
+**Reading** lasts `readingTimeSeconds`, skipped at 0 and with `none`. Only time ends it: `advance` naming it gives `game_moved_on`.
 
 **Closing.** A question closes when the host advances, 1 s after any time limit, or when `received` equals `expected`, not 0. Only players still in the game count. `expected` counts `playing` players who are connected or have answered, but with `none` all `playing`, as phones sleep. Players count as connected for 10 s after joining and after losing their last connection.
 
-**Rulings** (ADR 0015) are taken for the current question from `QUESTION_OPEN` to `LEADERBOARD`, 1-200 at a time, otherwise `game_moved_on`. The last one for a `key` counts, also against `accepted`, and changes points at once. Unknown keys are ignored. `advance` from `QUESTION_CLOSED` gives `answers_waiting` while a group lacks `correct`; `finish` works. `accepted` in `solution` follows the rulings.
+**Rulings** (ADR 0015) are taken for the current question from `QUESTION_OPEN` to `LEADERBOARD`, 1-200 at a time, otherwise `game_moved_on`. The last per `key` counts, also against `accepted`, changing points at once. Unknown keys are ignored. `advance` from `QUESTION_CLOSED` gives `answers_waiting` while a group lacks `correct`; `finish` works. `accepted` in `solution` follows the rulings.
 
 ## Answers
 
-They are final, and timed on arrival, also if judged later. A `choice` answer is `selected`: one or more option ids, each once, only one unless `multiple`. A `free-text` answer is `text`, 1-100 characters, trimmed, NFC, runs of spaces made one, not all invisible. A `pairing` answer is `pairs`, `{"3f0a...":"9c1e..."}`: every left id, each with a right id of its own. Checks run in this order:
+Final, and timed on arrival. A `choice` answer is `selected`: one or more option ids, each once, only one unless `multiple`. A `free-text` answer is `text`, 1-100 characters, trimmed, NFC, runs of spaces made one, not all invisible. A `pairing` answer is `pairs`, `{"3f0a...":"9c1e..."}`: every left id, each with a right id of its own. Checks run in this order:
 
 1. The same answer, for text also in another case, is stored for that question: 204 in any state, for retries
 2. Another one is stored: `already_answered`
@@ -76,7 +74,7 @@ They are final, and timed on arrival, also if judged later. A `choice` answer is
 
 ## Joining
 
-Nicknames are trimmed, NFC, 1-20 characters, not all invisible, without marks that change the direction of text (Bidi_Control), unique ignoring case. At most 200 players, and 1000 joins in all. Joining late, `playing` is false until the next question.
+Nicknames lose needless invisible characters, then: trimmed, spaces single, NFC, 1-20 characters, not invisible, no Bidi_Control, unique ignoring case. 200 players, 1000 joins in all, not counting those removed unconnected; 240 new per address and minute. Unconnected after 30 s: forgotten, token too. Joining late, `playing` is false until the next question.
 
 `joinId` is a random UUID from the client, kept secret and checked first: the same one again gives the same token, or `player_removed`. `asAccount` joins as the account or gives `login_required`; without it, as a guest. An account already in the game gets its token. Else a guest with this `joinId` gets the account.
 
@@ -86,4 +84,4 @@ ADR 0021. A question that was being read or open is asked again: the game is bac
 
 ## Endings
 
-A game copies the quiz. It ends 30 minutes after the host was last connected, or after 24 hours. Finished ones: ADR 0020.
+A game copies the quiz, and ends 30 minutes after the host was last connected, or after 24 hours. Finished ones: ADR 0020.

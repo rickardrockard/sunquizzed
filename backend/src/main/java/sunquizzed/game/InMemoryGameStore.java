@@ -30,6 +30,11 @@ class InMemoryGameStore implements GameStore {
 	}
 
 	@Override
+	public void removeTokens(Participant participant) {
+		participant.tokens.forEach(tokens::remove);
+	}
+
+	@Override
 	public Optional<Game> findByPin(String pin) {
 		return Optional.ofNullable(games.get(pin));
 	}

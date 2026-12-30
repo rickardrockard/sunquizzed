@@ -43,6 +43,8 @@ public final class Asks {
 	static final int MAX_BLOCKS = 30;
 	static final int MAX_ASKS = 4;
 	static final int MAX_PARTS = 250;
+	/** On all maps of a question together, those that a set stands for too. */
+	static final int MAX_MARKS = 500;
 	static final int MAX_MINUS = 2000;
 	static final int MAX_STEPS = 8;
 	static final int MAX_STEP_POINTS = 2000;
@@ -183,6 +185,25 @@ public final class Asks {
 				}
 			}
 		});
+		return shown;
+	}
+
+	/**
+	 * An answer as players see it while the question is open: by the names that the marks then
+	 * have, see {@link MapBlock#hiddenId}. The answers of other asks are as they are.
+	 */
+	public JsonNode shownAnswer(JsonNode design, JsonNode answer) {
+		if (answer == null) {
+			return null;
+		}
+		Map<String, JsonNode> content = content(design);
+		ObjectNode shown = (ObjectNode) answer.deepCopy();
+		for (JsonNode ask : design.path("asks")) {
+			String id = ask.path("id").asString();
+			if (shown.has(id)) {
+				shown.set(id, kind(ask).shownAnswer(ask, content, shown.get(id)));
+			}
+		}
 		return shown;
 	}
 
@@ -570,7 +591,19 @@ public final class Asks {
 			if (errors.isEmpty() && parts(design) > MAX_PARTS) {
 				errors.add(FieldError.tooMany("/design/asks", MAX_PARTS));
 			}
+			if (errors.isEmpty() && marks(design) > MAX_MARKS) {
+				errors.add(FieldError.tooMany("/design/rows", MAX_MARKS));
+			}
 		}
+	}
+
+	/** How many marks a checked design has on its maps, as a game holds them. */
+	private int marks(JsonNode design) {
+		return blocksOf((ObjectNode) design).values()
+				.stream()
+				.filter(block -> block.path("block").asString("").equals("map"))
+				.mapToInt(block -> blocks.get("map").expanded(block).path("marks").size())
+				.sum();
 	}
 
 	/** A step as sent: a whole number from 2 to {@link #MAX_STEPS}. */

@@ -12,6 +12,13 @@ Safer defaults:
 - A role of your PostgreSQL that has nothing to do with the app can no longer connect to its databases.
 - With Docker Compose, an `http` `PUBLIC_URL` that is not an address of this computer or a home network now needs passwords of your own too, as an `https` one does.
 
+Limits for size and connections:
+
+- A question has a largest size, 128 kB, and a quiz 2 MB, far above what quizzes usually need. A larger one that is stored already can be read, made smaller and deleted, but not played.
+- The games that run at the same time have a largest size together.
+- A player whose phone has not connected within 30 seconds gives the place back and can join again. One address can add 240 new players a minute, which a school class is well within.
+- Invisible characters are taken out of nicknames.
+
 **Docker Compose:** upgrade as usual.
 
 **Without Compose, or on Unraid:** upgrade as usual, with its `keycloak-update` line. Then, once:
