@@ -100,3 +100,13 @@ app-media-image {
 .dp .dc .d-picture {
   --media-height: 6rem;
 }
+app-map {
+  flex: 1 1 auto;
+}
+/* A hidden map keeps the room of one. */
+.dp .d-map {
+  display: flex;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  height: clamp(15rem, 50dvh, 36rem);
+}

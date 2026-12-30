@@ -50,6 +50,7 @@ const LONG = 125;
               [design]="design"
               [solution]="solution()"
               [counts]="counts()"
+              [given]="given()"
               [total]="state.answers?.received ?? 0"
             />
           }
@@ -305,6 +306,7 @@ export class HostQuestion {
   protected readonly counts = computed(
     () => this.session.state()!.answers?.counts as DesignCounts | undefined,
   );
+  protected readonly given = computed(() => this.session.state()!.answers?.given);
   protected readonly board = computed(() => liveBoard(this.question().input?.block ?? ''));
   protected readonly inputs = computed(() => {
     const state = this.session.state()!;

@@ -1,0 +1,17 @@
+{
+  "map": {
+    "loading": "Getting the map…",
+    "failed": "The map could not be fetched.",
+    "closer": "Closer",
+    "farther": "Farther away",
+    "all": "Show all",
+    "still": "Map",
+    "look": "Map. The arrow keys move it, plus and minus zoom.",
+    "press": "Map. The arrow keys move it, plus and minus zoom, Enter picks the middle.",
+    "pin": "Map. Press where you want your pin, or move it with the arrow keys. Enter comes closer, plus and minus zoom.",
+    "right": "Right answer: {{name}}",
+    "away": "Your pin is {{distance}} km away.",
+    "hits": "{{right}} of {{count}} were right",
+    "placeFirst": "Place your pin on the map"
+  }
+}

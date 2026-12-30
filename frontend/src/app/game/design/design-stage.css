@@ -45,6 +45,7 @@
 .ds .dc app-answer-mark {
   font-size: 0.8em;
 }
+.ds .di.d-map,
 .ds .di:has(.d-picture):not(.dc) {
   display: flex;
   flex: 1 1 0;
@@ -81,6 +82,10 @@
   .ds .da,
   .ds .di:has(.d-picture):not(.dc) {
     flex: none;
+  }
+  .ds .di.d-map {
+    flex: none;
+    height: 18rem;
   }
   .ds .da:has(.dc) {
     flex: none;
