@@ -130,3 +130,8 @@ h4 {
 ul.chips:empty {
   display: none;
 }
+
+/* The two labels wrap inside their halves instead of leaving the pill. */
+.mode .seg {
+  flex-wrap: nowrap;
+}
