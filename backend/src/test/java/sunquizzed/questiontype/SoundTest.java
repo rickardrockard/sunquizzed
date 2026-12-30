@@ -3,12 +3,15 @@ package sunquizzed.questiontype;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.core.io.ClassPathResource;
 
 import sunquizzed.error.FieldError;
 import tools.jackson.databind.JsonNode;
@@ -141,5 +144,21 @@ class SoundTest {
 		assertThat(errors).extracting(FieldError::pointer, FieldError::code)
 				.contains(tuple("/design/rows/0/0/blocks/0/kind", "invalid"),
 						tuple("/design/rows/0/0/blocks/0/parts", "invalid"));
+	}
+
+	/** The migration that adds the built-in type holds the layout and key that the app would make. */
+	@Test
+	void theBuiltInTypeIsStoredAsTheAppWould() throws IOException {
+		var layout = asks.layout(json("""
+				{"rows":[[{"id":"a","blocks":[{"id":"t","block":"text"}]}],
+				  [{"id":"b","blocks":[{"id":"s","block":"media","kind":"sound"}]}],
+				  [{"id":"c","blocks":[{"id":"f","block":"field"}]}]],
+				 "asks":[{"id":"k","do":"type","blocks":["f"]}]}"""), errors);
+
+		assertThat(errors).isEmpty();
+		try (var in = new ClassPathResource("db/migration/V26__add_listen_and_answer_type.sql").getInputStream()) {
+			assertThat(new String(in.readAllBytes(), StandardCharsets.UTF_8))
+					.contains("'" + layout.design() + "'", "'" + layout.key() + "'");
+		}
 	}
 }

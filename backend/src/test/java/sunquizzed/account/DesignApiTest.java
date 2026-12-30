@@ -242,7 +242,7 @@ class DesignApiTest extends AccountTest {
 		assertThat(types).extracting(type -> type.path("name").asString()).containsExactly("True or false",
 				"Pick the right answer", "Pick the right picture", "Picture beside the answers", "Pin on the map",
 				"Name on the map", "Write the answer", "Place on a scale", "Clues", "Make pairs",
-				"Sort into groups");
+				"Sort into groups", "Listen and answer");
 		assertThat(types.getFirst().path("id").asString()).isEqualTo(TRUE_OR_FALSE);
 		for (JsonNode type : types) {
 			var found = json(make(anna, "Again", type.path("design").toString()), 200);
