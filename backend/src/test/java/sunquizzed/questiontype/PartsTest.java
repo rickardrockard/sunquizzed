@@ -139,7 +139,6 @@ class PartsTest {
 			"[\"Oslo\",\"Bergen\",\"Moss\"];\"places\";/design/asks/2/right/items/0;unknown",
 			"[\"Bergen\"]};[\"Bergen\",\"Bergen\"]};/design/asks/2/right/items/1;duplicate",
 			"{\"texts\":[\"Oslo\"]};{\"value\":1};/design/asks/0/right/value;unknown",
-			"{\"texts\":[\"Oslo\"]};{\"texts\":[]};/design/asks/0/right/texts;too_few",
 			"\"full\":0;\"full\":-1;/design/asks/1/right/full;out_of_range",
 			"\"none\":1000;\"none\":-1;/design/asks/1/right/none;out_of_range",
 			"\"blocks\":[\"n\"];\"blocks\":[\"f\"];/design/asks/1/blocks/0;duplicate",

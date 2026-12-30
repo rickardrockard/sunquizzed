@@ -135,14 +135,16 @@ class DesignApiTest extends AccountTest {
 	}
 
 	@Test
-	void aFileInADesignIsAnOwnPictureThatStaysAsLongAsTheQuiz() {
+	void aFileInADesignIsAnOwnOneThatStaysAsLongAsTheQuiz() {
 		String picture = upload(anna, Samples.photo());
 		String bos = upload(loggedIn("bo"), Samples.photo());
 		String sound = upload(anna, resource("sound.mp3"));
 		String quiz = quiz(anna);
 		String pointer = "/design/rows/1/0/blocks/0/file";
 		assertFault(add(anna, quiz, 1, question(UUID.randomUUID().toString(), design(bos))), pointer, "unknown");
-		assertFault(add(anna, quiz, 1, question(UUID.randomUUID().toString(), design(sound))), pointer, "invalid");
+		String parts = design(picture).replace("\"block\":\"media\",", "\"block\":\"media\",\"parts\":[],");
+		assertFault(add(anna, quiz, 1, question(UUID.randomUUID().toString(), parts)),
+				"/design/rows/1/0/blocks/0/parts", "invalid");
 
 		var added = json(add(anna, quiz, 1, question(UUID.randomUUID().toString(), design(picture))), 201);
 
@@ -157,6 +159,27 @@ class DesignApiTest extends AccountTest {
 		assertThat(jdbc.sql("SELECT count(*) FROM media_use").query(Integer.class).single()).isZero();
 		assertThat(jdbc.sql("SELECT doomed FROM media WHERE name = ?").param(picture).query(Boolean.class)
 				.optional()).isNotEqualTo(java.util.Optional.of(false));
+	}
+
+	@Test
+	void aSoundIsStoredWithItsKindAndPartsAndMayBeReadForLong() {
+		String sound = upload(anna, resource("sound.mp3"));
+		String quiz = quiz(anna);
+		String design = design(sound).replace("\"block\":\"media\",",
+				"\"block\":\"media\",\"kind\":\"video\",\"parts\":[{\"from\":0,\"to\":1.5}],");
+		String body = question(UUID.randomUUID().toString(), design);
+		assertFault(add(anna, quiz, 1, body.replace("\"readingTimeSeconds\":3", "\"readingTimeSeconds\":301")),
+				"/readingTimeSeconds", "out_of_range");
+
+		var added = json(add(anna, quiz, 1,
+				body.replace("\"readingTimeSeconds\":3", "\"readingTimeSeconds\":300")), 201).at("/questions/0");
+
+		assertThat(added.path("readingTimeSeconds").asInt()).isEqualTo(300);
+		var block = added.at("/design/rows/1/0/blocks/0");
+		assertThat(block.path("kind").asString()).isEqualTo("sound");
+		assertThat(block.at("/parts/0/to").asDouble()).isEqualTo(1.5);
+		assertThat(block.has("width")).isFalse();
+		assertProblem(anna.change("DELETE", "/api/media/" + sound, null), 409, "Conflict", "media_in_use");
 	}
 
 	private static HttpResponse<String> make(Browser browser, String name, String design) {
