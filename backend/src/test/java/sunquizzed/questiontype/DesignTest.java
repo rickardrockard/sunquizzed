@@ -66,7 +66,7 @@ class DesignTest {
 			"\"a3\";\"A3\";/design/rows/1/1/id;invalid",
 			"\"a3\";\"0123456789012345678901234567890123456\";/design/rows/1/1/id;invalid",
 			"\"a3\";\"a2\";/design/rows/1/1/id;duplicate",
-			"\"block\":\"text\",\"text\":\"Which?\";\"block\":\"map\",\"text\":\"Which?\";/design/rows/0/0/blocks/0/block;unknown",
+			"\"block\":\"text\",\"text\":\"Which?\";\"block\":\"sound\",\"text\":\"Which?\";/design/rows/0/0/blocks/0/block;unknown",
 			"\"block\":\"text\",\"text\":\"Which?\";\"text\":\"Which?\";/design/rows/0/0/blocks/0/block;required",
 			"\"Which?\";\" \";/design/rows/0/0/blocks/0/text;required",
 			"\"text\":\"Which?\";\"text\":\"Which?\",\"file\":\"f.jpg\";/design/rows/0/0/blocks/0/file;unknown",
@@ -145,8 +145,8 @@ class DesignTest {
 
 	@Test
 	void whatIsRightIsNeverShownAndWhatIsAskedNotWhileItIsRead() {
-		JsonNode open = asks.shown(design("one"), false);
-		JsonNode reading = asks.shown(design("one"), true);
+		JsonNode open = asks.shown(design("one"), false, false);
+		JsonNode reading = asks.shown(design("one"), true, false);
 
 		assertThat(open.toString()).doesNotContain("right").contains("Three");
 		assertThat(reading.toString()).doesNotContain("right", "One", "Two", "Three").contains("Which?", "f.jpg");
@@ -155,7 +155,7 @@ class DesignTest {
 
 		String pictures = built(List.of(1), 2).replace("\"block\":\"text\",\"text\":\"T\"",
 				"\"block\":\"media\",\"file\":\"s.jpg\",\"width\":4,\"height\":3");
-		assertThat(asks.shown(json(pictures), true).at("/rows/0/0/blocks/0")).isEqualTo(
+		assertThat(asks.shown(json(pictures), true, false).at("/rows/0/0/blocks/0")).isEqualTo(
 				json("{\"id\":\"b0-0\",\"block\":\"media\",\"width\":4,\"height\":3,\"hidden\":true}"));
 		assertThat(asks.hidesAll(json(pictures))).isTrue();
 	}

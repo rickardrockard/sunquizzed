@@ -1,19 +1,33 @@
 package sunquizzed.questiontype;
 
+import static sunquizzed.questiontype.Json.array;
+import static sunquizzed.questiontype.Json.object;
+import static sunquizzed.questiontype.Json.refuseOthers;
+import static sunquizzed.questiontype.Json.string;
+
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
+import org.springframework.stereotype.Component;
+
 import sunquizzed.error.FieldError;
+import sunquizzed.error.TextChecks;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
  * A pin on a map, right in an area ({@code {"area":"BF"}}) or near a place
- * ({@code {"lat","lon","full","none"}}, in km). Not yet an {@link AskKind}, and so not known to
- * {@link Asks}: what a design with it holds waits for the contract.
+ * ({@code {"lat","lon","name","full","none"}}, in km).
  */
-class PinAsk {
+@Component
+class PinAsk implements AskKind {
+
+	static final int MIN_FULL_KM = 1;
+	static final int MAX_FULL_KM = 5_000;
+	static final int MAX_NONE_KM = 20_000;
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -23,8 +37,86 @@ class PinAsk {
 		this.outlines = outlines;
 	}
 
-	/** As {@link AskKind#checkAnswer}: the answer is {@code {"lat":42.1,"lon":23.9}}. */
-	JsonNode checkAnswer(JsonNode value, String pointer, List<FieldError> errors) {
+	@Override
+	public String name() {
+		return "pin";
+	}
+
+	@Override
+	public Set<String> fields() {
+		return Set.of("blocks", "right");
+	}
+
+	@Override
+	public void check(ObjectNode ask, String pointer, Map<String, String> blocks, boolean type,
+			List<FieldError> errors) {
+		checkMap(array(ask.get("blocks")), pointer + "/blocks", blocks, errors);
+		if (type) {
+			if (ask.hasNonNull("right")) {
+				errors.add(FieldError.invalid(pointer + "/right"));
+			}
+			return;
+		}
+		ObjectNode right = object(ask.get("right"));
+		if (right == null) {
+			errors.add(FieldError.required(pointer + "/right"));
+		}
+		else if (right.has("area")) {
+			refuseOthers(right, Set.of("area"), pointer + "/right", errors);
+			Spots.area(right, pointer + "/right", outlines, errors);
+		}
+		else {
+			refuseOthers(right, Set.of("lat", "lon", "name", "full", "none"), pointer + "/right", errors);
+			Spots.place(right, pointer + "/right", errors);
+			Double full = Spots.number(right, "full", pointer + "/right", MIN_FULL_KM, MAX_FULL_KM, errors);
+			Spots.number(right, "none", pointer + "/right", full == null ? MIN_FULL_KM : (int) Math.ceil(full),
+					MAX_NONE_KM, errors);
+		}
+	}
+
+	private static void checkMap(ArrayNode asked, String pointer, Map<String, String> blocks,
+			List<FieldError> errors) {
+		if (asked == null) {
+			errors.add(FieldError.required(pointer));
+		}
+		else if (asked.isEmpty()) {
+			errors.add(FieldError.tooFew(pointer, 1));
+		}
+		else if (asked.size() > 1) {
+			errors.add(FieldError.tooMany(pointer, 1));
+		}
+		else {
+			String id = string(asked.get(0));
+			if (TextChecks.isBlank(id)) {
+				errors.add(FieldError.required(pointer + "/0"));
+			}
+			else if (!blocks.containsKey(id)) {
+				errors.add(FieldError.unknown(pointer + "/0"));
+			}
+			else if (!blocks.get(id).equals("map")) {
+				errors.add(FieldError.invalid(pointer + "/0"));
+			}
+		}
+	}
+
+	@Override
+	public JsonNode solution(JsonNode ask, List<String> order) {
+		return ask.path("right").deepCopy();
+	}
+
+	@Override
+	public Set<String> telling(JsonNode ask) {
+		JsonNode right = ask.path("right");
+		if (!right.has("area")) {
+			return Set.of("townNames");
+		}
+		return Set.of(right.path("area").asString().indexOf('-') < 0 ? "names" : "regionNames");
+	}
+
+	/** The answer is {@code {"lat":42.1,"lon":23.9}}. */
+	@Override
+	public JsonNode checkAnswer(JsonNode ask, JsonNode value, String pointer, List<String> order,
+			List<FieldError> errors) {
 		if (value == null || value.isNull()) {
 			errors.add(FieldError.required(pointer));
 			return null;
@@ -34,12 +126,7 @@ class PinAsk {
 			return null;
 		}
 		int faults = errors.size();
-		pin.propertyNames()
-				.stream()
-				.filter(name -> !Set.of("lat", "lon").contains(name))
-				.findFirst()
-				.ifPresent(name -> errors.add(
-						FieldError.unknown(pointer + "/" + name.replace("~", "~0").replace("/", "~1"))));
+		refuseOthers(pin, Set.of("lat", "lon"), pointer, errors);
 		double lat = degrees(pin.get("lat"), pointer + "/lat", 90, errors);
 		double lon = degrees(pin.get("lon"), pointer + "/lon", 180, errors);
 		return errors.size() > faults ? null
@@ -67,13 +154,9 @@ class PinAsk {
 		return 0;
 	}
 
-	/**
-	 * As {@link AskKind#share}.
-	 *
-	 * @param right of the ask
-	 * @param answer from {@link #checkAnswer}
-	 */
-	double share(JsonNode right, JsonNode answer) {
+	@Override
+	public double share(JsonNode ask, JsonNode answer) {
+		JsonNode right = ask.path("right");
 		double lat = answer.path("lat").asDouble();
 		double lon = answer.path("lon").asDouble();
 		if (right.has("area")) {

@@ -170,7 +170,9 @@ class QuizApiTest extends PostgresTest {
 				 {"id":"4b96e3d8-0f52-47ac-a6c1-e83b7d15f9a0","name":"Pick the right picture","own":false,"hidden":false,
 				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"media"},{"id":"b3","block":"media"},{"id":"b4","block":"media"},{"id":"b5","block":"media"}]}]],"asks":[{"id":"k1","do":"click","blocks":["b2","b3","b4","b5"],"pick":"one"}]}},
 				 {"id":"f05a7c26-91de-4b38-b4f7-52d8c06e3a19","name":"Picture beside the answers","own":false,"hidden":false,
-				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"media"}]},{"id":"a3","blocks":[{"id":"b3","block":"text"},{"id":"b4","block":"text"},{"id":"b5","block":"text"}]}]],"asks":[{"id":"k1","do":"click","blocks":["b3","b4","b5"],"pick":"one"}]}}]}"""));
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"media"}]},{"id":"a3","blocks":[{"id":"b3","block":"text"},{"id":"b4","block":"text"},{"id":"b5","block":"text"}]}]],"asks":[{"id":"k1","do":"click","blocks":["b3","b4","b5"],"pick":"one"}]}},
+				 {"id":"6bb34e90-1363-486d-a292-ede9e9421bfa","name":"Pin on the map","own":false,"hidden":false,
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"map","view":{"west":-180.0,"south":-60.0,"east":180.0,"north":80.0},"layers":["borders"]}]}]],"asks":[{"id":"k1","do":"pin","blocks":["b2"]}]}}]}"""));
 	}
 
 	@Test

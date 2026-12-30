@@ -47,7 +47,12 @@ record GameState(long revision, String role, Phase state, String quizTitle, int 
 	}
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Answers(int received, int expected, Map<String, ?> counts, List<Group> groups) {
+	record Answers(int received, int expected, Map<String, ?> counts, Map<String, List<Given>> given,
+			List<Group> groups) {
+	}
+
+	/** One player's answer to an ask of a design, and how right it was. */
+	record Given(JsonNode answer, String nickname, double share) {
 	}
 
 	/** Equal answers that the host rules on as one. Without {@code correct}, they wait for that. */

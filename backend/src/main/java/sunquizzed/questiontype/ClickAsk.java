@@ -39,8 +39,8 @@ class ClickAsk implements AskKind {
 	}
 
 	@Override
-	public void check(ObjectNode ask, String pointer, Set<String> blockIds, boolean type, List<FieldError> errors) {
-		Set<String> asked = ids(array(ask.get("blocks")), pointer + "/blocks", MIN_BLOCKS, blockIds, errors);
+	public void check(ObjectNode ask, String pointer, Map<String, String> blocks, boolean type, List<FieldError> errors) {
+		Set<String> asked = ids(array(ask.get("blocks")), pointer + "/blocks", MIN_BLOCKS, blocks.keySet(), errors);
 		String pick = string(ask.get("pick"));
 		if (TextChecks.isBlank(pick)) {
 			errors.add(FieldError.required(pointer + "/pick"));

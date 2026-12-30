@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -20,6 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code countries.json} and {@code regions/<country>.json}. Each is read once, when first needed.
  * Safe to use from several threads.
  */
+@Component
 class Outlines {
 
 	/** The mean radius of the globe, in km. */
@@ -61,7 +63,8 @@ class Outlines {
 	Outlines() {
 		this(file -> {
 			try {
-				return new ClassPathResource("map/" + file).getInputStream();
+				var resource = new ClassPathResource("map/" + file);
+				return resource.exists() ? resource.getInputStream() : null;
 			}
 			catch (IOException e) {
 				throw new UncheckedIOException(e);
@@ -69,20 +72,43 @@ class Outlines {
 		});
 	}
 
-	/** @param open a file by its name, such as {@code regions/SE.json} */
+	/** @param open a file by its name, such as {@code regions/SE.json}, or null if there is none */
 	Outlines(Function<String, InputStream> open) {
 		this.open = open;
 	}
 
 	/** @param id of a country, such as {@code SE}, or of a region, such as {@code SE-M} */
 	Area area(String id) {
-		int dash = id.indexOf('-');
-		String file = dash < 0 ? "countries.json" : "regions/" + id.substring(0, dash) + ".json";
-		Area area = files.computeIfAbsent(file, this::read).get(id);
+		Area area = find(id);
 		if (area == null) {
 			throw new IllegalStateException("No such area: " + id);
 		}
 		return area;
+	}
+
+	/** Whether there is a country or region with this id, whatever the text. */
+	boolean has(String id) {
+		return find(id) != null;
+	}
+
+	/** Whether there is such a country, and it has regions. */
+	boolean hasRegions(String country) {
+		return !regions(country).isEmpty();
+	}
+
+	private Area find(String id) {
+		int dash = id.indexOf('-');
+		return (dash < 0 ? countries() : regions(id.substring(0, dash))).get(id);
+	}
+
+	private Map<String, Area> countries() {
+		return files.computeIfAbsent("countries.json", this::read);
+	}
+
+	private Map<String, Area> regions(String country) {
+		// Only a known country's id is made part of a file's name, and remembered.
+		return countries().containsKey(country) ? files.computeIfAbsent("regions/" + country + ".json", this::read)
+				: Map.of();
 	}
 
 	/** The distance along the globe. */
@@ -97,6 +123,9 @@ class Outlines {
 	private Map<String, Area> read(String file) {
 		JsonNode topology;
 		try (InputStream in = open.apply(file)) {
+			if (in == null) {
+				return Map.of();
+			}
 			topology = JSON.readTree(in);
 		}
 		catch (IOException e) {

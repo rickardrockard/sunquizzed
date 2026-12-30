@@ -43,9 +43,9 @@ class PinTest {
 
 	private double share(String right, double lat, double lon) {
 		var errors = new ArrayList<FieldError>();
-		JsonNode answer = pins.checkAnswer(json("{\"lat\":%s,\"lon\":%s}".formatted(lat, lon)), "/answer/k1", errors);
+		JsonNode answer = pins.checkAnswer(null, json("{\"lat\":%s,\"lon\":%s}".formatted(lat, lon)), "/answer/k1", List.of(), errors);
 		assertThat(errors).isEmpty();
-		return pins.share(json(right), answer);
+		return pins.share(json("{\"right\":%s}".formatted(right)), answer);
 	}
 
 	@ParameterizedTest(name = "{0}: {4}")
@@ -131,7 +131,7 @@ class PinTest {
 	void whatIsNoPositionIsAFaultInTheAnswer(String answer, String pointer, String code) {
 		var errors = new ArrayList<FieldError>();
 
-		assertThat(pins.checkAnswer(json(answer), "/answer/k1", errors)).isNull();
+		assertThat(pins.checkAnswer(null, json(answer), "/answer/k1", List.of(), errors)).isNull();
 
 		assertThat(errors).extracting(FieldError::pointer, FieldError::code).containsExactly(tuple(pointer, code));
 	}
@@ -140,8 +140,8 @@ class PinTest {
 	void theEdgesOfTheGlobeArePositionsAndFourDecimalsAreKept() {
 		var errors = new ArrayList<FieldError>();
 
-		assertThat(pins.checkAnswer(json("{\"lat\":-90,\"lon\":180}"), "/a", errors)).isNotNull();
-		assertThat(pins.checkAnswer(json("{\"lat\":42.123456,\"lon\":23.99996}"), "/a", errors))
+		assertThat(pins.checkAnswer(null, json("{\"lat\":-90,\"lon\":180}"), "/a", List.of(), errors)).isNotNull();
+		assertThat(pins.checkAnswer(null, json("{\"lat\":42.123456,\"lon\":23.99996}"), "/a", List.of(), errors))
 				.isEqualTo(json("{\"lat\":42.1235,\"lon\":24.0}"));
 		assertThat(errors).isEmpty();
 	}
