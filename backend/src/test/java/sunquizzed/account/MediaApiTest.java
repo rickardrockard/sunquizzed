@@ -43,6 +43,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import sunquizzed.Logged;
 import sunquizzed.game.LiveClient;
 import sunquizzed.media.MediaControl;
 import sunquizzed.media.Samples;
@@ -298,7 +299,9 @@ class MediaApiTest extends AccountTest {
 				.asString()
 				.contains("INFO")
 				.doesNotContain("ERROR");
-		assertThat(log.getOut()).doesNotContain("ApiException");
+		// Of the threads that answer requests: others write what has nothing to do with these.
+		assertThat(Logged.by(log.getOut(), thread -> thread.contains("-exec-"))).contains("own_storage_full")
+				.doesNotContain("ApiException");
 		var bo = loggedIn("bo");
 		uploaded(bo, sound);
 		assertThat(files(bo).path("ownUsed").asLong()).isEqualTo(sound.length);

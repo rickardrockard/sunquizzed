@@ -54,7 +54,7 @@ class UserController {
 			OwnedFiles.Totals owned = totals.getOrDefault(user.accountId(), none);
 			return new Listed(user.id(), user.username(), user.registeredAt(), user.hasAccount(),
 					user.email(), quizCounts.getOrDefault(user.accountId(), 0), owned.files(), owned.bytes(),
-					user.invitesLeft());
+					user.invitesLeft(), user.administrator());
 		}).toList());
 	}
 
@@ -64,6 +64,7 @@ class UserController {
 		List<MediaLibrary.MediaFile> owned = files.of(user.accountId());
 		return new One(user.id(), user.username(), user.registeredAt(), user.hasAccount(), user.email(),
 				users.locked(user), user.invitesLeft(),
+				user.administrator(),
 				quizzes.of(user.accountId()), owned, owned.stream().mapToLong(MediaLibrary.MediaFile::bytes).sum());
 	}
 
@@ -90,6 +91,15 @@ class UserController {
 		users.setInvites(id, body.left());
 	}
 
+	@PutMapping("/api/admin/users/{id}/administrator")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void setAdministrator(@PathVariable String id, @RequestBody Mark body) {
+		if (body.administrator() == null) {
+			throw new ValidationFailedException(List.of(FieldError.required("/administrator")));
+		}
+		users.setAdministrator(id, body.administrator());
+	}
+
 	@DeleteMapping("/api/admin/users/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void delete(@PathVariable String id) {
@@ -98,12 +108,13 @@ class UserController {
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record Listed(String id, String username, Instant registeredAt, boolean account, String email,
-			int quizzes, int files, long bytes, int invitesLeft) {
+			int quizzes, int files, long bytes, int invitesLeft,
+			boolean administrator) {
 	}
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record One(String id, String username, Instant registeredAt, boolean account, String email, boolean locked,
-			int invitesLeft,
+			int invitesLeft, boolean administrator,
 			List<OwnedQuizzes.Owned> quizzes, List<MediaLibrary.MediaFile> files, long bytes) {
 	}
 
@@ -114,5 +125,8 @@ class UserController {
 	}
 
 	record Invited(Integer left) {
+	}
+
+	record Mark(Boolean administrator) {
 	}
 }

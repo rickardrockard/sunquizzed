@@ -26,6 +26,8 @@ export interface Overview {
   /** Bytes of everyone's files, and the most there may be. */
   used: number;
   max: number;
+  /** In by one's own login, as an administrator by the account's mark. */
+  ownLogin?: boolean;
 }
 
 /** A request for an invite, or an invite: it is a request until it has a link. */
@@ -61,6 +63,7 @@ export interface User {
   bytes: number;
   /** How many more invites the user can make. */
   invitesLeft?: number;
+  administrator?: boolean;
 }
 
 export interface OwnedQuiz {
@@ -195,6 +198,10 @@ export class AdminApi {
 
   setInvites(id: string, left: number): Observable<unknown> {
     return this.http.put(`${this.userUrl(id)}/invites`, { left }, OPTIONS);
+  }
+
+  setAdministrator(id: string, administrator: boolean): Observable<unknown> {
+    return this.http.put(`${this.userUrl(id)}/administrator`, { administrator }, OPTIONS);
   }
 
   delete(id: string): Observable<unknown> {

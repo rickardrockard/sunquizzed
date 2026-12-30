@@ -26,6 +26,21 @@ class AccountRepository {
 		this.clock = clock;
 	}
 
+	/** False also if there is no such account. */
+	boolean isAdministrator(UUID id) {
+		return jdbc.sql("SELECT EXISTS (SELECT FROM account WHERE id = ? AND administrator)")
+				.param(id)
+				.query(Boolean.class)
+				.single();
+	}
+
+	/** False if this user of Keycloak has no account. */
+	boolean setAdministrator(String subject, boolean administrator) {
+		return jdbc.sql("UPDATE account SET administrator = ? WHERE subject = ?")
+				.params(administrator, subject)
+				.update() > 0;
+	}
+
 	/** Until the transaction ends, nothing else logs in as this user of Keycloak or deletes it. */
 	void lockUser(String subject) {
 		jdbc.sql("SELECT pg_advisory_xact_lock(1, hashtext(?))").param(subject).query().listOfRows();
@@ -68,12 +83,12 @@ class AccountRepository {
 	 * @param email null if there is none
 	 * @param invitesLeft how many more invites the user can make
 	 */
-	record Account(UUID id, String email, int invitesLeft) {
+	record Account(UUID id, String email, int invitesLeft, boolean administrator) {
 	}
 
 	/** An account and what it has left of its invites, at the time that is the parameter. */
 	private static final String ACCOUNT = """
-			SELECT subject, id, email, greatest(invites - (SELECT count(*) FROM invite
+			SELECT subject, id, email, administrator, greatest(invites - (SELECT count(*) FROM invite
 					WHERE account_id = account.id AND expires_at > ?), 0) AS invites_left
 			FROM account""";
 
@@ -94,7 +109,8 @@ class AccountRepository {
 	}
 
 	private static Account account(ResultSet row) throws SQLException {
-		return new Account(row.getObject("id", UUID.class), row.getString("email"), row.getInt("invites_left"));
+		return new Account(row.getObject("id", UUID.class), row.getString("email"), row.getInt("invites_left"),
+				row.getBoolean("administrator"));
 	}
 
 	/** By account: the user of Keycloak, of those of these accounts that there are. */

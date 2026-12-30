@@ -38,9 +38,10 @@ public class Users {
 	 * @param accountId null for one without an account
 	 * @param email null if there is none
 	 * @param invitesLeft how many more invites the user can make; 0 without an account
+	 * @param administrator whether the user is an administrator; false without an account
 	 */
 	public record User(String id, String username, Instant registeredAt, UUID accountId, String email,
-			int invitesLeft) {
+			int invitesLeft, boolean administrator) {
 
 		public boolean hasAccount() {
 			return accountId != null;
@@ -111,6 +112,8 @@ public class Users {
 	public String resetPassword(String id) {
 		checkId(id);
 		requireUser(id);
+		// First: should the rest fail, one rather has too few rights than too many.
+		repository.setAdministrator(id, false);
 		var password = new StringBuilder();
 		for (int i = 0; i < PASSWORD_LENGTH; i++) {
 			password.append(PASSWORD_CHARACTERS.charAt(random.nextInt(PASSWORD_CHARACTERS.length())));
@@ -145,6 +148,17 @@ public class Users {
 	}
 
 	/**
+	 * Makes the user an administrator, or takes that away. A user without an account cannot be one:
+	 * {@code user_not_found}. Keycloak is not needed.
+	 */
+	public void setAdministrator(String id, boolean administrator) {
+		checkId(id);
+		if (!repository.setAdministrator(id, administrator)) {
+			throw unknown();
+		}
+	}
+
+	/**
 	 * Deletes the user, with the account and all that it has (ADR 0010 and 0017). One with an
 	 * account can be deleted also while Keycloak does not answer (ADR 0022).
 	 */
@@ -169,12 +183,14 @@ public class Users {
 	private static User user(Keycloak.User user, AccountRepository.Account account) {
 		return new User(user.id(), user.username(), user.created().truncatedTo(ChronoUnit.SECONDS),
 				account == null ? null : account.id(), account == null ? null : account.email(),
-				account == null ? 0 : account.invitesLeft());
+				account == null ? 0 : account.invitesLeft(),
+				account != null && account.administrator());
 	}
 
 	/** An account whose user Keycloak no longer has. */
 	private static User withoutKeycloak(String id, AccountRepository.Account account) {
-		return new User(id, null, null, account.id(), account.email(), account.invitesLeft());
+		return new User(id, null, null, account.id(), account.email(), account.invitesLeft(),
+				account.administrator());
 	}
 
 	private static void checkId(String id) {

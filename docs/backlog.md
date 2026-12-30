@@ -160,9 +160,11 @@ From a tester. Ask the user after they have played.
 
 Sending an invite link by email from the app.
 
-**Users as administrators.** The user, 2026-12-30: "the ability to promote a user to admin", "without logging out and logging in as the admin account", with "a button that takes you to the admin page". Changes [ADR 0024](adr/0024-the-administrator.md); the first administrator, from the environment, stays.
+## Help in the app, and a manual
 
-Proposed: a mark on the account in the app's database, not a role in the shared Keycloak. Only the first administrator gives and takes it, and only it can reset, block or delete another administrator. Losing it works at once, also in open sessions. The log names who did what.
+The user, 2026-12-30: a help button with a dialog where something is described in more detail, and a manual beside the language button, best made when the product is nearly finished, "to not risk having dated texts scattered around"; "maybe that manual just brings in all the help texts from the help dialogs".
+
+Proposed: each help text is written once, in Swedish and English, by the choice it explains. A small question mark there opens it, and the manual shows them all by subject, so they cannot differ. A test finds a text that the manual lacks, or that nothing opens. No cursor with a question mark: a phone has none.
 
 ## Larger maps
 

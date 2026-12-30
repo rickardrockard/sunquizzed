@@ -56,7 +56,7 @@ class RegistrationController {
 			throw new ValidationFailedException(List.of(FieldError.invalid("/mode")));
 		}
 		registration.choose(mode);
-		log.info("The administrator set registration to {}", mode.code());
+		log.info("Registration was set to {}", mode.code());
 	}
 
 	record Choice(String mode) {

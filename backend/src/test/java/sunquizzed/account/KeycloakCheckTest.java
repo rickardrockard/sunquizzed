@@ -14,6 +14,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
+import sunquizzed.Logged;
+
 /** When a fault is logged, and how often: a round every {@link KeycloakCheck#RETRY}. */
 @ExtendWith(OutputCaptureExtension.class)
 class KeycloakCheckTest {
@@ -49,7 +51,7 @@ class KeycloakCheckTest {
 	}
 
 	private static int count(CapturedOutput output, String text) {
-		return output.getAll().split(text, -1).length - 1;
+		return Logged.here(output).split(text, -1).length - 1;
 	}
 
 	@Test
@@ -57,7 +59,7 @@ class KeycloakCheckTest {
 		fault = new KeycloakDiagnosis.Fault(true, "cannot be reached");
 
 		rounds(KeycloakCheck.SILENT_AFTER);
-		assertThat(output.getAll()).doesNotContain("cannot be reached");
+		assertThat(Logged.here(output)).doesNotContain("cannot be reached");
 
 		rounds(Duration.ofHours(1));
 		assertThat(count(output, "Keycloak check: cannot be reached")).isOne();
@@ -70,7 +72,7 @@ class KeycloakCheckTest {
 		fault = null;
 		rounds(Duration.ofMinutes(1));
 
-		assertThat(output.getAll()).doesNotContain("wrong secret", "right again")
+		assertThat(Logged.here(output)).doesNotContain("wrong secret", "right again")
 				.contains("all is as the app needs it");
 	}
 
