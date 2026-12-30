@@ -35,7 +35,7 @@ record GameState(long revision, String role, Phase state, String quizTitle, int 
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record Question(UUID typeId, Timing timing, Long timeLimitMillis, Long timeLeftMillis, Long readingTimeMillis,
-			Long readingTimeLeftMillis, int maxPoints,
+			Long readingTimeLeftMillis, int maxPoints, Integer step, Integer stepCount,
 			QuizCopy.Playback playback,
 			List<JsonNode> content, JsonNode input, JsonNode design) {
 	}

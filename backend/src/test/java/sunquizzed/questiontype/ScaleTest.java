@@ -148,13 +148,13 @@ class ScaleTest {
 
 	@Test
 	void neitherOrderTellsWhatIsRightUntilTheQuestionIsClosed() {
-		JsonNode open = asks.shown(json(DESIGN), false, false);
+		JsonNode open = asks.shown(json(DESIGN), false, false, 1);
 
 		assertThat(open.at("/rows/0/0/blocks").valueStream().map(block -> block.path("id").asString()))
 				.containsExactly("s", "t1", "t2", "t3");
 		assertThat(open.at("/asks/0/blocks")).isEqualTo(json("[\"t1\",\"t2\",\"t3\"]"));
 		assertThat(open.toString()).doesNotContain("right", "1969");
-		assertThat(asks.shown(json(DESIGN), false, true).at("/asks/0/blocks"))
+		assertThat(asks.shown(json(DESIGN), false, true, 1).at("/asks/0/blocks"))
 				.isEqualTo(json("[\"t3\",\"t1\",\"t2\"]"));
 		assertThat(asks.solution(json(DESIGN)).toString())
 				.isEqualTo("{\"k1\":{\"t3\":1969,\"t1\":1989,\"t2\":1999}}");

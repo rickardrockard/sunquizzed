@@ -68,14 +68,19 @@ class GameViews {
 		boolean reading = game.phase == GameState.Phase.QUESTION_READING;
 		boolean limited = current.timing() != Timing.NONE;
 		Long left = limited && game.phase == GameState.Phase.QUESTION_OPEN
-				? millisUntil(now, game.openedAt.plus(current.timeLimit()))
+				? millisUntil(now, game.stepOpenedAt.plus(current.timeLimit()))
 				: null;
+		int steps = current.steps(types);
+		// A game that was restored at rest has only been told that all were seen.
+		int step = reading ? 1 : Math.min(game.step, steps);
 		return new GameState.Question(current.typeId(), current.timing(),
 				limited ? current.timeLimit().toMillis() : null, left,
 				reading ? current.readingTime().toMillis() : null,
-				reading ? millisUntil(now, game.readingSince.plus(current.readingTime())) : null, current.maxPoints(),
+				reading ? millisUntil(now, game.readingSince.plus(current.readingTime())) : null,
+				current.maxPoints(step), steps > 1 ? step : null,
+				steps > 1 ? steps : null,
 				game.quiz.playback(), current.content(), reading ? null : current.input(),
-				current.design() == null ? null : types.asks().shown(current.design(), reading, closed));
+				current.design() == null ? null : types.asks().shown(current.design(), reading, closed, step));
 	}
 
 	private static long millisUntil(Instant now, Instant then) {

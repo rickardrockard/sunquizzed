@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -43,6 +44,8 @@ public final class Asks {
 	static final int MAX_ASKS = 4;
 	static final int MAX_PARTS = 250;
 	static final int MAX_MINUS = 2000;
+	static final int MAX_STEPS = 8;
+	static final int MAX_STEP_POINTS = 2000;
 
 	private static final Pattern ID = Pattern.compile("[a-z0-9-]{1,36}");
 
@@ -140,10 +143,10 @@ public final class Asks {
 
 	/**
 	 * The design as players and the screen may see it: never with a right answer in it, and until the
-	 * question is closed without what would tell it. While it is read, the blocks to answer with are
-	 * hidden too, but keep their room.
+	 * question is closed without what would tell it, and without anything of what comes after
+	 * {@code step}. While it is read, the blocks to answer with are hidden too, but keep their room.
 	 */
-	public JsonNode shown(JsonNode design, boolean reading, boolean closed) {
+	public JsonNode shown(JsonNode design, boolean reading, boolean closed, int step) {
 		ObjectNode shown = (ObjectNode) design.deepCopy();
 		var telling = new LinkedHashSet<String>();
 		if (!closed) {
@@ -163,8 +166,21 @@ public final class Asks {
 				block.retain(kept);
 				block.put("hidden", true);
 			}
+			else if (!closed && block.path("step").asInt(1) > step) {
+				// Not even its size.
+				block.retain(List.of("id", "block", "step"));
+				block.put("hidden", true);
+			}
 			else if (!closed) {
 				kind.conceal(block, telling);
+				// A layer still to come is only named in layerSteps.
+				if (block.get("layers") instanceof ArrayNode layers) {
+					for (int i = layers.size() - 1; i >= 0; i--) {
+						if (block.path("layerSteps").path(layers.get(i).asString()).asInt(1) > step) {
+							layers.remove(i);
+						}
+					}
+				}
 			}
 		});
 		return shown;
@@ -446,7 +462,7 @@ public final class Asks {
 			errors.add(FieldError.required("/design"));
 			return;
 		}
-		refuseOthers(design, Set.of("rows", "asks", "minus"), "/design", errors);
+		refuseOthers(design, Set.of("rows", "asks", "minus", "stepPoints"), "/design", errors);
 		checkMinus(object(design.get("minus")), errors);
 		var ids = new LinkedHashSet<String>();
 		checkRows(array(design.get("rows")), type, ids, errors);
@@ -494,11 +510,113 @@ public final class Asks {
 				}
 			}
 			checkAsked(design, used, errors);
+			checkSteps(design, type, errors);
 			// How many parts an ask has can only be told of one without faults.
 			if (errors.isEmpty() && parts(design) > MAX_PARTS) {
 				errors.add(FieldError.tooMany("/design/asks", MAX_PARTS));
 			}
 		}
+	}
+
+	/** A step as sent: a whole number from 2 to {@link #MAX_STEPS}. */
+	static void checkStep(ObjectNode value, String field, String pointer, List<FieldError> errors) {
+		Double step = Spots.number(value, field, pointer.substring(0, pointer.length() - field.length() - 1), 2,
+				MAX_STEPS, errors);
+		if (step != null && step != Math.floor(step)) {
+			errors.add(FieldError.invalid(pointer));
+		}
+	}
+
+	/**
+	 * What comes later (ADR 0029): nothing that is to answer with, something at every step, and the
+	 * points of each step after the first. A type has the steps, and no points.
+	 */
+	private void checkSteps(ObjectNode design, boolean type, List<FieldError> errors) {
+		Set<String> answeredWith = new HashSet<>(asked(design));
+		design.path("asks").forEach(ask -> ask.path("to").forEach(to -> answeredWith.add(to.asString(""))));
+		var steps = new TreeMap<Integer, String>();
+		int row = 0;
+		for (JsonNode areas : design.path("rows")) {
+			int area = 0;
+			for (JsonNode each : areas) {
+				boolean target = answeredWith.contains(each.path("id").asString(""));
+				int index = 0;
+				for (JsonNode block : each.path("blocks")) {
+					String pointer = "/design/rows/" + row + "/" + area + "/blocks/" + index;
+					if (block.hasNonNull("step")) {
+						if (target || answeredWith.contains(block.path("id").asString(""))) {
+							errors.add(FieldError.invalid(pointer + "/step"));
+						}
+						steps.putIfAbsent(block.path("step").asInt(0), pointer + "/step");
+					}
+					block.path("layerSteps").propertyNames().forEach(layer -> steps
+							.putIfAbsent(block.path("layerSteps").path(layer).asInt(0), pointer + "/layerSteps/" + layer));
+					index++;
+				}
+				area++;
+			}
+			row++;
+		}
+		int before = 1;
+		for (var step : steps.entrySet()) {
+			if (step.getKey() > before + 1) {
+				errors.add(FieldError.invalid(step.getValue()));
+			}
+			before = step.getKey();
+		}
+		if (errors.isEmpty()) {
+			checkStepPoints(design, type, before, errors);
+		}
+	}
+
+	private static void checkStepPoints(ObjectNode design, boolean type, int steps, List<FieldError> errors) {
+		ArrayNode points = array(design.get("stepPoints"));
+		String pointer = "/design/stepPoints";
+		if (points == null) {
+			if (!type && steps > 1) {
+				errors.add(FieldError.required(pointer));
+			}
+		}
+		else if (type || steps == 1) {
+			errors.add(FieldError.invalid(pointer));
+		}
+		else if (points.size() < steps - 1) {
+			errors.add(FieldError.tooFew(pointer, steps - 1));
+		}
+		else if (points.size() > steps - 1) {
+			errors.add(FieldError.tooMany(pointer, steps - 1));
+		}
+		else {
+			double before = MAX_STEP_POINTS;
+			for (int i = 0; i < points.size(); i++) {
+				Double value = Numbers.check(points.get(i), pointer + "/" + i, 0, MAX_STEP_POINTS, errors);
+				if (value != null) {
+					if (value != Math.floor(value) || value > before) {
+						errors.add(FieldError.invalid(pointer + "/" + i));
+					}
+					before = value;
+				}
+			}
+		}
+	}
+
+	/** The first step after the first may give no more than the question does. */
+	public void checkPoints(JsonNode design, int maxPoints, List<FieldError> errors) {
+		if (design.path("stepPoints").path(0).asInt(0) > maxPoints) {
+			errors.add(FieldError.invalid("/design/stepPoints/0"));
+		}
+	}
+
+	/** At how many steps a checked design comes: 1 if nothing comes later. */
+	public int steps(JsonNode design) {
+		int steps = 1;
+		for (JsonNode block : blocksOf((ObjectNode) design).values()) {
+			steps = Math.max(steps, block.path("step").asInt(1));
+			for (JsonNode layer : block.path("layerSteps")) {
+				steps = Math.max(steps, layer.asInt(1));
+			}
+		}
+		return steps;
 	}
 
 	private void checkAsked(JsonNode design, Set<String> asked, List<FieldError> errors) {
@@ -625,6 +743,12 @@ public final class Asks {
 		var fields = new LinkedHashSet<>(kind.fields());
 		fields.add("id");
 		fields.add("block");
+		if (kind.canBeLater()) {
+			fields.add("step");
+			if (block.hasNonNull("step")) {
+				checkStep(block, "step", pointer + "/step", errors);
+			}
+		}
 		refuseOthers(block, fields, pointer, errors);
 		kind.checkDesign(block, pointer, type, reader, errors);
 	}
@@ -692,6 +816,9 @@ public final class Asks {
 					String name = block.path("block").asString();
 					ObjectNode newBlock = json.createObjectNode().put("id", "").put("block", name);
 					blocks.get(name).layout(block, newBlock);
+					if (block.hasNonNull("step")) {
+						newBlock.put("step", block.path("step").asInt());
+					}
 					String empty = newBlock.size() > 2 ? null
 							: name + design.path("asks").valueStream()
 									.map(ask -> String.valueOf(Stream

@@ -38,6 +38,11 @@ interface ContentBlock {
 	 */
 	void checkDesign(ObjectNode block, String pointer, boolean type, ValueReader reader, List<FieldError> errors);
 
+	/** Whether such a block can have a {@code step}, and so come later as a clue (ADR 0029). */
+	default boolean canBeLater() {
+		return false;
+	}
+
 	/** Whether such a block is in exactly one ask. */
 	default boolean mustBeAsked() {
 		return false;

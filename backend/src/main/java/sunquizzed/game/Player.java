@@ -19,8 +19,13 @@ class Player extends Participant {
 	 * @param value in the form that equal answers share
 	 * @param elapsed from the opening of the question to the arrival of the answer
 	 * @param key what the host rules on it by, or null if the host does not rule on such answers
+	 * @param step the step at which it arrived, or null for the first
 	 */
-	record Submitted(JsonNode value, Duration elapsed, String key) {
+	record Submitted(JsonNode value, Duration elapsed, String key, Integer step) {
+
+		Submitted(JsonNode value, Duration elapsed, String key) {
+			this(value, elapsed, key, null);
+		}
 	}
 
 	/**

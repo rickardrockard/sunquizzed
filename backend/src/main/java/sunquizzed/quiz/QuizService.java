@@ -223,6 +223,9 @@ class QuizService {
 		if (designed) {
 			RequestChecks.timeAndPoints(request, errors);
 			JsonNode design = types.asks().check(request.design(), errors);
+			if (design != null && request.maxPoints() != null) {
+				types.asks().checkPoints(design, request.maxPoints(), errors);
+			}
 			ValidationFailedException.throwIfAny(errors);
 			return new NewQuestion(null, timing, request.timeLimitSeconds(), request.readingTimeSeconds(),
 					request.maxPoints(), null, design, types.asks().files(design));

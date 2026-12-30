@@ -288,6 +288,39 @@ class SavedGameTest extends PostgresTest {
 		assertThat(results.saved.getFirst().players().getFirst().answers().getFirst().tally()).isEqualTo(player.result.tally());
 	}
 
+	@Test
+	void theStepOfAnAnswerIsSavedAndARestartAsksAgainFromTheFirst() {
+		var design = Games.json("""
+				{"rows":[[{"id":"a1","blocks":[{"id":"c","block":"text","text":"Clue.","step":2},
+				  {"id":"f","block":"field"}]}]],
+				 "stepPoints":[60],
+				 "asks":[{"id":"k1","do":"type","blocks":["f"],"right":{"texts":["Oslo"]}}]}""");
+		var question = new QuizCopy.Question(null, Timing.LIMIT, 10, 0, 100, null, design);
+		var results = new Kept();
+		var first = new Instance(results);
+		Game game = first.games.create(new QuizCopy(UUID.randomUUID(), 1, "Clues", QuizCopy.Playback.HOST,
+				List.of(question)), account());
+		String anna = first.games.join(game.pin, UUID.randomUUID(), "Anna", "a");
+		first.games.advance(game.pin, game.host.token, game.phase, 0);
+		first.games.advance(game.pin, game.host.token, game.phase, 1, 1);
+		first.saver.save();
+
+		var second = first.restarted(results);
+		second.games.advance(game.pin, game.host.token, Phase.LOBBY, 0);
+		assertThat(second.game(game.pin).step).isOne();
+		assertThat(shown(second.game(game.pin), second.game(game.pin).host)).doesNotContain("Clue.");
+		second.games.advance(game.pin, game.host.token, Phase.QUESTION_OPEN, 1, 1);
+		second.games.answer(game.pin, anna, 1, Games.json("{\"k1\":\"Olso\"}"));
+		second.saver.save();
+
+		var third = second.restarted(results);
+		assertThat(shown(third.game(game.pin), third.game(game.pin).host)).contains("Clue.", "\"step\":2");
+		third.games.rule(game.pin, game.host.token, 1, List.of(new GameService.Ruling("k1", "olso", true)));
+		assertThat(third.game(game.pin).players.values().iterator().next().points).isEqualTo(60);
+		third.games.finish(game.pin, game.host.token);
+		assertThat(results.saved.getFirst().players().getFirst().points()).isEqualTo(60);
+	}
+
 	private String shown(Game game, Participant participant) {
 		game.lock.lock();
 		try {
