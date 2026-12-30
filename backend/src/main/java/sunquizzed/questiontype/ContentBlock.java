@@ -47,7 +47,6 @@ interface ContentBlock {
 	default boolean mustBeAsked() {
 		return false;
 	}
-	}
 
 	/** Adds what the layout of a type keeps of the block. A block that adds nothing is empty. */
 	default void layout(JsonNode block, ObjectNode layout) {

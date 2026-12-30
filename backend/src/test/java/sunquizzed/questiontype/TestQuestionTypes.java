@@ -12,10 +12,13 @@ public final class TestQuestionTypes {
 
 	private static final Outlines OUTLINES = new Outlines();
 
+	private static final Atlas ATLAS = new Atlas();
+
 	public static QuestionTypes create() {
+		var map = new MapBlock(OUTLINES, ATLAS);
 		return new QuestionTypes(null, JsonMapper.builder().build(),
-				List.of(new TextBlock(), new MediaBlock(), new MapBlock(OUTLINES)),
+				List.of(new TextBlock(), new MediaBlock(), map),
 				List.of(new ChoiceBlock(), new FreeTextBlock(), new PairingBlock()),
-				List.of(new ChoiceMatchBlock(), new TextMatchBlock(), new PairMatchBlock()), List.of(new ClickAsk(), new PinAsk(OUTLINES)));
+				List.of(new ChoiceMatchBlock(), new TextMatchBlock(), new PairMatchBlock()), List.of(new ClickAsk(), new PinAsk(OUTLINES), new NameAsk(map, OUTLINES, ATLAS)));
 	}
 }

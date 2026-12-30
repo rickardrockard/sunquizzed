@@ -45,10 +45,6 @@ class Atlas {
 		read("regions.json").forEach(region -> regions.add(region.get(0).asString()));
 	}
 
-	boolean hasPlace(String id) {
-		return places.containsKey(id);
-	}
-
 	boolean hasCountry(String id) {
 		return facts.has(id);
 	}

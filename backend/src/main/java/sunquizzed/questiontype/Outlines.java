@@ -94,6 +94,10 @@ class Outlines {
 		return find(id) != null;
 	}
 
+	Set<String> countryIds() {
+		return countries().keySet();
+	}
+
 	/** Whether there is a place with this id in {@code places.json}. */
 	boolean hasPlace(String id) {
 		Set<String> ids = places;

@@ -101,7 +101,7 @@ class NameAsk implements AskKind {
 			}
 			// Ids of places begin with "p", those of countries and regions do not.
 			if (!chosen.isString() || !(choices.contains(chosen.asString())
-					|| choices.contains("places") && atlas.hasPlace(chosen.asString()))) {
+					|| choices.contains("places") && outlines.hasPlace(chosen.asString()))) {
 				errors.add(FieldError.unknown(pointer + "/" + id));
 			}
 			else {

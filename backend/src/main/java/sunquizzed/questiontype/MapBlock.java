@@ -248,7 +248,7 @@ class MapBlock implements ContentBlock {
 				refuseOthers(mark, Set.of("lat", "lon", "name", "place"), at, errors);
 				Spots.place(mark, at, errors);
 				String place = string(mark.get("place"));
-				if (place != null && !atlas.hasPlace(place)) {
+				if (place != null && !outlines.hasPlace(place)) {
 					errors.add(FieldError.unknown(at + "/place"));
 				}
 			}

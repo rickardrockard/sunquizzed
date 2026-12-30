@@ -242,11 +242,11 @@ class QuizService {
 		// One kind or the other: with both or neither, nothing else is told apart.
 		if (designed == typed) {
 			errors.add(FieldError.invalid("/design"));
-			RequestChecks.timeAndPoints(request, errors);
+			RequestChecks.timeAndPoints(request, designed, errors);
 			throw new ValidationFailedException(errors);
 		}
 		if (designed) {
-			RequestChecks.timeAndPoints(request, errors);
+			RequestChecks.timeAndPoints(request, designed, errors);
 			JsonNode design = types.asks().check(request.design(), errors);
 			ValidationFailedException.throwIfAny(errors);
 			return new NewQuestion(null, timing, request.timeLimitSeconds(), request.readingTimeSeconds(),
@@ -260,7 +260,7 @@ class QuizService {
 		else if (type == null) {
 			errors.add(FieldError.unknown("/typeId"));
 		}
-		RequestChecks.timeAndPoints(request, errors);
+		RequestChecks.timeAndPoints(request, false, errors);
 		QuestionValues values = types.check(type,
 				new QuestionValues(request.content(), request.input(), request.scoring()), errors);
 		ValidationFailedException.throwIfAny(errors);
