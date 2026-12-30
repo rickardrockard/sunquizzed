@@ -79,7 +79,6 @@ Decided by the user (2026-12-30). At the same time, turn on "Private vulnerabili
 - Rare: after scrolling down in a wide window, zooming in, scrolling to the top and zooming out, the page jumps to the old place (`ui/shell.ts`).
 - The limit of 20 characters in nicknames counts one family emoji as many.
 - Restore: a port that is taken shows only after the data is restored, with a hint about Keycloak's password; and files uploaded while a backup runs come back without a row in the database, so nothing removes them.
-- "a button that cannot be used says why where it is pressed" (`quiz-layout.spec.ts:407`) failed once by chance on 2026-12-29, "Element is outside of the viewport", on a very busy machine. If it happens again, make the test steady.
 - The first download is about 495 kB, and the build fails above 505. What a player does not need before the first question goes in a lazy page.
 - Saved games: `lost-accounts.sql` does not clean `saved_game` (name and answers stay 24 hours at most); `ResultSaver.stop` still logs that results "are lost"; and after a kill within half a second of a game's end, a ruling changed at the last question does not reach the history.
 - Limits: count request bodies on all `/api` paths, not only uploads; and the README could advise a large group to register beforehand, as 60 can at the same moment from one address and then one a minute.
@@ -94,17 +93,16 @@ Decided by the user (2026-12-30). At the same time, turn on "Private vulnerabili
 - From a review, both unlikely: the registration form stays blank until a reload if the connection is lost just as it asks whether one may register (`footer.ftl`, no `catch`); and on a very slow server, where the hook of `settings-check` starts more than 5 s after its container, a safe `docker compose up` stops with Docker's own error, and works when tried again.
 - From writing the guide: `docker compose down` can give the app's network a new address, so that `TRUSTED_PROXY` is wrong and logging in fails until it is set again; a fixed subnet in `compose.yaml` would prevent it, but may collide with one that the server has. And SWAG's fail2ban can block a visitor who opens pages that need a login five times in 10 minutes, as the app answers 401; another answer to a guest would prevent it.
 - With an https `PUBLIC_URL`, logging in also works on the plain port of the local network, where passwords cross unencrypted. The guide says not to use it.
-- Choosing who proves a login, including Google. The user chose the first of these two (2026-12-30); the second stays an idea:
+- Choosing who proves a login, including Google. The user chose the first of these two (2026-12-30), after M11; the second stays an idea:
   - "Log in with Google" and the like beside the password, through Keycloak, which has this built in. To work out: the ways past nginx that it needs, invites (a first login with Google must not get past them), the link to an account that exists, and what the administrator's password reset means for such a user.
   - Another issuer (OpenID Connect) instead of Keycloak, such as Authentik, Authelia or Google alone, so that Keycloak need not run. Larger: registration, invites, password reset, unlocking and deletion use Keycloak's own pages and interface.
 - Easy to host (M10; decided by the user, 2026-12-30):
   - It is published for others to host, under the MIT license. The official guide says what the app needs of any reverse proxy and assumes no product; pages about one product are examples.
   - It runs from finished images without Docker Compose. An own PostgreSQL and Keycloak, named by environment variables, are the default. Compose stays as the quick way to get everything.
-  - Still to do: publishing images from a version tag; login with Google; a Keycloak with an address of its own. See ADR 0026.
+  - Still to do: publishing images from a version tag; after M11 (user, 2026-12-30), login with Google and a Keycloak with an address of its own. See ADR 0026.
 - `hosting/backup.sh` and `restore.sh` (all rare): neither compares `--postgres` with the app's `DB_HOST`, so a wrong name goes unnoticed if that server has the same databases; a nightly backup that runs during a restore can save a half restored database as a good one; and a restore drops a database before its dump is restored, so that after a failure only the backup is left.
 - From a review: with Compose, a restarted backend can give about 3 s of extra 502, on hosts whose DNS is slow to say no to unknown names (the one image is not affected); and if a later Keycloak leaves `bruteForceProtected` out of its answer, the log would wrongly say that the lock is off (`KeycloakDiagnosis.checkClient`).
 - **Try a quiz** (asked for by the user, 2026-12-30): the host opens a preview of a quiz that they made and plays it as a player would, alone, without a PIN and with nothing saved. Seeing the host's screen beside the player's may be part of it. Playing alone, below, needs much of the same.
-- The first run of GitHub's checks (2026-12-30) failed in `images`: Compose there does not print what the hook of `settings-check` writes, only that it failed, so the test that looks for the names in the output of `up` fails. The refusal itself works, and the log has the names.
 - Licenses and icon, before images are published:
   - `scripts/ci/image_licenses.py` passes a jar under the EPL if its header is written `EPL-2.0` in capitals or is missing, and an AGPL jar that also holds an MIT text. It does not look at the packages in the browser bundle.
   - `hosting/NOTICE` could name https://snapshot.debian.org, which keeps old versions of the packages. Whether pointing to others' servers for the source of the GPL parts is enough is not beyond doubt.
@@ -139,7 +137,7 @@ A host designs a question type in a studio:
 
 **What fits today** (ADR 0002, 0006): types are data, hosts run no code, and quizzes refer to types that never change. **What does not:** a type is a list of content, then one input, whose kind decides the scoring; options and pairs are parts of that input, and hold only text. The studio needs a model of its own: areas, blocks with ids, actions on blocks, and rules about them. That is an architecture decision, made and tried first.
 
-**Milestones, proposed by the lead, not decided.** The studio comes first, small but whole; each later one adds parts that work together with all the others:
+**Milestones** (order agreed with the user, 2026-12-30; the first is M11, with "Try a quiz" above; the design and a prototype are shown to the user before building). The studio comes first, small but whole; each later one adds parts that work together with all the others:
 
 1. **The studio** with areas, text and images, clicking, and the rule "these blocks are right". Preview for phone and big screen.
 2. **Dragging** blocks to other blocks or areas, and typing, with their rules.
