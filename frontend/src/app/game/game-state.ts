@@ -81,7 +81,15 @@ export interface GameState {
   answer?: unknown;
   /** With several parts: what is filled in and not sent, as the server has it. */
   draft?: unknown;
-  result?: { share: number; points: number; right?: number; wrong?: number; missed?: number };
+  result?: {
+    share: number;
+    points: number;
+    right?: number;
+    wrong?: number;
+    missed?: number;
+    /** With several parts: how right each is, by ask and then by block. */
+    shares?: Record<string, Record<string, number>>;
+  };
   answers?: {
     received: number;
     expected: number;

@@ -13,7 +13,6 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Icon } from '../ui/icon';
-import { sizeWatcher } from '../ui/resize';
 import { distance, measured, ranks, ruler, spread, written } from './ruler';
 import { Places, ScaleBlock, ScaleClosed, ScaleRule, ScaleThing } from './scale';
 import { useScaleTexts } from './texts';
@@ -32,14 +31,15 @@ interface Drag {
 /**
  * A scale standing upright, with the names beside it: a player's phone, and the history. Things are
  * placed by a press on the line, by dragging, by minus and plus, or with the arrow keys. Once
- * closed, it shows where the player's own are and where the right ones are.
+ * closed, it shows where the player's own are and where the right ones are. It is never squeezed:
+ * the page around it scrolls, with the thing to place staying at its top.
  */
 @Component({
   selector: 'app-scale-line',
   imports: [Icon, ThingName, TranslatePipe],
   templateUrl: './scale-line.html',
   styleUrl: './scale-line.css',
-  host: { '[class.closed]': '!!closed()' },
+  host: { '[class.closed]': '!!closed()', '(window:resize)': 'measure()' },
 })
 export class ScaleLine {
   readonly scale = input.required<ScaleBlock>();
@@ -54,7 +54,7 @@ export class ScaleLine {
   readonly moved = output<Places>();
 
   private readonly translate = inject(TranslateService);
-  private readonly area = viewChild.required<ElementRef<HTMLElement>>('area');
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly line = viewChild.required<ElementRef<HTMLElement>>('line');
 
   private readonly current = linkedSignal<Places>(() => this.places() ?? {});
@@ -63,8 +63,9 @@ export class ScaleLine {
   /** The one that minus and plus move. */
   private readonly last = signal<string | null>(null);
   private readonly skipped = signal(0);
-  /** The room that there is for the line, and the size of the text, in pixels. */
+  /** The least height of the line, by the window, and the size of the text, in pixels. */
   private readonly room = signal(0);
+  private width = -1;
   private readonly em = signal(16);
   protected readonly said = signal('');
   private drag: Drag | null = null;
@@ -151,7 +152,7 @@ export class ScaleLine {
               : '',
           exact,
           good: share === undefined ? (exact ? true : null) : share > 0,
-          points: closed?.points?.[thing.id],
+          points: closed?.points?.[thing.id] || undefined,
           rank: rights[thing.id],
           yourRank: yours[thing.id],
           label: 0,
@@ -176,17 +177,28 @@ export class ScaleLine {
 
   constructor() {
     useScaleTexts();
-    const measure = () => {
-      this.room.set(this.area().nativeElement.clientHeight);
-      const size = parseFloat(getComputedStyle(this.area().nativeElement).fontSize);
-      this.em.set(size || 16);
-    };
-    const watch = sizeWatcher(measure);
-    afterNextRender(() => {
-      watch(this.area().nativeElement);
-      measure();
-    });
+    afterNextRender(() => this.measure());
     inject(DestroyRef).onDestroy(() => (this.drag = null));
+  }
+
+  protected measure(): void {
+    const em = parseFloat(getComputedStyle(this.host).fontSize) || 16;
+    this.em.set(em);
+    // Not for a window that only gets lower, as when a phone's address bar comes back: the line
+    // must not change under a finger.
+    if (innerWidth !== this.width) {
+      this.width = innerWidth;
+      this.room.set(Math.max(16 * em, Math.min(innerHeight / 2, 36 * em)));
+    }
+  }
+
+  /** The box that scrolls around the scale. */
+  private scroller(): Element | null {
+    let box = this.host.parentElement;
+    while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) {
+      box = box.parentElement;
+    }
+    return box;
   }
 
   private text(value: number): string {
@@ -265,7 +277,8 @@ export class ScaleLine {
 
   /** A press on a thing takes it up, or puts it down again. */
   private pick(id: string): void {
-    if (this.locked()) {
+    // Once closed, a press shows how far the right place is from one's own.
+    if (this.locked() && !this.closed()) {
       return;
     }
     this.picked.update((picked) => (picked === id ? null : id));
@@ -341,6 +354,9 @@ export class ScaleLine {
       return;
     }
     event.preventDefault();
+    const thing = event.currentTarget as HTMLElement;
+    // Once it has its new place.
+    setTimeout(() => thing.scrollIntoView?.({ block: 'nearest' }));
     this.set(id, next);
     this.last.set(id);
     this.picked.set(null);
@@ -348,7 +364,7 @@ export class ScaleLine {
   }
 
   protected down(event: PointerEvent, id: string): void {
-    if (event.button || this.locked()) {
+    if (event.button || (this.locked() && !this.closed())) {
       return;
     }
     this.drag = {
@@ -359,6 +375,13 @@ export class ScaleLine {
       moving: false,
       before: this.current()[id],
     };
+  }
+
+  /** A finger that drags a thing does not also scroll, or set a scroll going. */
+  protected hold(event: Event): void {
+    if (this.drag && !this.closed()) {
+      event.preventDefault();
+    }
   }
 
   protected move(event: PointerEvent): void {
@@ -376,16 +399,19 @@ export class ScaleLine {
       (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
       this.picked.set(drag.id);
     }
-    const area = this.area().nativeElement;
-    const box = area.getBoundingClientRect();
-    // Held near an edge, the line scrolls on.
-    if (event.clientY > box.bottom - 24) {
-      area.scrollTop += 12;
-    } else if (event.clientY < box.top + 24 && this.current()[drag.id] !== undefined) {
-      area.scrollTop -= 12;
+    // Where the line is seen: under what stays at the top.
+    const top = this.host.querySelector('.panel')!.getBoundingClientRect().bottom;
+    const scroller = this.scroller();
+    const bottom = scroller?.getBoundingClientRect().bottom ?? innerHeight;
+    const placed = this.current()[drag.id] !== undefined;
+    // Held near an edge, the page scrolls on.
+    if (event.clientY > bottom - 24) {
+      scroller?.scrollBy?.(0, 12);
+    } else if (event.clientY < top + 24 && placed) {
+      scroller?.scrollBy?.(0, -12);
     }
     // Not yet over the line, a thing that was not placed stays so.
-    if (event.clientY >= box.top || this.current()[drag.id] !== undefined) {
+    if (event.clientY >= top || placed) {
       this.set(drag.id, this.ruler().at(this.positionOf(event.clientY)));
     }
   }

@@ -16,6 +16,7 @@
             (pointermove)="move($event)"
             (pointerup)="up($event)"
             (pointercancel)="up($event)"
+            (touchmove)="hold($event)"
           >
             <app-thing-name [thing]="thing" [number]="number(thing)" />
           </button>
@@ -93,7 +94,7 @@
 } @else if (scale().unit) {
   <p class="end soft">{{ scale().unit }}</p>
 }
-<div #area class="area">
+<div class="area">
   <!-- A pointer's way to place; the keyboard has the things themselves. -->
   <div
     #line
@@ -172,6 +173,7 @@
         (pointermove)="move($event)"
         (pointerup)="up($event)"
         (pointercancel)="up($event)"
+        (touchmove)="hold($event)"
       >
         <app-thing-name [thing]="mark.thing" [number]="mark.number" />
         @if (!closed()) {

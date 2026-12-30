@@ -8,6 +8,7 @@
     "tally": "{{right}} right, {{wrong}} wrong, {{missed}} missed",
     "nameFirst": "Name what is marked",
     "typeFirst": "Write your answer",
+    "placeFirst": "Place it on the line",
     "answer": "Your answer",
     "pick": "Write and choose",
     "more": "Write one more letter…",

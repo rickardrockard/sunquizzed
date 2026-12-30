@@ -18,6 +18,8 @@ export interface ScaleThing {
   file?: string;
   width?: number;
   height?: number;
+  /** Not shown yet, while the question is read. */
+  hidden?: boolean;
 }
 
 /** Where things are, by their ids. With words, 0 is `low` and 1 is `high`. */

@@ -2,8 +2,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  height: 100%;
-  min-height: 22rem;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -16,6 +14,10 @@
   height: var(--size-target);
 }
 .panel {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-paper);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -55,9 +57,6 @@
 }
 .area {
   position: relative;
-  flex: 1;
-  min-height: 8rem;
-  overflow: hidden auto;
 }
 .line {
   position: relative;
@@ -127,6 +126,7 @@ svg {
 /* The room left at the right is for a finger that scrolls. */
 .placed {
   position: absolute;
+  scroll-margin-block: 8rem 1rem;
   translate: 0 -50%;
   max-width: calc(100% - 6.5rem);
 }
@@ -149,11 +149,15 @@ svg {
   border-color: var(--color-wrong);
   background: var(--color-wrong-wash);
 }
+:host(.closed) .thing {
+  padding-inline: var(--space-2);
+}
 .detail {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--space-2);
+  column-gap: 0.375rem;
+  font-size: 0.8125rem;
   font-weight: var(--font-weight-normal);
 }
 .detail strong {

@@ -1233,6 +1233,7 @@
     "tally": "{{right}} rätt, {{wrong}} fel, {{missed}} missade",
     "nameFirst": "Skriv vad det heter",
     "typeFirst": "Skriv ditt svar",
+    "placeFirst": "Placera den på linjen",
     "answer": "Ditt svar",
     "pick": "Skriv och välj",
     "more": "Skriv en bokstav till…",

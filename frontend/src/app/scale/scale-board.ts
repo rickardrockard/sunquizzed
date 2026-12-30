@@ -39,7 +39,7 @@ import { ThingName } from './thing-name';
       } @else {
         <ul class="pool">
           @for (thing of things(); track thing.id) {
-            <li class="thing">
+            <li class="thing" [class.unseen]="thing.hidden">
               <app-thing-name [thing]="thing" [number]="$index + 1" />
             </li>
           }

@@ -46,8 +46,11 @@ async function tap(element: Element, clientY = 0) {
   }
   await fixture.whenStable();
 }
-/** jsdom lays nothing out: the line is 3 rows of 52 px, from 26 px to 130 px. */
-const pressAt = (position: number) => tap(page.querySelector('.line')!, 26 + position * 104);
+/** Nothing is laid out: the line starts at 0, and its marks are 26 px from its ends. */
+function pressAt(position: number) {
+  const line = page.querySelector<HTMLElement>('.line')!;
+  return tap(line, 26 + position * (parseFloat(line.style.height) - 52));
+}
 async function key(element: Element, name: string, shiftKey = false) {
   element.dispatchEvent(new KeyboardEvent('keydown', { key: name, shiftKey, bubbles: true }));
   await fixture.whenStable();
