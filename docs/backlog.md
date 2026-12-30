@@ -118,7 +118,7 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 A host designs a question type in a studio:
 
 1. **Areas:** the host adds as many as the question needs. They have no set role: no "question area" or "answer area". For example: one area with a title; one more with the question, an image or both; one more with the options true and false. Or a single area with a map, as on openguessr.com, where nobody needs a title or a question to see that they are to point out where they are.
-2. **Building blocks,** added to any area from a toolbar or menu: text, images, video, sound, a map (OpenStreetMap). Links: see "Video or sound from a link".
+2. **Building blocks,** added to any area from a toolbar or menu: text, images, video, sound, a map (OpenStreetMap).
 3. **What the player does:** click, drag or swipe, type, place a pin on a map.
 4. **How it is scored:** the host says what is right: a click on a certain block, a block dragged to a certain place, a pin inside a country's border, a typed text that matches.
 
@@ -160,17 +160,20 @@ From a tester. Ask the user after they have played.
 
 Sending an invite link by email from the app.
 
-## Video or sound from a link
+## One kind of question (M13, next)
 
-**Decided** (user, 2026-12-30): in one step with sound and video in the studio, not after it. A block of sound or video takes a file from the host's own files, an upload, or a link that the host's own MeTube fetches, as video or sound only, with a start and an end. Left out, as MeTube does it: "sound only" and cutting for uploaded files. Sunquizzed itself downloads nothing from YouTube: its terms forbid that without permission. This replaces "No YouTube links".
+Designed: ADR 0030, 0032 and 0033, `docs/contracts/links.md`, and "Sound and video" in `docs/contracts/studio.md`. The user, 2026-12-30: MeTube in one step with sound and video, not after it; everyone with an account may use it once the administrator turns it on; `METUBE_ADDRESS` is already set in the user's container, do not rename it; a question can play several parts of a file, also as clues, "last play the chorus for the least amount of points". This replaces "No YouTube links". Left out: only the sound of an uploaded video.
 
-MeTube 2026.12.25, read in its code:
+**The conversion.** The user has nothing to keep, but others may. The least that is safe is all of ADR 0030, as each short cut costs as much or loses someone's work:
 
-- `POST /add` with `url`, `download_type` (`video`, `audio`), `codec`, `format`, `quality`, and `clip_start` and `clip_end` in seconds; it answers before the download is done.
-- `GET /history` lists `queue`, `pending` and `done`; the file is then under `/download/` or `/audio_download/`; `POST /delete` with `ids`, `where: "done"` and `delete_files` removes it.
-- It has no login: only the server of Sunquizzed calls it, at an address from the settings. The administrator turns it on, and then everyone with an account may use it (user, 2026-12-30).
-- **The setting is `METUBE_ADDRESS`**, as `192.168.1.10:8081`: the app adds `http://` and the paths itself, but takes a whole address with `https://` too. The user has set it already: do not rename it. Not set: no trace of it in the app.
-- To be decided: which links are allowed, and the limits of size and length.
+- Leaving out the history saves only the answers of three inputs, and the history page would need games without questions.
+- One Flyway migration in Java, as `design_key` is made by code, with its own frozen copy of what it reads. In one transaction: if anything in it fails, the app does not start, nothing is changed, and the version before still works.
+- It changes the shape and checks nothing else: a missing file, or a text over a later limit, must not stop it.
+- `saved_game` is emptied, and the old built-in types are removed.
+- Ids of blocks are new and random, as players see them, and the order of a drag says what is right.
+- `accepted` may be empty, so a plain field's `texts` takes 0-20.
+- A host's type that becomes equal to one that exists is dropped, as `design_key` is unique; the log names it.
+- The release notes say first: make a backup, as the version before cannot read the database afterwards.
 
 ## Help in the app, and a manual
 
