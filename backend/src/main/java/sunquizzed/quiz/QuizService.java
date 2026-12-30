@@ -52,9 +52,11 @@ class QuizService {
 	private final Clock clock;
 	private final Accounts accounts;
 	private final MediaLibrary media;
+	private final ReadyQuizzes ready;
 
 	QuizService(QuizRepository repository, QuestionTypes types, Clock clock, Accounts accounts,
-			MediaLibrary media) {
+			MediaLibrary media, ReadyQuizzes ready) {
+		this.ready = ready;
 		this.accounts = accounts;
 		this.media = media;
 		this.repository = repository;
@@ -99,8 +101,31 @@ class QuizService {
 	}
 
 	@Transactional
-	Quiz create(TitleRequest request, UUID owner) {
-		String title = RequestChecks.title(request);
+	Quiz create(NewQuizRequest request, UUID owner) {
+		if (request.readyId() == null) {
+			return insert(RequestChecks.title(new TitleRequest(request.title())), owner);
+		}
+		if (request.title() != null) {
+			throw new ValidationFailedException(List.of(FieldError.invalid("/title")));
+		}
+		return copy(ready.get(request.readyId(), request.language()), owner);
+	}
+
+	/** An own quiz like a ready one, which no new version of the app changes. */
+	private Quiz copy(ReadyQuizzes.ReadyQuiz quiz, UUID owner) {
+		UUID id = insert(quiz.title(), owner).id();
+		repository.change(id, null, quiz.timing(), quiz.playback());
+		for (ReadyQuizzes.Question question : quiz.questions()) {
+			var errors = new ArrayList<FieldError>();
+			JsonNode design = types.asks().check(question.design(), errors);
+			ValidationFailedException.throwIfAny(errors);
+			repository.insertQuestion(id, UUID.randomUUID(), new NewQuestion(null, null, question.timeLimitSeconds(),
+					question.readingTimeSeconds(), question.maxPoints(), null, design, Map.of()));
+		}
+		return get(id, owner);
+	}
+
+	private Quiz insert(String title, UUID owner) {
 		UUID id = UUID.randomUUID();
 		accounts.hold(owner);
 		if (owner != null && repository.countForUpdate(owner) >= MAX_QUIZZES_PER_ACCOUNT) {

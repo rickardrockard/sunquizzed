@@ -17,7 +17,7 @@ import tools.jackson.databind.JsonNode;
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 record GameState(long revision, String role, Phase state, String quizTitle, int questionNumber, int questionCount,
-		int playerCount, Question question, JsonNode solution, Me me, Boolean playing, JsonNode answer, Result result,
+		int playerCount, Question question, JsonNode solution, Me me, Boolean playing, JsonNode answer, JsonNode draft, Result result,
 		Answers answers, List<PlayerEntry> players, List<Standing> leaderboard,
 		Boolean trial) {
 
@@ -43,7 +43,13 @@ record GameState(long revision, String role, Phase state, String quizTitle, int 
 	record Me(String nickname, int points, int rank) {
 	}
 
-	record Result(double share, int points) {
+	/** With {@code right}, {@code wrong} and {@code missed} for a question with several parts. */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	record Result(double share, int points, Integer right, Integer wrong, Integer missed) {
+
+		Result(double share, int points) {
+			this(share, points, null, null, null);
+		}
 	}
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
@@ -52,12 +58,17 @@ record GameState(long revision, String role, Phase state, String quizTitle, int 
 	}
 
 	/** One player's answer to an ask of a design, and how right it was. */
-	record Given(JsonNode answer, String nickname, double share) {
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	record Given(JsonNode answer, String nickname, Double share) {
 	}
 
 	/** Equal answers that the host rules on as one. Without {@code correct}, they wait for that. */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Group(String key, String text, int count, Boolean correct) {
+	record Group(String ask, String key, String text, int count, Boolean correct) {
+
+		Group(String key, String text, int count, Boolean correct) {
+			this(null, key, text, count, correct);
+		}
 	}
 
 	record PlayerEntry(UUID id, String nickname, boolean connected) {

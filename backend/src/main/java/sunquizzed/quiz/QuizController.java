@@ -63,7 +63,7 @@ class QuizController {
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	Quiz create(@RequestBody TitleRequest request) {
+	Quiz create(@RequestBody NewQuizRequest request) {
 		return quizzes.create(request, accounts.current());
 	}
 

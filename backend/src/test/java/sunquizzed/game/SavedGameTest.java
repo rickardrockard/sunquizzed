@@ -259,6 +259,35 @@ class SavedGameTest extends PostgresTest {
 		assertThat(results.saved.getFirst().questions().getFirst().design()).isEqualTo(design);
 	}
 
+	@Test
+	void partsMinusAndTheResultAreSavedAndReachTheHistory() {
+		var design = Games.json(PartsGameTest.DESIGN);
+		var question = new QuizCopy.Question(null, Timing.LIMIT, 600, 0, 100, null, design);
+		var results = new Kept();
+		var first = new Instance(results);
+		Game game = first.games.create(new QuizCopy(UUID.randomUUID(), 1, "Parts", QuizCopy.Playback.HOST,
+				List.of(question)), account());
+		String anna = first.games.join(game.pin, UUID.randomUUID(), "Anna", "a");
+		first.games.advance(game.pin, game.host.token, game.phase, 0);
+		first.games.answer(game.pin, anna, 1, Games.json("{\"k1\":\"Olso\",\"k3\":7}"));
+		assertThat(first.game(game.pin).phase).isEqualTo(Phase.QUESTION_CLOSED);
+		first.saver.save();
+
+		var second = first.restarted(results);
+		second.games.rule(game.pin, game.host.token, 1, List.of(new GameService.Ruling("k1", "olso", true)));
+		// A retry of the answer that was saved.
+		second.games.answer(game.pin, anna, 1, Games.json("{\"k3\":7.0,\"k1\":\"olso\"}"));
+		second.saver.save();
+		var third = second.restarted(results);
+		var player = third.game(game.pin).players.values().iterator().next();
+		assertThat(player.result.points()).isEqualTo(195);
+		assertThat(player.result.tally().missed()).isOne();
+		third.games.finish(game.pin, game.host.token);
+
+		assertThat(results.saved.getFirst().questions().getFirst().design()).isEqualTo(design);
+		assertThat(results.saved.getFirst().players().getFirst().answers().getFirst().tally()).isEqualTo(player.result.tally());
+	}
+
 	private String shown(Game game, Participant participant) {
 		game.lock.lock();
 		try {

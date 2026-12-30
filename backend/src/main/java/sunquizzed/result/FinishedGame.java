@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import sunquizzed.questiontype.Tally;
 import sunquizzed.questiontype.Timing;
 import tools.jackson.databind.JsonNode;
 
@@ -55,8 +56,14 @@ public record FinishedGame(UUID id, UUID quizId, int version, String title, List
 	 * @param number counted from 1
 	 * @param answer or null without one
 	 * @param share how correct, from 0 to 1, or null while it waits for the host
+	 * @param tally of a question with several parts, otherwise null
 	 */
-	public record Answered(int number, JsonNode answer, Double share, Integer points) {
+	public record Answered(int number, JsonNode answer, Double share, Integer points, Tally tally) {
+
+		/** To a question with one part. */
+		public Answered(int number, JsonNode answer, Double share, Integer points) {
+			this(number, answer, share, points, null);
+		}
 
 		public Answered {
 			// What is read back without an answer holds JSON's null, which the history leaves out.

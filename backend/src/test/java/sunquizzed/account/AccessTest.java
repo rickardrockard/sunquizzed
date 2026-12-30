@@ -51,6 +51,7 @@ class AccessTest extends AdminTest {
 		PATHS.put("POST /api/logout", Needs.NOTHING);
 		PATHS.put("POST /api/games/{pin}/players", Needs.NOTHING);
 		PATHS.put("POST /api/games/{pin}/answers", Needs.NOTHING);
+		PATHS.put("PUT /api/games/{pin}/draft", Needs.NOTHING);
 		PATHS.put("POST /api/games/{pin}/advance", Needs.NOTHING);
 		PATHS.put("POST /api/games/{pin}/rulings", Needs.NOTHING);
 		PATHS.put("POST /api/games/{pin}/finish", Needs.NOTHING);
@@ -63,6 +64,8 @@ class AccessTest extends AdminTest {
 		PATHS.put("GET /api/question-types", Needs.LOGIN);
 		PATHS.put("POST /api/question-types", Needs.LOGIN);
 		PATHS.put("PATCH /api/question-types/{id}", Needs.LOGIN);
+		PATHS.put("GET /api/ready-quizzes", Needs.LOGIN);
+		PATHS.put("GET /api/ready-quizzes/{id}", Needs.LOGIN);
 		PATHS.put("GET /api/results/played", Needs.LOGIN);
 		PATHS.put("GET /api/results/played/{gameId}", Needs.LOGIN);
 		PATHS.put("GET /api/results/hosted", Needs.LOGIN);
