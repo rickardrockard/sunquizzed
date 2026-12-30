@@ -157,9 +157,10 @@
         [class.taken]="held()?.id === mark.thing.id && !closed()"
         [class.good]="closed() && mark.good === true"
         [class.miss]="closed() && mark.good === false"
+        [class.done]="mark.done"
         [style.top.px]="mark.label"
         [style.left.px]="box.axis + 24"
-        [attr.aria-disabled]="locked() && !closed()"
+        [attr.aria-disabled]="(locked() && !closed()) || mark.done"
         (click)="click($event, mark.thing.id)"
         (keydown)="key($event, mark.thing.id)"
         (pointerdown)="down($event, mark.thing.id)"
@@ -169,7 +170,13 @@
         (touchmove)="hold($event)"
       >
         <app-thing-name [thing]="mark.thing" [number]="mark.number" />
-        @if (!closed()) {
+        @if (mark.done) {
+          <span class="detail">
+            <app-icon name="check" /><span>{{ 'parts.already' | translate }}</span> &ngsp;<strong>{{
+              mark.text
+            }}</strong>
+          </span>
+        } @else if (!closed()) {
           <span class="visually-hidden">{{ mark.text }}</span>
         } @else {
           <span class="detail">

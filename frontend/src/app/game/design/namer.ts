@@ -83,7 +83,14 @@ import { SuggestField } from './suggest-field';
           </div>
         } @else {
           <div class="d-row">
-            <p class="soft">{{ (left() ? 'parts.press' : 'parts.allNamed') | translate }}</p>
+            <p class="soft">
+              {{ (left() ? 'parts.press' : 'parts.allNamed') | translate }}
+              @if (fixed().length) {
+                <span class="d-fixed"
+                  >✓ {{ 'parts.fixed' | translate: { count: fixed().length } }}</span
+                >
+              }
+            </p>
             @if (left()) {
               <button type="button" class="button d-next" (click)="next.emit()">
                 {{ 'parts.next' | translate }}
@@ -127,6 +134,9 @@ import { SuggestField } from './suggest-field';
     :host-context(.d-low) .d-row {
       display: none;
     }
+    .d-fixed {
+      display: block;
+    }
     .d-result {
       text-align: center;
     }
@@ -148,6 +158,8 @@ export class DesignNamer {
   /** The mark that is being named. */
   readonly chosen = input<string | null>(null);
   readonly locked = input(false);
+  /** The marks that were right from before. */
+  readonly fixed = input<string[]>([]);
   readonly closed = input(false);
   readonly counts = input<Record<string, number>>();
   readonly total = input(0);

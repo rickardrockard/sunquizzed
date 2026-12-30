@@ -61,6 +61,14 @@ import { couldBeMisread, formatNumber, numberOf, shareOf } from './values';
       @if (share() < 1) {
         <p>{{ 'map.right' | translate: { name: rightText() } }}</p>
       }
+    } @else if (fixed() && (!block().list || items())) {
+      @if (number()) {
+        <p>{{ name() }}</p>
+      }
+      <p class="d-answer d-right">
+        <app-icon name="check" /><span class="verbatim">{{ shownValue() }}</span>
+        <strong>{{ 'parts.already' | translate }}</strong>
+      </p>
     } @else if (block().list) {
       @if (items(); as items) {
         <div #box class="d-typing" (focusin)="open()" (focusout)="focusLeft($event)">
@@ -232,6 +240,8 @@ export class DesignField {
   readonly pending = input(false);
   /** Which field this is, when the question has several; else 0. */
   readonly number = input(0);
+  /** Right from before: shown, and cannot be changed. */
+  readonly fixed = input(false);
   /** The texts and pictures of the question, shown while the field covers the page. */
   readonly texts = input<string[]>([]);
   readonly pictures = input<DesignBlock[]>([]);

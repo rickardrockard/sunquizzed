@@ -151,6 +151,13 @@ svg {
   border-color: var(--color-wrong);
   background: var(--color-wrong-wash);
 }
+.done {
+  border-color: var(--color-correct);
+  border-style: dashed;
+  background: var(--color-correct-wash);
+  cursor: default;
+  touch-action: auto;
+}
 :host(.closed) .thing {
   padding-inline: var(--space-2);
 }

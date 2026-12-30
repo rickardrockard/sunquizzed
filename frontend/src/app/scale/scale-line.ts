@@ -50,6 +50,8 @@ export class ScaleLine {
   /** Nothing more can be moved. */
   readonly locked = input(false);
   readonly closed = input<ScaleClosed>();
+  /** Things that were right from before, which stay where they are. */
+  readonly fixed = input<string[]>([]);
   /** All places, after each move. */
   readonly moved = output<Places>();
 
@@ -152,6 +154,7 @@ export class ScaleLine {
           exact,
           good: share === undefined ? (exact ? true : null) : share > 0,
           points: closed?.points?.[thing.id] || undefined,
+          done: !closed && this.fixed().includes(thing.id),
           rank: rights[thing.id],
           yourRank: yours[thing.id],
           label: 0,
@@ -219,7 +222,10 @@ export class ScaleLine {
   }
 
   private set(id: string, value: number | undefined): void {
-    if (this.locked() || this.closed() || this.current()[id] === value) {
+    if (this.locked() || this.closed() || this.fixed().includes(id)) {
+      return;
+    }
+    if (this.current()[id] === value) {
       return;
     }
     const places = { ...this.current() };
@@ -253,11 +259,15 @@ export class ScaleLine {
   /** A press on a thing takes it up, or puts it down again. */
   private pick(id: string): void {
     // Once closed, a press shows how far the right place is from one's own.
-    if (this.locked() && !this.closed()) {
+    if ((this.locked() && !this.closed()) || this.stays(id)) {
       return;
     }
     this.picked.update((picked) => (picked === id ? null : id));
     this.last.set(id);
+  }
+
+  private stays(id: string): boolean {
+    return !this.closed() && this.fixed().includes(id);
   }
 
   /** From the keyboard or a screen reader, which click without a pointer. */
@@ -329,7 +339,7 @@ export class ScaleLine {
     } else {
       return;
     }
-    if (this.locked() || this.closed()) {
+    if (this.locked() || this.closed() || this.stays(id)) {
       return;
     }
     event.preventDefault();
@@ -343,7 +353,7 @@ export class ScaleLine {
   }
 
   protected down(event: PointerEvent, id: string): void {
-    if (event.button || (this.locked() && !this.closed())) {
+    if (event.button || (this.locked() && !this.closed()) || this.stays(id)) {
       return;
     }
     this.drag = {

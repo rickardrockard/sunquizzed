@@ -81,6 +81,8 @@ export class DragBoard {
   readonly value = input<Placing>({});
   /** Sent or closed: nothing can be moved. */
   readonly locked = input(false);
+  /** Things that were right from before, which stay where they are. */
+  readonly fixed = input<string[]>([]);
   /** Once closed. */
   readonly solution = input<Placing>();
   /** The share that each thing gave this player, 0-1; what was missed is left out. */
@@ -147,7 +149,9 @@ export class DragBoard {
             ? Math.floor((shares[block.id] ?? 0) * this.maxPoints())
             : // Not -0, which is written with its sign.
               0 - (this.minus()[verdict] ?? 0);
-      return { block, given, verdict, points, url: block.file ? mediaUrl(block.file) : null };
+      const done = !solution && this.fixed().includes(block.id);
+      const url = block.file ? mediaUrl(block.file) : null;
+      return { block, given, verdict, points, done, url };
     });
   });
 
@@ -157,6 +161,8 @@ export class DragBoard {
     const chips = this.chips();
     return this.goals().map((goal) => ({
       ...goal,
+      // A pair's place that such a thing is in takes no other.
+      full: this.kind() === 'pairs' && chips.some((chip) => chip.done && chip.given === goal.id),
       chips: chips.filter((chip) =>
         solution
           ? solution[chip.block.id] === goal.id
@@ -204,7 +210,7 @@ export class DragBoard {
   }
 
   protected pressThing(thing: string, event: MouseEvent): void {
-    if (this.swallowed(event) || !this.free()) {
+    if (this.swallowed(event) || !this.free() || this.fixed().includes(thing)) {
       return;
     }
     const given = this.value()[thing];
@@ -248,6 +254,10 @@ export class DragBoard {
   }
 
   private put(thing: string, goal: string | null): void {
+    const fixed = this.fixed();
+    if (fixed.includes(thing) || this.places().some((place) => place.full && place.id === goal)) {
+      return;
+    }
     const next = { ...this.value() };
     if (goal && this.kind() === 'pairs') {
       for (const other of Object.keys(next)) {
@@ -280,7 +290,8 @@ export class DragBoard {
     // A new press is not the one that the drag began with.
     this.dropped = -Infinity;
     const chip = (event.target as Element).closest<HTMLElement>('button[data-thing]');
-    if (this.drag || !chip || !this.free() || event.button !== 0) {
+    const fixed = this.fixed().includes(chip?.dataset['thing'] ?? '');
+    if (this.drag || !chip || fixed || !this.free() || event.button !== 0) {
       return;
     }
     this.drag = {

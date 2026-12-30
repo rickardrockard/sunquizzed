@@ -46,7 +46,11 @@
 }
 <div class="goals" [class.beside]="beside()" [class]="'cols-' + columns()">
   @for (goal of places(); track goal.id) {
-    <div class="goal" [attr.data-drop]="goal.id" [class.over]="over() === goal.id">
+    <div
+      class="goal"
+      [attr.data-drop]="goal.full ? null : goal.id"
+      [class.over]="over() === goal.id"
+    >
       <div class="name">
         @for (block of goal.blocks; track block.id) {
           @if (block.file) {
@@ -56,7 +60,7 @@
           }
         }
       </div>
-      <div class="slot" [class.one]="kind() === 'pairs'" [class.open]="held()">
+      <div class="slot" [class.one]="kind() === 'pairs'" [class.open]="held() && !goal.full">
         @if (kind() === 'pairs' && !solution()) {
           <!-- As high as the largest thing, so that no row grows when one arrives. -->
           @for (chip of chips(); track chip.block.id) {
@@ -66,7 +70,12 @@
           }
         }
         @for (chip of goal.chips; track chip.block.id) {
-          @if (interactive()) {
+          @if (chip.done) {
+            <span class="thing right">
+              <ng-container *ngTemplateOutlet="face; context: { $implicit: chip }" />
+              <small class="mark"><app-icon name="check" />{{ 'parts.already' | translate }}</small>
+            </span>
+          } @else if (interactive()) {
             <button
               type="button"
               class="thing"
@@ -120,7 +129,7 @@
           }
         }
       </div>
-      @if (interactive() && !locked()) {
+      @if (interactive() && !locked() && !goal.full) {
         <button
           type="button"
           class="aim"

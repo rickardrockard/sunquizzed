@@ -22,9 +22,11 @@ export function looksOf(
     stage: boolean;
     counts?: Record<string, number>;
     total: number;
+    /** Right from before: shown as right while open. */
+    fixed?: string[];
   },
 ): Record<string, MarkLook> {
-  const { named, chosen, closed, stage, counts, total } = state;
+  const { named, chosen, closed, stage, counts, total, fixed = [] } = state;
   return Object.fromEntries(
     marks.map((mark): [string, MarkLook] => {
       const id = markId(mark);
@@ -39,6 +41,9 @@ export function looksOf(
       }
       if (closed) {
         return [id, { state: !name ? 'missed' : name === id ? 'right' : 'wrong' }];
+      }
+      if (fixed.includes(id)) {
+        return [id, { state: 'right' }];
       }
       return [id, { state: id === chosen ? 'chosen' : name ? 'named' : 'open', name }];
     }),

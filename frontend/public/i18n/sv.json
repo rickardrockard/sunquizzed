@@ -1478,7 +1478,9 @@
     "missed": "Missade:",
     "knew": "{{count}} av {{total}} visste att det är {{name}}",
     "hardest": "Svårast (rätt av {{total}}):",
-    "field": "Fält {{number}}"
+    "field": "Fält {{number}}",
+    "already": "Redan rätt",
+    "fixed": "{{count}} redan rätt"
   },
   "scale": {
     "picture": "Bild {{number}}",
