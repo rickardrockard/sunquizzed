@@ -128,6 +128,102 @@ const countryFeatures = [...countries]
     return feature(properties, multi(c.polygons));
   });
 
+// Groups of tiny islands get a line around them, and all inside it is the country.
+const GROUP = { islands: 5, largestKm2: 500, spanKm: 200, clusterKm: 500, marginKm: 25 };
+/** A position as km east and north of another, the short way round the globe. */
+function kmFrom([lon0, lat0], [lon, lat]) {
+  const east = ((((lon - lon0) % 360) + 540) % 360) - 180;
+  return [east * 111.2 * Math.cos((lat0 * Math.PI) / 180), (lat - lat0) * 111.2];
+}
+const apart = (from, to) => Math.hypot(...kmFrom(from, to));
+const near = (one, other, km) => one.some((a) => other.some((b) => apart(a, b) <= km));
+
+/** Islands that are within reach of each other, directly or by others, belong together. */
+function clusters(islands) {
+  let found = [];
+  for (const island of islands) {
+    const reached = found.filter((c) => c.some((other) => near(island, other, GROUP.clusterKm)));
+    found = [...found.filter((c) => !reached.includes(c)), [island, ...reached.flat()]];
+  }
+  return found;
+}
+
+/** The convex line that passes the margin outside all these positions. */
+function around(positions) {
+  const centre = positions[0];
+  const points = positions
+    .flatMap((position) => {
+      const [x, y] = kmFrom(centre, position);
+      return Array.from({ length: 16 }, (_, i) => [
+        x + GROUP.marginKm * Math.cos((i * Math.PI) / 8),
+        y + GROUP.marginKm * Math.sin((i * Math.PI) / 8),
+      ]);
+    })
+    .sort(([ax, ay], [bx, by]) => ax - bx || ay - by);
+  const half = (list) => {
+    const line = [];
+    for (const [x, y] of list) {
+      while (line.length > 1) {
+        const [[ax, ay], [bx, by]] = line.slice(-2);
+        if ((bx - ax) * (y - ay) - (by - ay) * (x - ax) > 0) break;
+        line.pop();
+      }
+      line.push([x, y]);
+    }
+    return line.slice(0, -1);
+  };
+  const hull = [...half(points), ...half(points.toReversed())];
+  const scale = 111.2 * Math.cos((centre[1] * Math.PI) / 180);
+  return hull.map(([x, y]) => [centre[0] + x / scale, centre[1] + y / 111.2]);
+}
+
+/** A convex line as open rings, cut in two where it crosses the 180th meridian. */
+function cut(ring) {
+  const side = (keep, edge) =>
+    ring.flatMap((b, i) => {
+      const a = ring.at(i - 1);
+      const crossing = [edge, a[1] + ((b[1] - a[1]) * (edge - a[0])) / (b[0] - a[0])];
+      if (keep(a) !== keep(b)) return keep(b) ? [crossing, b] : [crossing];
+      return keep(b) ? [b] : [];
+    });
+  const [edge, turned] = ring.some(([x]) => x > 180) ? [180, -360] : [-180, 360];
+  if (ring.every(([x]) => Math.abs(x) <= 180)) return [ring];
+  const within = side(([x]) => (turned < 0 ? x <= edge : x >= edge), edge);
+  const beyond = side(([x]) => (turned < 0 ? x > edge : x < edge), edge);
+  return [within, beyond.map(([x, y]) => [x + turned, y])];
+}
+
+function inRing(ring, [lon, lat]) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [[ax, ay], [bx, by]] = [ring[i], ring[j]];
+    if (ay > lat !== by > lat && lon < ((bx - ax) * (lat - ay)) / (by - ay) + ax) inside = !inside;
+  }
+  return inside;
+}
+
+const groups = new Map();
+for (const [a3, c] of kept) {
+  const islands = c.polygons.map(([ring]) => ring);
+  if (islands.length < GROUP.islands) continue;
+  if (islands.some((ring) => km2(multi([[ring]])) >= GROUP.largestKm2)) continue;
+  const scattered = islands.some(([a]) => islands.some(([b]) => apart(a, b) >= GROUP.spanKm));
+  if (!scattered) continue;
+  const rings = clusters(islands).flatMap((cluster) => cut(around(cluster.flat())));
+  for (const [other, { polygons: theirs }] of countries) {
+    if (other === a3 || merged.get(other) === a3) continue;
+    const over = theirs.some(([land]) =>
+      rings.some((r) => land.some((at) => inRing(r, at)) || r.some((at) => inRing(land, at))),
+    );
+    if (over) fail(`the line around ${c.id} goes over land of ${countries.get(other).id}`);
+  }
+  // Where two of its own lines cross, what is in both would be judged as outside.
+  if (rings.some((r) => rings.some((s) => r !== s && r.some((at) => inRing(s, at))))) {
+    fail(`two lines around ${c.id} cross`);
+  }
+  groups.set(c.id, rings);
+}
+
 // Regions: one level for each country.
 const admin1 = load('ne_10m_admin_1_states_provinces');
 const unused = new Map(
@@ -282,8 +378,23 @@ function holds({ type, arcs }, { arcs: stored, transform: { scale, translate } }
   return inside;
 }
 
-/** The areas of a file of mapshaper's, in the order of their ids and with these values only. */
-function areas(file) {
+/** A ring as a new arc of the topology, stored as its arcs are. */
+function arc({ arcs, transform: { scale, translate } }, ring) {
+  let [x, y] = [0, 0];
+  const stored = [...ring, ring[0]].map((position) => {
+    const [nx, ny] = position.map((v, i) => Math.round((v - translate[i]) / scale[i]));
+    const step = [nx - x, ny - y];
+    [x, y] = [nx, ny];
+    return step;
+  });
+  return arcs.push(stored.filter(([dx, dy], i) => i === 0 || dx || dy)) - 1;
+}
+
+/**
+ * The areas of a file of mapshaper's, in the order of their ids and with these values only. An area
+ * with a line around it is the line; its islands are then in `islets`, only to be drawn.
+ */
+function areas(file, lines = new Map()) {
   const topology = JSON.parse(readFileSync(file));
   const [{ geometries }] = Object.values(topology.objects);
   const list = geometries.map(({ type, arcs, id, properties: { sv, en, at, inner, rank } }) => {
@@ -293,15 +404,25 @@ function areas(file) {
     return { type, id, properties: { sv, en, at: spot, rank }, arcs };
   });
   list.sort((a, b) => (a.id < b.id ? -1 : 1));
+  const islets = [];
+  for (const area of list.filter(({ id }) => lines.has(id))) {
+    islets.push({ type: area.type, id: area.id, arcs: area.arcs });
+    area.type = 'MultiPolygon';
+    area.arcs = lines.get(area.id).map((ring) => [[arc(topology, ring)]]);
+    area.properties.group = true;
+  }
   return {
     type: 'Topology',
     transform: topology.transform,
-    objects: { areas: { type: 'GeometryCollection', geometries: list } },
+    objects: {
+      areas: { type: 'GeometryCollection', geometries: list },
+      ...(islets.length && { islets: { type: 'GeometryCollection', geometries: islets } }),
+    },
     arcs: topology.arcs,
   };
 }
 
-const files = new Map([['countries.json', areas(`${work}/countries.topo`)]]);
+const files = new Map([['countries.json', areas(`${work}/countries.topo`, groups)]]);
 for (const of of [...byCountry.keys()].sort()) {
   files.set(`regions/${of}.json`, areas(`${work}/regions/${of}.json`));
 }
@@ -338,6 +459,7 @@ mkdirSync(`${out}/regions`);
 for (const [name, content] of files) {
   writeFileSync(`${out}/${name}`, `${JSON.stringify(content)}\n`);
 }
+console.log(`map: a line around ${[...groups].map(([id, r]) => `${id} (${r.length})`).join(', ')}`);
 console.log(
   `map: ${files.get('countries.json').objects.areas.geometries.length} countries, ` +
     `${byCountry.size} with regions (${files.get('regions.json').length}), ${places.length} places`,
