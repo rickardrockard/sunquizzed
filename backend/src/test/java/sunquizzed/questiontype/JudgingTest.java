@@ -125,12 +125,21 @@ class JudgingTest {
 		// 1000 * (1 - 0.5 * 30 / 20000) = 999.25, and with 10 ms instead 999.75.
 		assertThat(types.points(1000, 1, Timing.SPEED, Duration.ofMillis(30), LIMIT, 0)).isEqualTo(999);
 		assertThat(types.points(1000, 1, Timing.SPEED, Duration.ofMillis(10), LIMIT, 0)).isEqualTo(1000);
-		// Halves go up.
-		assertThat(types.points(1, 0.5, Timing.SPEED, Duration.ZERO, LIMIT, 0)).isEqualTo(1);
-		// A right answer to a question of 1 point is worth it however late it comes.
+		// Halves go up for a right answer: one to a question of 1 point is worth it however late it comes.
 		assertThat(types.points(1, 1, Timing.SPEED, LIMIT, LIMIT, 0)).isEqualTo(1);
 		assertThat(types.points(1, 1, Timing.SPEED, Duration.ofHours(1), LIMIT, 0)).isEqualTo(1);
+		// Down for a partly right one.
+		assertThat(types.points(1, 0.5, Timing.SPEED, Duration.ZERO, LIMIT, 0)).isZero();
 		assertThat(types.points(1000, 0.5, Timing.SPEED, Duration.ofSeconds(10), LIMIT, 0)).isEqualTo(375);
+	}
+
+	@Test
+	void aPartlyRightAnswerIsRoundedDown() {
+		// So a question of 1 point is only given for a fully right answer.
+		assertThat(types.points(1, 0.999, Timing.NONE, Duration.ZERO, LIMIT, 0)).isZero();
+		assertThat(types.points(1000, 0.9996, Timing.NONE, Duration.ZERO, LIMIT, 0)).isEqualTo(999);
+		// 0.57 * 100 is a little less than 57 as a double.
+		assertThat(types.points(100, 0.57, Timing.LIMIT, Duration.ZERO, LIMIT, 0)).isEqualTo(57);
 	}
 
 	@Test

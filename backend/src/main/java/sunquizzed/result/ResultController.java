@@ -69,7 +69,7 @@ class ResultController {
 			boolean designed = question.design() != null;
 			answered.add(new Results.PlayedQuestion(number, question.maxPoints(),
 					designed ? null : question.content(), designed ? null : question.input(),
-					designed ? types.asks().shown(question.design(), false) : null,
+					designed ? types.asks().shown(question.design(), false, true) : null,
 					designed ? types.asks().solution(question.design()) : question.scoring(), own == null ? null : own.answer(),
 					own == null ? null : own.share(), own == null ? null : own.points()));
 		}
