@@ -43,11 +43,19 @@ class MapFilesTest {
 				.flatMap(country -> {
 					List<String> regions = areaIds(file(country));
 					assertThat(regions).hasSizeGreaterThan(1)
-							.allMatch(id -> id.substring(0, id.lastIndexOf('-')).equals(country));
+							.allMatch(id -> id.substring(0, id.indexOf('-')).equals(country));
 					return regions.stream();
 				}).toList();
 
 		assertThat(listed).doesNotHaveDuplicates().contains("SE-M").containsExactlyInAnyOrderElementsOf(inFiles);
+	}
+
+	/** So that an id tells what it is: a region's holds its country's before the dash. */
+	@Test
+	void onlyARegionsIdHasADashAndJustOne() {
+		assertThat(areaIds("countries.json")).noneMatch(id -> id.contains("-"));
+		assertThat(read("regions.json").valueStream().map(region -> region.get(0).asString()).toList())
+				.isNotEmpty().allMatch(id -> id.matches("[^-]+-[^-]+"));
 	}
 
 	/** As nginx compresses them for the map (gzip_comp_level 6, which is also Java's). */

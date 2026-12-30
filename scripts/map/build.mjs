@@ -74,7 +74,7 @@ for (const [from, into] of merged) {
 const kept = [...countries].filter(([a3]) => !merged.has(a3));
 const ids = new Set();
 for (const [a3, c] of kept) {
-  if (!/^([A-Z]{2}|X-[A-Z]{3})$/.test(c.id)) fail(`${a3} has no id of its own: ${c.id}`);
+  if (!/^([A-Z]{2}|X~[A-Z]{3})$/.test(c.id)) fail(`${a3} has no id of its own: ${c.id}`);
   if (ids.has(c.id)) fail(`${a3} repeats the id ${c.id}`);
   ids.add(c.id);
 }

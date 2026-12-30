@@ -24,6 +24,6 @@ The backend serves them as `GET /api/map/<hash>/<file>`; the hash is `mapVersion
 
 ## Ids
 
-ISO 3166 (`SE`, `SE-M`), `XK` for Kosovo. Where ISO has none: countries `X-...`, regions `<country id>-~...`. A region's file is named by what comes before the last `-` of its id.
+ISO 3166 (`SE`, `SE-M`), `XK` for Kosovo. Where ISO has none: countries `X~...`, regions `<country id>-~...`. A country's id has no dash and a region's has one: what comes before it is its country's id, which names the region's file.
 
 An id is never given a new meaning, and the build fails if one would vanish. When a region ends, it has to stay in its file, marked `"old": true` in its properties (not offered or drawn, but still judged): teach `build.mjs` that with the first such correction.

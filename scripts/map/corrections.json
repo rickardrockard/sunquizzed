@@ -4,9 +4,9 @@
   "GIB"
  ],
  "countryIds": {
-  "KAS": "X-KAS",
-  "IOA": "X-IOA",
-  "ATC": "X-ATC"
+  "KAS": "X~KAS",
+  "IOA": "X~IOA",
+  "ATC": "X~ATC"
  },
  "countryMerges": {
   "CYN": "CYP",
@@ -460,14 +460,14 @@
  },
  "countries": [
   {
-   "id": "X-KAS",
+   "id": "X~KAS",
    "was": {
     "sv": "Siachen Glaciären"
    },
    "sv": "Siachenglaciären"
   },
   {
-   "id": "X-IOA",
+   "id": "X~IOA",
    "was": {
     "sv": "Australienska indiska oceanens havsområde"
    },
