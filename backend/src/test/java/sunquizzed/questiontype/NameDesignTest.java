@@ -146,6 +146,16 @@ class NameDesignTest {
 		assertThat(asks.shown(json(MARKS), false, true).toString()).contains("\"names\"", "townNames", "Town");
 	}
 
+	@Test
+	void aPlaceOfTheMapIsAnItemOfTheListOfPlaces() {
+		var design = json("""
+				{"rows":[[{"id":"a1","blocks":[{"id":"f","block":"field","list":"places"}]}]],
+				 "asks":[{"id":"k1","do":"type","blocks":["f"],"right":{"items":["p1159151573"]}}]}""");
+
+		assertThat(asks.check(design, errors)).isNotNull();
+		assertThat(errors).isEmpty();
+	}
+
 	/** The migration that adds the built-in type holds the layout and key that the app would make. */
 	@Test
 	void theBuiltInTypeIsStoredAsTheAppWould() throws IOException {

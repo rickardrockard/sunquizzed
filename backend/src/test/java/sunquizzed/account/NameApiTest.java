@@ -75,6 +75,9 @@ class NameApiTest extends AccountTest {
 
 	@Test
 	void whatThereIsNotIsRefused() {
+		var guest = browser();
+		guest.get("/api/account");
+		json(guest.change("POST", "/api/games", "{\"readyId\":\"europe-countries\",\"language\":\"sv\"}"), 401);
 		json(anna.get("/api/ready-quizzes/mars-countries?language=sv"), 404);
 		json(anna.get("/api/ready-quizzes?language=de"), 400);
 		json(anna.get("/api/ready-quizzes/europe-countries"), 400);
@@ -123,5 +126,15 @@ class NameApiTest extends AccountTest {
 			assertThat(result.path("points").asInt()).isEqualTo(1);
 		}
 		game.finish();
+
+		long until = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+		JsonNode played;
+		do {
+			assertThat(System.nanoTime()).isLessThan(until);
+			Thread.sleep(20);
+			played = json(bo.get("/api/results/played"), 200).path("games");
+		}
+		while (played.isEmpty());
+		assertThat(played.get(0).toString()).contains("Regions of Sweden");
 	}
 }
