@@ -9,7 +9,7 @@ import { QuestionMedia } from '../game/blocks/question-media';
 import { ClueStatus } from '../game/clue-status';
 import { DesignSolution, DesignCounts } from '../game/design/design';
 import { DesignView } from '../game/design/design-view';
-import { GameSession } from '../game/game-session';
+import { GameSession, moment } from '../game/game-session';
 import { waitingAnswers } from '../game/game-state';
 import { Timer } from '../game/timer';
 import { QrCode } from './qr-code';
@@ -54,6 +54,9 @@ const LONG = 125;
               [counts]="counts()"
               [given]="given()"
               [total]="state.answers?.received ?? 0"
+              [playback]="question.playback"
+              [step]="question.step"
+              [autoplay]="byItself()"
             />
           }
         } @else {
@@ -301,6 +304,18 @@ export class HostQuestion {
   readonly pin = input.required<string>();
 
   protected readonly session = inject(GameSession);
+  /**
+   * Whether the sound of a design starts by itself: while the question is open, unless it was so
+   * already when the page was loaded. A trial's screen is loaded with its first question under way.
+   */
+  protected readonly byItself = computed(() => {
+    const state = this.session.state()!;
+    return (
+      (state.state === 'QUESTION_READING' || state.state === 'QUESTION_OPEN') &&
+      state.question?.playback !== 'players' &&
+      (!!state.trial || moment(state) !== this.session.found)
+    );
+  });
   protected readonly judgeUrl = computed(
     () => `${this.judgeAt().origin}/host/${this.pin()}/answers`,
   );

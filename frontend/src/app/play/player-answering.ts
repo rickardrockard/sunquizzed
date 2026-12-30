@@ -118,6 +118,8 @@ import { LanguageChoice } from '../ui/language-choice';
             [sent]="sender.sent()"
             (choose)="pick($event)"
             (button)="designButton.set($event)"
+            [playback]="question.playback"
+            [step]="question.step"
           />
           @if (reading) {
             <app-answers-coming [time]="question.readingTimeMillis!" />

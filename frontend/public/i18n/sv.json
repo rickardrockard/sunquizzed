@@ -1523,5 +1523,10 @@
     "status": "Ledtråd {{step}} av {{count}}, {{points}} poäng",
     "statusOne": "Ledtråd {{step}} av {{count}}, 1 poäng",
     "soon": "Ledtråd {{step}}"
+  },
+  "clip": {
+    "clue": "Ledtråd {{step}}",
+    "stop": "Stoppa",
+    "onStage": "Spelas på storskärmen"
   }
 }

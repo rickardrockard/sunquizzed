@@ -36,5 +36,10 @@
     "status": "Clue {{step}} of {{count}}, {{points}} points",
     "statusOne": "Clue {{step}} of {{count}}, 1 point",
     "soon": "Clue {{step}}"
+  },
+  "clip": {
+    "clue": "Clue {{step}}",
+    "stop": "Stop",
+    "onStage": "Plays on the big screen"
   }
 }
