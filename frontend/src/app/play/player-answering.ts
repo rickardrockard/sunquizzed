@@ -6,6 +6,7 @@ import {
   inject,
   input,
   DestroyRef,
+  signal,
   afterRenderEffect,
   viewChild,
 } from '@angular/core';
@@ -17,6 +18,7 @@ import { QuestionMedia } from '../game/blocks/question-media';
 import { choiceSubmit } from '../game/blocks/choice-answer';
 import { LiveInput, liveInput } from '../game/blocks/registry';
 import { ConnectionStatus } from '../game/connection-status';
+import type { DesignButton } from '../game/design/button';
 import { DesignAnswer } from '../game/design/design';
 import { DesignSlot } from '../game/design/design-slot';
 import { Points } from '../game/format';
@@ -104,6 +106,7 @@ import { LanguageChoice } from '../ui/language-choice';
             [locked]="locked()"
             [sent]="sender.sent()"
             (choose)="pick($event)"
+            (button)="designButton.set($event)"
           />
           @if (reading) {
             <app-answers-coming [time]="question.readingTimeMillis!" />
@@ -173,7 +176,7 @@ import { LanguageChoice } from '../ui/language-choice';
             >
               {{
                 (sender.sending() ? 'answer.sending' : button.key)
-                  | translate: { count: button.count }
+                  | translate: button.params ?? { count: button.count }
               }}
             </button>
           }
@@ -321,21 +324,27 @@ export class PlayerAnswering {
   protected readonly block = computed(() => liveInput(this.definition()?.block ?? ''));
   protected readonly chosen = computed(() => this.sender.answer() as DesignAnswer | null);
   private readonly ask = computed(() => this.session.state()!.question!.design?.asks[0]);
-  protected readonly many = computed(() => this.ask()?.pick === 'many');
-  protected readonly submit = computed<ReturnType<LiveInput['submit']>>(() => {
+  protected readonly many = computed(
+    () => this.session.state()!.question!.design?.asks.length === 1 && this.ask()?.pick === 'many',
+  );
+  /** From the design, when a press on an answer does not send it. */
+  protected readonly designButton = signal<DesignButton | null>(null);
+  protected readonly submit = computed<
+    (NonNullable<ReturnType<LiveInput['submit']>> & { params?: Record<string, number> }) | null
+  >(() => {
     const ask = this.ask();
     if (!ask) {
       return this.block()?.submit(this.definition()!, this.sender.answer()) ?? null;
     }
-    if (ask.do === 'pin') {
-      if (this.session.state()!.state === 'QUESTION_READING') {
-        return null;
-      }
-      const ready = !!this.chosen()?.[ask.id];
-      return { key: ready ? 'answer.send' : 'map.placeFirst', count: 1, ready };
+    if (this.session.state()!.state === 'QUESTION_READING') {
+      return null;
+    }
+    const button = this.designButton();
+    if (button) {
+      return { ...button, count: button.params['count'] };
     }
     // The same button as for choices, once the answers are there.
-    return this.many() && this.session.state()!.state !== 'QUESTION_READING'
+    return this.many()
       ? choiceSubmit(
           { block: 'choice', multiple: true },
           { selected: this.chosen()?.[ask.id] ?? [] },
@@ -433,9 +442,10 @@ export class PlayerAnswering {
   }
 
   protected pick(answer: DesignAnswer): void {
-    // A pin is moved until it is right, and then sent.
-    if (this.ask()?.do === 'pin') {
-      this.sender.choose(this.number(), answer);
+    // With a button, all can be changed until it is pressed.
+    const button = this.designButton();
+    if (button) {
+      this.sender.choose(this.number(), answer, button.draft);
       return;
     }
     (this.many() ? this.choose : this.answerWith)(answer);
@@ -445,6 +455,9 @@ export class PlayerAnswering {
     // Asked again here: a quick press can come before the button shows what was just chosen.
     const button = this.submit();
     if (!button?.ready || this.sender.paused() || this.tooEarly()) {
+      return;
+    }
+    if (this.designButton()?.press() === false) {
       return;
     }
     if (button.answer === undefined) {

@@ -37,6 +37,8 @@ export interface LiveQuestion {
 
 /** The free text answers that are equal to each other, which the host rules on as one. */
 export interface AnswerGroup {
+  /** In a design, the ask that the answer is to. */
+  ask?: string;
   key: string;
   text: string;
   count: number;
@@ -45,6 +47,7 @@ export interface AnswerGroup {
 }
 
 export interface Ruling {
+  ask?: string;
   key: string;
   correct: boolean;
 }
@@ -76,7 +79,9 @@ export interface GameState {
   me?: { nickname: string; points: number; rank: number };
   playing?: boolean;
   answer?: unknown;
-  result?: { share: number; points: number };
+  /** With several parts: what is filled in and not sent, as the server has it. */
+  draft?: unknown;
+  result?: { share: number; points: number; right?: number; wrong?: number; missed?: number };
   answers?: {
     received: number;
     expected: number;

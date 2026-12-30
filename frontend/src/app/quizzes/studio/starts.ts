@@ -1,16 +1,19 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Icon } from '../../ui/icon';
 import { OrStored } from '../blocks/or-stored';
 import { canEdit } from '../blocks/registry';
-import { QuestionType } from '../quiz-api';
+import { Question, QuestionType } from '../quiz-api';
+import { ReadyApi, ReadyQuiz } from '../ready-api';
+import { ReadyIslands } from '../ready-islands';
 import { RETIRED_TYPES } from '../retired-types';
 import { groupTypes } from '../types/type-groups';
 
 /** What to begin a question from: the types with a design, an empty one, and the old kind. */
 @Component({
   selector: 'app-studio-starts',
-  imports: [Icon, OrStored, TranslatePipe],
+  imports: [Icon, OrStored, ReadyIslands, TranslatePipe],
   template: `
     @for (group of groups(); track group.label) {
       <section class="stack tight" [attr.aria-labelledby]="group.label">
@@ -29,10 +32,12 @@ import { groupTypes } from '../types/type-groups';
                           @for (block of area.blocks; track block.id) {
                             <span
                               [class]="block.block === 'text' ? 'line' : 'box'"
-                              [class.picked]="type.design!.asks[0].blocks.includes(block.id)"
+                              [class.picked]="picked(type, block.id)"
                             >
                               @if (block.block !== 'text') {
-                                <app-icon [name]="block.block === 'map' ? 'map' : 'image'" />
+                                <app-icon
+                                  [name]="block.block === 'media' ? 'image' : block.block"
+                                />
                               }
                             </span>
                           }
@@ -61,6 +66,37 @@ import { groupTypes } from '../types/type-groups';
         </ul>
       </section>
     }
+    <section class="stack tight" aria-labelledby="ready-questions">
+      <h2 id="ready-questions">{{ 'studio.readyMade.title' | translate }}</h2>
+      <p class="soft">{{ 'studio.readyMade.hint' | translate }}</p>
+      @if (ready.hasValue()) {
+        <div class="row">
+          @for (quiz of ready.value(); track quiz.id) {
+            <div class="stack tight">
+              <button
+                type="button"
+                class="button ready"
+                [attr.aria-disabled]="taking()"
+                (click)="take(quiz, choice.smallIslands())"
+              >
+                <app-icon name="map" />{{ quiz.title }}
+              </button>
+              <app-ready-islands #choice [quiz]="quiz" />
+            </div>
+          }
+        </div>
+      }
+      @if (ready.error() || failed()) {
+        <p class="banner error" role="alert">
+          <app-icon name="alert" /><span>{{ 'studio.readyMade.failed' | translate }}</span>
+        </p>
+        @if (ready.error()) {
+          <button type="button" class="button" (click)="ready.reload()">
+            {{ 'errors.retry' | translate }}
+          </button>
+        }
+      }
+    </section>
     @if (old().length) {
       <section class="stack tight" aria-labelledby="other-types">
         <h2 id="other-types">{{ 'studio.otherTypes' | translate }}</h2>
@@ -82,6 +118,37 @@ export class StudioStarts {
   /** A type to begin from, or null for an empty question. */
   readonly chosen = output<QuestionType | null>();
   readonly oldChosen = output<string>();
+  /** A question of a ready-made quiz. */
+  readonly readyChosen = output<Question>();
+
+  private readonly api = inject(ReadyApi);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly ready = this.api.list();
+  protected readonly taking = signal(false);
+  protected readonly failed = signal(false);
+
+  protected picked(type: QuestionType, block: string): boolean {
+    return type.design!.asks.some((ask) => ask.blocks.includes(block));
+  }
+
+  /** Each of them has one question. */
+  protected take({ id }: ReadyQuiz, smallIslands: boolean): void {
+    if (this.taking()) {
+      return;
+    }
+    this.taking.set(true);
+    this.failed.set(false);
+    this.api
+      .questions(id, smallIslands)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ([question]) => this.readyChosen.emit(question),
+        error: () => {
+          this.taking.set(false);
+          this.failed.set(true);
+        },
+      });
+  }
 
   private readonly translate = inject(TranslateService);
   private readonly language = this.translate.currentLang;

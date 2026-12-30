@@ -68,7 +68,17 @@
     "starting": "Startar spelet…",
     "startNeedsQuestion": "Lägg till en fråga för att starta ett spel.",
     "files": "Dina filer",
-    "types": "Frågetyper"
+    "types": "Frågetyper",
+    "ready": {
+      "title": "Färdiga quiz",
+      "hint": "Spela ett som det är, eller gör en egen kopia att ändra i.",
+      "copy": "Gör en kopia",
+      "copyNamed": "Gör en kopia av ”{{title}}”",
+      "parts": "Att namnge: {{count}}",
+      "smallIslands": "Med små öländer",
+      "smallIslandsNamed": "”{{title}}” med små öländer",
+      "copied": "”{{title}}” finns nu bland dina quiz."
+    }
   },
   "quiz": {
     "title": "Quiz",
@@ -298,7 +308,8 @@
       "full": "Högst {{max}} par. Ta bort ett för att lägga till ett annat.",
       "goesWith": "hör ihop med"
     },
-    "pinArea": "Ett område på kartan"
+    "pinArea": "Ett område på kartan",
+    "toName": "{{count}} markerade att namnge"
   },
   "questionType": {
     "0d7835a3-52f2-4291-9a76-09498e903d3f": {
@@ -357,6 +368,12 @@
     },
     "6bb34e90-1363-486d-a292-ede9e9421bfa": {
       "name": "Sätt nålen på kartan"
+    },
+    "597ea1de-b2e1-47f0-8bc0-26ff50c78802": {
+      "name": "Namnge på kartan"
+    },
+    "faddf717-1524-4554-9bb6-dc9a24a08fbd": {
+      "name": "Skriv svaret"
     }
   },
   "join": {
@@ -1014,7 +1031,9 @@
       "d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62": "En fråga och fyra svar.",
       "4b96e3d8-0f52-47ac-a6c1-e83b7d15f9a0": "En fråga, och bilder att klicka på.",
       "f05a7c26-91de-4b38-b4f7-52d8c06e3a19": "Bilden på ena sidan, svaren på andra.",
-      "6bb34e90-1363-486d-a292-ede9e9421bfa": "En fråga och en karta, där spelarna pekar ut ett land, en region eller en plats."
+      "6bb34e90-1363-486d-a292-ede9e9421bfa": "En fråga och en karta, där spelarna pekar ut ett land, en region eller en plats.",
+      "597ea1de-b2e1-47f0-8bc0-26ff50c78802": "En karta med något markerat: vad heter det? Ett land, eller så många man hinner.",
+      "faddf717-1524-4554-9bb6-dc9a24a08fbd": "Spelarna skriver en text eller ett tal."
     },
     "back": "Till quizet",
     "startOver": "Börja om",
@@ -1029,7 +1048,7 @@
     "areaUp": "Flytta upp område {{number}}",
     "areaDown": "Flytta ned område {{number}}",
     "removeArea": "Ta bort område {{number}}",
-    "emptyArea": "Tomt. Lägg till en text, en bild eller en karta.",
+    "emptyArea": "Tomt. Lägg till något.",
     "textHint": "Skriv din fråga eller en text",
     "answerHint": "Svar {{number}}",
     "choosePicture": "Välj en bild",
@@ -1060,12 +1079,12 @@
     "areaRemoved": "Området är borttaget.",
     "undo": "Ångra",
     "timeAndPoints": "Tid och poäng",
-    "later": "Senare i studion: ljud, film och skrivrutor, och att dra saker på plats.",
+    "later": "Senare i studion: ljud, video och att dra saker på plats.",
     "leftToDo": "Kvar att göra:",
     "ready": "Frågan är klar.",
     "readyHint": "Prova att svara på mobilen, eller spara.",
     "todo": {
-      "area": "Slå på ”Spelarna svarar här” i det område där svaren finns.",
+      "area": "Slå på ”Spelarna svarar här” i området med svaren, eller lägg till en skrivruta.",
       "answers": "Skriv minst två svar att välja mellan.",
       "pictures": "Lägg till minst två svar eller bilder att välja mellan.",
       "right": "Markera vad som är rätt.",
@@ -1074,7 +1093,16 @@
       "uploadFailed": "En bild kunde inte laddas upp. Välj den igen, eller ta bort rutan.",
       "pin": "Välj vad som är rätt på kartan: sök, eller klicka på den.",
       "placeName": "Ge den rätta platsen ett namn.",
-      "distances": "Kontrollera avstånden: rätt inom 1–5000 km, och inga poäng från det avståndet upp till 20000 km."
+      "distances": "Kontrollera avstånden: rätt inom 1–5000 km, och inga poäng från det avståndet upp till 20000 km.",
+      "asks": "En fråga kan fråga efter högst 4 saker. Stäng av ett område, eller ta bort en skrivruta.",
+      "marks": "Markera det spelarna ska namnge: sök, klicka på kartan eller välj en grupp.",
+      "markPlace": "En egen punkt har inget namn att skriva. Ta bort den och sök efter en stad.",
+      "value": "Skriv rätt tal.",
+      "numberDistances": "Kontrollera avstånden: inga poäng från får inte vara mindre än rätt inom.",
+      "texts": "Skriv 1–20 rätta svar, ett på varje rad.",
+      "own": "Skriv 2–500 val i din lista, var och en högst 100 tecken.",
+      "items": "Välj ur listan vad som är rätt.",
+      "parts": "Det är fler än 250 delar. Ta bort några."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1092,7 +1120,9 @@
       "pictureAnswer": "1 bild att välja",
       "pictureAnswers": "{{count}} bilder att välja",
       "map": "{{count}} karta",
-      "maps": "{{count}} kartor"
+      "maps": "{{count}} kartor",
+      "field": "1 skrivruta",
+      "fields": "{{count}} skrivrutor"
     },
     "saved": "Frågan är sparad i ditt quiz",
     "typeNotSaved": "Frågan är sparad. Bara frågetypen blev inte det.",
@@ -1124,8 +1154,7 @@
       "near": "Nära!",
       "distance": "{{distance}} km från {{name}}.",
       "pinIn": "Din nål sitter i {{name}}.",
-      "pinSea": "Din nål sitter inte i något land.",
-      "place": "Sätt nålen på kartan"
+      "pinSea": "Din nål sitter inte i något land."
     },
     "add": "Lägg till",
     "addOther": "Annat",
@@ -1133,10 +1162,10 @@
     "menu": {
       "text": "En fråga, en ledtråd eller ett svar",
       "picture": "Att titta på eller välja bland",
-      "map": "Världen, en del av den eller ett land"
+      "map": "Världen, en del av den eller ett land",
+      "field": "Spelarna skriver en text, ett tal eller väljer ur en lista"
     },
-    "pinHere": "Spelarna sätter en nål här",
-    "oneAsk": "En fråga har än så länge bara en sak att svara på.",
+    "pinHere": "Spelarna svarar på kartan",
     "mapUp": "Flytta upp kartan, område {{number}}",
     "mapRemove": "Ta bort kartan, område {{number}}",
     "map": {
@@ -1158,7 +1187,7 @@
       "pressPlace": "platsen",
       "point": "Platsen på kartan",
       "failed": "Länderna och namnen kunde inte hämtas.",
-      "marks": "Markerat på kartan",
+      "marks": "Markerat på kartan ({{count}})",
       "unmark": "Avmarkera {{name}}",
       "marksSay": "Spelarna ser det markerade, men inga namn på det förrän svaret visas.",
       "shows": "Kartan visar",
@@ -1196,7 +1225,62 @@
       "country": "Land",
       "regionIn": "Region i {{name}}",
       "townIn": "Stad i {{name}}",
-      "place": "Plats"
+      "place": "Plats",
+      "mode": "Spelarna",
+      "modePin": "sätter en nål",
+      "modeName": "namnger det markerade",
+      "nameSay": "Varje rätt namn ger poäng. Spelarna får förslag medan de skriver."
+    },
+    "addField": "Skrivruta",
+    "fieldUp": "Flytta upp skrivrutan, område {{number}}",
+    "fieldRemove": "Ta bort skrivrutan, område {{number}}",
+    "points": {
+      "right": "Poäng för varje rätt",
+      "minusWrong": "Minus för varje fel",
+      "minusMissed": "Minus för varje missad",
+      "say": "Frågan har {{count}} delar. Hur snabbt man svarar ger inga extra poäng, och frågan ger aldrig mindre än 0.",
+      "sum": "{{points}} poäng för varje rätt",
+      "sumOne": "1 poäng för varje rätt"
+    },
+    "set": {
+      "label": "Markera en hel grupp",
+      "none": "Ingen grupp",
+      "countries": "Länder",
+      "capitals": "Huvudstäder",
+      "regions": "Regioner",
+      "countriesOf": "Länder: {{of}}",
+      "capitalsOf": "Huvudstäder: {{of}}",
+      "regionsOf": "Regioner: {{of}}",
+      "islands": "Med små öländer",
+      "sides": "Ligger i två världsdelar. Vilka ska vara med?"
+    },
+    "field": {
+      "how": "Spelarna skriver",
+      "text": "fri text",
+      "number": "ett tal",
+      "list": "ur en lista",
+      "value": "Rätt tal",
+      "unit": "Enhet (om du vill)",
+      "unitHint": "till exempel km",
+      "full": "Rätt inom",
+      "none": "Inga poäng från",
+      "texts": "Svar som är rätt, ett på varje rad",
+      "textsSay": "Stora och små bokstäver spelar ingen roll. Andra svar bedömer du under spelet.",
+      "listLabel": "Listan",
+      "of": {
+        "countries": "Världens länder",
+        "places": "Städer",
+        "own": "En egen lista"
+      },
+      "own": "Allt som går att välja, ett på varje rad",
+      "right": "Rätt svar",
+      "findHint": "Skriv och välj ur listan",
+      "listSay": "Spelarna får förslag när de har skrivit ett par bokstäver, ur hela listan. Den säger alltså inget om vad som är rätt."
+    },
+    "readyMade": {
+      "title": "Färdiga frågor",
+      "hint": "Som de är, eller ändra dem först. Det blir din egen kopia.",
+      "failed": "Den färdiga frågan kunde inte hämtas."
     }
   },
   "trial": {
@@ -1228,6 +1312,36 @@
     "right": "Rätt svar: {{name}}",
     "away": "Din nål är {{distance}} km bort.",
     "hits": "{{right}} av {{count}} hade rätt",
-    "placeFirst": "Sätt nålen på kartan"
+    "placeFirst": "Sätt nålen på kartan",
+    "name": "Karta med det som är markerat. Tryck på ett för att namnge det, eller använd knappen Nästa. Piltangenterna flyttar kartan, plus och minus zoomar, Enter väljer mitten."
+  },
+  "parts": {
+    "done": "Klar, {{done}} av {{count}}",
+    "sendAnyway": "Skicka fast {{missing}} saknas?",
+    "tally": "{{right}} rätt, {{wrong}} fel, {{missed}} missade",
+    "nameFirst": "Skriv vad det heter",
+    "typeFirst": "Skriv ditt svar",
+    "answer": "Ditt svar",
+    "pick": "Skriv och välj",
+    "more": "Skriv en bokstav till…",
+    "noneInList": "Finns inte i listan.",
+    "listFailed": "Listan kunde inte hämtas.",
+    "number": "Skriv ett tal.",
+    "readAs": "Tolkat som {{number}}",
+    "close": "Nära",
+    "none": "Inget svar",
+    "onPhones": "Skrivs på telefonerna",
+    "nearest": "Närmast:",
+    "press": "Tryck på något som är markerat",
+    "allNamed": "Alla har fått ett namn. Tryck på ett om du vill ändra.",
+    "next": "Nästa",
+    "unname": "Ta bort namnet",
+    "back": "Tillbaka till kartan",
+    "wrong": "Fel:",
+    "youWrote": "du skrev {{name}}",
+    "missed": "Missade:",
+    "knew": "{{count}} av {{total}} visste att det är {{name}}",
+    "hardest": "Svårast (rätt av {{total}}):",
+    "field": "Fält {{number}}"
   }
 }

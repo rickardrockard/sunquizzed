@@ -44,6 +44,24 @@ export function handsOut(own: object | undefined): void {
   invites = own;
 }
 
+/** What `/api/ready-quizzes` says; undefined to leave it to the test. */
+let ready: object[] | undefined = [];
+
+export function comesWith(quizzes: object[] | undefined): void {
+  ready = quizzes;
+}
+
+function answerReady(): void {
+  if (ready === undefined) {
+    return;
+  }
+  const asks = (request: { url: string; method: string }) =>
+    request.method === 'GET' && request.url === '/api/ready-quizzes';
+  for (const sent of http.match(asks).filter((each) => !each.cancelled)) {
+    sent.flush({ quizzes: ready });
+  }
+}
+
 /** What `/api/info` says to a page in the shell; undefined to leave it to the test. */
 let version: string | undefined = '1.2.0';
 
@@ -139,6 +157,7 @@ export function close(): void {
   games = [];
   registration = null;
   invites = { left: 0, invites: [] };
+  ready = [];
   version = '1.2.0';
   page.remove();
   // Reset even when a check below fails, so that one failure does not fail the tests after it.
@@ -158,6 +177,7 @@ export async function render(): Promise<void> {
     answerGames();
     answerRegistration();
     answerInvites();
+    answerReady();
     answerInfo();
   }
   fixture.detectChanges();

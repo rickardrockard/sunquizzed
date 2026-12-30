@@ -19,31 +19,30 @@ import { BlockMenu } from './menu';
 import { StudioMap } from './map-panel';
 import {
   Block,
-  ClickAsk,
   MAX,
   Model,
   StudioArea,
-  answerIn,
   answers,
   areas,
+  askedMaps,
   blocks,
   clicks,
   full,
   newArea,
   newBlock,
   picksIn,
-  pinMap,
+  removeFrom,
   right,
-  settle,
 } from './model';
+import { StudioField } from './field-panel';
 
 /** What a block is called in the buttons that move and remove it. */
-type What = 'answer' | 'text' | 'picture' | 'map';
+type What = 'answer' | 'text' | 'picture' | 'map' | 'field';
 
 /** The areas of the question as the host builds them. */
 @Component({
   selector: 'app-studio-areas',
-  imports: [AnswerMark, BlockMenu, Icon, NgTemplateOutlet, StudioMap, TranslatePipe],
+  imports: [AnswerMark, BlockMenu, Icon, NgTemplateOutlet, StudioField, StudioMap, TranslatePipe],
   templateUrl: './areas.html',
   styleUrls: ['./areas.css', './seg.css', './switch.css'],
 })
@@ -72,25 +71,30 @@ export class StudioAreas {
   protected readonly fullBlocks = computed(() => blocks(this.design()).length >= MAX.blocks);
   /** Nothing is marked although there is something to mark: the buttons are pointed out. */
   protected readonly nudge = computed(
-    () =>
-      this.design().ask.do === 'click' &&
-      answers(this.design()).length > 1 &&
-      !right(this.design()).length,
+    () => answers(this.design()).length > 1 && !right(this.design()).length,
   );
-  /** What is asked, when it is a click. */
-  protected readonly click = computed(() => {
-    const { ask } = this.design();
-    return ask.do === 'click' ? ask : null;
-  });
+  protected readonly click = computed(() => this.design().click);
   protected readonly rightCount = computed(
-    () => right(this.design()).length || (this.click()?.right.length ?? 0),
+    () => right(this.design()).length || this.click().right.length,
   );
-  protected readonly pinMap = computed(() => pinMap(this.design())?.id);
+  private readonly mapsAsked = computed(
+    () => new Set(askedMaps(this.design()).map((block) => block.id)),
+  );
+  protected readonly asked = (id: string) => this.mapsAsked().has(id);
   protected readonly picks = picksIn;
   protected readonly hasMap = (area: StudioArea) => area.blocks.some((b) => b.block === 'map');
+  /** A field is answered anyway: the switch would only make answers of its neighbours. */
+  protected readonly switched = (area: StudioArea) =>
+    area.answers || !area.blocks.some((b) => b.block === 'field');
 
   protected whatIs(area: StudioArea, { block }: Block): What {
-    return picksIn(area) ? 'answer' : block === 'media' ? 'picture' : block;
+    return block === 'field'
+      ? 'field'
+      : picksIn(area)
+        ? 'answer'
+        : block === 'media'
+          ? 'picture'
+          : block;
   }
 
   protected letter(block: Block): number {
@@ -111,54 +115,26 @@ export class StudioAreas {
 
   protected mark(id: string): void {
     this.change((design) => {
-      const { ask } = design;
-      if (ask.do !== 'click') {
-        return;
-      }
-      ask.right = ask.right.includes(id)
-        ? ask.right.filter((other) => other !== id)
-        : [...ask.right, id];
+      const { click } = design;
+      click.right = click.right.includes(id)
+        ? click.right.filter((other) => other !== id)
+        : [...click.right, id];
       // Two right answers: most often both are to be found. The host's own choice stays.
-      if (!ask.touched) {
-        ask.pick = right(design).length > 1 ? 'many' : 'one';
+      if (!click.touched) {
+        click.pick = right(design).length > 1 ? 'many' : 'one';
       }
     });
   }
 
   protected setPick(pick: 'one' | 'many'): void {
-    this.change((design) => Object.assign(design.ask, { pick, touched: true }));
+    this.change((design) => Object.assign(design.click, { pick, touched: true }));
   }
 
   protected toggle(area: StudioArea): void {
-    this.answering((design) => {
+    this.change((design) => {
       const found = areas(design).find((other) => other.id === area.id)!;
-      if (!found.answers) {
-        answerIn(design, area.id);
-      } else {
-        found.answers = false;
-        if (design.ask.do === 'click') {
-          forget(design.ask, found.blocks);
-        }
-        settle(design);
-      }
+      found.answers = !found.answers;
     });
-  }
-
-  /** A change of where players answer: what it takes with it can be had back. */
-  private answering(edit: (design: Model) => unknown): void {
-    const before = this.design();
-    this.change(edit);
-    const after = this.design();
-    const lost = areas(before).some(
-      (area) => area.answers && areas(after).some((now) => now.id === area.id && !now.answers),
-    );
-    const cleared =
-      before.ask.do !== after.ask.do &&
-      (before.ask.do === 'pin' ? !!before.ask.right : before.ask.right.length > 0);
-    // One's own switch is not a loss; another area's is.
-    if (cleared || (lost && areas(after).some((area) => area.answers))) {
-      this.removed.emit({ key: 'studio.oneAsk', before });
-    }
   }
 
   protected add(area: StudioArea, kind: Block['block']): void {
@@ -166,14 +142,12 @@ export class StudioAreas {
       return;
     }
     const block = newBlock(kind);
-    this.answering((design) => {
-      const found = areas(design).find((other) => other.id === area.id)!;
-      found.blocks.push(block);
-      if (found.answers) {
-        answerIn(design, area.id);
-      }
-    });
-    this.focus(`[data-block="${block.id}"] :is(textarea, .pic, .find)`);
+    this.change((design) =>
+      areas(design)
+        .find((other) => other.id === area.id)!
+        .blocks.push(block),
+    );
+    this.focus(`[data-block="${block.id}"] :is(textarea, .pic, .find, .how button)`);
     if (kind === 'media') {
       this.picture.emit(block.id);
     }
@@ -198,15 +172,12 @@ export class StudioAreas {
     this.change((design) => {
       const { list, index } = find(design, block.id);
       list.splice(index, 1);
-      if (design.ask.do === 'click') {
-        forget(design.ask, [block]);
-      }
+      removeFrom(design, [block]);
       // Without its map an area that pins has nothing to answer: its texts are no answers.
       if (block.block === 'map') {
         const found = areas(design).find((other) => other.id === area.id)!;
         found.answers &&= found.blocks.some((other) => other.block === 'map');
       }
-      settle(design);
     });
     if (full(block)) {
       this.removed.emit({ key: 'studio.removed', before });
@@ -230,10 +201,7 @@ export class StudioAreas {
       design.rows = design.rows
         .map((row) => row.filter((other) => other.id !== area.id))
         .filter((row) => row.length);
-      if (design.ask.do === 'click') {
-        forget(design.ask, area.blocks);
-      }
-      settle(design);
+      removeFrom(design, area.blocks);
     });
     if (area.blocks.some(full)) {
       this.removed.emit({ key: 'studio.areaRemoved', before });
@@ -306,10 +274,6 @@ export class StudioAreas {
       injector: this.injector,
     });
   }
-}
-
-function forget(ask: ClickAsk, gone: Block[]): void {
-  ask.right = ask.right.filter((id) => !gone.some((block) => block.id === id));
 }
 
 function find(design: Model, id: string) {

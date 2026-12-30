@@ -108,7 +108,8 @@ class QuizService {
 		if (request.title() != null) {
 			throw new ValidationFailedException(List.of(FieldError.invalid("/title")));
 		}
-		return copy(ready.get(request.readyId(), request.language()), owner);
+		return copy(ready.get(request.readyId(), request.language(),
+				!Boolean.FALSE.equals(request.smallIslands())), owner);
 	}
 
 	/** An own quiz like a ready one, which no new version of the app changes. */

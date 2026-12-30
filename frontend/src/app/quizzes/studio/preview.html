@@ -57,11 +57,22 @@
           [solution]="solution()"
           [ghosts]="true"
           (choose)="choose($event)"
+          (button)="button.set($event)"
         />
       </div>
       <div class="bottom">
         @if (shown()) {
-          @if (won()) {
+          @if (several()) {
+            <p class="banner" [class.good]="won()">
+              <app-icon [name]="won() ? 'check' : 'cross'" /><span
+                ><strong>{{ 'parts.tally' | translate: tally() }}</strong>
+                {{
+                  (one() ? 'studio.preview.awardOne' : 'studio.preview.award')
+                    | translate: { points: award() }
+                }}</span
+              >
+            </p>
+          } @else if (won()) {
             <p class="banner good">
               <app-icon name="check" /><span
                 ><strong>{{
@@ -98,17 +109,23 @@
             <app-icon name="check" /><span>{{ 'studio.preview.sent' | translate }}</span>
           </p>
         } @else if (!todo()) {
-          @if (many() || pinned()) {
+          @if (button(); as button) {
+            <button
+              type="button"
+              class="button primary wide big send"
+              [attr.aria-disabled]="!button.ready"
+              (click)="send()"
+            >
+              {{ button.key | translate: button.params }}
+            </button>
+          } @else if (many()) {
             <button
               type="button"
               class="button primary wide big send"
               [attr.aria-disabled]="!answered()"
               (click)="send()"
             >
-              {{
-                (pinned() && !answered() ? 'studio.preview.place' : 'studio.preview.send')
-                  | translate
-              }}
+              {{ 'studio.preview.send' | translate }}
             </button>
           } @else {
             <p class="center soft small">{{ 'studio.preview.press' | translate }}</p>

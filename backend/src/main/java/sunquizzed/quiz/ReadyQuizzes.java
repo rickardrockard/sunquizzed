@@ -11,10 +11,13 @@ import java.util.Map;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import sunquizzed.error.ApiException;
 import sunquizzed.error.ErrorCode;
 import sunquizzed.error.FieldError;
 import sunquizzed.error.ValidationFailedException;
+import sunquizzed.questiontype.QuestionTypes;
 import sunquizzed.questiontype.Timing;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -35,8 +38,10 @@ class ReadyQuizzes {
 	private static final List<String> LANGUAGES = List.of("sv", "en");
 
 	private final Map<String, JsonNode> files = new LinkedHashMap<>();
+	private final QuestionTypes types;
 
-	ReadyQuizzes(JsonMapper json) {
+	ReadyQuizzes(JsonMapper json, QuestionTypes types) {
+		this.types = types;
 		for (String id : IDS) {
 			try (InputStream in = new ClassPathResource("ready-quizzes/" + id + ".json").getInputStream()) {
 				files.put(id, json.readTree(in));
@@ -49,17 +54,27 @@ class ReadyQuizzes {
 
 	List<Summary> list(String language) {
 		check(language);
-		return IDS.stream()
-				.map(id -> get(id, language))
-				.map(quiz -> new Summary(quiz.id(), quiz.title(), quiz.questions().size()))
-				.toList();
+		return IDS.stream().map(id -> summary(id, language)).toList();
+	}
+
+	private Summary summary(String id, String language) {
+		ReadyQuiz quiz = get(id, language, true);
+		int parts = parts(quiz);
+		int without = parts(get(id, language, false));
+		return new Summary(id, quiz.title(), quiz.questions().size(), parts, without < parts ? without : null);
+	}
+
+	/** How many are to be named, or otherwise answered. */
+	private int parts(ReadyQuiz quiz) {
+		return quiz.questions().stream().mapToInt(question -> types.asks().parts(question.design())).sum();
 	}
 
 	/**
+	 * @param smallIslands whether a set of countries, or of their capitals, has the small island countries
 	 * @throws ValidationFailedException for no language, or another one
 	 * @throws ApiException {@code quiz_not_found}
 	 */
-	ReadyQuiz get(String id, String language) {
+	ReadyQuiz get(String id, String language, boolean smallIslands) {
 		check(language);
 		JsonNode file = files.get(id);
 		if (file == null) {
@@ -69,6 +84,7 @@ class ReadyQuizzes {
 		for (JsonNode question : file.path("questions")) {
 			JsonNode design = question.path("design").deepCopy();
 			translate(design, language);
+			choose(design, smallIslands);
 			questions.add(new Question(question.path("timeLimitSeconds").asInt(),
 					question.path("readingTimeSeconds").asInt(), question.path("maxPoints").asInt(), design));
 		}
@@ -93,7 +109,18 @@ class ReadyQuizzes {
 		value.forEach(each -> translate(each, language));
 	}
 
-	record Summary(String id, String title, int questionCount) {
+	/** Regions have no such countries among them. */
+	private static void choose(JsonNode value, boolean smallIslands) {
+		if (value instanceof ObjectNode object && object.path("set") instanceof ObjectNode set
+				&& !set.path("what").asString().equals("regions")) {
+			set.put("islands", smallIslands);
+		}
+		value.forEach(each -> choose(each, smallIslands));
+	}
+
+	/** @param partsWithoutSmallIslands left out if the quiz has no small island countries */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	record Summary(String id, String title, int questionCount, int parts, Integer partsWithoutSmallIslands) {
 	}
 
 	record ReadyQuiz(String id, String title, Timing timing, QuizCopy.Playback playback, List<Question> questions) {
