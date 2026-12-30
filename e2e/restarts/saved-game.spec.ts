@@ -34,7 +34,6 @@ test('a game goes on after the backend was killed @saved-game', async ({
     const added = await request.post(`/api/quizzes/${id}/questions?version=${version}`, {
       data: {
         id: randomUUID(),
-        typeId: TRUE_OR_FALSE,
         // The same points however fast.
         timing: 'limit',
         timeLimitSeconds: 60,
