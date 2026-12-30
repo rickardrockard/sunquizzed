@@ -1225,5 +1225,21 @@
     "away": "Din nål är {{distance}} km bort.",
     "hits": "{{right}} av {{count}} hade rätt",
     "placeFirst": "Sätt nålen på kartan"
+  },
+  "drag": {
+    "how": "Dra en sak till sin plats, eller tryck på saken och sedan på platsen.",
+    "things": "Saker att placera",
+    "put": "Lägg i {{place}}",
+    "here": "Lägg här",
+    "picture": "Bild {{number}}",
+    "picked": "{{thing}} är upplockad. Tryck på platsen.",
+    "placed": "{{thing}} ligger i {{place}}.",
+    "back": "{{thing}} är tillbakalagd.",
+    "right": "Rätt",
+    "wrong": "Fel: du lade den i {{place}}",
+    "missed": "Missad",
+    "points": "{{points}} poäng",
+    "onePoint": "{{points}} poäng",
+    "knew": "{{count}} av {{total}}"
   }
 }

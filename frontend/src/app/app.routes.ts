@@ -100,5 +100,6 @@ export const routes: Routes = [
     loadComponent: () => import('./admin/admin-page').then((m) => m.AdminPage),
     data: { title: 'titles.admin' },
   },
+  { path: 'drag-demo', loadComponent: () => import('./drag-demo').then((m) => m.DragDemo) },
   { path: '**', component: NotFoundPage, data: { title: 'notFound.title' } },
 ];

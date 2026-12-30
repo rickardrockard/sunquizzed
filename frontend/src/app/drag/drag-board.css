@@ -1,0 +1,224 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+p {
+  margin: 0;
+}
+.unseen {
+  visibility: hidden;
+}
+.pool {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--space-2);
+  min-height: var(--size-target);
+}
+.thing {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+  min-width: var(--size-target);
+  max-width: 100%;
+  min-height: var(--size-target);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width-strong) solid var(--color-edge);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: var(--font-weight-strong);
+  line-height: var(--line-tight);
+  text-align: center;
+}
+.words {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.thing img {
+  display: block;
+  width: auto;
+  height: 3em;
+  max-width: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+button.thing {
+  cursor: grab;
+  /* A finger on it drags it; the page is scrolled by all else. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+button.thing[aria-disabled='true'] {
+  border-style: dashed;
+  box-shadow: none;
+  cursor: default;
+  touch-action: auto;
+}
+/* A ring too, so that colour is not all that tells it. */
+.thing.held {
+  border-color: var(--color-accent);
+  outline: var(--border-width-strong) solid var(--color-accent);
+  background: var(--color-accent-wash);
+}
+.thing.away,
+.thing.room {
+  visibility: hidden;
+}
+.thing.lifted {
+  opacity: 0.3;
+}
+.thing.flying {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  box-shadow: var(--shadow-raised);
+  transform-origin: 0 0;
+}
+.thing.right {
+  border-color: var(--color-correct);
+  background: var(--color-correct-wash);
+}
+.thing.wrong {
+  border-color: var(--color-wrong);
+  background: var(--color-wrong-wash);
+}
+.thing.missed {
+  border-style: dashed;
+}
+small {
+  font-weight: normal;
+}
+.mark {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 0.35em;
+}
+.goals {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.cols-1 {
+  --cols: 1;
+}
+.cols-2 {
+  --cols: 2;
+}
+.cols-3 {
+  --cols: 3;
+}
+.cols-4 {
+  --cols: 4;
+}
+.goal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.beside .goal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--size-target);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-medium);
+  background: var(--color-sunken);
+  font-weight: var(--font-weight-strong);
+  line-height: var(--line-tight);
+  text-align: center;
+}
+app-media-image {
+  width: 100%;
+  --media-height: 4.5rem;
+}
+/* Above what covers the place: "Try again". */
+.name ::ng-deep button {
+  position: relative;
+  z-index: 1;
+}
+.slot {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 3.5rem;
+  padding: var(--space-1);
+  border: var(--border-width-strong) dashed var(--color-edge);
+  border-radius: var(--radius-medium);
+  color: var(--color-ink-soft);
+}
+/* One place for one thing: all that may come lies on the same spot. */
+.slot.one {
+  display: grid;
+  align-content: stretch;
+}
+.slot.one > * {
+  grid-area: 1 / 1;
+  width: 100%;
+}
+.slot.open,
+.goal.over .slot {
+  border-color: var(--color-accent);
+}
+.goal.over .slot {
+  border-style: solid;
+  background: var(--color-accent-wash);
+}
+.here {
+  align-self: center;
+  margin-block: auto;
+  color: var(--color-accent);
+  text-align: center;
+}
+.aim {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-medium);
+  background: none;
+  cursor: pointer;
+  /* It covers the place and what names it, which the browser would tint when pressed. */
+  -webkit-tap-highlight-color: transparent;
+}
+/* Over what covers the place. */
+.slot button.thing {
+  position: relative;
+  z-index: 1;
+}
+/* The big screen reads from far away. */
+:host(.stage) .thing,
+:host(.stage) .name {
+  font-size: 1.5em;
+}
+:host(.stage) .pool {
+  justify-content: center;
+}
