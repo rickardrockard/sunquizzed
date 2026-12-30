@@ -63,7 +63,6 @@ describe('A menu to change the language', () => {
 
   it('is on the page of a quiz', async () => {
     await open('/quizzes/q1');
-    await answer('GET', '/api/question-types', { questionTypes: [] });
     await answer('GET', '/api/quizzes/q1', { code: 'quiz_not_found' }, 404);
     expect(offered()).not.toBeNull();
   });

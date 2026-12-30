@@ -1,8 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import { ValidationError } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
-import { fieldErrorKey } from '../../api/problem';
-import { Icon } from '../../ui/icon';
+import { fieldErrorKey } from '../api/problem';
+import { Icon } from '../ui/icon';
 
 /** Why a field cannot be saved. Point the control's `aria-describedby` at `id`. */
 @Component({
@@ -32,18 +32,9 @@ export class FieldErrors {
   });
 
   protected key(error: ValidationError): string {
-    const { kind, about, one } = error as ValidationError & { about?: string; one?: boolean };
+    const { kind } = error;
     // Not a whole number; text that is no number at all is reported by the browser's own field.
-    if (kind === 'parse' || kind === 'number') {
-      return 'errors.field.number';
-    }
-    // Where only one can be correct, "at least 1" would suggest that there may be more.
-    if (about === 'correct' && kind === 'too_few' && one) {
-      return 'errors.field.none_correct';
-    }
-    return about === 'correct' && (kind === 'too_few' || kind === 'too_many')
-      ? `errors.field.${kind}_correct`
-      : fieldErrorKey(kind);
+    return kind === 'parse' || kind === 'number' ? 'errors.field.number' : fieldErrorKey(kind);
   }
 
   protected params(error: object): Record<string, unknown> {

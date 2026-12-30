@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { PartsPlayer } from '../../game/blocks/parts-player';
+import { PartsPlayer } from '../../game/media/parts-player';
 import { Icon } from '../../ui/icon';
 import { Limits, MediaApi, MediaFile, formatBytes } from '../media/media-api';
 import { Upload } from '../media/upload';

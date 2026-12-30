@@ -73,7 +73,7 @@ describe('The fetch of the screens of a game', () => {
     expect(page.querySelector('[role=status]:not(:empty)')!.textContent).toContain(
       en.start.loading,
     );
-    expect(page.querySelector('button.answer')).toBeNull();
+    expect(page.querySelector('.d-press')).toBeNull();
   });
 
   it('says that it failed, and offers to try again', async () => {

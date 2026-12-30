@@ -5,7 +5,17 @@ import sv from '../../../public/i18n/sv.json';
 import { ANSWER_TIMEOUT } from '../game/game-api';
 import { GameState } from '../game/game-state';
 import { GLANCE, SETTLE } from '../game/settle';
-import { answer, button, close, filled, open, page, press, render } from '../testing/harness';
+import {
+  answer,
+  button,
+  close,
+  filled,
+  open,
+  page,
+  press,
+  render,
+  until,
+} from '../testing/harness';
 import { http, loseConnection, request } from '../testing/harness';
 import { accept, send, socket, useFakeSockets } from '../testing/live-server';
 import { beingRead, question, trueOrFalse, untimed } from '../testing/questions';
@@ -16,8 +26,10 @@ const ANSWERS = `/api/games/${PIN}/answers`;
 const me = { nickname: 'Åsa', points: 0, rank: 1 };
 
 const heading = () => page.querySelector('h1')?.textContent?.trim();
-const options = () => [...page.querySelectorAll<HTMLButtonElement>('button.answer')];
+const options = () => [...page.querySelectorAll<HTMLButtonElement>('.d-press')];
 const option = (text: string) => options().find((o) => o.textContent!.includes(text))!;
+/** The card of an option, which has what is said of it beside its button. */
+const card = (text: string) => option(text).closest('.dc')!;
 async function pick(text: string): Promise<void> {
   option(text).click();
   await render();
@@ -72,6 +84,9 @@ const arrive = (next: Partial<GameState>) =>
   );
 const retried = () => vi.waitFor(() => http.expectOne(ANSWERS), { timeout: 3000 });
 
+/** The words of the question, as its design shows them. */
+const asked = () => page.querySelector('.d-words')?.textContent?.trim();
+
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
@@ -92,7 +107,8 @@ describe('Answering a question', () => {
   it('shows the question, the options and the time left', async () => {
     await playing({ question: question(false, 14_000) });
 
-    expect(heading()).toBe('Capitals?');
+    // A phone fetches the part that shows a design.
+    await until(() => expect(asked()).toBe('Capitals?'));
     expect(options().map((o) => o.textContent!.replace(/\s+/g, ''))).toEqual([
       'AOslo',
       'BBergen',
@@ -122,7 +138,7 @@ describe('Answering a question', () => {
 
     await pick(en.questionType['aa69e2f4-b35f-41c8-ab8b-4b4d17367812'].options.true);
     const sent = request('POST', ANSWERS);
-    expect(sent.request.body).toEqual({ questionNumber: 1, answer: { selected: ['true'] } });
+    expect(sent.request.body).toEqual({ questionNumber: 1, answer: { k1: ['a'] } });
     expect(sent.request.headers.get('Game-Token')).toBe('secret');
     // A second press sends nothing: close() checks that.
     await pick('False');
@@ -130,7 +146,7 @@ describe('Answering a question', () => {
     await render();
 
     expect(page.textContent).toContain(en.answer.arrived);
-    expect(option('True').textContent).toContain(en.answer.yours);
+    expect(card('True').textContent).toContain(en.answer.yours);
     expect(option('True').getAttribute('aria-pressed')).toBe('true');
     expect(option('False').getAttribute('aria-disabled')).toBe('true');
   });
@@ -148,7 +164,7 @@ describe('Answering a question', () => {
     await render();
 
     const sent = request('POST', ANSWERS);
-    expect(sent.request.body.answer).toEqual({ selected: ['a', 'c'] });
+    expect(sent.request.body.answer).toEqual({ k1: ['a', 'c'] });
     sent.flush(null, { status: 204, statusText: 'No Content' });
     await render();
     expect(page.textContent).toContain(en.answer.arrived);
@@ -164,7 +180,7 @@ describe('Answering a question', () => {
     expect(option('Bergen').getAttribute('aria-disabled')).toBe('true');
 
     const again = await retried();
-    expect(again.request.body).toEqual({ questionNumber: 1, answer: { selected: ['a'] } });
+    expect(again.request.body).toEqual({ questionNumber: 1, answer: { k1: ['a'] } });
     again.flush(null, { status: 204, statusText: 'No Content' });
     await render();
 
@@ -175,22 +191,22 @@ describe('Answering a question', () => {
   it('sends an answer that was on its way again after a reload', async () => {
     sessionStorage.setItem(
       `sunquizzed.answer.${PIN}`,
-      JSON.stringify({ token: 'secret', question: 1, answer: { selected: ['b'] } }),
+      JSON.stringify({ token: 'secret', question: 1, answer: { k1: ['b'] } }),
     );
 
     await playing();
 
     const sent = request('POST', ANSWERS);
-    expect(sent.request.body.answer).toEqual({ selected: ['b'] });
+    expect(sent.request.body.answer).toEqual({ k1: ['b'] });
     sent.flush(null, { status: 204, statusText: 'No Content' });
     await render();
   });
 
   it('shows an answer that the server has, without sending it', async () => {
-    await playing({ answer: { selected: ['b'] } });
+    await playing({ answer: { k1: ['b'] } });
 
     expect(page.textContent).toContain(en.answer.arrived);
-    expect(option('Bergen').textContent).toContain(en.answer.yours);
+    expect(card('Bergen').textContent).toContain(en.answer.yours);
   });
 
   it('says so when the question closed before the answer arrived', async () => {
@@ -202,7 +218,7 @@ describe('Answering a question', () => {
     await state({
       state: 'QUESTION_CLOSED',
       result: { share: 0, points: 0 },
-      solution: { block: 'choice-match', correct: ['a'] },
+      solution: { k1: ['a'] },
     });
 
     expect(heading()).toBe(en.result.none);
@@ -325,7 +341,7 @@ describe('An answer that may not get through', () => {
     await playing();
 
     const again = request('POST', ANSWERS);
-    expect(again.request.body).toEqual({ questionNumber: 1, answer: { selected: ['b'] } });
+    expect(again.request.body).toEqual({ questionNumber: 1, answer: { k1: ['b'] } });
     again.flush(null, { status: 204, statusText: 'No Content' });
     await render();
   });
@@ -333,7 +349,7 @@ describe('An answer that may not get through', () => {
   it('is told to have come too late, also after a reload', async () => {
     sessionStorage.setItem(
       `sunquizzed.answer.${PIN}`,
-      JSON.stringify({ token: 'secret', question: 1, answer: { selected: ['b'] } }),
+      JSON.stringify({ token: 'secret', question: 1, answer: { k1: ['b'] } }),
     );
 
     await playing({ state: 'QUESTION_CLOSED', result: { share: 0, points: 0 } });
@@ -421,7 +437,7 @@ describe('A restart of the backend', () => {
     expect(option('Bergen').getAttribute('aria-disabled')).not.toBe('true');
     await pick('Bergen');
     const sent = request('POST', ANSWERS);
-    expect(sent.request.body).toEqual({ questionNumber: 2, answer: { selected: ['b'] } });
+    expect(sent.request.body).toEqual({ questionNumber: 2, answer: { k1: ['b'] } });
     sent.flush(null, { status: 204, statusText: 'No Content' });
     await render();
   }
@@ -502,7 +518,7 @@ describe('A restart of the backend', () => {
 
     expect(page.textContent).toContain(en.answer.retrying);
     const again = await retried();
-    expect(again.request.body.answer).toEqual({ selected: ['a'] });
+    expect(again.request.body.answer).toEqual({ k1: ['a'] });
     again.flush(null, { status: 204, statusText: 'No Content' });
     await render();
   });
@@ -522,31 +538,22 @@ describe('A restart of the backend', () => {
 describe('The options of a question', () => {
   it('have a box to tick only where several can be picked', async () => {
     await playing({ question: trueOrFalse });
-    expect(page.querySelector('button.answer .box')).toBeNull();
+    expect(page.querySelector('.dc .d-box')).toBeNull();
 
     await state({ state: 'QUESTION_CLOSED', result: { share: 0, points: 0 } });
     await state({ questionNumber: 2, question: question(true) });
-    expect(page.querySelectorAll('button.answer .box').length).toBe(3);
+    expect(page.querySelectorAll('.dc .d-box').length).toBe(3);
     const described = sendButton().getAttribute('aria-describedby')!;
     expect(page.querySelector(`#${described}`)!.textContent).toContain(en.answer.pickFirst);
-  });
-
-  it('says so for blocks that it cannot show', async () => {
-    await playing({
-      question: { ...question(), content: [{ block: 'film' }], input: { block: 'map' } },
-    });
-
-    expect(heading()).toBe(en.game.partMissing);
-    expect(page.textContent).toContain(en.answer.cannot);
   });
 });
 
 describe('After a question', () => {
-  const solution = { block: 'choice-match', correct: ['a', 'c'] };
+  const solution = { k1: ['a', 'c'] };
 
   it.each([
-    [{ selected: ['a', 'c'] }, { share: 1, points: 870 }, en.result.right, '+870'],
-    [{ selected: ['b'] }, { share: 0, points: 0 }, en.result.wrong, en.result.correctMany],
+    [{ k1: ['a', 'c'] }, { share: 1, points: 870 }, en.result.right, '+870'],
+    [{ k1: ['b'] }, { share: 0, points: 0 }, en.result.wrong, en.result.correctOne],
     [undefined, { share: 0, points: 0 }, en.result.none, en.result.noAnswer],
   ])('tells the player of answer %j how it went', async (sent, result, title, text) => {
     await playing({
@@ -606,14 +613,14 @@ describe('After a question', () => {
     await playing({
       state: 'QUESTION_CLOSED',
       question: question(true),
-      answer: { selected: ['a'] },
+      answer: { k1: ['a'] },
       result: { share: 0.5, points: 400 },
       solution,
     });
 
     expect(heading()).toBe(en.result.partly);
     expect(page.textContent).toContain('+400');
-    expect(page.textContent).toContain(en.result.correctMany);
+    expect(page.textContent).toContain(en.result.correctOne);
   });
 
   it('shows everyone on the leaderboard and marks the own row in words', async () => {
@@ -673,7 +680,7 @@ describe('After a question', () => {
     expect(heading()).toBe(en.result.right);
     await state({ questionNumber: 2 });
 
-    expect(heading()).toBe('Capitals?');
+    expect(asked()).toBe('Capitals?');
     expect(option('Oslo').getAttribute('aria-pressed')).toBe('false');
     expect(document.activeElement).toBe(page.querySelector('h1'));
   });
@@ -728,10 +735,11 @@ describe('The time to read', () => {
   it('shows the question alone, and says that one can answer soon', async () => {
     await playing(reading);
 
-    expect(heading()).toBe('Capitals?');
+    expect(asked()).toBe('Capitals?');
     expect(page.textContent).toContain(en.game.answersComing);
-    expect(options()).toHaveLength(0);
-    expect(page.textContent).not.toContain(en.answer.cannot);
+    // The options keep their room, without their words, and take no press.
+    expect(options().map((o) => o.getAttribute('aria-disabled'))).toEqual(['true', 'true', 'true']);
+    expect(page.textContent).not.toContain('Oslo');
     // The clock has its room, unseen, so that nothing moves when it starts.
     expect(page.querySelector('[role=timer]')!.closest('.unseen')).not.toBeNull();
     // Nothing that the options would push away.
@@ -788,7 +796,7 @@ describe('The time to read', () => {
     await pick('Bergen');
 
     const sent = request('POST', ANSWERS);
-    expect(sent.request.body).toEqual({ questionNumber: 1, answer: { selected: ['b'] } });
+    expect(sent.request.body).toEqual({ questionNumber: 1, answer: { k1: ['b'] } });
     sent.flush(null, { status: 204, statusText: 'No Content' });
     await render();
   });
@@ -967,7 +975,7 @@ describe('A question by its timing', () => {
     await state({
       state: 'QUESTION_CLOSED',
       question: untimed(),
-      solution: { block: 'choice-match', correct: ['a'] },
+      solution: { k1: ['a'] },
       result: { share: 0, points: 0 },
     });
 

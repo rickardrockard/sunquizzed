@@ -6,11 +6,9 @@ import {
   Injector,
   afterNextRender,
   computed,
-  effect,
   inject,
   input,
   signal,
-  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -26,24 +24,15 @@ import { FieldError, Problem, asksForReload, fieldErrorKey, toProblem } from '..
 import { focusIsElsewhere } from '../../focus';
 import { GameStarter } from '../../game/game-starter';
 import { Timing } from '../../game/game-state';
-import { Dialog } from '../../ui/dialog';
 import { Icon } from '../../ui/icon';
 import { watchSight } from '../../ui/scroll';
 import { Shell } from '../../ui/shell';
-import { randomUuid } from '../../uuid';
-import { canEdit, canEditQuestion, plainText } from '../blocks/registry';
-import { Uploads } from '../media/upload';
-import { NewQuestion } from '../new-question';
-import { Playback, Question, QuestionType, Quiz, QuizApi } from '../quiz-api';
-import { RETIRED_TYPES } from '../retired-types';
+import { Playback, Question, Quiz, QuizApi } from '../quiz-api';
 import { RejectedTitle, TitleForm, titleFault } from '../title-form';
-import { QuestionDraft, canonical } from './question-draft';
-import { QuestionForm } from './question-form';
 import { PlaybackChoice } from './playback-choice';
 import { VideoSizeNote, videosOf } from './video-size-note';
 import { QuestionSummary } from './question-summary';
 import { TimingChoice, defaultPoints } from './timing-choice';
-import { MadeType, TypeForm } from '../types/type-form';
 
 const MAX_QUESTIONS = 100;
 
@@ -71,14 +60,14 @@ interface Deletion {
 }
 
 /**
- * The questions of one quiz. `quiz` is what the server last sent; `draft` is what the host is
- * writing. Only one request that changes or reads the quiz is under way at a time.
+ * The questions of one quiz, as the server last sent it: their order, deleting one, and the quiz's
+ * own title and settings. A question is made and changed in the studio. Only one request that
+ * changes or reads the quiz is under way at a time.
  */
 @Component({
   selector: 'app-quiz-editor',
   imports: [
     AccountGuard,
-    Dialog,
     FormRoot,
     Icon,
     LoadError,
@@ -87,17 +76,14 @@ interface Deletion {
     NgTemplateOutlet,
     PlaybackChoice,
     VideoSizeNote,
-    QuestionForm,
     QuestionSummary,
     RouterLink,
     Shell,
     TimingChoice,
     TitleForm,
     TranslatePipe,
-    TypeForm,
   ],
   templateUrl: './quiz-editor.html',
-  providers: [Uploads],
   styleUrl: './quiz-editor.css',
   host: { '(window:online)': 'recover()' },
 })
@@ -107,9 +93,7 @@ export class QuizEditor {
   private readonly api = inject(QuizApi);
   protected readonly videosOf = videosOf;
   private readonly starter = inject(GameStarter);
-  private readonly uploads = inject(Uploads);
   private readonly router = inject(Router);
-  private readonly newQuestion = inject(NewQuestion);
   /** Why no game could be started. */
   protected readonly startProblem = signal<Problem | null>(null);
   private readonly destroyRef = inject(DestroyRef);
@@ -122,7 +106,6 @@ export class QuizEditor {
     this.generation();
     return this.quizId();
   });
-  protected readonly types = this.api.questionTypes();
 
   /** The quiz was refused: nobody is logged in. */
   protected readonly needsLogin = computed(() => {
@@ -130,7 +113,6 @@ export class QuizEditor {
     return !!error && toProblem(error).code === 'login_required';
   });
 
-  protected readonly draft = signal<QuestionDraft | null>(null);
   protected readonly deletion = signal<Deletion | null>(null);
   /** Says what is being waited for. */
   protected readonly pending = signal<string | null>(null);
@@ -141,17 +123,7 @@ export class QuizEditor {
    * have been saved without an answer saying so. Only a quiz from the server ends this.
    */
   protected readonly stale = signal(false);
-  /** Faults the server reported that no field stands for. */
-  protected readonly otherFaults = signal<FieldError[]>([]);
   protected readonly notice = signal<Notice | null>(null);
-  /** The other window's question, when the open one was changed there too. */
-  protected readonly theirs = signal<Question | null>(null);
-  private readonly uploadEnded = effect(() => {
-    // The wait that was asked for is over.
-    if (!this.uploads.busy() && untracked(this.notice)?.key === 'editor.media.wait') {
-      this.notice.set(null);
-    }
-  });
   protected readonly gone = signal(false);
   /** The question whose move or deletion failed: what went wrong is then said in the bottom bar. */
   protected readonly inBar = signal<string | null>(null);
@@ -197,46 +169,19 @@ export class QuizEditor {
   protected readonly quizTiming = computed(() =>
     this.quiz.hasValue() ? this.quiz.value().timing : 'speed',
   );
-  /** What the open question can be; the studio replaces some types, except where they are. */
-  protected readonly selectable = computed(() => {
-    const own = this.draft()?.target;
-    const current = own ? this.draft()!.definition.id : null;
-    return this.choices().filter((type) => !RETIRED_TYPES.has(type.id) || type.id === current);
-  });
-  /** The types offered for a new question of the old kind. */
-  private readonly offered = computed(() =>
-    this.choices().filter((type) => !type.hidden && !RETIRED_TYPES.has(type.id)),
-  );
-  /** The studio's page asked for a question of the old kind. */
-  private readonly askedFor = effect(() => {
-    const id = this.newQuestion.type();
-    if (id !== null && this.quiz.hasValue() && this.types.hasValue()) {
-      untracked(() => {
-        this.newQuestion.type.set(null);
-        this.addOld(id);
-      });
-    }
-  });
-  /** The form for a new question type is open over the question. */
-  protected readonly making = signal(false);
   protected readonly full = computed(
     () => this.quiz.hasValue() && this.quiz.value().questions.length >= MAX_QUESTIONS,
   );
 
-  /** The types there are editors for. */
-  protected readonly choices = computed(() =>
-    (this.types.hasValue() ? this.types.value() : []).filter(canEdit),
-  );
-
   /** Why no question can be added now: the id of the text that says so. */
   protected addReason(): string | null {
-    if (this.draft() || this.changing()) {
+    if (this.changing()) {
       return 'one-at-a-time';
     }
     if (this.stale()) {
       return 'load-first';
     }
-    return this.types.error() || this.types.isLoading() || this.full() ? 'cannot-add' : null;
+    return this.full() ? 'cannot-add' : null;
   }
 
   protected addBlocked(): boolean {
@@ -258,53 +203,21 @@ export class QuizEditor {
       (what === 'title' && quiz?.title !== this.newTitle()) ||
       (what === 'timing' && quiz?.timing !== this.newTiming()) ||
       (what === 'playback' && quiz?.playback !== this.newPlayback());
-    return this.writing() || changed || this.draftChanged();
-  }
-
-  /** Also a file on its way, which closing the question would stop. */
-  private draftChanged(): boolean {
-    const draft = this.draft();
-    return !!draft && (draft.dirty() || this.uploads.busy());
+    return this.writing() || changed;
   }
 
   confirmLeave(): boolean {
     return !this.unsaved() || window.confirm(this.translate.instant('editor.leave'));
   }
 
-  /** Undefined while the types are not fetched, null for one the server does not list. */
-  protected definitionOf({ typeId, design }: Question): QuestionType | null | undefined {
-    if (design) {
-      return undefined;
-    }
-    return this.types.hasValue()
-      ? (this.types.value().find((type) => type.id === typeId) ?? null)
-      : undefined;
-  }
-
-  protected editable(question: Question): boolean {
-    if (question.design) {
-      return true;
-    }
-    const definition = this.definitionOf(question);
-    return !!definition && canEditQuestion(definition, question);
-  }
-
-  /** Deleting it may then delete the file too. Known also while the types are not. */
-  protected hasFile({ content, design }: Question): boolean {
-    if (design) {
-      return design.rows.flat().some((area) => area.blocks.some((block) => !!block.file));
-    }
-    return content.some((value) => !!(value as { file?: unknown } | null)?.file);
-  }
-
-  /** Whether the host can see enough of the question to decide about deleting it. */
-  protected seen({ content, design }: Question): boolean {
-    return !!design || this.types.hasValue() || content.some((value) => plainText(value) !== null);
+  /** Deleting it may then delete the file too. */
+  protected hasFile({ design }: Question): boolean {
+    return design.rows.flat().some((area) => area.blocks.some((block) => !!block.file));
   }
 
   /** Why no game can be started now: the id of the text that says so. */
   protected startReason(): string | null {
-    if (this.draft() || this.changing() || this.deletion()) {
+    if (this.changing() || this.deletion()) {
       return 'one-at-a-time';
     }
     return this.quiz.value()?.questions.length ? null : 'no-questions';
@@ -344,7 +257,7 @@ export class QuizEditor {
   }
 
   protected renameReason(): string | null {
-    const busy = this.draft() || this.deletion() || this.changing();
+    const busy = this.deletion() || this.changing();
     return busy ? 'one-at-a-time' : this.stale() ? 'load-first' : null;
   }
 
@@ -480,25 +393,15 @@ export class QuizEditor {
     if (this.pending() || !reason) {
       return;
     }
-    const draft = this.draft();
     const texts: Record<string, Notice> = {
       'load-first': { key: 'editor.loadFirst' },
-      'cannot-add': this.full()
-        ? { key: 'editor.full', params: { max: MAX_QUESTIONS } }
+      'cannot-add': { key: 'editor.full', params: { max: MAX_QUESTIONS } },
+      'one-at-a-time': this.changing()
+        ? { key: this.changingFirst() }
         : {
-            key: this.types.isLoading() ? 'editor.loadingTypes' : 'editor.noTypesYet',
+            key: 'editor.answerFirst',
+            params: { number: this.numberOf(this.deletion()?.question.id ?? null) },
           },
-      'one-at-a-time': draft
-        ? {
-            key: draft.target === null ? 'editor.oneAtATimeNew' : 'editor.oneAtATime',
-            params: { number: this.numberOf(draft.target) },
-          }
-        : this.changing()
-          ? { key: this.changingFirst() }
-          : {
-              key: 'editor.answerFirst',
-              params: { number: this.numberOf(this.deletion()?.question.id ?? null) },
-            },
       'no-questions': { key: 'editor.startNeedsQuestion' },
       first: { key: 'editor.isFirst' },
       last: { key: 'editor.isLast' },
@@ -526,86 +429,18 @@ export class QuizEditor {
     void this.router.navigate(['/quizzes', this.quizId(), 'studio', 'new']);
   }
 
-  private addOld(typeId: string): void {
-    const type = this.offered().find(({ id }) => id === typeId) ?? this.offered()[0];
-    if (type && !this.addBlocked() && this.quiz.hasValue()) {
-      this.open(QuestionDraft.blank(type, this.origin(null, null), this.handlers, this.injector));
-    }
-  }
-
   protected edit(question: Question): void {
-    if (this.draft() || this.changing() || this.stale()) {
-      this.explain(this.draft() || this.changing() ? 'one-at-a-time' : 'load-first');
+    if (this.changing() || this.stale()) {
+      this.explain(this.changing() ? 'one-at-a-time' : 'load-first');
       return;
     }
-    if (!this.editable(question) || this.pending()) {
-      return;
-    }
-    if (question.design) {
+    if (!this.pending()) {
       void this.router.navigate(['/quizzes', this.quizId(), 'studio', question.id]);
-      return;
-    }
-    this.open(this.draftOf(question, canonical(this.definitionOf(question)!, question)));
-  }
-
-  private draftOf(question: Question, base: string): QuestionDraft {
-    return QuestionDraft.of(
-      this.definitionOf(question)!,
-      question,
-      this.origin(question.id, base),
-      this.handlers,
-      this.injector,
-    );
-  }
-
-  protected changeType(type: QuestionType): void {
-    const draft = this.draft();
-    // Also while saving: the select has already changed, and the save keeps what differs.
-    if (draft) {
-      this.otherFaults.set([]);
-      this.draft.set(draft.withType(type));
-    }
-  }
-
-  /** The type just made, or the equal one that was there, is chosen for the open question. */
-  protected typeMade({ type, existed }: MadeType): void {
-    this.making.set(false);
-    this.types.update((types) => [...(types ?? []).filter(({ id }) => id !== type.id), type]);
-    this.changeType(type);
-    const key = 'questionType.' + type.id + '.name';
-    const translated = this.translate.instant(key);
-    const name = translated === key ? type.name : translated;
-    this.notice.set({
-      key: existed ? 'types.existedChosen' : 'types.madeChosen',
-      params: { name },
-      warning: existed,
-    });
-    // The dialog gave the focus back to its button: on to what has changed.
-    this.afterRender(() => this.focusNow('#question-type'));
-  }
-
-  protected cancel(): void {
-    const draft = this.draft();
-    if (!draft || this.pending()) {
-      return;
-    }
-    if (this.draftChanged() && !window.confirm(this.translate.instant('editor.discard'))) {
-      return;
-    }
-    const target = draft.target;
-    this.close();
-    // In a quiz that is gone there is nothing to go back to but the message saying so.
-    if (this.gone()) {
-      this.focusElement('quiz-gone');
-    } else if (target) {
-      this.focusElement(`edit-${target}`);
-    } else {
-      this.focusAdd();
     }
   }
 
   protected askDelete(question: Question): void {
-    if (this.draft() || this.changing()) {
+    if (this.changing()) {
       this.explain('one-at-a-time');
       return;
     }
@@ -650,7 +485,7 @@ export class QuizEditor {
   }
 
   protected move(question: Question, by: -1 | 1): void {
-    if (this.draft() || this.deletion() || this.changing()) {
+    if (this.deletion() || this.changing()) {
       this.explain('one-at-a-time');
       return;
     }
@@ -693,11 +528,8 @@ export class QuizEditor {
     const failed = this.inBar();
     // What fails from here on is the loading, which changes nothing.
     this.unsure.set(false);
-    const draft = this.draft()?.target;
     const deletion = this.deletion()?.question.id;
-    if (this.draft()) {
-      this.focusNow('#draft-heading');
-    } else if (deletion) {
+    if (deletion) {
       this.focusNow(`#keep-${CSS.escape(deletion)}`);
     } else if (this.changing()?.what === 'title') {
       this.titleForm()?.focus();
@@ -707,22 +539,18 @@ export class QuizEditor {
       this.focusNow('h1');
     }
     this.request('quiz.loadingLatest', this.api.latest(this.quizId()), (quiz) => {
-      const wasDraft = this.draft() !== null;
       const stayed = !focusIsElsewhere(this.host.nativeElement);
       this.quiz.set(quiz);
       this.clearMessages();
       this.notice.set({ key: 'editor.latestLoaded' });
       this.reconcileDeletion(quiz);
-      this.reconcileDraft(quiz);
       this.reconcileChange(quiz);
       // Pressed in the bottom bar: back to the question it was about.
-      if (failed && stayed && !draft && !deletion) {
+      if (failed && stayed && !deletion) {
         this.focusQuestion(failed);
       }
       // What had the focus may be closed by what was loaded.
-      if (wasDraft && !this.draft() && !focusIsElsewhere(this.host.nativeElement)) {
-        this.focusQuestion(draft ?? quiz.questions.at(-1)?.id);
-      } else if (deletion && !this.deletion() && !focusIsElsewhere(this.host.nativeElement)) {
+      if (deletion && !this.deletion() && !focusIsElsewhere(this.host.nativeElement)) {
         this.focusNow('h1');
       }
     });
@@ -763,9 +591,6 @@ export class QuizEditor {
     if (this.quiz.error()) {
       this.quiz.reload();
     }
-    if (this.types.error()) {
-      this.types.reload();
-    }
   }
 
   /**
@@ -793,179 +618,6 @@ export class QuizEditor {
       : fieldErrorKey(fault.kind);
   }
 
-  private readonly handlers = {
-    submit: () => this.save(),
-    quizTiming: () => this.quizTiming(),
-    invalid: () =>
-      this.afterRender(() => {
-        // Perhaps nothing is wrong but that the file is still on its way.
-        if (this.waitingForUpload()) {
-          return;
-        }
-        const draft = this.host.nativeElement.querySelector('.draft');
-        const control = draft?.querySelector<HTMLElement>('[aria-invalid="true"]');
-        control?.focus();
-        // What is wrong, and not only where, is brought into sight.
-        const described =
-          control?.getAttribute('aria-describedby') ??
-          control?.closest('fieldset')?.getAttribute('aria-describedby');
-        const message = described && draft?.querySelector(`#${described.split(' ')[0]}`);
-        if (message) {
-          message.scrollIntoView?.({ block: 'nearest' });
-        }
-      }),
-  };
-
-  /** Says so, if the open question has a file that is still on its way. */
-  private waitingForUpload(): boolean {
-    const waiting = !!this.draft()?.definition.content.some(
-      ({ block }, i) => block === 'media' && this.uploads.of(i).busy(),
-    );
-    if (waiting) {
-      this.notice.set({ key: 'editor.media.wait', warning: true });
-    }
-    return waiting;
-  }
-
-  private save(): void {
-    const draft = this.draft();
-    if (!draft || this.pending()) {
-      return;
-    }
-    // Saved now, the question would go without the file that is on its way.
-    if (this.waitingForUpload()) {
-      return;
-    }
-    const body = draft.body();
-    const sent = JSON.stringify(body);
-    const refusable = draft.sent();
-    // A click leaves the focus in the field that had it, which may be far from the button.
-    const button = this.host.nativeElement.querySelector('.draft button[type="submit"]');
-    const focused = document.activeElement?.closest('.draft') ? document.activeElement : null;
-    const watched = [watchSight(button), watchSight(focused)];
-    const { target, version, newId } = draft;
-    const request = target
-      ? this.api.replaceQuestion(this.quizId(), version, target, body)
-      : this.api.addQuestion(this.quizId(), version, { id: newId, ...body });
-    this.write(
-      request,
-      (quiz) => {
-        const id = target ?? newId;
-        const move = !focusIsElsewhere(this.host.nativeElement.querySelector('.draft'));
-        this.quiz.set(quiz);
-        // The host may have gone on typing, or changed the type, while the save was under way.
-        const now = this.draft()!;
-        if (JSON.stringify(now.body()) !== sent) {
-          now.target = id;
-          now.version = quiz.version;
-          now.base = sent;
-          now.unconfirmed.clear();
-          this.theirs.set(null);
-          this.notice.set({ key: 'editor.savedButNewer' });
-          // A new question's form moves into the list, which drops the focus.
-          if (!target && move) {
-            this.focusForm();
-          }
-          return;
-        }
-        this.close();
-        this.notice.set({ key: 'editor.saved' });
-        if (move) {
-          this.focusElement(`edit-${id}`);
-        }
-      },
-      (problem) => {
-        const now = this.draft()!;
-        if (problem.outcomeUnknown) {
-          now.unconfirmed.add(sent);
-        }
-        if (problem.code !== 'validation_failed') {
-          this.showTrouble(
-            button,
-            watched.some((seen) => seen()),
-          );
-          return false;
-        }
-        const others = now.reject(problem.fields, refusable);
-        this.otherFaults.set(others);
-        now.submitted.set(true);
-        if (others.length < problem.fields.length) {
-          // What was refused may have been corrected while the answer was on its way.
-          if (!others.length && now.valid()) {
-            this.notice.set({ key: 'editor.refusedEarlier' });
-            return true;
-          }
-          if (!focusIsElsewhere(this.host.nativeElement.querySelector('.draft'))) {
-            this.handlers.invalid();
-          }
-          // Explained next to the fields.
-          return !others.length;
-        }
-        return false;
-      },
-    );
-  }
-
-  /** After loading the latest: what that means for the question being written. */
-  private reconcileDraft(quiz: Quiz): void {
-    const draft = this.draft();
-    if (!draft) {
-      return;
-    }
-    const written = JSON.stringify(draft.body());
-    const stored = (question: Question) =>
-      !question.design && this.editable(question)
-        ? canonical(this.definitionOf(question)!, question)
-        : null;
-    // A new question was saved if and only if its id is in the quiz.
-    const id = draft.target ?? draft.newId;
-    const current = quiz.questions.find((question) => question.id === id);
-    draft.version = quiz.version;
-
-    if (!current) {
-      if (draft.target) {
-        // Deleted elsewhere. What was typed can still be saved, as a new question.
-        draft.target = null;
-        draft.base = null;
-        this.notice.set({ key: 'editor.deletedElsewhere' });
-      } else {
-        this.notice.set({ key: 'editor.stillUnsaved' });
-      }
-      return;
-    }
-    // From here on it is stored, and saving it changes it.
-    draft.target = current.id;
-    const now = stored(current);
-    if (now === written) {
-      this.close();
-      this.notice.set({ key: 'editor.alreadySaved' });
-    } else if (now !== null && now === draft.base) {
-      this.notice.set({ key: 'editor.stillUnsaved' });
-    } else if (now !== null && draft.unconfirmed.has(now)) {
-      // The host's own earlier save, not another window's change.
-      draft.base = now;
-      this.notice.set({ key: 'editor.savedButNewer' });
-    } else if (now === null && draft.dirty()) {
-      // What is there now cannot be edited here, so it is never replaced.
-      draft.target = null;
-      draft.base = null;
-      draft.newId = randomUuid();
-      draft.unconfirmed.clear();
-      this.notice.set({ key: 'editor.changedToUneditable' });
-    } else if (now === null) {
-      // Nothing of the host's to lose.
-      this.close();
-      this.notice.set({ key: 'editor.changedElsewhere' });
-    } else if (draft.dirty()) {
-      draft.base = now;
-      this.theirs.set(current);
-    } else {
-      // Nothing of the host's to lose: show the other window's question. Focus stays.
-      this.draft.set(this.draftOf(current, now));
-      this.notice.set({ key: 'editor.changedElsewhere' });
-    }
-  }
-
   private reconcileDeletion(quiz: Quiz): void {
     const deletion = this.deletion();
     if (!deletion) {
@@ -980,29 +632,7 @@ export class QuizEditor {
     }
   }
 
-  private origin(target: string | null, base: string | null) {
-    return { target, base, version: this.quiz.value()!.version, newId: randomUuid() };
-  }
-
-  private open(draft: QuestionDraft): void {
-    this.clearMessages();
-    this.deletion.set(null);
-    this.draft.set(draft);
-    this.focusForm();
-  }
-
-  private focusForm(): void {
-    this.afterRender(() =>
-      this.host.nativeElement
-        .querySelector<HTMLElement>('.draft form :is(input, textarea, select)')
-        ?.focus(),
-    );
-  }
-
   private close(): void {
-    this.uploads.reset();
-    this.making.set(false);
-    this.draft.set(null);
     this.deletion.set(null);
     this.changing.set(null);
     this.clearMessages();
@@ -1010,8 +640,6 @@ export class QuizEditor {
 
   private clearMessages(): void {
     this.problem.set(null);
-    this.otherFaults.set([]);
-    this.theirs.set(null);
     this.notice.set(null);
     this.inBar.set(null);
   }
@@ -1036,7 +664,6 @@ export class QuizEditor {
   ): void {
     this.pending.set(waiting);
     this.problem.set(null);
-    this.otherFaults.set([]);
     this.notice.set(null);
     const finish = () => {
       this.pending.set(null);
@@ -1112,19 +739,6 @@ export class QuizEditor {
     };
   }
 
-  /** The message of a failed save pushes the buttons down: both are kept in sight. */
-  private showTrouble(button: Element | null, seen: boolean): void {
-    if (!seen) {
-      return;
-    }
-    this.afterRender(() => {
-      this.host.nativeElement
-        .querySelector('.draft .banner.error')
-        ?.scrollIntoView?.({ block: 'nearest' });
-      button?.scrollIntoView?.({ block: 'nearest' });
-    });
-  }
-
   /** Whether the focus has left the question's list item. */
   private elsewhere(id: string): boolean {
     return focusIsElsewhere(
@@ -1139,15 +753,6 @@ export class QuizEditor {
   /** The heading of a question, or of the quiz when there is none. */
   private focusQuestion(id: string | undefined): void {
     this.afterRender(() => this.focusNow(id ? `[data-question="${CSS.escape(id)}"] h2` : 'h1'));
-  }
-
-  /** Whichever "Add question" the screen shows; a hidden one cannot take the focus. */
-  private focusAdd(): void {
-    this.afterRender(() =>
-      this.host.nativeElement
-        .querySelectorAll<HTMLElement>('[data-add]')
-        .forEach((button) => button.focus()),
-    );
   }
 
   /** The list item moved in the page, which drops the focus and may leave it out of sight. */

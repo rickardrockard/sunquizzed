@@ -1,13 +1,4 @@
 {
-  "board": {
-    "write": "Players write their answers on their own devices.",
-    "noneAccepted": "No answer is accepted.",
-    "match": "Which belong together? Match them on your devices.",
-    "leftList": "Left list",
-    "rightList": "Right list",
-    "rightPairs": "The right pairs",
-    "hadRight": "had it right"
-  },
   "judging": {
     "title": "Judge answers",
     "open": "Answers",

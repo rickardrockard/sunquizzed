@@ -11,15 +11,8 @@ export type Phase =
 export const TIMINGS = ['speed', 'limit', 'none'] as const;
 export type Timing = (typeof TIMINGS)[number];
 
-export interface Block {
-  block: string;
-  [parameter: string]: unknown;
-}
-
-/** A question has either `design`, or `typeId`, `content` and `input`. */
 export interface LiveQuestion {
-  design?: Design;
-  typeId?: string;
+  design: Design;
   timing: Timing;
   /** Missing without a time limit, and so is `timeLeftMillis`: then there is no clock. */
   timeLimitMillis?: number;
@@ -33,9 +26,6 @@ export interface LiveQuestion {
   stepCount?: number;
   /** Where sound and video play: on the host's screen, or on each player's phone. */
   playback?: 'host' | 'players';
-  content?: Block[];
-  /** Missing while the question is shown alone. */
-  input?: Block;
 }
 
 /** The free text answers that are equal to each other, which the host rules on as one. */
@@ -78,7 +68,7 @@ export interface GameState {
   questionCount: number;
   playerCount: number;
   question?: LiveQuestion;
-  solution?: Block | DesignSolution;
+  solution?: DesignSolution;
   me?: { nickname: string; points: number; rank: number };
   playing?: boolean;
   answer?: unknown;

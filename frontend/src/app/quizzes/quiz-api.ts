@@ -15,10 +15,7 @@ export interface QuizSummary {
 
 export interface Question {
   id: string;
-  /** Empty, like `content`, `input` and `scoring`, for a question with a design. */
-  typeId: string;
-  /** A question made in the studio has this instead of a type and values. */
-  design?: Design;
+  design: Design;
   /** Null, or missing in a request, while the question follows its quiz. */
   timing?: Timing | null;
   /** Unused without a time limit, but always there. */
@@ -26,55 +23,31 @@ export interface Question {
   /** How long the question is shown before its answers; 0 shows them at once. */
   readingTimeSeconds: number;
   maxPoints: number;
-  /** One value for each content block of the type, in its order. */
-  content: unknown[];
-  input: unknown;
-  scoring: unknown;
 }
 
 /**
  * A question as it is sent, with the id the client chose for a new one. The numbers are only null
  * in a question that fails validation.
  */
-export type QuestionBody = Omit<
-  Question,
-  'id' | 'timeLimitSeconds' | 'readingTimeSeconds' | 'maxPoints'
-> & {
+export type QuestionBody = Pick<Question, 'design' | 'timing'> & {
   id?: string;
   timeLimitSeconds: number | null;
   readingTimeSeconds: number | null;
   maxPoints: number | null;
 };
 
-/** A question with a design as it is sent: no type and no values (docs/contracts/studio.md). */
-export type DesignQuestionBody = Pick<
-  QuestionBody,
-  'id' | 'timing' | 'timeLimitSeconds' | 'readingTimeSeconds' | 'maxPoints'
-> & { design: Design };
+export const MAX_TYPE_NAME = 60;
 
-/** A building block of a question type, with its settings. */
-export interface BlockDefinition {
-  block: string;
-  [parameter: string]: unknown;
-}
-
+/** A layout that questions can be begun from, see "Types" in docs/contracts/studio.md. */
 export interface QuestionType {
   id: string;
   name: string;
-  content: BlockDefinition[];
-  input: BlockDefinition;
-  scoring: BlockDefinition;
+  design: Design;
   /** The user made it, and so may rename and hide it. */
   own: boolean;
   /** Its maker has taken it from the choices. Questions that have it go on as before. */
   hidden: boolean;
-  /** A layout made in the studio; `content`, `input` and `scoring` are then empty. */
-  design?: Design;
 }
-
-/** What a host sends to make a question type, see "Question types" in the authoring contract. */
-export type NewQuestionType =
-  Pick<QuestionType, 'name' | 'content' | 'input'> | { name: string; design: Design };
 
 /** Whose devices play the sound and video of a quiz. */
 export const PLAYBACKS = ['host', 'players'] as const;
@@ -121,7 +94,9 @@ export class QuizApi {
   }
 
   /** `existed`: an equal type was there already, and is what is answered. */
-  makeType(type: NewQuestionType): Observable<{ type: QuestionType; existed: boolean }> {
+  makeType(
+    type: Pick<QuestionType, 'name' | 'design'>,
+  ): Observable<{ type: QuestionType; existed: boolean }> {
     return this.http.post(TYPES_URL, type, { timeout: REQUEST_TIMEOUT, observe: 'response' }).pipe(
       map((response) => ({
         type: parseQuestionType(response.body),
@@ -174,11 +149,7 @@ export class QuizApi {
     return this.http.delete(quizUrl(id), { params: { version }, timeout: REQUEST_TIMEOUT });
   }
 
-  addQuestion(
-    id: string,
-    version: number,
-    question: QuestionBody | DesignQuestionBody,
-  ): Observable<Quiz> {
+  addQuestion(id: string, version: number, question: QuestionBody): Observable<Quiz> {
     return this.http
       .post(`${quizUrl(id)}/questions`, question, options(version))
       .pipe(map(parseQuiz));
@@ -188,7 +159,7 @@ export class QuizApi {
     id: string,
     version: number,
     questionId: string,
-    question: QuestionBody | DesignQuestionBody,
+    question: QuestionBody,
   ): Observable<Quiz> {
     return this.http
       .put(questionUrl(id, questionId), question, options(version))
@@ -215,24 +186,7 @@ function questionUrl(id: string, questionId: string): string {
 }
 
 function isQuestionType(type: Partial<QuestionType> | null): boolean {
-  if (typeof type?.id !== 'string' || typeof type.name !== 'string') {
-    return false;
-  }
-  // A type with a design has no blocks.
-  if ((type as { design?: unknown }).design) {
-    return true;
-  }
-  return (
-    Array.isArray(type.content) &&
-    [...type.content, type.input, type.scoring].every((part) => typeof part?.block === 'string')
-  );
-}
-
-/** A type with a design has none of the old parts: the pages of those see it as unknown to them. */
-function withParts(type: QuestionType): QuestionType {
-  return type.design
-    ? { ...type, content: [], input: { block: 'design' }, scoring: { block: 'design' } }
-    : type;
+  return typeof type?.id === 'string' && typeof type.name === 'string' && !!type.design?.rows;
 }
 
 export function parseQuestionTypes(body: unknown): QuestionType[] {
@@ -240,14 +194,14 @@ export function parseQuestionTypes(body: unknown): QuestionType[] {
   if (!Array.isArray(types) || !types.every(isQuestionType)) {
     throw new Error('Unexpected response from /api/question-types');
   }
-  return types.map(withParts);
+  return types;
 }
 
 export function parseQuestionType(body: unknown): QuestionType {
   if (!isQuestionType(body as QuestionType | null)) {
     throw new Error('Unexpected response for a question type');
   }
-  return withParts(body as QuestionType);
+  return body as QuestionType;
 }
 
 function quizUrl(id: string): string {
@@ -269,14 +223,9 @@ export function parseQuiz(body: unknown): Quiz {
     typeof quiz.title !== 'string' ||
     typeof quiz.version !== 'number' ||
     !Array.isArray(quiz.questions) ||
-    !quiz.questions.every((question) => Array.isArray(question?.content) || !!question?.design)
+    !quiz.questions.every((question) => !!question?.design?.rows)
   ) {
     throw new Error('Unexpected response for a quiz');
   }
-  return {
-    ...(quiz as Quiz),
-    questions: quiz.questions.map((question) =>
-      question.design ? { ...question, typeId: '', content: [], input: {}, scoring: {} } : question,
-    ),
-  };
+  return quiz as Quiz;
 }

@@ -1,50 +1,55 @@
+import { Design, DesignBlock } from '../game/design/design';
 import { LiveQuestion } from '../game/game-state';
 
-export const MULTIPLE_CHOICE = '0d7835a3-52f2-4291-9a76-09498e903d3f';
-export const TRUE_OR_FALSE = 'aa69e2f4-b35f-41c8-ab8b-4b4d17367812';
+export const text = (id: string, words: string): DesignBlock => ({
+  id,
+  block: 'text',
+  text: words,
+});
+
+/** A question to click an answer of: its words above, the options `a`, `b`, ... below. */
+export function choices(asked: string, options: string[], pick: 'one' | 'many' = 'one'): Design {
+  const blocks = options.map((option, i) => text('abcdef'[i], option));
+  return {
+    rows: [[{ id: 'a1', blocks: [text('q', asked)] }], [{ id: 'a2', blocks }]],
+    asks: [{ id: 'k1', do: 'click', pick, blocks: blocks.map((block) => block.id) }],
+  };
+}
 
 export function question(multiple = false, timeLeftMillis = 20_000): LiveQuestion {
   return {
-    typeId: MULTIPLE_CHOICE,
+    design: choices('Capitals?', ['Oslo', 'Bergen', 'Umeå'], multiple ? 'many' : 'one'),
     timing: 'speed',
     timeLimitMillis: 20_000,
     timeLeftMillis,
     maxPoints: 1000,
-    content: [{ block: 'text', text: 'Capitals?' }],
-    input: {
-      block: 'choice',
-      multiple,
-      options: [
-        { id: 'a', text: 'Oslo' },
-        { id: 'b', text: 'Bergen' },
-        { id: 'c', text: 'Umeå' },
-      ],
-    },
   };
 }
 
 export const trueOrFalse: LiveQuestion = {
   ...question(),
-  typeId: TRUE_OR_FALSE,
-  input: {
-    block: 'choice',
-    multiple: false,
-    options: [
-      { id: 'true', text: 'True' },
-      { id: 'false', text: 'False' },
-    ],
-  },
+  design: choices('Capitals?', ['True', 'False']),
 };
 
-/** A question while it is shown alone: no options and no clock yet. */
+/** A question while it is shown alone: the options keep their room, and there is no clock yet. */
 export function beingRead(): LiveQuestion {
-  const { typeId, timing, timeLimitMillis, maxPoints, content } = question();
+  const { design, timing, timeLimitMillis, maxPoints } = question();
+  const hidden = design.asks.flatMap((ask) => ask.blocks);
   return {
-    typeId,
+    design: {
+      ...design,
+      rows: design.rows.map((row) =>
+        row.map((area) => ({
+          ...area,
+          blocks: area.blocks.map((block) =>
+            hidden.includes(block.id) ? { id: block.id, block: block.block, hidden: true } : block,
+          ),
+        })),
+      ),
+    },
     timing,
     timeLimitMillis,
     maxPoints,
-    content,
     readingTimeMillis: 3000,
     readingTimeLeftMillis: 3000,
   };
@@ -52,38 +57,17 @@ export function beingRead(): LiveQuestion {
 
 /** A question without a time limit: the server leaves out the limit and the time left. */
 export function untimed(multiple = false): LiveQuestion {
-  const { typeId, maxPoints, content, input } = question(multiple);
-  return { typeId, timing: 'none', maxPoints, content, input };
+  const { design, maxPoints } = question(multiple);
+  return { design, timing: 'none', maxPoints };
 }
 
-export const FREE_TEXT = 'c4f2a9d6-3b71-4e58-9a0c-7d15e8b2f634';
-
+/** A question with one field to write the answer in. */
 export function freeText(): LiveQuestion {
-  return { ...question(), typeId: FREE_TEXT, input: { block: 'free-text' } };
-}
-
-export const PAIRING = '3e9a6b12-8d45-4c7f-9a21-5f0b7c3e8d64';
-
-/** Countries and capitals: the right list comes sorted by id, which is the wrong order here. */
-export function pairingQuestion(): LiveQuestion {
   return {
     ...question(),
-    typeId: PAIRING,
-    content: [{ block: 'text', text: 'Which capital?' }],
-    input: {
-      block: 'pairing',
-      left: [
-        { id: 'no', text: 'Norway' },
-        { id: 'se', text: 'Sweden' },
-        { id: 'dk', text: 'Denmark' },
-      ],
-      right: [
-        { id: 'a', text: 'Stockholm' },
-        { id: 'b', text: 'Copenhagen' },
-        { id: 'c', text: 'Oslo' },
-      ],
+    design: {
+      rows: [[{ id: 'a1', blocks: [text('q', 'Capitals?'), { id: 'f', block: 'field' }] }]],
+      asks: [{ id: 'k1', do: 'type', blocks: ['f'] }],
     },
   };
 }
-
-export const rightPairs = { block: 'pair-match', pairs: { no: 'c', se: 'a', dk: 'b' } };

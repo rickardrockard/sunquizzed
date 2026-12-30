@@ -22,9 +22,6 @@
     align-self: center;
   }
 }
-.editing {
-  border: var(--border-width-strong) solid var(--color-accent);
-}
 
 /* Four actions on one row, also at 320 px; with large text they wrap. */
 .tools {

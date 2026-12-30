@@ -10,8 +10,8 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Icon } from '../../ui/icon';
-import { onRecovery } from '../blocks/media-recovery';
-import { Part, PartsPlayer } from '../blocks/parts-player';
+import { onRecovery } from '../media/media-recovery';
+import { Part, PartsPlayer } from '../media/parts-player';
 import { DesignBlock } from './design';
 
 /** The parts that come at one step. One still to come has none. */

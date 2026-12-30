@@ -395,7 +395,6 @@ describe('A page that needs login', () => {
 
   it('leads to the login and back to the same quiz', async () => {
     await open('/quizzes/q1');
-    await answer('GET', '/api/question-types', { questionTypes: [] });
     await refused('/api/quizzes/q1');
 
     expect(page.textContent).toContain(en.loginPrompt.text);
@@ -501,7 +500,6 @@ describe('A page of one user’s quizzes, when the tab comes back into view', ()
   it('keeps what is written in a quiz, also past a refusal for another user', async () => {
     signedIn(anna);
     await open('/quizzes/q1');
-    await answer('GET', '/api/question-types', { questionTypes: [] });
     await answer('GET', '/api/quizzes/q1', quiz);
     await press(en.quizzes.rename);
     await type('#quiz-title', 'Fiskar');
@@ -580,7 +578,6 @@ describe('A page of one user’s quizzes, when the tab comes back into view', ()
 
   it('fetches the quiz again when the owner was not known as it came', async () => {
     await lateOwner('/quizzes/q1');
-    await answer('GET', '/api/question-types', { questionTypes: [] });
     await answer('GET', '/api/quizzes/q1', quiz);
     await press(en.quizzes.rename);
     await type('#quiz-title', 'Fiskar');

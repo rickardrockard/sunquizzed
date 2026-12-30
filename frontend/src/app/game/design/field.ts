@@ -11,13 +11,13 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ListItem, titleOf } from '../../map/suggest';
+import { useMapTexts } from '../../map/texts';
 import { Icon } from '../../ui/icon';
-import { MAX_ANSWER } from '../blocks/free-text';
-import { MediaImage } from '../blocks/media-image';
+import { MediaImage } from '../media/media-image';
 import { DesignBlock, TypedRight } from './design';
 import { followKeyboard, sheet } from './keyboard';
 import { SuggestField } from './suggest-field';
-import { couldBeMisread, formatNumber, numberOf, shareOf } from './values';
+import { MAX_ANSWER, couldBeMisread, formatNumber, numberOf, shareOf } from './values';
 
 /** A field block: typed in on a phone, shown on the big screen, and marked once closed. */
 @Component({
@@ -311,6 +311,8 @@ export class DesignField {
   });
 
   constructor() {
+    // For 'map.right': the screen may have shown no map.
+    useMapTexts();
     inject(DestroyRef).onDestroy(() => {
       this.close?.();
       this.unfollow();

@@ -6,10 +6,8 @@ import { Question } from '../quiz-api';
 
 /** The files of the videos that the questions hold, each once. */
 export function videosOf(questions: readonly Question[]): string[] {
-  const files = questions.flatMap((question) =>
-    (question.design?.rows.flat().flatMap((area) => area.blocks) ?? question.content ?? []).map(
-      (block) => (block as { file?: unknown }).file,
-    ),
+  const files = questions.flatMap(({ design }) =>
+    design.rows.flat().flatMap((area) => area.blocks.map((block) => block.file)),
   );
   return [
     ...new Set(

@@ -4,11 +4,10 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { LoginLink } from '../account/login-link';
 import { useAccountTexts } from '../account/texts';
 import { LoadError } from '../api/load-error';
-import { QuestionHeading } from '../game/blocks/question-heading';
 import { blocksOf } from '../game/design/parts';
 import { ConnectionStatus } from '../game/connection-status';
 import { GameSession } from '../game/game-session';
-import { Block, formatPin } from '../game/game-state';
+import { formatPin } from '../game/game-state';
 import { Icon } from '../ui/icon';
 import { LanguageChoice } from '../ui/language-choice';
 import { HostEntry } from './host-entry';
@@ -27,7 +26,6 @@ type View = 'notHost' | 'gone' | 'connecting' | 'judge' | 'nothing' | 'over';
     LanguageChoice,
     LoadError,
     LoginLink,
-    QuestionHeading,
     RouterLink,
     TranslatePipe,
   ],
@@ -44,7 +42,11 @@ type View = 'notHost' | 'gone' | 'connecting' | 'judge' | 'nothing' | 'over';
             }}</span>
             <app-language-choice class="push-end" />
           </div>
-          <app-question-heading [content]="asked()" />
+          <h1 tabindex="-1">
+            @for (text of asked(); track $index) {
+              <span class="asked verbatim">{{ text }}</span>
+            }
+          </h1>
         </app-judging-list>
       </main>
     } @else {
@@ -118,6 +120,9 @@ type View = 'notHost' | 'gone' | 'connecting' | 'judge' | 'nothing' | 'over';
     }
   `,
   styles: `
+    h1 .asked {
+      display: block;
+    }
     :host {
       display: block;
     }
@@ -139,16 +144,12 @@ export class AnswersGame implements OnInit {
   protected readonly session = inject(GameSession);
   protected readonly entry = inject(HostEntry);
   protected readonly shownPin = computed(() => formatPin(this.pin()));
-  /** A design has its words in its blocks, not as content. */
-  protected readonly asked = computed(() => {
-    const { content, design } = this.session.state()!.question!;
-    return (
-      content ??
-      (blocksOf(design!).filter(
-        (block) => block.block === 'text' && block.text,
-      ) as object[] as Block[])
-    );
-  });
+  /** The words of the question, from the texts of its design. */
+  protected readonly asked = computed(() =>
+    blocksOf(this.session.state()!.question!.design).flatMap((block) =>
+      block.block === 'text' && block.text ? [block.text] : [],
+    ),
+  );
 
   protected readonly view = computed<View>(() => {
     const state = this.session.state();

@@ -7,7 +7,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { vi } from 'vitest';
 import { App } from '../app';
-import { NewQuestion } from '../quizzes/new-question';
 import { routes } from '../app.routes';
 import { provideTranslations } from '../i18n/provide-translations';
 
@@ -222,12 +221,6 @@ export function button(name: string): HTMLButtonElement {
 
 export async function press(name: string): Promise<void> {
   button(name).click();
-  await render();
-}
-
-/** What the studio asks of the quiz's page for a question of the old kind, after "Add question". */
-export async function addOld(): Promise<void> {
-  TestBed.inject(NewQuestion).type.set('');
   await render();
 }
 
