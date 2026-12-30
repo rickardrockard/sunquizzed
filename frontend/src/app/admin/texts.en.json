@@ -49,7 +49,8 @@
       "registered": "Registered {{time}}",
       "owns": "Quizzes: {{quizzes}} · Files: {{files}} ({{size}})",
       "unknown": "Unknown user {{id}}",
-      "noAccount": "No account yet"
+      "noAccount": "No account yet",
+      "administrator": "Administrator"
     },
     "user": {
       "close": "Close",
@@ -60,6 +61,8 @@
       "unlocked": "Unlocked.",
       "reset": "Reset password",
       "unlock": "Unlock",
+      "makeAdministrator": "Make administrator",
+      "removeAdministrator": "Remove as administrator",
       "delete": "Delete user",
       "gone": "The login service no longer has this user. The only thing left to do is to delete what is saved.",
       "quizzes": "Quizzes",
