@@ -5,7 +5,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:1.30.9-alpine
+FROM nginx:1.31.0-alpine
 # TRUSTED_PROXY is the address or range of a proxy in front, whose X-Forwarded-For and
 # X-Forwarded-Proto are believed; empty for none.
 # BACKEND_URL and KEYCLOAK_URL are the addresses of the backend and Keycloak: scheme, host and port,

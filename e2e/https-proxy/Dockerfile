@@ -8,7 +8,7 @@ RUN openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -d
       -keyout /tmp/key.pem -out /tmp/cert.pem \
     && chmod 644 /tmp/key.pem
 
-FROM nginx:1.30.9-alpine
+FROM nginx:1.31.0-alpine
 COPY --from=certificate /tmp/cert.pem /tmp/key.pem /etc/nginx/
 COPY nginx.conf /etc/nginx/nginx.conf
 USER 101

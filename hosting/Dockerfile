@@ -58,7 +58,7 @@ RUN chmod -R u=rwX,go=rX /root-fs && chmod 755 /root-fs/docker-entrypoint.d/* /r
 
 FROM eclipse-temurin:25.0.5.1_2-jre-noble AS java
 
-FROM nginx:1.30.9-trixie
+FROM nginx:1.31.0-trixie
 # What a person sets is in docs/going-online.md. JAVA_HEAP is empty for the choice that "sunquizzed-start"
 # makes.
 ENV JAVA_HOME=/opt/java/openjdk \
