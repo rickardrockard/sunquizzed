@@ -1,15 +1,6 @@
 import { Component, computed, inject, input, model } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import {
-  MAX_SCALE,
-  Model,
-  PARTLY_FROM,
-  Scale,
-  blocks,
-  ruleOf,
-  scaleLimits,
-  ungrouped,
-} from './model';
+import { MAX_SCALE, Model, PARTLY_FROM, Scale, blocks, ruleOf, scaleLimits } from './model';
 
 /** The ends of a scale, and under "More" how the steps grow and how near is right. */
 @Component({
@@ -164,7 +155,9 @@ export class StudioScale {
     () => blocks(this.design()).find((block) => block.id === this.blockId())!.scale!,
   );
   protected readonly near = computed(() => ruleOf(this.settings()) === 'near');
-  protected readonly distances = computed(() => scaleLimits(this.settings(), this.points()));
+  protected readonly distances = computed(() =>
+    scaleLimits(this.settings(), this.points(), this.language() ?? 'en'),
+  );
   protected readonly partly = computed(() => this.points() === 0 || this.points() >= PARTLY_FROM);
 
   protected set<K extends keyof Scale>(key: K, value: Scale[K]): void {
@@ -174,8 +167,6 @@ export class StudioScale {
   }
 
   protected write(key: 'min' | 'max' | 'unit' | 'low' | 'high' | 'full' | 'none', event: Event) {
-    const { value } = event.target as HTMLInputElement;
-    const text = key === 'unit' || key === 'low' || key === 'high';
-    this.set(key, text ? value : ungrouped(value, this.language()));
+    this.set(key, (event.target as HTMLInputElement).value);
   }
 }

@@ -496,44 +496,47 @@ export function numberRight(field: Field, points: number, language: string): Typ
 export const ruleOf = ({ words, rule }: Scale) => (words ? 'order' : rule);
 
 /** The ends of a scale of numbers, or null while they cannot be. */
-function ends({ min, max, growing }: Scale): { min: number; max: number } | null {
-  const low = numberOf(min);
-  const high = numberOf(max);
+function ends({ min, max, growing }: Scale, language: string): { min: number; max: number } | null {
+  const low = numberOf(min, language);
+  const high = numberOf(max, language);
   return low !== null && high !== null && low < high && (!growing || low > 0)
     ? { min: low, max: high }
     : null;
 }
 
 /** A scale's distances as they are shown: the host's, or good ones. */
-export function scaleLimits(scale: Scale, points: number) {
-  const { min, max } = ends(scale) ?? { min: 0, max: 100 };
+export function scaleLimits(scale: Scale, points: number, language: string) {
+  const { min, max } = ends(scale, language) ?? { min: 0, max: 100 };
   const few = points > 0 && points < PARTLY_FROM;
   const [full, none] = scale.growing
     ? [few ? 25 : 10, 100]
     : [few ? nice((max - min) * 0.04) : 0, nice((max - min) * 0.25)];
   const shown = scale.full ?? String(full);
-  return { full: shown, none: scale.none ?? String(Math.max(none, (numberOf(shown) ?? 0) * 2)) };
+  return {
+    full: shown,
+    none: scale.none ?? String(Math.max(none, (numberOf(shown, language) ?? 0) * 2)),
+  };
 }
 
 /** How a scale's answers are judged, for those with numbers that can be told. */
-export function scaleJudging(scale: Scale, points: number) {
-  const shown = scaleLimits(scale, points);
-  const full = numberOf(shown.full);
-  const none = points > 0 && points < PARTLY_FROM ? full : numberOf(shown.none);
+export function scaleJudging(scale: Scale, points: number, language: string) {
+  const shown = scaleLimits(scale, points, language);
+  const full = numberOf(shown.full, language);
+  const none = points > 0 && points < PARTLY_FROM ? full : numberOf(shown.none, language);
   return full !== null && full >= 0 && none !== null && none >= full ? { full, none } : null;
 }
 
 /** Where each thing belongs, as far as it is written; with words by the order of the list. */
-function scaleValues(scale: Scale, things: Block[]): Record<string, number> {
+function scaleValues(scale: Scale, things: Block[], language: string): Record<string, number> {
   return Object.fromEntries(
     things.filter(full).flatMap((thing, index) => {
-      const value = scale.words ? index + 1 : numberOf(thing.value ?? '');
+      const value = scale.words ? index + 1 : numberOf(thing.value ?? '', language);
       return value === null ? [] : [[thing.id, value]];
     }),
   );
 }
 
-function scaleTodo(scale: Scale, things: Block[], points: number): string | null {
+function scaleTodo(scale: Scale, things: Block[], points: number, language: string): string | null {
   const filled = things.filter(full);
   if (filled.length < (ruleOf(scale) === 'order' ? 2 : 1)) {
     return 'studio.todo.things';
@@ -544,11 +547,11 @@ function scaleTodo(scale: Scale, things: Block[], points: number): string | null
   if (scale.words) {
     return scale.low.trim() && scale.high.trim() ? null : 'studio.todo.words';
   }
-  const range = ends(scale);
+  const range = ends(scale, language);
   if (!range) {
     return 'studio.todo.ends';
   }
-  const values = scaleValues(scale, things);
+  const values = scaleValues(scale, things, language);
   if (
     filled.some(
       ({ id }) => values[id] === undefined || values[id] < range.min || values[id] > range.max,
@@ -556,7 +559,7 @@ function scaleTodo(scale: Scale, things: Block[], points: number): string | null
   ) {
     return 'studio.todo.values';
   }
-  return ruleOf(scale) === 'order' || scaleJudging(scale, points)
+  return ruleOf(scale) === 'order' || scaleJudging(scale, points, language)
     ? null
     : 'studio.todo.scaleDistances';
 }
@@ -650,7 +653,7 @@ export function todo(
     }
   }
   for (const { scale, things } of placed) {
-    const left = scaleTodo(scale, things, points);
+    const left = scaleTodo(scale, things, points, language);
     if (left) {
       return left;
     }
@@ -732,12 +735,12 @@ function fieldBlock(id: string, { how, list, own, unit }: Field): DesignBlock {
 }
 
 /** A scale as it is saved, or as far as it can be shown while it is being written. */
-function scaleBlock(id: string, scale: Scale): DesignBlock {
+function scaleBlock(id: string, scale: Scale, language: string): DesignBlock {
   if (scale.words) {
     return { id, block: 'scale', low: scale.low.trim(), high: scale.high.trim() };
   }
-  const min = numberOf(scale.min) ?? 0;
-  const written = numberOf(scale.max);
+  const min = numberOf(scale.min, language) ?? 0;
+  const written = numberOf(scale.max, language);
   const unit = scale.unit.trim();
   return {
     id,
@@ -749,9 +752,12 @@ function scaleBlock(id: string, scale: Scale): DesignBlock {
   };
 }
 
-function stored({ id, block, text, file, map, field, scale }: Block): DesignBlock {
+function stored(
+  { id, block, text, file, map, field, scale }: Block,
+  language: string,
+): DesignBlock {
   if (block === 'scale') {
-    return scaleBlock(id, scale!);
+    return scaleBlock(id, scale!, language);
   }
   if (block === 'map') {
     return { id, block, ...mapBlock(map!) };
@@ -784,7 +790,7 @@ export function solutionOf(
     }
   }
   for (const { scale, things } of scales(model)) {
-    const values = scaleValues(scale, things);
+    const values = scaleValues(scale, things, language);
     if (Object.keys(values).length) {
       solution[scale.ask] = values;
     }
@@ -806,13 +812,14 @@ export function questionDesign(
   expand: Expand,
   language: string,
 ): Design {
-  const made = design(model, full, stored);
+  const made = design(model, full, (block) => stored(block, language));
   const solution = solutionOf(model, points, expand, language);
   for (const ask of made.asks) {
     if (ask.do === 'place') {
       const { scale } = scales(model).find((each) => each.scale.ask === ask.id)!;
       const values = (solution[ask.id] ?? {}) as Record<string, number>;
-      ask.right = ask.rule === 'near' ? { values, ...scaleJudging(scale, points)! } : { values };
+      ask.right =
+        ask.rule === 'near' ? { values, ...scaleJudging(scale, points, language)! } : { values };
     } else if (ask.do !== 'name') {
       ask.right = solution[ask.id] ?? (ask.do === 'click' ? [] : undefined);
     }
@@ -824,7 +831,7 @@ export function questionDesign(
 }
 
 /** Everything, also what is still empty, for the preview, with the marks that sets stand for. */
-export function previewDesign(model: Model, expand: Expand): Design {
+export function previewDesign(model: Model, expand: Expand, language: string): Design {
   const made = design(
     model,
     () => true,
@@ -832,10 +839,10 @@ export function previewDesign(model: Model, expand: Expand): Design {
       const { id, text, file, width, height } = block;
       if (block.block === 'map') {
         const marks = expand(block.map!);
-        return stored({ ...block, map: { ...block.map!, marks, set: undefined } });
+        return stored({ ...block, map: { ...block.map!, marks, set: undefined } }, language);
       }
       if (block.block === 'field' || block.block === 'scale') {
-        return stored(block);
+        return stored(block, language);
       }
       if (block.block === 'text') {
         return text.trim() ? { id, block: 'text', text: text.trim() } : { id, block: 'text' };
@@ -860,7 +867,7 @@ export function previewDesign(model: Model, expand: Expand): Design {
 const inLayout = (block: Block) => full(block) || (block.block === 'media' && !!block.suggested);
 
 /** The layout to share: no pictures, nothing that says what is right, and only the ticked texts. */
-export function typeDesign(model: Model, ticked: ReadonlySet<string>): Design {
+export function typeDesign(model: Model, ticked: ReadonlySet<string>, language: string): Design {
   return design(model, inLayout, (block) => {
     const { id, text } = block;
     if (block.block === 'map') {
@@ -868,7 +875,7 @@ export function typeDesign(model: Model, ticked: ReadonlySet<string>): Design {
       return { id, block: 'map', view, ...(country ? { country } : {}), layers };
     }
     if (block.block === 'scale') {
-      return scaleBlock(id, block.scale!);
+      return scaleBlock(id, block.scale!, language);
     }
     if (block.block === 'field') {
       const made = fieldBlock(id, block.field!);

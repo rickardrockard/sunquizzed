@@ -1106,8 +1106,10 @@ describe('A scale in the studio', () => {
     await write(0, 'When?');
     await write(1, 'The first one');
     expect(todo()).toContain(studio.todo.values);
+    // What is typed stays; in English it is a thousand, and too high for this scale.
     await type(where()[0], '1,000');
-    expect(where()[0].value).toBe('1000');
+    expect(where()[0].value).toBe('1,000');
+    expect(todo()).toContain(studio.todo.values);
     await type(where()[0], '10');
     expect(todo()).toContain(studio.ready);
     // The layout is the suggestion's own, so there is nothing to share.

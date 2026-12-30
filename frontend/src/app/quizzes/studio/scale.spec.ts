@@ -22,26 +22,26 @@ describe('A scale as the studio saves it', () => {
 
   it('says what is left to do', () => {
     const { model } = scaled(['', '']);
-    expect(todo(model, 100, expand)).toBe('studio.todo.values');
+    expect(todo(model, 100, expand, 'en')).toBe('studio.todo.values');
     model.rows[0][0].blocks[1].value = '101';
     model.rows[0][0].blocks[2].value = '3';
-    expect(todo(model, 100, expand)).toBe('studio.todo.values');
+    expect(todo(model, 100, expand, 'en')).toBe('studio.todo.values');
     model.rows[0][0].blocks[1].value = '1';
-    expect(todo(model, 100, expand)).toBeNull();
+    expect(todo(model, 100, expand, 'en')).toBeNull();
 
     scaleOf(model).growing = true;
-    expect(todo(model, 100, expand)).toBe('studio.todo.ends');
+    expect(todo(model, 100, expand, 'en')).toBe('studio.todo.ends');
     scaleOf(model).growing = false;
 
     scaleOf(model).words = true;
-    expect(todo(model, 100, expand)).toBe('studio.todo.words');
+    expect(todo(model, 100, expand, 'en')).toBe('studio.todo.words');
     model.rows[0][0].blocks.pop();
-    expect(todo(model, 100, expand)).toBe('studio.todo.things');
+    expect(todo(model, 100, expand, 'en')).toBe('studio.todo.things');
   });
 
   it('puts the value of each thing and how near is right in the ask', () => {
     const { model, ids } = scaled(['10', '90']);
-    const design = questionDesign(model, 100, { wrong: 0, missed: 0 }, expand);
+    const design = questionDesign(model, 100, { wrong: 0, missed: 0 }, expand, 'en');
     const [scale] = design.rows[0][0].blocks;
     expect(scale).toEqual({ id: scale.id, block: 'scale', min: 0, max: 100 });
     expect(design.asks).toEqual([
@@ -56,13 +56,13 @@ describe('A scale as the studio saves it', () => {
     ]);
     expect(canOpen(design)).toBe(true);
     const opened = fromDesign(design);
-    expect(questionDesign(opened, 100, { wrong: 0, missed: 0 }, expand)).toEqual(design);
+    expect(questionDesign(opened, 100, { wrong: 0, missed: 0 }, expand, 'en')).toEqual(design);
   });
 
   it('takes the order of the list as right between two words, and keeps it when opened', () => {
     const { model, ids } = scaled(['', '']);
     Object.assign(scaleOf(model), { words: true, low: 'First', high: 'Last' });
-    const design = questionDesign(model, 100, { wrong: 0, missed: 0 }, expand);
+    const design = questionDesign(model, 100, { wrong: 0, missed: 0 }, expand, 'en');
     expect(design.asks[0].rule).toBe('order');
     expect(design.asks[0].right).toEqual({ values: { [ids[0]]: 1, [ids[1]]: 2 } });
 

@@ -10,7 +10,7 @@ import {
   model,
   output,
 } from '@angular/core';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
 import { mediaUrl } from '../media/media-api';
@@ -36,7 +36,6 @@ import {
   removeFrom,
   right,
   scaleIn,
-  ungrouped,
 } from './model';
 import { StudioField } from './field-panel';
 import { StudioScale } from './scale-panel';
@@ -75,7 +74,6 @@ export class StudioAreas {
 
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
-  private readonly language = inject(TranslateService).currentLang;
   protected readonly max = MAX;
   protected readonly url = mediaUrl;
 
@@ -145,8 +143,7 @@ export class StudioAreas {
   }
 
   protected place(id: string, value: string): void {
-    const written = ungrouped(value, this.language());
-    this.change((design) => (find(design, id).block.value = written));
+    this.change((design) => (find(design, id).block.value = value));
   }
 
   protected mark(id: string): void {
