@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Pictures } from '../quizzes/media/pictures';
 import { answer, render, request } from './harness';
 
-export const LIMITS = { image: 5 * 1024 ** 2, sound: 5 * 1024 ** 2, video: 15 * 1024 ** 2 };
+export const LIMITS = { image: 5 * 1024 ** 2, sound: 5 * 1024 ** 2, video: 50 * 1024 ** 2 };
 
 export const mediaFile = (file: string, name: string, more: object = {}) => ({
   file,

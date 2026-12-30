@@ -238,7 +238,7 @@ The app serves plain HTTP on the port of step 6. The proxy must:
 | HTTPS | A trusted certificate; HTTP redirects to HTTPS; once that works, HSTS (`Strict-Transport-Security: max-age=31536000`) |
 | Headers to the app | `Host` as the browser sent it, `X-Forwarded-Proto: https`, and the client's address added last to `X-Forwarded-For` |
 | WebSocket | Pass on the upgrade on `/api/live` |
-| Largest request | 20 MB: a little over the largest [media file](../README.md#media-files), so that the app, not the proxy, refuses one that is too large |
+| Largest request | 60 MB: a little over the largest [media file](../README.md#media-files), so that the app, not the proxy, refuses one that is too large |
 | Connections to the app | HTTP/1.1, up to 64 **kept open**, with no `Connection: close` or other `Connection` header from the client on ordinary requests |
 | Connections in all | Two for each player: at least 2048 (Nginx: `worker_connections`) |
 | Leave off | Caching, a web application firewall, and request limits by address (a whole class can share one) |
@@ -444,7 +444,7 @@ Every setting of the app's image, as lines of `app.env`:
 | `DB_PORT`, `DB_NAME`, `DB_USER` | no | `5432`, `sunquizzed`, `sunquizzed` | Where the app's database is |
 | `KEYCLOAK_URL` | no | `http://keycloak:8080` | Where the app reaches Keycloak |
 | `KEYCLOAK_REALM` | no | `sunquizzed` | The app's realm in Keycloak. Another name lets a second installation share the Keycloak ([step 15](#15-try-unfinished-work-beside-it)). Changed on an installation in use, its accounts no longer match |
-| `MEDIA_IMAGE_MB`, `MEDIA_SOUND_MB`, `MEDIA_VIDEO_MB` | no | `5`, `5`, `15` | The largest file of each kind: see [media files](../README.md#media-files) |
+| `MEDIA_IMAGE_MB`, `MEDIA_SOUND_MB`, `MEDIA_VIDEO_MB` | no | `5`, `5`, `50` | The largest file of each kind: see [media files](../README.md#media-files) |
 | `MEDIA_TOTAL_GB`, `MEDIA_USER_GB` | no | `100`, `10` | All files together, and of one account |
 | `JAVA_HEAP` | no | a quarter of `--memory`, or `512m` | The Java heap, such as `1g` |
 | `LOG_FORMAT` | no | empty | `ecs` for the app's log as JSON lines |

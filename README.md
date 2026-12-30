@@ -198,7 +198,7 @@ Images, sound and video that hosts upload to their questions are kept in a folde
 | `MEDIA_FOLDER` | a Docker volume | A folder of this machine instead: see below |
 | `MEDIA_IMAGE_MB` | `5` | Largest image, 1 to 50 (1 MB is 1024 × 1024 bytes) |
 | `MEDIA_SOUND_MB` | `5` | Largest sound file |
-| `MEDIA_VIDEO_MB` | `15` | Largest video |
+| `MEDIA_VIDEO_MB` | `50` | Largest video |
 | `MEDIA_TOTAL_GB` | `100` | All files together. When full, nobody can upload until it is raised or files are deleted |
 | `MEDIA_USER_GB` | `10` | The files of one account together |
 
@@ -323,7 +323,7 @@ server {
     server_name quiz.example.com;
     ssl_certificate     /etc/ssl/quiz.example.com/fullchain.pem;
     ssl_certificate_key /etc/ssl/quiz.example.com/privkey.pem;
-    client_max_body_size 20m;
+    client_max_body_size 60m;
     # HSTS: browsers use only HTTPS for this name, for a year. Add it once HTTPS works.
     add_header Strict-Transport-Security "max-age=31536000" always;
 
