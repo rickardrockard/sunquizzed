@@ -11,6 +11,7 @@ import {
   answer,
   button,
   close,
+  comesWith,
   filled,
   fixture,
   loseConnection,
@@ -623,7 +624,44 @@ const mapData = {
       ? { id: 'BF', name: 'Burkina Faso', box: BURKINA }
       : null,
   search: (text: string) => Promise.resolve(text.startsWith('Bur') ? [found] : []),
+  nameOf: (id: string) => ({ BF: 'Burkina Faso', ML: 'Mali', CV: 'Cape Verde' })[id] ?? id,
+  position: () => null,
+  items: () =>
+    Promise.resolve([
+      { id: 'BF', name: 'Burkina Faso' },
+      { id: 'ML', name: 'Mali' },
+    ]),
 };
+
+const WRITE = 'faddf717-1524-4554-9bb6-dc9a24a08fbd';
+const writeType = {
+  id: WRITE,
+  name: 'Write the answer',
+  own: false,
+  hidden: false,
+  design: {
+    rows: [[{ id: 'a1', blocks: [{ id: 'b1', block: 'field' }] }]],
+    asks: [{ id: 'k1', do: 'type', blocks: ['b1'] }],
+  },
+};
+
+const FACTS = {
+  BF: { continents: ['africa'], state: true },
+  CV: { continents: ['africa'], state: true, island: true },
+  ML: { continents: ['africa'], state: true },
+};
+
+async function sendsFacts() {
+  await until(() => request('GET', '/api/info').flush({ mapVersion: 'v1' }));
+  await until(() => request('GET', '/api/map/v1/facts.json').flush(FACTS));
+}
+
+async function select(selector: string, value: string) {
+  const list = page.querySelector<HTMLSelectElement>(selector)!;
+  list.value = value;
+  list.dispatchEvent(new Event('change'));
+  await render();
+}
 
 async function startMap(url = 'new', ...questions: object[]) {
   TestBed.overrideProvider(MapData, { useValue: mapData });
@@ -830,10 +868,13 @@ describe('A map in the studio', () => {
     expect(page.textContent).toContain(studio.missing);
   });
 
-  it('asks one thing only, and gives back what that takes away', async () => {
+  it('asks several things in one question, each a part with its points and minus', async () => {
     TestBed.overrideProvider(MapData, { useValue: mapData });
     await start();
     await begin(en.questionType[TRUE_FALSE].name);
+    await write(0, 'Which, and where?');
+    await write(1, 'Yes');
+    await write(2, 'No');
     await markRight('A');
     await add(studio.addMap, 1);
     const switches = () => [
@@ -841,11 +882,23 @@ describe('A map in the studio', () => {
     ];
     switches()[1].click();
     await render();
-    expect(switches().map((s) => s.checked)).toEqual([false, true, false]);
-    expect(page.querySelector('.toast')!.textContent).toContain(studio.oneAsk);
+    expect(switches().map((s) => s.checked)).toEqual([false, true, true]);
+    await find('Bur');
+    await choose('Burkina Faso');
+    expect(page.querySelector('.parts')!.textContent).toContain(
+      filled(studio.points.say, { count: 2 }),
+    );
+    expect(page.querySelector<HTMLInputElement>('#points')!.value).toBe('500');
+    await input('#minusWrong', '50');
+    share().click();
+    await render();
 
-    await press(studio.undo);
-    expect(rightButton('A').getAttribute('aria-pressed')).toBe('true');
+    const sent = await sentQuestion();
+    const { asks, minus } = sent.request.body.design;
+    expect(asks.map((ask: { do: string }) => ask.do)).toEqual(['pin', 'click']);
+    expect(minus).toEqual({ wrong: 50, missed: 0 });
+    expect(sent.request.body.maxPoints).toBe(500);
+    await saved(sent);
   });
 
   it('has a menu of blocks that works with the keyboard', async () => {
@@ -863,9 +916,154 @@ describe('A map in the studio', () => {
       await render();
     };
     await key('ArrowUp');
-    expect(document.activeElement).toBe(items[2]);
+    expect(document.activeElement).toBe(items.at(-1));
     await key('Escape');
     expect(page.querySelector('[role=menu]')).toBeNull();
     expect(document.activeElement).toBe(button);
+  });
+});
+
+describe('Typing and naming in the studio', () => {
+  beforeEach(() => TestBed.overrideProvider(MapData, { useValue: mapData }));
+
+  it('names a whole group, with time to fit and a point for each', async () => {
+    await start('new', [pinType]);
+    await begin(texts.questionType[PIN].name);
+    await write(0, 'Name the countries of Africa.');
+    const modes = () => [...page.querySelectorAll<HTMLButtonElement>('.mode button')];
+    modes()[1].click();
+    await render();
+    expect(todo()).toContain(studio.todo.marks);
+
+    await select('.set', 'countries:africa');
+    await sendsFacts();
+    expect(page.textContent).toContain(filled(studio.map.marks, { count: 2 }));
+    expect(page.querySelector<HTMLInputElement>('#points')!.value).toBe('500');
+    page.querySelector<HTMLInputElement>('.islands input')!.click();
+    await render();
+    expect(page.textContent).toContain(filled(studio.map.marks, { count: 3 }));
+    expect(page.querySelector<HTMLInputElement>('#points')!.value).toBe('300');
+    expect(todo()).toContain(studio.ready);
+    share().click();
+    await render();
+
+    const sent = await sentQuestion();
+    const { rows, asks } = sent.request.body.design;
+    expect(rows[1][0].blocks[0].set).toEqual({
+      what: 'countries',
+      of: 'africa',
+      islands: true,
+      except: [],
+    });
+    expect(asks).toEqual([{ id: expect.any(String), do: 'name', blocks: [expect.any(String)] }]);
+    await saved(sent);
+  });
+
+  it('writes the answer with a number that may be near, and tries it', async () => {
+    await start('new', [writeType]);
+    await begin(texts.questionType[WRITE].name);
+    expect(todo()).toContain(studio.todo.texts);
+    await add(studio.addText);
+    await write(0, 'How high is it?');
+    button(studio.field.number).click();
+    await render();
+    await input('.value', '2000');
+    await input('.unit', 'm');
+    expect(page.querySelector<HTMLInputElement>('.none')!.value).toBe('1000');
+    expect(todo()).toContain(studio.ready);
+
+    phone().choose.emit({ [phone().design().asks[0].id]: 1500 });
+    await render();
+    page.querySelector<HTMLButtonElement>('.mob .send')!.click();
+    await render();
+    await new Promise((resolve) => setTimeout(resolve, CLOSES_AFTER + 50));
+    await render();
+    expect(page.querySelector('.mob .banner')!.textContent).toContain(studio.preview.near);
+    share().click();
+    await render();
+
+    const sent = await sentQuestion();
+    const { rows, asks } = sent.request.body.design;
+    expect(rows[0][0].blocks[0]).toEqual({
+      id: expect.any(String),
+      block: 'field',
+      number: true,
+      unit: 'm',
+    });
+    expect(asks[0].right).toEqual({ value: 2000, full: 0, none: 1000 });
+    await saved(sent);
+  });
+
+  it('chooses what is right in a list, and keeps it through a save', async () => {
+    await start('new', [writeType]);
+    await begin(texts.questionType[WRITE].name);
+    button(studio.field.list).click();
+    await render();
+    await input('.find', 'mal');
+    await choose('Mali');
+    expect(todo()).toContain(studio.ready);
+    share().click();
+    await render();
+
+    const sent = await sentQuestion();
+    expect(sent.request.body.design.asks[0].right).toEqual({ items: ['ML'] });
+    await saved(sent);
+  });
+
+  it('opens a saved question with several asks and sends it back as it was', async () => {
+    const [map] = pinType.design.rows[1][0].blocks;
+    const design = {
+      rows: [
+        [{ id: 'a1', blocks: [{ id: 't', block: 'text', text: 'Where, and how high?' }] }],
+        [{ id: 'a2', blocks: [map] }],
+        [{ id: 'a3', blocks: [{ id: 'f', block: 'field', number: true }] }],
+      ],
+      asks: [
+        { id: 'k1', do: 'pin', blocks: ['b2'], right: { area: 'BF' } },
+        { id: 'k2', do: 'type', blocks: ['f'], right: { value: 7, full: 0, none: 4 } },
+      ],
+      minus: { wrong: 5, missed: 0 },
+    };
+    await start('one', [], { ...stored, design });
+    expect(todo()).toContain(studio.ready);
+    const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+    expect(sent.request.body.design).toEqual(design);
+    await saved(sent);
+  });
+
+  it('takes a ready-made question as it is', async () => {
+    comesWith([{ id: 'africa-countries', title: 'Countries of Africa', questionCount: 1 }]);
+    await start('new', [writeType]);
+    await press('Countries of Africa');
+    await answer('GET', '/api/ready-quizzes/africa-countries?language=en', {
+      questions: [
+        {
+          timeLimitSeconds: 600,
+          readingTimeSeconds: 5,
+          maxPoints: 1,
+          design: {
+            rows: [
+              [{ id: 'a1', blocks: [{ id: 'b1', block: 'text', text: 'Name them.' }] }],
+              [
+                {
+                  id: 'a2',
+                  blocks: [
+                    {
+                      ...pinType.design.rows[1][0].blocks[0],
+                      set: { what: 'countries', of: 'africa' },
+                    },
+                  ],
+                },
+              ],
+            ],
+            asks: [{ id: 'k1', do: 'name', blocks: ['b2'] }],
+          },
+        },
+      ],
+    });
+    await sendsFacts();
+    expect(todo()).toContain(studio.ready);
+    expect(page.querySelector<HTMLInputElement>('#time')!.value).toBe('600');
+    expect(page.querySelector<HTMLInputElement>('#points')!.value).toBe('1');
   });
 });
