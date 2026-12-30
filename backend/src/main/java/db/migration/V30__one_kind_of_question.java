@@ -365,8 +365,15 @@ public class V30__one_kind_of_question extends BaseJavaMigration {
 		if (converted.isEmpty()) {
 			return;
 		}
-		for (var result : query(db, "SELECT game_id, number, answers::text AS answers FROM game_result "
-				+ "JOIN game ON game.id = game_result.game_id WHERE played_quiz_id = ? AND answers IS NOT NULL", id)) {
+		// One game at a time: a quiz may have been played more often than fits in memory at once.
+		for (var game : query(db, "SELECT id FROM game WHERE played_quiz_id = ?", id)) {
+			answers(db, (UUID) game.get("id"), converted);
+		}
+	}
+
+	private void answers(Connection db, UUID game, Map<Integer, Converted> converted) throws SQLException {
+		for (var result : query(db, "SELECT number, answers::text AS answers FROM game_result "
+				+ "WHERE game_id = ? AND answers IS NOT NULL", game)) {
 			JsonNode answers = JSON.readTree((String) result.get("answers"));
 			for (JsonNode answered : answers) {
 				Converted question = converted.get(answered.required("number").asInt());
@@ -376,7 +383,7 @@ public class V30__one_kind_of_question extends BaseJavaMigration {
 				}
 			}
 			update(db, "UPDATE game_result SET answers = ?::jsonb WHERE game_id = ? AND number = ?",
-					JSON.writeValueAsString(answers), result.get("game_id"), result.get("number"));
+					JSON.writeValueAsString(answers), game, result.get("number"));
 		}
 	}
 
@@ -396,7 +403,9 @@ public class V30__one_kind_of_question extends BaseJavaMigration {
 	/**
 	 * The types that hosts made become layouts, with the id, name and maker that they had. The
 	 * built-in ones of blocks are removed. Of two that become equal, one stays: a visible one before a
-	 * hidden one, and then the older.
+	 * hidden one, and then the older. If the one that stays is hidden, also a built-in one that the
+	 * administrator has hidden, and the one that goes is not, it is shown again: as when somebody
+	 * makes an equal type, and so that its maker is not left without both.
 	 */
 	private void types(Connection db) throws SQLException {
 		var byKey = new HashMap<String, Map<String, Object>>();
@@ -427,10 +436,11 @@ public class V30__one_kind_of_question extends BaseJavaMigration {
 			}
 			log.warn("The question type {} \"{}\" is equal to the type {} as a layout, and is removed", id,
 					row.get("name"), equal.get("id"));
-			// As when somebody makes a type that is equal to a hidden one.
-			if ((Boolean) equal.get("hidden") && !(Boolean) equal.get("built_in") && !(Boolean) row.get("hidden")) {
-				update(db, "UPDATE question_type SET hidden = false, name = ?, owner_id = ? WHERE id = ?",
-						row.get("name"), row.get("owner_id"), equal.get("id"));
+			// A built-in type keeps its name, which the app translates, and gets no maker.
+			if ((Boolean) equal.get("hidden") && !(Boolean) row.get("hidden")) {
+				update(db, "UPDATE question_type SET hidden = false, name = CASE WHEN built_in THEN name ELSE ? END, "
+						+ "owner_id = CASE WHEN built_in THEN NULL ELSE ?::uuid END WHERE id = ?", row.get("name"),
+						row.get("owner_id"), equal.get("id"));
 			}
 			update(db, "DELETE FROM question_type WHERE id = ?", id);
 		}
