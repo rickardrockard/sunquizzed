@@ -4,17 +4,7 @@ import { markId } from '../../map/map';
 import { MapData } from '../../map/map-data';
 import { ListItem, suggest } from '../../map/suggest';
 import { Icon } from '../../ui/icon';
-import {
-  Field,
-  MAX_FIELD,
-  Model,
-  PARTLY_FROM,
-  askedMaps,
-  blocks,
-  limits,
-  lines,
-  ungrouped,
-} from './model';
+import { Field, MAX_FIELD, Model, PARTLY_FROM, askedMaps, blocks, limits, lines } from './model';
 import { Sets } from './sets';
 
 /** A field to type in: what is typed, and what of it is right. */
@@ -192,7 +182,7 @@ export class StudioField {
   protected readonly settings = computed(
     () => blocks(this.design()).find((block) => block.id === this.blockId())!.field!,
   );
-  protected readonly distances = computed(() => limits(this.settings()));
+  protected readonly distances = computed(() => limits(this.settings(), this.language() ?? 'en'));
   protected readonly partly = computed(() => this.points() === 0 || this.points() >= PARTLY_FROM);
 
   /** All there is to choose from in the list of the map that is chosen. */
@@ -272,9 +262,7 @@ export class StudioField {
   }
 
   protected write(key: 'value' | 'unit' | 'full' | 'none' | 'texts' | 'own', event: Event): void {
-    const { value } = event.target as HTMLInputElement;
-    const number = key === 'value' || key === 'full' || key === 'none';
-    this.set(key, number ? ungrouped(value, this.language()) : value);
+    this.set(key, (event.target as HTMLInputElement).value);
   }
 
   protected choose(event: Event): void {

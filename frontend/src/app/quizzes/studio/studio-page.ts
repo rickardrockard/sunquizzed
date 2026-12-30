@@ -130,7 +130,12 @@ function settingsOf(question: Question): Settings {
 }
 
 /** The question as it is sent. */
-function bodyOf(model: Model, settings: Settings, expand: Expand): DesignQuestionBody {
+function bodyOf(
+  model: Model,
+  settings: Settings,
+  expand: Expand,
+  language: string,
+): DesignQuestionBody {
   const number = (text: string, { min, max, suggested }: typeof TIME) =>
     // Without a limit a time is hidden, and what is wrong in it must not stop the save.
     numberFaults(text, min, max) && settings.timing === 'none' ? suggested : wholeNumber(text);
@@ -140,7 +145,7 @@ function bodyOf(model: Model, settings: Settings, expand: Expand): DesignQuestio
     missed: wholeNumber(settings.minusMissed) ?? 0,
   };
   return {
-    design: questionDesign(model, points ?? 0, minus, expand),
+    design: questionDesign(model, points ?? 0, minus, expand, language),
     timing: settings.timing === 'quiz' ? null : settings.timing,
     timeLimitSeconds: number(settings.timeLimitSeconds, TIME),
     readingTimeSeconds: number(settings.readingTimeSeconds, READING),
@@ -197,6 +202,8 @@ export class StudioPage {
   protected readonly maxName = MAX_TYPE_NAME;
   protected readonly minusSettings = ['minusWrong', 'minusMissed'] as const;
   protected readonly language = this.translate.currentLang;
+  /** The language typed numbers are read in. */
+  private readonly read = computed(() => this.language() ?? 'en');
 
   /** `loading` until what the page is about has been fetched. */
   protected readonly view = signal<'loading' | 'start' | 'build' | 'missing'>('loading');
@@ -256,11 +263,11 @@ export class StudioPage {
     }
     return this.failedUpload()
       ? 'studio.todo.uploadFailed'
-      : todo(this.design(), this.points(), this.expand);
+      : todo(this.design(), this.points(), this.expand, this.read());
   });
   protected readonly preview = computed(() => previewDesign(this.design(), this.expand));
   protected readonly solution = computed(() =>
-    solutionOf(this.design(), this.points(), this.expand),
+    solutionOf(this.design(), this.points(), this.expand, this.read()),
   );
   /** How many things are judged by themselves. */
   protected readonly partCount = computed(() => parts(this.design(), this.expand));
@@ -414,7 +421,7 @@ export class StudioPage {
     settings ??= newSettings(model, this.quizTiming());
     this.design.set(model);
     this.settings.set(settings);
-    this.base.set(JSON.stringify(bodyOf(model, settings, this.expand)));
+    this.base.set(JSON.stringify(bodyOf(model, settings, this.expand, this.read())));
     this.openedShape.set(shape(typeDesign(model, new Set())));
     this.resetSharing();
     this.view.set('build');
@@ -455,11 +462,11 @@ export class StudioPage {
   /** A stored question as the studio would send it, so that the two can be compared. */
   private canonical(question: Question): string {
     const model = fromDesign(question.design!);
-    return JSON.stringify(bodyOf(model, settingsOf(question), this.expand));
+    return JSON.stringify(bodyOf(model, settingsOf(question), this.expand, this.read()));
   }
 
   private body(): DesignQuestionBody {
-    return bodyOf(this.design(), this.settings(), this.expand);
+    return bodyOf(this.design(), this.settings(), this.expand, this.read());
   }
 
   /** An old kind of question: the quiz's page has its editor. */

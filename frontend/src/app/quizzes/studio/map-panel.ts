@@ -19,7 +19,6 @@ import {
   blocks,
   mapBlock,
   pinRight,
-  ungrouped,
 } from './model';
 import { CONTINENTS, Sets } from './sets';
 
@@ -480,7 +479,7 @@ export class StudioMap {
   }
 
   protected setDistance(which: 'full' | 'none', event: Event): void {
-    const value = ungrouped((event.target as HTMLInputElement).value, this.language());
+    const value = (event.target as HTMLInputElement).value;
     this.change((_, ask) => (ask![which] = value));
   }
 
@@ -488,7 +487,11 @@ export class StudioMap {
   protected wrong(which: 'full' | 'none'): boolean {
     const ask = this.ask()!;
     const made = (changed: Partial<MapAsk>) =>
-      pinRight({ ...ask, right: { lat: 0, lon: 0, name: '-' }, ...changed }, this.points());
+      pinRight(
+        { ...ask, right: { lat: 0, lon: 0, name: '-' }, ...changed },
+        this.points(),
+        this.language() ?? 'en',
+      );
     return !made({}) && (which === 'full' ? !made({ none: '20000' }) : !!made({ none: '20000' }));
   }
 
