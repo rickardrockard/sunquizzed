@@ -2,7 +2,7 @@ import { NgComponentOutlet } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { liveInput } from '../game/blocks/registry';
-import { DesignAnswer } from '../game/design/design';
+import { DesignAnswer, DesignSolution } from '../game/design/design';
 import { DesignSlot } from '../game/design/design-slot';
 import { Points } from '../game/format';
 import { GameSession } from '../game/game-session';
@@ -155,7 +155,7 @@ export class PlayerResult {
     () => (this.session.state()!.answer ?? null) as DesignAnswer | null,
   );
   protected readonly solution = computed(
-    () => this.session.state()!.solution as DesignAnswer | undefined,
+    () => this.session.state()!.solution as DesignSolution | undefined,
   );
 
   /** `pending` while the host has not judged the answer. */

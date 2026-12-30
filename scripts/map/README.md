@@ -32,6 +32,8 @@ The backend serves them as `GET /api/map/<hash>/<file>`; the hash is `mapVersion
 
 `continents`: those it is counted to from the start, of `africa`, `asia`, `europe`, `north-america`, `south-america`, `oceania`. `sides`: the two that it lies on, for one on two. `state`: a member of the UN, Vatican City, Kosovo, Palestine or Taiwan, listed in `corrections.json`; each has one capital. `island`: a state without a land border and under 6,000 km². `also`: other names to type, beside `sv` and `en`. What is false or empty is left out.
 
+**Island groups.** A country of at least 5 islands, each under 500 km², some 200 km or more apart, is judged and marked by a line around them: its geometry in `objects.areas` is that line (`"group": true` in its properties), and all inside it is the country. The islands are in `objects.islets`, with the same ids, only to be drawn as land. Islands within 500 km of each other, directly or by others, share a line, which passes 25 km outside them. The build fails if a line goes over another country's land.
+
 ## Ids
 
 ISO 3166 (`SE`, `SE-M`), `XK` for Kosovo. Where ISO has none: countries `X~...`, regions `<country id>-~...`. A country's id has no dash and a region's has one: what comes before it is its country's id, which names the region's file.

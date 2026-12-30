@@ -167,12 +167,15 @@ class Outlines {
 		}
 		List<double[]> arcs = arcs(topology);
 		var areas = new HashMap<String, Area>();
-		for (JsonNode object : topology.path("objects")) {
-			for (JsonNode geometry : object.path("geometries")) {
-				String id = geometry.path("id").asString(geometry.path("properties").path("id").asString(""));
-				areas.put(id, area(geometry, arcs));
+		topology.path("objects").properties().forEach(object -> {
+			// The islands of a group are only drawn: the line around them is what is judged.
+			if (!object.getKey().equals("islets")) {
+				for (JsonNode geometry : object.getValue().path("geometries")) {
+					String id = geometry.path("id").asString(geometry.path("properties").path("id").asString(""));
+					areas.put(id, area(geometry, arcs));
+				}
 			}
-		}
+		});
 		return areas;
 	}
 

@@ -91,7 +91,7 @@ export function fromDesign(
       })),
     })),
   );
-  const right = (ask.right ?? []).map((old) => ids.get(old)!);
+  const right = ((ask.right ?? []) as string[]).map((old) => ids.get(old)!);
   return {
     rows,
     askId: copy ? randomUuid() : ask.id,
