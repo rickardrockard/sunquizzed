@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import sunquizzed.error.FieldError;
 import sunquizzed.questiontype.Answer;
@@ -54,17 +55,53 @@ record LiveQuestion(UUID typeId, Timing timing, Duration timeLimit, Duration rea
 				: types.checkAnswer(input, sent, errors);
 	}
 
-	List<Verdict> judge(QuestionTypes types, List<Answer> answers) {
-		return design != null ? types.asks().judge(design, answers) : types.judge(input, scoring, answers);
+	/** Whether it has several parts, which only a design can (ADR 0029). */
+	boolean several(QuestionTypes types) {
+		return design != null && types.asks().parts(design) > 1;
+	}
+
+	/** Whether two checked answers are the same, so that one is a retry of the other. */
+	boolean same(QuestionTypes types, Player.Submitted stored, JsonNode value) {
+		if (design != null) {
+			return types.asks().same(design, stored.value(), value);
+		}
+		// For a typed text also one in another case.
+		return value.equals(stored.value()) || stored.key() != null && stored.key().equals(key(types, value));
+	}
+
+	/**
+	 * @param rulings the host's, by the keys of {@link #keys}; those of a question of a type are in
+	 * the answers
+	 */
+	List<Verdict> judge(QuestionTypes types, List<Answer> answers, Map<String, Boolean> rulings) {
+		return design != null ? types.asks().judge(design, answers, rulings) : types.judge(input, scoring, answers);
+	}
+
+	/** The points for an answer that has been judged. */
+	int points(QuestionTypes types, Verdict verdict, Duration elapsed) {
+		return verdict.tally() != null ? types.points(maxPoints, verdict.tally(), design.path("minus"))
+				: types.points(maxPoints, verdict.share(), timing, elapsed, timeLimit, 0);
 	}
 
 	boolean ruledByHost(QuestionTypes types) {
-		return design == null && types.ruledByHost(input);
+		return design != null ? types.asks().ruledByHost(design) : types.ruledByHost(input);
 	}
 
-	/** What the host rules on the answer by, or null if the host does not. */
+	/**
+	 * What the host rules on the answer by, or null if the host does not. An answer to a design can
+	 * have several such keys, which {@link #keys} takes apart.
+	 */
 	String key(QuestionTypes types, JsonNode answer) {
-		return design != null ? null : types.key(input, answer);
+		if (design == null) {
+			return types.key(input, answer);
+		}
+		List<String> keys = types.asks().keys(design, answer);
+		// A typed text holds no line break.
+		return keys.isEmpty() ? null : String.join("\n", keys);
+	}
+
+	static Stream<String> keys(String key) {
+		return key == null ? Stream.empty() : Stream.of(key.split("\n"));
 	}
 
 	/** Null if such answers are not counted. */

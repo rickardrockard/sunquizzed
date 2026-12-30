@@ -19,7 +19,7 @@ final class RequestChecks {
 	static final int MAX_TITLE_LENGTH = 100;
 	static final int MIN_TIME_LIMIT_SECONDS = 5;
 	static final int MAX_TIME_LIMIT_SECONDS = 120;
-	/** A question with a design may have many parts to fill in. */
+	/** Of a question with a design, which may hold many things to do (ADR 0029). */
 	static final int MAX_DESIGN_TIME_LIMIT_SECONDS = 600;
 	static final int MIN_READING_TIME_SECONDS = 0;
 	static final int MAX_READING_TIME_SECONDS = 60;
@@ -95,9 +95,11 @@ final class RequestChecks {
 		return Ids.isId(text);
 	}
 
-	static void timeAndPoints(QuestionRequest request, boolean designed, List<FieldError> errors) {
+	static void timeAndPoints(QuestionRequest request, List<FieldError> errors) {
+		boolean designed = request.design() != null && !request.design().isNull();
 		range(request.timeLimitSeconds(), "/timeLimitSeconds", MIN_TIME_LIMIT_SECONDS,
-				designed ? MAX_DESIGN_TIME_LIMIT_SECONDS : MAX_TIME_LIMIT_SECONDS, errors);
+				designed ? MAX_DESIGN_TIME_LIMIT_SECONDS : MAX_TIME_LIMIT_SECONDS,
+				errors);
 		range(request.readingTimeSeconds(), "/readingTimeSeconds", MIN_READING_TIME_SECONDS,
 				MAX_READING_TIME_SECONDS, errors);
 		range(request.maxPoints(), "/maxPoints", MIN_MAX_POINTS, MAX_MAX_POINTS, errors);

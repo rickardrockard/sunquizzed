@@ -32,6 +32,7 @@ import sunquizzed.error.ValidationFailedException;
 import sunquizzed.media.MediaHolders;
 import sunquizzed.questiontype.Answer;
 import sunquizzed.questiontype.QuestionTypes;
+import sunquizzed.questiontype.Tally;
 import sunquizzed.questiontype.Timing;
 import sunquizzed.questiontype.Verdict;
 import sunquizzed.quiz.QuizCopy;
@@ -454,7 +455,11 @@ class GameService implements MediaHolders {
 	}
 
 	/** The host's verdict on every answer with this key. */
-	record Ruling(String key, boolean correct) {
+	record Ruling(String ask, String key, boolean correct) {
+
+		Ruling(String key, boolean correct) {
+			this(null, key, correct);
+		}
 	}
 
 	/**
@@ -483,14 +488,14 @@ class GameService implements MediaHolders {
 					.stream()
 					.map(player -> player.answers.get(questionNumber))
 					.filter(Objects::nonNull)
-					.map(Player.Submitted::key)
-					.filter(Objects::nonNull)
+					.flatMap(answer -> LiveQuestion.keys(answer.key()))
 					.collect(Collectors.toSet());
 			boolean changes = false;
 			for (Ruling ruling : rulings) {
-				if (sent.contains(ruling.key())) {
-					changes |= !Boolean.valueOf(ruling.correct())
-							.equals(game.rulings.put(ruling.key(), ruling.correct()));
+				// In a design, the same text in two fields is ruled on for each.
+				String key = ruling.ask() == null ? ruling.key() : ruling.ask() + ":" + ruling.key();
+				if (sent.contains(key)) {
+					changes |= !Boolean.valueOf(ruling.correct()).equals(game.rulings.put(key, ruling.correct()));
 				}
 			}
 			if (!changes) {
@@ -572,9 +577,7 @@ class GameService implements MediaHolders {
 			// Null for an invalid answer, which is then another one than the stored.
 			LiveQuestion question = game.questions.get(questionNumber - 1);
 			JsonNode value = question.checkAnswer(types, sent, new ArrayList<>());
-			// A retry, for a typed text also one in another case.
-			if (value != null && (value.equals(stored.value())
-					|| stored.key() != null && stored.key().equals(question.key(types, value)))) {
+			if (value != null && question.same(types, stored, value)) {
 				return;
 			}
 			throw new ApiException(ErrorCode.ALREADY_ANSWERED);
@@ -591,14 +594,7 @@ class GameService implements MediaHolders {
 		var errors = new ArrayList<FieldError>();
 		JsonNode value = game.question().checkAnswer(types, sent, errors);
 		ValidationFailedException.throwIfAny(errors);
-		Duration elapsed = Duration.between(game.openedAt, arrived);
-		// Negative if the server's clock has been set back since the options were shown.
-		String key = game.question().key(types, value);
-		player.answers.put(questionNumber,
-				new Player.Submitted(value, elapsed.isNegative() ? Duration.ZERO : elapsed, key));
-		if (key != null) {
-			game.distinctAnswers.putIfAbsent(key, value);
-		}
+		keep(game, player, value, elapsed(game, arrived));
 		if (closeIfDue(game, arrived)) {
 			changed(game);
 			return;
@@ -610,6 +606,60 @@ class GameService implements MediaHolders {
 		if (!player.sessions.isEmpty()) {
 			publisher.publish(player, views(game, arrived).of(player));
 		}
+	}
+
+	/**
+	 * Takes what a player has filled in so far of a question with several parts, which is the answer
+	 * if none has been sent when the question closes. The last one counts, and nothing is sent to
+	 * anyone for it.
+	 */
+	void draft(String pin, String token, int questionNumber, JsonNode sent) {
+		// Before the lock, as for an answer.
+		Instant arrived = clock.instant();
+		Participant caller = identify(pin, token);
+		Game game = caller.game;
+		int optionsShownFor = game.optionsShownFor;
+		game.lock.lock();
+		try {
+			requireRunning(game);
+			if (!(caller instanceof Player player)) {
+				throw new ApiException(ErrorCode.NOT_ALLOWED);
+			}
+			requireNotRemoved(player);
+			if (closeIfDue(game, arrived)) {
+				changed(game);
+			}
+			if (player.answers.containsKey(questionNumber)) {
+				throw new ApiException(ErrorCode.ALREADY_ANSWERED);
+			}
+			if (game.phase != GameState.Phase.QUESTION_OPEN || game.questionNumber != questionNumber
+					|| optionsShownFor < questionNumber || !game.question().several(types)) {
+				throw new ApiException(ErrorCode.QUESTION_CLOSED);
+			}
+			if (!player.playing()) {
+				throw new ApiException(ErrorCode.NOT_PLAYING);
+			}
+			var errors = new ArrayList<FieldError>();
+			JsonNode value = types.asks().checkDraft(game.question().design(), sent, errors);
+			ValidationFailedException.throwIfAny(errors);
+			player.draft = value.isEmpty() ? null : new Player.Draft(questionNumber, value, elapsed(game, arrived));
+		}
+		finally {
+			game.lock.unlock();
+		}
+	}
+
+	private static Duration elapsed(Game game, Instant arrived) {
+		Duration elapsed = Duration.between(game.openedAt, arrived);
+		// Negative if the server's clock has been set back since the options were shown.
+		return elapsed.isNegative() ? Duration.ZERO : elapsed;
+	}
+
+	/** Stores the answer to the current question. */
+	private void keep(Game game, Player player, JsonNode value, Duration elapsed) {
+		String key = game.question().key(types, value);
+		player.answers.put(game.questionNumber, new Player.Submitted(value, elapsed, key));
+		LiveQuestion.keys(key).forEach(each -> game.distinctAnswers.putIfAbsent(each, value));
 	}
 
 	private void open(Game game, int questionNumber, Instant now) {
@@ -661,6 +711,12 @@ class GameService implements MediaHolders {
 
 	/** Judges the open question and gives the points. Changes nothing if that fails. */
 	private void close(Game game) {
+		// What a player has filled in is the answer of one who sent none.
+		game.players.values()
+				.stream()
+				.filter(player -> player.playing() && !player.answers.containsKey(game.questionNumber)
+						&& player.draft != null && player.draft.question() == game.questionNumber)
+				.forEach(player -> keep(game, player, player.draft.value(), player.draft.elapsed()));
 		Map<Player, Player.Result> judged = judge(game);
 		game.phase = GameState.Phase.QUESTION_CLOSED;
 		game.questionsClosed = game.questionNumber;
@@ -680,20 +736,23 @@ class GameService implements MediaHolders {
 				.toList();
 		List<Verdict> verdicts = question.judge(types, answered.stream().map(player -> {
 			Player.Submitted sent = player.answers.get(game.questionNumber);
-			Boolean ruling = sent.key() == null ? null : game.rulings.get(sent.key());
+			// A design takes the rulings by their keys instead.
+			Boolean ruling = sent.key() == null || question.design() != null ? null : game.rulings.get(sent.key());
 			return new Answer(sent.value(), sent.elapsed(), 0, ruling == null ? null : ruling ? 1.0 : 0.0);
-		}).toList());
+		}).toList(), game.rulings);
 		var judged = new HashMap<Player, Player.Result>();
+		int parts = question.several(types) ? types.asks().parts(question.design()) : 0;
+		var nothing = new Player.Result(0, 0, parts == 0 ? null : new Tally(0, 0, parts, 0));
 		// What was given stands for one whose answers are not here: those of an account that was
 		// deleted before a restart.
-		playing.forEach(player -> judged.put(player,
-				player.results.getOrDefault(game.questionNumber, new Player.Result(0, 0))));
+		playing.forEach(player -> judged.put(player, player.results.getOrDefault(game.questionNumber, nothing)));
 		for (int i = 0; i < answered.size(); i++) {
 			Player player = answered.get(i);
-			Double share = verdicts.get(i).share();
-			judged.put(player, share == null ? null
-					: new Player.Result(share, types.points(question.maxPoints(), share, question.timing(),
-							player.answers.get(game.questionNumber).elapsed(), question.timeLimit(), 0)));
+			Verdict verdict = verdicts.get(i);
+			judged.put(player, verdict.share() == null ? null
+					: new Player.Result(verdict.share(),
+							question.points(types, verdict, player.answers.get(game.questionNumber).elapsed()),
+							verdict.tally()));
 		}
 		return judged;
 	}
@@ -770,7 +829,8 @@ class GameService implements MediaHolders {
 					Player.Submitted sent = player.answers.get(entry.getKey());
 					Player.Result result = entry.getValue();
 					return new FinishedGame.Answered(entry.getKey(), sent == null ? null : sent.value(),
-							result == null ? null : result.share(), result == null ? null : result.points());
+							result == null ? null : result.share(), result == null ? null : result.points(),
+							result == null ? null : result.tally());
 				})
 				.toList();
 	}

@@ -129,6 +129,7 @@ class SecurityConfiguration {
 				// The token of a game is the only proof in it (ADR 0010).
 				open(POST, "/api/games/{pin}/players"),
 				open(POST, "/api/games/{pin}/answers"),
+				open(PUT, "/api/games/{pin}/draft"),
 				open(POST, "/api/games/{pin}/advance"),
 				open(POST, "/api/games/{pin}/rulings"),
 				open(POST, "/api/games/{pin}/finish"),

@@ -125,8 +125,9 @@ class DesignTest {
 				.containsExactly(FieldError.tooMany("/design/asks/0/blocks", 12));
 		assertThat(faults(DESIGN.formatted("one").replace("\"Which?\"", "\"" + "x".repeat(301) + "\"")))
 				.containsExactly(FieldError.tooLong("/design/rows/0/0/blocks/0/text", 300));
-		String two = DESIGN.formatted("one").replace("\"asks\":[", "\"asks\":[{\"id\":\"k0\"},");
-		assertThat(faults(two)).containsExactly(FieldError.tooMany("/design/asks", 1));
+		String five = DESIGN.formatted("one").replace("\"asks\":[",
+				"\"asks\":[{\"id\":\"k2\"},{\"id\":\"k3\"},{\"id\":\"k4\"},{\"id\":\"k5\"},");
+		assertThat(faults(five)).containsExactly(FieldError.tooMany("/design/asks", 4));
 		assertThat(faults(built(List.of(1), 0))).contains(FieldError.tooFew("/design/rows/0/0/blocks", 1));
 	}
 
@@ -172,21 +173,6 @@ class DesignTest {
 		var value = new Answer(answer(pick, answer), Duration.ZERO, 0, null);
 
 		assertThat(asks.judge(design(pick), List.of(value))).containsExactly(new Verdict(share));
-	}
-
-	@Test
-	void withSeveralAsksTheLeastRightDecides() {
-		AskKind given = new ClickAsk() {
-			@Override
-			public double share(JsonNode ask, JsonNode answer) {
-				return answer.asDouble();
-			}
-		};
-		var two = new Asks(JSON, Map.of(), List.of(given));
-		var design = json("{\"asks\":[{\"id\":\"k1\",\"do\":\"click\"},{\"id\":\"k2\",\"do\":\"click\"}]}");
-		var answer = new Answer(json("{\"k1\":0.8,\"k2\":0.3}"), Duration.ZERO, 0, null);
-
-		assertThat(two.judge(design, List.of(answer))).containsExactly(new Verdict(0.3));
 	}
 
 	@Test

@@ -77,6 +77,10 @@ public class QuizCopies {
 				if (types.asks().check(question.design(), new ArrayList<>()) == null) {
 					throw new ApiException(ErrorCode.QUIZ_NOT_PLAYABLE);
 				}
+				// With several parts speed gives nothing (ADR 0029).
+				if (timing == Timing.SPEED && types.asks().parts(question.design()) > 1) {
+					timing = Timing.LIMIT;
+				}
 				questions.add(new QuizCopy.Question(null, timing, question.timeLimitSeconds(),
 						question.readingTimeSeconds(), question.maxPoints(), null,
 						types.asks().expanded(question.design())));
