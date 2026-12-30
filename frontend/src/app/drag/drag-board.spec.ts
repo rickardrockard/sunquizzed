@@ -153,6 +153,14 @@ describe('dragging', () => {
     // The click that a browser sends after a drag is no press.
     thing('r1').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
     expect(changes).toHaveLength(1);
+    // But the next press is one, however soon it comes.
+    pointer(thing('r2'), 'pointerdown', 5, 5);
+    pointer(thing('r2'), 'pointerup', 5, 5);
+    thing('r2').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await fixture.whenStable();
+    expect(thing('r2').getAttribute('aria-pressed')).toBe('true');
+    thing('r2').click();
+    await fixture.whenStable();
     await drag(thing('r1'), page.querySelector('.pool'));
     expect(changes.at(-1)).toEqual({});
     await drag(thing('r2'), null);

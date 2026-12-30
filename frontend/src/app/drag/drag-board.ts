@@ -277,6 +277,8 @@ export class DragBoard {
   }
 
   protected down(event: PointerEvent): void {
+    // A new press is not the one that the drag began with.
+    this.dropped = -Infinity;
     const chip = (event.target as Element).closest<HTMLElement>('button[data-thing]');
     if (this.drag || !chip || !this.free() || event.button !== 0) {
       return;
