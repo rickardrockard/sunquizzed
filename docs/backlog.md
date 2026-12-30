@@ -168,7 +168,9 @@ MeTube 2026.12.25, read in its code:
 
 - `POST /add` with `url`, `download_type` (`video`, `audio`), `codec`, `format`, `quality`, and `clip_start` and `clip_end` in seconds; it answers before the download is done.
 - `GET /history` lists `queue`, `pending` and `done`; the file is then under `/download/` or `/audio_download/`; `POST /delete` with `ids`, `where: "done"` and `delete_files` removes it.
-- It has no login: only the server of Sunquizzed calls it, at an address from the settings. Who may use it, which links are allowed, and the limits of size and length are to be decided.
+- It has no login: only the server of Sunquizzed calls it, at an address from the settings. The administrator turns it on, and then everyone with an account may use it (user, 2026-12-30).
+- **The setting is `METUBE_ADDRESS`**, as `192.168.1.10:8081`: the app adds `http://` and the paths itself, but takes a whole address with `https://` too. The user has set it already: do not rename it. Not set: no trace of it in the app.
+- To be decided: which links are allowed, and the limits of size and length.
 
 ## Help in the app, and a manual
 
