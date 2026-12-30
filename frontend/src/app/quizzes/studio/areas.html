@@ -165,6 +165,7 @@
                     dropped.emit({ block: block.id, file: $event.file, limits: $event.limits })
                   "
                   (measured)="measured.emit($event)"
+                  (fetched)="fetched.emit({ block: block.id, file: $event })"
                 />
               } @else if (block.block === 'text') {
                 @let hint =

@@ -1,4 +1,4 @@
-import { Component, viewChild } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BETWEEN_PARTS, PartsPlayer, playingSeconds } from './parts-player';
@@ -9,6 +9,15 @@ import { BETWEEN_PARTS, PartsPlayer, playingSeconds } from './parts-player';
 })
 class Two {
   readonly first = viewChild.required(PartsPlayer);
+}
+
+@Component({
+  imports: [PartsPlayer],
+  template: `<audio [appPartsPlayer]="file()"></audio>`,
+})
+class Changed {
+  readonly file = signal('one.m4a');
+  readonly player = viewChild.required(PartsPlayer);
 }
 
 describe('playing parts of a file', () => {
@@ -92,6 +101,19 @@ describe('playing parts of a file', () => {
     expect(first.player.playing()).toBe(false);
     expect(second.player.playing()).toBe(true);
     expect(started).toEqual([62.5, 0]);
+  });
+
+  it('measures the file that replaces one that it was told to measure', async () => {
+    const fixture = TestBed.createComponent(Changed);
+    await fixture.whenStable();
+    const audio = fixture.nativeElement.querySelector('audio') as HTMLAudioElement;
+    fixture.componentInstance.player().load();
+    expect(audio.getAttribute('src')).toBe('/media/one.m4a');
+
+    fixture.componentInstance.file.set('two.mp4');
+    await fixture.whenStable();
+
+    expect(audio.getAttribute('src')).toBe('/media/two.mp4');
   });
 
   it('says when the browser would not start', async () => {

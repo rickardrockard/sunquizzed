@@ -68,4 +68,61 @@ describe('Trying a question with clues and several things', () => {
       timeout: 3000,
     });
   });
+
+  it('plays as the game does: clue by clue, and on phones only where the quiz says so', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideTranslateService(), provideHttpClient()],
+    });
+    const fixture = TestBed.createComponent(StudioPreview);
+    const inputs = {
+      design: {
+        stepPoints: [50],
+        rows: [
+          [
+            {
+              id: 'a0',
+              blocks: [
+                {
+                  id: 's',
+                  block: 'media',
+                  kind: 'sound',
+                  file: 'song.m4a',
+                  parts: [
+                    { from: 0, to: 5 },
+                    { from: 60, to: 70, step: 2 },
+                  ],
+                },
+              ],
+            },
+          ],
+        ],
+        asks: [],
+      },
+      right: {},
+      minus: { wrong: 0, missed: 0 },
+      todo: null,
+      seconds: '30',
+      points: 100,
+      bonus: false,
+      quiz: 'Songs',
+      number: 1,
+      total: 1,
+    };
+    for (const [name, value] of Object.entries(inputs)) {
+      fixture.componentRef.setInput(name, value);
+    }
+    const page = fixture.nativeElement as HTMLElement;
+    const clips = (screen: string) => page.querySelectorAll(`.${screen} app-design-clip button`);
+
+    // The big screen plays: the phone has no file to play while the question is open.
+    await vi.waitFor(() => expect(clips('tv')).toHaveLength(2));
+    expect(clips('mob')).toHaveLength(0);
+    expect(clips('tv')[1].getAttribute('aria-disabled')).toBe('true');
+
+    fixture.componentRef.setInput('playback', 'players');
+    await fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('button.clue')!.click();
+    await vi.waitFor(() => expect(clips('mob')[1]?.getAttribute('aria-disabled')).not.toBe('true'));
+    expect(clips('tv')).toHaveLength(0);
+  });
 });

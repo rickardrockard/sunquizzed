@@ -13,7 +13,7 @@ import {
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
-import { Limits, mediaUrl } from '../media/media-api';
+import { Limits, MediaFile, mediaUrl } from '../media/media-api';
 import { Upload } from '../media/upload';
 import { randomUuid } from '../../uuid';
 import { Added, BlockMenu } from './menu';
@@ -83,6 +83,8 @@ export class StudioAreas {
   readonly onPhones = input(false);
   /** A block's file is to be chosen among the host's own. */
   readonly own = output<string>();
+  /** A file of the host's own has come for a block, from a link. */
+  readonly fetched = output<{ block: string; file: MediaFile }>();
   /** A sound or video has said how long it is. */
   readonly measured = output<{ file: string; seconds: number }>();
   /** A file was dropped on a picture's box, or chosen for a sound or video. */

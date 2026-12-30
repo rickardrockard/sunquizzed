@@ -207,7 +207,10 @@
       </p>
     }
   }
-  <!-- A third way, a link, is to stand beside these two. -->
+  <!--
+    Where the file comes from. A third way, a link (M13-05), goes here:
+    @if (links()) { <app-studio-link [file]="block().file" (fetched)="fetched.emit($event)" /> }
+  -->
   <div class="row source" (dragover)="$event.preventDefault()" (drop)="drop($event)">
     <button type="button" class="button upload" [class.primary]="!file" (click)="device.click()">
       {{ (file ? 'editor.media.replace' : 'editor.media.upload') | translate }}

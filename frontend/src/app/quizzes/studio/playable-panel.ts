@@ -13,7 +13,7 @@ import {
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PartsPlayer } from '../../game/blocks/parts-player';
 import { Icon } from '../../ui/icon';
-import { Limits, MediaApi, formatBytes } from '../media/media-api';
+import { Limits, MediaApi, MediaFile, formatBytes } from '../media/media-api';
 import { Upload } from '../media/upload';
 import { MAX_PLAYED_PARTS, Model, WrittenPart, blocks, playedParts } from './model';
 import { StepSelect } from './step-select';
@@ -51,6 +51,8 @@ export class StudioPlayable {
   /** A file of the device, to upload. A third way, a link, is to stand beside these two. */
   readonly chosen = output<{ file: File; limits?: Limits }>();
   readonly measured = output<{ file: string; seconds: number }>();
+  /** A file that is among the host's own already, for the block: what a link gives. */
+  readonly fetched = output<MediaFile>();
 
   private readonly library = inject(StudioFiles).list;
   private readonly language = inject(TranslateService).currentLang;
@@ -73,6 +75,10 @@ export class StudioPlayable {
     const bytes = this.known()?.bytes;
     return bytes === undefined ? null : formatBytes(bytes, this.language() ?? 'en');
   });
+  /** Whether the server takes links, which is where the third way comes. */
+  protected readonly links = computed(
+    () => this.library.hasValue() && !!this.library.value().links,
+  );
   protected readonly mp3 = computed(() => this.file().endsWith('.mp3'));
   protected readonly most = MAX_PLAYED_PARTS;
   private readonly step = computed(() =>

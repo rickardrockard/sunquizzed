@@ -99,20 +99,24 @@ export class PartsPlayer {
   /** Where to begin, until the browser knows enough to go there. */
   private wanted: number | null = null;
   private between = false;
+  /** `load` was called: a file that replaces this one is to be measured too. */
+  private eager = false;
   private run = 0;
   private watch: ReturnType<typeof setInterval> | undefined;
   private pause: ReturnType<typeof setTimeout> | undefined;
   private readonly quiet = () => this.stop();
 
   constructor() {
-    let file: string | null = null;
+    // Another file, as in an editor: what was there goes.
     afterRenderEffect(() => {
-      const next = this.file();
+      this.file();
       untracked(() => {
-        if (file !== null && file !== next) {
+        if (this.stale()) {
           this.unload();
         }
-        file = next;
+        if (this.eager) {
+          this.fetch();
+        }
       });
     });
     onRecovery(() => {
@@ -170,11 +174,21 @@ export class PartsPlayer {
 
   /** Fetches enough to know how long the file is: for where its parts are chosen. */
   load(): void {
+    this.eager = true;
     this.media.preload = 'metadata';
     this.fetch();
   }
 
+  /** Whether the element still has another file than the one asked for. */
+  private stale(): boolean {
+    const src = this.media.getAttribute('src');
+    return !!src && src !== mediaUrl(this.file());
+  }
+
   private fetch(): void {
+    if (this.stale()) {
+      this.unload();
+    }
     if (!this.media.getAttribute('src')) {
       this.media.setAttribute('src', mediaUrl(this.file()));
     }

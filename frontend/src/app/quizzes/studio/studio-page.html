@@ -148,6 +148,7 @@
             [onPhones]="onPhones()"
             (own)="choosing.set($event)"
             (measured)="noteLength($event)"
+            (fetched)="setPicture($event.block, $event.file)"
           />
 
           <app-studio-clues
@@ -396,6 +397,7 @@
         <div class="see">
           <app-studio-preview
             [design]="preview()"
+            [playback]="onPhones() ? 'players' : 'host'"
             [right]="solution()"
             [judging]="judging()"
             [minus]="minus()"

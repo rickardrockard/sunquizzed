@@ -111,6 +111,8 @@ export class Scaled {
 })
 export class StudioPreview {
   readonly design = input.required<Design>();
+  /** Where the quiz plays sound and video. */
+  readonly playback = input<'host' | 'players'>('host');
   /** What is right, by the id of each ask that has it written. */
   readonly right = input.required<DesignSolution>();
   /** How what is placed on each scale is judged, by its ask. */
@@ -131,7 +133,20 @@ export class StudioPreview {
   /** Anything that changes the question starts the trial over. */
   private readonly version = computed(() => JSON.stringify([this.design(), this.right()]));
   /** With what a wrong and a missed one cost, which the phone shows beside each thing. */
-  protected readonly priced = computed((): Design => ({ ...this.seen(), minus: this.minus() }));
+  protected readonly priced = computed((): Design => {
+    const seen = this.seen();
+    // While the big screen plays parts, the server keeps their file from the phones.
+    const kept = this.playback() === 'host' && !this.shown();
+    const rows = seen.rows.map((row) =>
+      row.map((area) => ({
+        ...area,
+        blocks: area.blocks.map((block) =>
+          kept && block.parts ? { ...block, file: undefined } : block,
+        ),
+      })),
+    );
+    return { ...seen, rows, minus: this.minus() };
+  });
   protected readonly answer = linkedSignal<string, DesignAnswer | null>({
     source: this.version,
     computation: () => null,
