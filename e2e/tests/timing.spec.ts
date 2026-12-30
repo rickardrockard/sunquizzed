@@ -53,6 +53,8 @@ const gained = async (page: Page) =>
 async function timeQuestion(page: Page, number: number, choice: string) {
   await page.getByRole('button', { name: `Edit question ${number}` }).click();
   await page.getByRole('radio', { name: choice, exact: true }).check();
+  // Without a time bonus the quiz made it worth 1 point: the points below need more.
+  await page.locator('#question-points').fill('1000');
   await page.getByRole('button', { name: 'Save question' }).click();
   await expect(page.getByText('The question is saved.')).toBeVisible();
 }
@@ -72,6 +74,9 @@ test('a quiz is played with all three timings', async ({ browser, page: host }) 
     await host.getByRole('radio', { name: 'No time limit' }).check();
     await host.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(host.getByText('Time to answer: No time limit')).toBeVisible();
+    await expect(host.locator('app-question-summary > p:first-child').first()).toContainText(
+      '1 point',
+    );
     await timeQuestion(host, 1, 'Time limit, faster answers score more');
     await timeQuestion(host, 2, 'Time limit, speed gives no extra points');
 
@@ -151,7 +156,8 @@ test('a quiz is played with all three timings', async ({ browser, page: host }) 
     await host.getByRole('button', { name: 'End question now' }).click();
     await expect(heading(anna)).toHaveText('Correct!');
     await expect(heading(bo)).toHaveText('The question closed');
-    expect(await gained(anna)).toBe(1000);
+    // The third was left at the quiz's default.
+    expect(await gained(anna)).toBe(1);
     await expect(host.getByText(WAITS)).toBeHidden();
   });
 

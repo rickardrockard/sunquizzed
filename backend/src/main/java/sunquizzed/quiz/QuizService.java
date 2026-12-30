@@ -114,8 +114,21 @@ class QuizService {
 	Quiz change(UUID quizId, int version, QuizChangeRequest request, UUID owner) {
 		RequestChecks.QuizChange change = RequestChecks.change(request);
 		claim(quizId, version, owner);
+		if (change.timing() != null) {
+			// Questions left at the default follow it, so that a quiz does not mix 1 and 1000 points.
+			int before = defaultPoints(repository.timing(quizId));
+			int after = defaultPoints(change.timing());
+			if (before != after) {
+				repository.repoint(quizId, before, after);
+			}
+		}
 		repository.change(quizId, change.title(), change.timing(), change.playback());
 		return get(quizId, owner);
+	}
+
+	/** What a new question of a quiz is worth: with a time bonus there is something to divide. */
+	private static int defaultPoints(Timing quizTiming) {
+		return quizTiming == Timing.SPEED ? 1000 : 1;
 	}
 
 	@Transactional
