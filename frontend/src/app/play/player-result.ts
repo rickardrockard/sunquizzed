@@ -94,6 +94,7 @@ const ICONS = {
         [maxPoints]="state.result?.maxPoints ?? state.question!.maxPoints"
         [locked]="true"
         [sent]="true"
+        [playback]="state.question!.playback"
       />
     }
     @if (correct(); as component) {

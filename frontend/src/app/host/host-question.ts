@@ -54,6 +54,12 @@ const LONG = 125;
               [counts]="counts()"
               [given]="given()"
               [total]="state.answers?.received ?? 0"
+              [playback]="question.playback"
+              [step]="question.step"
+              [autoplay]="
+                question.playback !== 'players' &&
+                (state.state === 'QUESTION_READING' || state.state === 'QUESTION_OPEN')
+              "
             />
           }
         } @else {

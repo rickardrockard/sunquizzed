@@ -56,6 +56,8 @@ export class DesignSlot {
   readonly pending = input(false);
   readonly result = input<Scored>();
   readonly maxPoints = input<number>();
+  readonly playback = input<'host' | 'players'>();
+  readonly step = input<number>();
   readonly choose = output<DesignAnswer>();
   readonly button = output<DesignButton | null>();
 
@@ -95,6 +97,8 @@ export class DesignSlot {
     view.setInput('pending', this.pending());
     view.setInput('result', this.result());
     view.setInput('maxPoints', this.maxPoints());
+    view.setInput('playback', this.playback());
+    view.setInput('step', this.step());
   }
 
   protected reload(): void {
