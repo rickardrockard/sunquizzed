@@ -136,7 +136,7 @@ interface Trial {
                 @let box = boxes()[side];
                 <div class="box" [style.width.px]="box.width" [style.height.px]="box.height">
                   <iframe
-                    [class]="side"
+                    [attr.data-side]="side"
                     [src]="side === 'phone' ? game.player : game.host"
                     [title]="'trial.' + side | translate"
                     [style.width.px]="box.inner.width"
@@ -229,6 +229,8 @@ interface Trial {
       position: relative;
     }
     .box {
+      /* The border is around the page, not over its edge. */
+      box-sizing: content-box;
       position: relative;
       overflow: hidden;
       border: var(--border-width) solid var(--color-edge);

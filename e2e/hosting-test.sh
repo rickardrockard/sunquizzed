@@ -141,7 +141,7 @@ docker run --detach --name "$name-proxy" --network "container:$name-app" "$proxy
 # Until the app and Keycloak's realm answer.
 ready() {
     local tries=0
-    until docker exec "$name-app" curl -fsS -o /dev/null -o /dev/null http://127.0.0.1:8081/actuator/health/readiness \
+    until docker exec "$name-app" curl -fsS --fail-early -o /dev/null -o /dev/null http://127.0.0.1:8081/actuator/health/readiness \
         http://keycloak:8080/auth/realms/sunquizzed 2> /dev/null; do
         tries=$((tries + 1))
         [ "$tries" -lt 180 ] || fail "the app and Keycloak did not get ready"
