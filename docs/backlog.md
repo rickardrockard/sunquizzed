@@ -160,6 +160,10 @@ From a tester. Ask the user after they have played.
 
 Sending an invite link by email from the app.
 
+**Users as administrators.** The user, 2026-12-30: "the ability to promote a user to admin", "without logging out and logging in as the admin account", with "a button that takes you to the admin page". Changes [ADR 0024](adr/0024-the-administrator.md); the first administrator, from the environment, stays.
+
+Proposed: a mark on the account in the app's database, not a role in the shared Keycloak. Only the first administrator gives and takes it, and only it can reset, block or delete another administrator. Losing it works at once, also in open sessions. The log names who did what.
+
 ## Larger maps
 
 Wanted only if someone asks. Up to zoom 6, a map with streets left out but roads, water and names from [Protomaps](https://docs.protomaps.com/basemaps/downloads) (OpenStreetMap) is 45 MB; zoom 8 is 567 MB and zoom 10 3.9 GB (measured 2026-12-30). It needs [MapLibre](https://maplibre.org/), 415 kB, and the text "© OpenStreetMap". Street views as on openguessr.com are another service's pictures; the host uses own photos.
