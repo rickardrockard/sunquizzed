@@ -8,7 +8,7 @@ nginx and the backend in one container (ADR 0026), beside a PostgreSQL 14-18 and
 | `NOTICE` | What others made, in the image: `/usr/share/doc/sunquizzed/`, beside our `LICENSE` |
 | `start` | The entry point: the app, `keycloak-files` and `version` |
 | `databases.sql` | The two roles and databases, once |
-| `backup.sh`, `restore.sh` | For a server without Compose |
+| `backup.sh`, `restore.sh` | For a server without Compose. Beside other realms, the restore takes only `sunquizzed` out of the backup, with Keycloak's own export and import |
 | `realm.mjs` | Makes the realm file from `keycloak/realm.json`, while building |
 
 `e2e/hosting-test.sh` tests all of it.
