@@ -30,7 +30,8 @@ work=$(mktemp -d)
 clean_up() {
     status=$?
     [ "$status" -eq 0 ] || compose logs --no-color
-    docker rm --force "$project-startup" "$project-backend-stub" > /dev/null 2>&1 || true
+    docker rm --force "$project-startup" "$project-backend-stub" "$project-late" > /dev/null 2>&1 || true
+    docker network rm "$project-late" > /dev/null 2>&1 || true
     compose --profile e2e down --volumes
     docker image rm "$project-rebuild" > /dev/null 2>&1 || true
     rm -rf "$work"
@@ -162,6 +163,28 @@ grep -q '^302 /?login=closed' <<< "$answer" && grep -q '^GET /api/registration '
 answer=$(gate "503 Service Unavailable")
 grep -q '^302 /?login=failed' <<< "$answer" && grep -q '^GET /api/registration ' <<< "$answer" ||
     { echo "$answer"; echo "FAILED: the gate lets through although the backend cannot say" >&2; exit 1; }
+
+echo "== A server whose name could not be looked up is soon looked up again"
+# As when containers are recreated. On a network without a way out, Docker's DNS answers "Server
+# failure" for a name that is not there, and nginx then waits resolver_timeout.
+docker network create --internal "$project-late" > /dev/null
+docker run --detach --name "$project-late" --network "$project-late" -e BACKEND_URL=http://late:8080 \
+    "$project-frontend" > /dev/null
+sleep 3
+docker run --detach --name "$project-backend-stub" --network "$project-late" --network-alias late \
+    --entrypoint sh "$project-frontend" \
+    -c "printf 'HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n' | nc -l -p 8080" > /dev/null
+# By default nginx would wait 30 s.
+timeout 10 sh -c "until docker exec $project-late curl --silent --fail --output /dev/null \
+    http://127.0.0.1:8080/api/info; do sleep 1; done" || answered=no
+logs=$(docker logs "$project-late" 2>&1)
+if [ "${answered:-}" = no ] || ! grep -q 'late could not be resolved (2: Server failure)' <<< "$logs"; then
+    echo "$logs"
+    echo "FAILED: no answer within 10 s of the server's start, or no failed lookup before it" >&2
+    exit 1
+fi
+docker rm --force "$project-late" "$project-backend-stub" > /dev/null
+docker network rm "$project-late" > /dev/null
 
 echo "== The backend's memory does not grow with the processors"
 # Without it glibc makes up to eight pools for each, and the backend grows to its limit under load.
