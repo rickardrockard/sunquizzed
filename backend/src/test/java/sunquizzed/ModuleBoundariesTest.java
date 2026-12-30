@@ -74,6 +74,7 @@ class ModuleBoundariesTest {
 			Map.entry("quiz", "quiz"),
 			Map.entry("question", "quiz"),
 			Map.entry("played_quiz", "result"),
+			Map.entry("practice_best", "practice"),
 			Map.entry("game", "result"),
 			Map.entry("saved_game", "game"),
 			Map.entry("game_result", "result"));

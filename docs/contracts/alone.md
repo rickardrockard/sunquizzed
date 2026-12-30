@@ -26,6 +26,8 @@ GET  /api/practice/best     200 {"best":[{"quizId":"01a2...","right":8,...},{"re
 
 **`results`** takes one entry for each question, in their order, `null` for one without an answer, and judges them all again. A text without a ruling is wrong. A result is `{"right":41,"parts":47,"points":41,"maxPoints":47,"at":"..."}`: `right` is parts with a share above 0. **Best** is most points, then most right. One is kept for each account and quiz, for a ready-made one with and without small islands apart, in either language. A result for a newer version replaces the best of an older one.
 
+A body over 1 MiB is `validation_failed`, `too_long` at the whole body.
+
 **Errors:** `quiz_not_found`, `quiz_not_playable`, `validation_failed`, and `quiz_changed` if `version` is not the current one: the page then says so and begins again. The version of a ready-made quiz changes with its content, not its language.
 
 Deleting the quiz or the account deletes the best results.
