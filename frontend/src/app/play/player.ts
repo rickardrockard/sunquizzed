@@ -4,6 +4,7 @@ import {
   ElementRef,
   Injector,
   OnInit,
+  PendingTasks,
   afterNextRender,
   computed,
   effect,
@@ -12,6 +13,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ConnectionStatus } from '../game/connection-status';
@@ -22,9 +24,7 @@ import { Points } from '../game/format';
 import { Icon } from '../ui/icon';
 import { AnswerSender } from './answer-sender';
 import { JoinForm, Joined } from './join-form';
-import { PlayerAnswering } from './player-answering';
-import { PlayerFinal } from './player-final';
-import { PlayerResult } from './player-result';
+import { FETCH_GAME_VIEWS, GameViews } from './fetch-game-views';
 import { LanguageChoice } from '../ui/language-choice';
 
 /** What a player in a game sees. */
@@ -47,19 +47,18 @@ const ICONS: Partial<Record<View, string>> = {
     ConnectionStatus,
     Icon,
     JoinForm,
-    PlayerAnswering,
-    PlayerFinal,
-    PlayerResult,
+    NgComponentOutlet,
+    NgTemplateOutlet,
     Points,
     RouterLink,
     TranslatePipe,
   ],
   providers: [GameSession, AnswerSender],
   template: `
-    @if (view() === 'answer') {
+    @if (view() === 'answer' && views(); as views) {
       <!-- A question of its own each time: nothing scrolled or focused carries over. -->
       @for (number of [session.state()!.questionNumber]; track 'question ' + number) {
-        <app-player-answering [number]="number" />
+        <ng-container *ngComponentOutlet="views.PlayerAnswering; inputs: { number: number }" />
       }
     } @else {
       <main class="phone player">
@@ -80,14 +79,27 @@ const ICONS: Partial<Record<View, string>> = {
             }
             <app-join-form [pin]="pin()" (joined)="joined($event)" (alreadyIn)="resume($event)" />
           }
+          @case ('answer') {
+            <app-language-choice />
+            <app-connection-status [lost]="lost()" detail="lobby.lostPlayer" />
+            <ng-container [ngTemplateOutlet]="waiting" />
+          }
           @case ('result') {
             <app-language-choice />
             <app-connection-status [lost]="lost()" detail="lobby.lostPlayer" />
-            <app-player-result />
+            @if (views(); as views) {
+              <ng-container *ngComponentOutlet="views.PlayerResult" />
+            } @else {
+              <ng-container [ngTemplateOutlet]="waiting" />
+            }
           }
           @case ('finished') {
             <app-language-choice />
-            <app-player-final />
+            @if (views(); as views) {
+              <ng-container *ngComponentOutlet="views.PlayerFinal" />
+            } @else {
+              <ng-container [ngTemplateOutlet]="waiting" />
+            }
             @if (!session.state()!.trial) {
               <a class="button wide foot" routerLink="/play">{{ 'final.join' | translate }}</a>
             }
@@ -161,6 +173,20 @@ const ICONS: Partial<Record<View, string>> = {
         }
       </main>
     }
+    <!-- Only on a very slow or broken network: the fetch began when the page was opened. -->
+    <ng-template #waiting>
+      @if (failed()) {
+        <!-- A reload keeps the player's place. -->
+        <p class="banner error" role="alert">
+          <app-icon name="alert" /><span>{{ 'game.partMissing' | translate }}</span>
+        </p>
+        <button type="button" class="button wide" (click)="reload()">
+          {{ 'media.retry' | translate }}
+        </button>
+      } @else {
+        <p class="soft center" role="status">{{ 'start.loading' | translate }}</p>
+      }
+    </ng-template>
   `,
   host: { '(window:storage)': 'adopt()' },
 })
@@ -176,6 +202,10 @@ export class Player implements OnInit {
 
   /** Whether this browser takes part in the game of this PIN. */
   private readonly following = signal(false);
+
+  /** Null until fetched. */
+  protected readonly views = signal<GameViews | null>(null);
+  protected readonly failed = signal(false);
 
   protected readonly view = computed<View>(() => {
     const ended = this.session.ended();
@@ -222,14 +252,27 @@ export class Player implements OnInit {
     const sender = inject(AnswerSender);
     effect(() => sender.game(this.pin()));
     // Too large for the first download, and fetched as soon as the page is there: a question never
-    // waits for it. A fetch that failed is tried again in the lobby; else the question says so.
+    // waits for them. A fetch that failed is tried again in the lobby; else the question says so.
     const fetchDesignView = inject(FETCH_DESIGN_VIEW);
-    const fetch = () => void fetchDesignView().catch(() => undefined);
+    const fetchGameViews = inject(FETCH_GAME_VIEWS);
+    const pending = inject(PendingTasks);
+    const fetch = () => {
+      void fetchDesignView().catch(() => undefined);
+      void pending.run(() =>
+        fetchGameViews().then(
+          (views) => {
+            this.views.set(views);
+            this.failed.set(false);
+          },
+          () => this.failed.set(true),
+        ),
+      );
+    };
     fetch();
     const waiting = computed(() => this.view() === 'lobby');
     effect(() => {
       if (waiting()) {
-        fetch();
+        untracked(fetch);
       }
     });
     // What was pressed or read is gone when the view or the question changes: on to the new
@@ -237,7 +280,8 @@ export class Player implements OnInit {
     const screen = computed(() => {
       const view = this.view();
       const question = view === 'answer' || view === 'result';
-      return question ? `${view} ${this.session.state()!.questionNumber}` : view;
+      // Also when what the question needs has arrived: its heading is there only then.
+      return question ? `${view} ${this.session.state()!.questionNumber} ${!!this.views()}` : view;
     });
     let last: string | null = null;
     effect(() => {
@@ -259,6 +303,10 @@ export class Player implements OnInit {
         );
       }
     });
+  }
+
+  protected reload(): void {
+    location.reload();
   }
 
   ngOnInit(): void {
