@@ -294,6 +294,11 @@
         <form class="stack tight" [formRoot]="timingForm">
           <p class="soft small">{{ 'editor.timingHelp' | translate }}</p>
           <app-timing-choice [field]="timingForm" legend="editor.timeToAnswer" [headed]="true" />
+          <p role="status">
+            @if (pointsChange(); as change) {
+              {{ change.key | translate: change.params }}
+            }
+          </p>
           <div class="row end">
             <button
               type="button"

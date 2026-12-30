@@ -97,6 +97,8 @@ function answerAccount(): void {
 }
 
 export async function open(url: string): Promise<void> {
+  // As on a phone that has fetched them: a turn of `render` is too short to load a module.
+  await import('../play/game-views');
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes, withComponentInputBinding()),

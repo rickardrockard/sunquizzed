@@ -317,6 +317,26 @@ describe('The studio', () => {
     expect(textareas()[0].value).toBe('Typed meanwhile');
   });
 
+  it('begins with 1 point in a quiz without a time bonus, and wins it whole', async () => {
+    stubPictures();
+    await open('/quizzes/q1/studio/new');
+    await until(() => request('GET', QUIZ).flush({ ...quiz(7), timing: 'limit' }));
+    await answer('GET', '/api/question-types', { questionTypes: [trueFalse] });
+    await begin(en.questionType[TRUE_FALSE].name);
+    expect(page.querySelector('summary')!.textContent).toContain(texts.editor.pointOne);
+
+    await markRight('A');
+    const ask = phone().design().asks[0];
+    phone().choose.emit({ [ask.id]: [ask.blocks[0]] });
+    await new Promise((resolve) => setTimeout(resolve, CLOSES_AFTER + 50));
+    await render();
+    expect(page.textContent).toContain(studio.preview.awardOne);
+
+    const sent = await sentQuestion();
+    expect(sent.request.body.maxPoints).toBe(1);
+    await saved(sent);
+  });
+
   it('builds areas under and beside each other, moves them, and undoes a removal', async () => {
     await start('new');
     await begin(en.questionType[TRUE_FALSE].name);
