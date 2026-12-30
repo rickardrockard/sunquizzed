@@ -450,35 +450,31 @@ function nice(value: number): number {
 }
 
 /** A number field's distances as they are shown: the host's, or good ones. */
-export function limits({ value, full, none }: Field) {
-  const right = numberOf(value);
+export function limits({ value, full, none }: Field, language: string) {
+  const right = numberOf(value, language);
   return {
     full: full ?? '0',
     none: none ?? String(right ? Math.max(1, nice(Math.abs(right) * 0.5)) : 1),
   };
 }
 
-/**
- * A number as typed, without what English puts between the thousands: "8,849" is 8849 there. In
- * Swedish the comma is the decimal sign, and stays.
- */
-export const ungrouped = (text: string, language: string | null) =>
-  language === 'sv' || !/^\s*[-−]?[1-9]\d*(,\d{3})+(\.\d*)?\s*$/.test(text)
-    ? text
-    : text.replaceAll(',', '');
-
-const distance = (text: string, min: number, max: number) => {
-  const km = text.trim() === '' ? NaN : Number(text.replace(',', '.'));
-  return km >= min && km <= max ? km : null;
+const distance = (text: string, language: string, min: number, max: number) => {
+  const km = numberOf(text, language);
+  return km !== null && km >= min && km <= max ? km : null;
 };
 
 /** What is right on the map as it is saved, or null while it cannot be. */
-export function pinRight({ right, full, none }: MapAsk, points: number): Target | null {
+export function pinRight(
+  { right, full, none }: MapAsk,
+  points: number,
+  language: string,
+): Target | null {
   if (!right || 'area' in right) {
     return right;
   }
-  const near = distance(full, 1, DISTANCE.full);
-  const far = points > 0 && points < PARTLY_FROM ? near : distance(none, near ?? 1, DISTANCE.none);
+  const near = distance(full, language, 1, DISTANCE.full);
+  const far =
+    points > 0 && points < PARTLY_FROM ? near : distance(none, language, near ?? 1, DISTANCE.none);
   const name = right.name?.trim();
   return name && near !== null && far !== null
     ? { lat: right.lat, lon: right.lon, name, full: near, none: far }
@@ -486,11 +482,11 @@ export function pinRight({ right, full, none }: MapAsk, points: number): Target 
 }
 
 /** What a number field counts as right, or null while it cannot be told. */
-export function numberRight(field: Field, points: number): TypedRight | null {
-  const shown = limits(field);
-  const value = numberOf(field.value);
-  const near = numberOf(shown.full);
-  const far = points > 0 && points < PARTLY_FROM ? near : numberOf(shown.none);
+export function numberRight(field: Field, points: number, language: string): TypedRight | null {
+  const shown = limits(field, language);
+  const value = numberOf(field.value, language);
+  const near = numberOf(shown.full, language);
+  const far = points > 0 && points < PARTLY_FROM ? near : numberOf(shown.none, language);
   return value !== null && near !== null && near >= 0 && far !== null && far >= near
     ? { value, full: near, none: far }
     : null;
@@ -566,9 +562,9 @@ function scaleTodo(scale: Scale, things: Block[], points: number): string | null
 }
 
 /** What is right in a field, as far as it is written. */
-function typedRight(field: Field, points: number): TypedRight | null {
+function typedRight(field: Field, points: number, language: string): TypedRight | null {
   if (field.how === 'number') {
-    return numberRight(field, points);
+    return numberRight(field, points, language);
   }
   if (field.how === 'list') {
     const own = lines(field.own);
@@ -580,12 +576,12 @@ function typedRight(field: Field, points: number): TypedRight | null {
   return texts.length ? { texts } : null;
 }
 
-function fieldTodo(field: Field, points: number): string | null {
+function fieldTodo(field: Field, points: number, language: string): string | null {
   if (field.how === 'number') {
-    if (numberOf(field.value) === null) {
+    if (numberOf(field.value, language) === null) {
       return 'studio.todo.value';
     }
-    return numberRight(field, points) ? null : 'studio.todo.numberDistances';
+    return numberRight(field, points, language) ? null : 'studio.todo.numberDistances';
   }
   if (field.how === 'text') {
     const texts = lines(field.texts);
@@ -601,11 +597,16 @@ function fieldTodo(field: Field, points: number): string | null {
       return 'studio.todo.own';
     }
   }
-  return typedRight(field, points) ? null : 'studio.todo.items';
+  return typedRight(field, points, language) ? null : 'studio.todo.items';
 }
 
 /** The key of what is left to do before the question can be saved, or null. */
-export function todo(model: Model, points: number, expand: Expand): string | null {
+export function todo(
+  model: Model,
+  points: number,
+  expand: Expand,
+  language: string,
+): string | null {
   const picks = picking(model);
   const maps = askedMaps(model);
   const typed = fields(model);
@@ -644,7 +645,7 @@ export function todo(model: Model, points: number, expand: Expand): string | nul
       return 'studio.todo.pin';
     } else if ('lat' in ask!.right && !ask!.right.name?.trim()) {
       return 'studio.todo.placeName';
-    } else if (!pinRight(ask!, points)) {
+    } else if (!pinRight(ask!, points, language)) {
       return 'studio.todo.distances';
     }
   }
@@ -655,7 +656,7 @@ export function todo(model: Model, points: number, expand: Expand): string | nul
     }
   }
   for (const { field } of typed) {
-    const left = fieldTodo(field!, points);
+    const left = fieldTodo(field!, points, language);
     if (left) {
       return left;
     }
@@ -762,7 +763,12 @@ function stored({ id, block, text, file, map, field, scale }: Block): DesignBloc
 }
 
 /** What is right, by the id of each ask: for a name on the map the ids of the marks. */
-export function solutionOf(model: Model, points: number, expand: Expand): DesignSolution {
+export function solutionOf(
+  model: Model,
+  points: number,
+  expand: Expand,
+  language: string,
+): DesignSolution {
   const solution: DesignSolution = {};
   if (right(model).length) {
     solution[model.click.id] = right(model);
@@ -771,7 +777,7 @@ export function solutionOf(model: Model, points: number, expand: Expand): Design
     if (ask!.do === 'name') {
       solution[ask!.id] = expand(map!).map(markId);
     } else {
-      const target = pinRight(ask!, points);
+      const target = pinRight(ask!, points, language);
       if (target) {
         solution[ask!.id] = target;
       }
@@ -784,7 +790,7 @@ export function solutionOf(model: Model, points: number, expand: Expand): Design
     }
   }
   for (const { field } of fields(model)) {
-    const typed = typedRight(field!, points);
+    const typed = typedRight(field!, points, language);
     if (typed) {
       solution[field!.ask] = typed;
     }
@@ -798,9 +804,10 @@ export function questionDesign(
   points: number,
   minus: { wrong: number; missed: number },
   expand: Expand,
+  language: string,
 ): Design {
   const made = design(model, full, stored);
-  const solution = solutionOf(model, points, expand);
+  const solution = solutionOf(model, points, expand, language);
   for (const ask of made.asks) {
     if (ask.do === 'place') {
       const { scale } = scales(model).find((each) => each.scale.ask === ask.id)!;

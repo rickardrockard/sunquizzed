@@ -63,5 +63,9 @@ export function nextMark(
   };
   const left = marks.filter((mark) => !Object.hasOwn(named, markId(mark)) && mark !== last);
   const next = left.sort((a, b) => far(a) - far(b))[0];
-  return next ? markId(next) : null;
+  if (next) {
+    return markId(next);
+  }
+  // The one just left may be the only one without a name, as after it was cleared.
+  return last && !Object.hasOwn(named, markId(last)) ? markId(last) : null;
 }

@@ -35,11 +35,9 @@ export const ACTS: Record<
       return set(ask, answer, [block]);
     }
     const next = picked.includes(block) ? picked.filter((id) => id !== block) : [...picked, block];
-    return set(
-      ask,
-      answer,
-      ask.blocks.filter((id) => next.includes(id)),
-    );
+    const kept = ask.blocks.filter((id) => next.includes(id));
+    // The server refuses an empty list, and with it the whole answer.
+    return set(ask, answer, kept.length ? kept : null);
   },
   pin: set,
   type: set,

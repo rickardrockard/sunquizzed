@@ -2,11 +2,18 @@ import { vi } from 'vitest';
 import { http, open, page, render, request, until } from '../../testing/harness';
 import { accept, send, useFakeSockets } from '../../testing/live-server';
 import { square, topology, useFakeCanvas } from '../../testing/map';
+import { MapData } from '../../map/map-data';
 import { plain, suggest } from '../../map/suggest';
 import { GameState } from '../game-state';
 import { GLANCE, SETTLE } from '../settle';
 import { Design } from './design';
-import { numberOf } from './values';
+import { TestBed } from '@angular/core/testing';
+import { provideTranslations } from '../../i18n/provide-translations';
+import { FETCH_DRAFTS } from '../../play/answer-sender';
+import { DesignNamer } from './namer';
+import { nextMark } from './naming';
+import { ACTS } from './registry';
+import { couldBeMisread, numberOf } from './values';
 
 const PIN = '482913';
 const ANSWERS = `/api/games/${PIN}/answers`;
@@ -21,6 +28,8 @@ const PLACES = [
   ['Springfield', 'Springfield', 'MM', -30, 0, 100, 0, 'p1'],
   ['Springfield', 'Springfield', 'BF', 10, 0, 90, 0, 'p2'],
   ['Naypyidaw', 'Naypyidaw', 'MM', -20, 0, 80, 1, 'p3'],
+  // Smaller than p1, and alike to look at.
+  ['Springfield', 'Springfield', 'MM', -35, 5, 10, 0, 'p4'],
 ];
 
 const view = { west: -60, south: -40, east: 90, north: 40 };
@@ -193,8 +202,57 @@ describe('suggestions while typing', () => {
   });
 
   it('reads a number with a comma or spaces', () => {
-    expect(numberOf('2 097,5')).toBe(2097.5);
-    expect(numberOf('2,1,1')).toBeNull();
+    expect(numberOf('2 097,5', 'sv')).toBe(2097.5);
+    expect(numberOf('8,849', 'sv')).toBe(8.849);
+    expect(numberOf('2,1,1', 'sv')).toBeNull();
+    expect(numberOf('2,5', 'en')).toBe(2.5);
+    expect(numberOf('0,849', 'en')).toBe(0.849);
+    expect(numberOf('8,849', 'en')).toBe(8849);
+    expect(numberOf('-1,234,567.5', 'en')).toBe(-1234567.5);
+    expect(numberOf('1,23,456', 'en')).toBeNull();
+    expect(['8,849', '8.849'].every(couldBeMisread)).toBe(true);
+    expect(['8849', '2,5', '0,849'].some(couldBeMisread)).toBe(false);
+  });
+});
+
+describe('a choice of several among several asks', () => {
+  it('leaves the ask out when nothing is ticked any more', () => {
+    const ask = { id: 'k', do: 'click' as const, blocks: ['a', 'b'], pick: 'many' as const };
+    const one = ACTS['click'](ask, { other: ['x'] }, 'a');
+    expect(one).toEqual({ other: ['x'], k: ['a'] });
+    expect(ACTS['click'](ask, one, 'a')).toEqual({ other: ['x'] });
+  });
+});
+
+describe('what is filled in and not sent', () => {
+  it('is sent again after a reload', async () => {
+    sessionStorage.setItem(
+      `sunquizzed.draft.${PIN}`,
+      JSON.stringify({ token: 'secret', question: 1, answer: { k1: { MM: 'MM' } }, server: true }),
+    );
+    await playing(naming);
+    await serve(() => expect(drafts()).toEqual([{ k1: { MM: 'MM' } }]));
+  });
+
+  it('is still sent when the code for it did not come the first time', async () => {
+    let fetches = 0;
+    const fetch = () =>
+      fetches++ ? import('./drafts') : Promise.reject(new Error('the network is away'));
+    TestBed.overrideProvider(FETCH_DRAFTS, { useValue: fetch });
+    sessionStorage.setItem(
+      `sunquizzed.draft.${PIN}`,
+      JSON.stringify({ token: 'secret', question: 1, answer: { k1: { MM: 'MM' } }, server: true }),
+    );
+    await playing(naming);
+    let sent: unknown[] = [];
+    await vi.waitFor(
+      async () => {
+        await render();
+        sent = [...sent, ...drafts()];
+        expect(sent).toEqual([{ k1: { MM: 'MM' } }]);
+      },
+      { timeout: 4000 },
+    );
   });
 });
 
@@ -248,6 +306,51 @@ describe('naming what is marked', () => {
     expect(words()).toContain('0 right, 1 wrong, 1 missed');
   });
 
+  it('lists what was wrong and missed in the order of the alphabet', async () => {
+    // By id as the answer has them, which is not by name.
+    const marks = [{ area: 'AX' }, { area: 'BF' }, { area: 'MM' }];
+    const design: Design = {
+      ...naming,
+      rows: [naming.rows[0], [{ id: 'a2', blocks: [{ ...naming.rows[1][0].blocks[0], marks }] }]],
+    };
+    const closed = (answer: Record<string, string>) => ({
+      state: 'QUESTION_CLOSED' as const,
+      solution: { k1: ['AX', 'BF', 'MM'] },
+      answer: { k1: answer },
+      result: { share: 0, points: 0, right: 0, wrong: 0, missed: 3 },
+    });
+    await playing(design, closed({}));
+    await serve(() => expect(words()).toMatch(/Missed: – Åland.*Burkina Faso.*Myanmar/));
+    await state(design, closed({ AX: 'MM', MM: 'BF', BF: 'AX' }));
+    await serve(() => expect(words()).toMatch(/Wrong: ✗ Åland.*✗ Burkina Faso.*✗ Myanmar \(/));
+  });
+
+  it('does not keep letters typed for one mark when another is chosen', async () => {
+    TestBed.configureTestingModule({ providers: [provideTranslations()] });
+    const namer = TestBed.createComponent(DesignNamer);
+    namer.componentRef.setInput('askId', 'k');
+    namer.componentRef.setInput('marks', [{ area: 'MM' }, { area: 'BF' }]);
+    namer.componentRef.setInput('screen', 'phone');
+    namer.componentRef.setInput('nameOf', (id: string) => id);
+    namer.componentRef.setInput('items', [{ id: 'MM', name: 'Myanmar' }]);
+    namer.componentRef.setInput('chosen', 'MM');
+    await namer.whenStable();
+    const input = () => (namer.nativeElement as HTMLElement).querySelector('input')!;
+    input().value = 'mya';
+    input().dispatchEvent(new Event('input'));
+    await namer.whenStable();
+    namer.componentRef.setInput('chosen', 'BF');
+    await namer.whenStable();
+    expect(input().value).toBe('');
+  });
+
+  it('goes back to the only mark left when its name was just cleared', () => {
+    const marks = [{ area: 'MM' }, { area: 'BF' }];
+    const here = () => ({ lat: 0, lon: 0 });
+    expect(nextMark(marks, { MM: 'MM' }, 'BF', here, here())).toBe('BF');
+    expect(nextMark(marks, { MM: 'MM', BF: 'BF' }, 'BF', here, here())).toBeNull();
+  });
+
   it('shows on the big screen which the fewest knew', async () => {
     localStorage.setItem(`sunquizzed.token.host.${PIN}`, 'secret');
     await open(`/host/${PIN}`);
@@ -265,6 +368,41 @@ describe('naming what is marked', () => {
 });
 
 describe('typing', () => {
+  const height: Design = {
+    rows: [[{ id: 'a', blocks: [{ id: 'f', block: 'field', number: true }] }]],
+    asks: [{ id: 'k', do: 'type', blocks: ['f'] }],
+  };
+
+  it('reads an English thousands separator, says so, and writes none back', async () => {
+    await playing(height);
+    await serve(() => expect(inputs()).toHaveLength(1));
+    await write(inputs()[0], '8,849');
+    expect(words()).toContain('Read as 8849');
+    await write(inputs()[0], '8849');
+    expect(words()).not.toContain('Read as');
+    await write(inputs()[0], '1,234,567');
+    sendButton().click();
+    expect(request('POST', ANSWERS).request.body.answer).toEqual({ k: 1234567 });
+  });
+
+  it('writes a number that the server has back without separators', async () => {
+    await playing(height, { draft: { k: 1234567 } });
+    await serve(() => expect(inputs()[0].value).toBe('1234567'));
+  });
+
+  it('lists one of the places that look alike: the marked one, or else the largest', async () => {
+    await playing(naming);
+    const data = TestBed.inject(MapData);
+    const ids = async (marked: string[]) => {
+      let found: string[] | undefined;
+      void data.items(['places'], marked).then((items) => (found = items.map(({ id }) => id)));
+      await serve(() => expect(found).toBeDefined());
+      return found!.sort();
+    };
+    expect(await ids([])).toEqual(['p1', 'p2', 'p3']);
+    expect(await ids(['p4'])).toEqual(['p2', 'p3', 'p4']);
+  });
+
   it('tells two places of the same name apart', async () => {
     const places: Design = {
       rows: [[{ id: 'a', blocks: [{ id: 'f', block: 'field', list: 'places' }] }]],

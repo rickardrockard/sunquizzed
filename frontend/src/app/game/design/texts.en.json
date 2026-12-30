@@ -15,6 +15,7 @@
     "noneInList": "Not in the list.",
     "listFailed": "The list could not be fetched.",
     "number": "Write a number.",
+    "readAs": "Read as {{number}}",
     "close": "Close",
     "none": "No answer",
     "onPhones": "Written on the phones",

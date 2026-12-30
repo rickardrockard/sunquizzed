@@ -14,7 +14,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import type { Pin, Target } from '../../map/map';
+import { Pin, Target, markId } from '../../map/map';
 import { MapData } from '../../map/map-data';
 import { MapView } from '../../map/map-view';
 import { ListItem } from '../../map/suggest';
@@ -60,6 +60,9 @@ const full = (block: DesignBlock) => {
     (kind === 'map' ? block.view : kind === 'picture' ? block.file : block.text?.trim())
   );
 };
+
+// Comes with this view, so that nothing has to be fetched when there is something to keep.
+export { Drafts } from './drafts';
 
 /**
  * A question's design, on the host's screen, a player's phone and as the studio's preview. It takes
@@ -309,7 +312,7 @@ export class DesignView {
         .flat()
         .map(({ id, name }) => [id, name]),
     );
-    return (id: string) => names.get(id) ?? '';
+    return (id: string) => names.get(id) ?? this.maps.nameOf(id);
   });
   /** What a field that covers the page shows of the question. */
   protected readonly context = computed(() => {
@@ -453,7 +456,8 @@ export class DesignView {
         if (lists.length) {
           const failed = (value: boolean) =>
             this.failed.update((all) => ({ ...all, [ask.id]: value }));
-          maps.items(lists).then(
+          const marked = ask.do === 'name' ? marksOf(this.design(), ask).map(markId) : [];
+          maps.items(lists, marked).then(
             (items) => {
               failed(false);
               this.lists.update((all) => ({ ...all, [ask.id]: items }));

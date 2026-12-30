@@ -119,8 +119,10 @@ export class MapData {
 
   /**
    * The entries of the lists named: `countries`, `places` or `regions/<country id>`, once loaded.
+   * Places of one name in one country look alike, so only one of them is listed: the one in
+   * `marked`, or else the largest.
    */
-  async items(lists: string[]): Promise<ListItem[]> {
+  async items(lists: string[], marked: string[] = []): Promise<ListItem[]> {
     const found = await Promise.all(
       lists.map(async (list): Promise<ListItem[]> => {
         if (list === 'countries') {
@@ -129,7 +131,7 @@ export class MapData {
         }
         if (list === 'places') {
           await Promise.all([this.load(), this.loadPlaces(), this.loadFacts()]);
-          return this.placeList.map((place) => {
+          return this.listed(marked).map((place) => {
             const country = this.shape(place.country);
             const where = country && this.name(country);
             const also = place.capital ? this.facts[place.country]?.capitalAlso : [];
@@ -144,6 +146,20 @@ export class MapData {
       }),
     );
     return found.flat();
+  }
+
+  private listed(marked: string[]): Place[] {
+    const alike = new Map<string, Place[]>();
+    for (const place of this.placeList) {
+      const key = `${this.name(place)}|${place.country}`;
+      alike.set(key, [...(alike.get(key) ?? []), place]);
+    }
+    return [...alike.values()].flatMap((places) => {
+      const asked = places.filter((place) => marked.includes(place.id));
+      return asked.length
+        ? asked
+        : [places.reduce((most, place) => (place.people > most.people ? place : most))];
+    });
   }
 
   /** The name of a country, a region or a place, of those loaded. */
