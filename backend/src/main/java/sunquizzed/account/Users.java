@@ -37,8 +37,10 @@ public class Users {
 	 * @param username null if Keycloak no longer has the user, and so for {@code registeredAt}
 	 * @param accountId null for one without an account
 	 * @param email null if there is none
+	 * @param invitesLeft how many more invites the user can make; 0 without an account
 	 */
-	public record User(String id, String username, Instant registeredAt, UUID accountId, String email) {
+	public record User(String id, String username, Instant registeredAt, UUID accountId, String email,
+			int invitesLeft) {
 
 		public boolean hasAccount() {
 			return accountId != null;
@@ -50,9 +52,12 @@ public class Users {
 	private final AccountService accounts;
 	private final DeletedAccounts deleted;
 	private final ResetUsers resets;
+	private final Invites invites;
 	private final SecureRandom random = new SecureRandom();
 
-	Users(AccountRepository repository, Keycloak keycloak, AccountService accounts, 			DeletedAccounts deleted, ResetUsers resets) {
+	Users(AccountRepository repository, Keycloak keycloak, AccountService accounts, 			DeletedAccounts deleted, ResetUsers resets,
+			Invites invites) {
+		this.invites = invites;
 		this.repository = repository;
 		this.keycloak = keycloak;
 		this.accounts = accounts;
@@ -77,7 +82,7 @@ public class Users {
 		}
 		withAccount.forEach((subject, account) -> {
 			if (!listed.contains(subject)) {
-				users.add(new User(subject, null, null, account.id(), account.email()));
+				users.add(withoutKeycloak(subject, account));
 			}
 		});
 		return users;
@@ -91,7 +96,7 @@ public class Users {
 			return found.filter(user -> !isGone(id)).map(user -> user(user, null)).orElseThrow(Users::unknown);
 		}
 		return found.map(user -> user(user, account))
-				.orElseGet(() -> new User(id, null, null, account.id(), account.email()));
+				.orElseGet(() -> withoutKeycloak(id, account));
 	}
 
 	/** Whether too many wrong passwords have locked the user out; false for one that Keycloak lacks. */
@@ -129,6 +134,17 @@ public class Users {
 	}
 
 	/**
+	 * Sets how many more invites the user can make. A user without an account can have none:
+	 * {@code user_not_found}. Keycloak is not needed.
+	 */
+	public void setInvites(String id, int left) {
+		checkId(id);
+		if (!repository.idOf(id).map(account -> invites.setLeft(account, left)).orElse(false)) {
+			throw unknown();
+		}
+	}
+
+	/**
 	 * Deletes the user, with the account and all that it has (ADR 0010 and 0017). One with an
 	 * account can be deleted also while Keycloak does not answer (ADR 0022).
 	 */
@@ -152,7 +168,13 @@ public class Users {
 
 	private static User user(Keycloak.User user, AccountRepository.Account account) {
 		return new User(user.id(), user.username(), user.created().truncatedTo(ChronoUnit.SECONDS),
-				account == null ? null : account.id(), account == null ? null : account.email());
+				account == null ? null : account.id(), account == null ? null : account.email(),
+				account == null ? 0 : account.invitesLeft());
+	}
+
+	/** An account whose user Keycloak no longer has. */
+	private static User withoutKeycloak(String id, AccountRepository.Account account) {
+		return new User(id, null, null, account.id(), account.email(), account.invitesLeft());
 	}
 
 	private static void checkId(String id) {

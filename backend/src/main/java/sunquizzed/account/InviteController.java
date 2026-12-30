@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +27,7 @@ import sunquizzed.error.Ids;
 import sunquizzed.error.TextChecks;
 import sunquizzed.error.ValidationFailedException;
 
-/** See "Registration" and "Invites" in {@code docs/contracts/admin.md}. */
+/** See "Registration", "Invites from users" and "Invites" in {@code docs/contracts/admin.md}. */
 @RestController
 class InviteController {
 
@@ -42,7 +43,10 @@ class InviteController {
 	private final InviteRequestLimit limit;
 	private final Registration registration;
 
-	InviteController(Invites invites, InviteRequestLimit limit, Registration registration) {
+	private final Accounts accounts;
+
+	InviteController(Invites invites, InviteRequestLimit limit, Registration registration, Accounts accounts) {
+		this.accounts = accounts;
 		this.invites = invites;
 		this.limit = limit;
 		this.registration = registration;
@@ -77,11 +81,33 @@ class InviteController {
 		return new Opened(invite.email());
 	}
 
+	@GetMapping("/api/invites")
+	OwnInvites own() {
+		Invites.Owned owned = invites.owned(accounts.current());
+		return new OwnInvites(owned.left(), registration.publicUrl(), owned.invites());
+	}
+
+	@PostMapping("/api/invites")
+	@ResponseStatus(HttpStatus.CREATED)
+	Invites.Link createOwn() {
+		return invites.createOwn(accounts.current());
+	}
+
+	@DeleteMapping("/api/invites/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void cancel(@PathVariable String id) {
+		if (!Ids.isId(id)) {
+			throw new ApiException(ErrorCode.INVITE_NOT_FOUND);
+		}
+		invites.cancel(accounts.current(), UUID.fromString(id));
+	}
+
 	@GetMapping("/api/admin/invites")
 	InviteList list() {
 		return new InviteList(invites.list()
 				.stream()
-				.map(row -> new ListedInvite(row.id(), row.email(), seconds(row.requestedAt()), seconds(row.expiresAt())))
+				.map(row -> new ListedInvite(row.id(), row.email(), seconds(row.requestedAt()), seconds(row.expiresAt()),
+						row.from()))
 				.toList());
 	}
 
@@ -155,9 +181,13 @@ class InviteController {
 	}
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record ListedInvite(UUID id, String email, Instant requestedAt, Instant expiresAt) {
+	record ListedInvite(UUID id, String email, Instant requestedAt, Instant expiresAt, String from) {
 	}
 
 	record InviteList(List<ListedInvite> invites) {
+	}
+
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	record OwnInvites(int left, String publicUrl, List<Invites.Own> invites) {
 	}
 }

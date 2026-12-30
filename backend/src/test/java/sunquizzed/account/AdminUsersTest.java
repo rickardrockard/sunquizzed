@@ -84,7 +84,7 @@ class AdminUsersTest extends AdminTest {
 				.containsExactly("subject-mia1", annaUser.subject(), zoe.subject());
 		var listed = users.get(1);
 		assertThat(listed.propertyNames()).containsExactlyInAnyOrder("id", "username", "registeredAt", "account",
-				"quizzes", "files", "bytes");
+				"quizzes", "files", "bytes", "invitesLeft");
 		assertThat(listed.path("registeredAt").asString()).isEqualTo("2026-12-30T05:17:04Z");
 		assertThat(listed.path("account").asBoolean()).isTrue();
 		assertThat(listed.path("quizzes").asInt()).isEqualTo(1);
@@ -92,7 +92,7 @@ class AdminUsersTest extends AdminTest {
 		assertThat(listed.path("bytes").asLong()).isPositive();
 		assertThat(users.get(0).path("account").asBoolean()).isFalse();
 		assertThat(users.get(2).propertyNames()).containsExactlyInAnyOrder("id", "account", "quizzes", "files",
-				"bytes");
+				"bytes", "invitesLeft");
 
 		var one = body(admin.get("/api/admin/users/" + annaUser.subject()));
 		assertThat(one.path("locked").asBoolean()).isFalse();
