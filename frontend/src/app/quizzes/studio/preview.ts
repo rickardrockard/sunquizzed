@@ -77,7 +77,7 @@ export class StudioPreview {
   protected readonly shown = linkedSignal({ source: this.version, computation: () => false });
   /** A press before the question is finished says what is missing. */
   protected readonly pressed = linkedSignal({ source: this.version, computation: () => false });
-  protected readonly picked = computed(() => this.answer()?.[this.ask().id] ?? []);
+  protected readonly picked = computed(() => (this.answer()?.[this.ask().id] ?? []) as string[]);
   protected readonly solution = computed((): DesignAnswer | undefined =>
     this.shown() ? { [this.ask().id]: this.right() } : undefined,
   );

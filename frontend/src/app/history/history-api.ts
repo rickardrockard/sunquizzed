@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { REQUEST_TIMEOUT } from '../api/problem';
-import { DesignAnswer, Design } from '../game/design/design';
+import { DesignSolution, Design } from '../game/design/design';
 import { Block } from '../game/game-state';
 
 /** The history as the server gives it, see "History" in docs/contracts/accounts.md. */
@@ -31,7 +31,7 @@ export interface PlayedQuestion {
   design?: Design;
   content?: Block[];
   input?: Block;
-  solution?: Block | DesignAnswer;
+  solution?: Block | DesignSolution;
   /** Missing without an answer; `share` and `points` also if the player was not in the question. */
   answer?: unknown;
   share?: number;
