@@ -2,6 +2,9 @@
 # Job "images" of ci.yml: the images, and the browser tests on a stack of the Compose project
 # COMPOSE_PROJECT_NAME, which is removed afterwards. With --no-build, the images
 # <project>-backend, -frontend and -keycloak must exist already.
+#   images.sh [--no-build] [checks | <k>/<n>]
+# Without the last argument, all of it. CI runs the parts at the same time: "checks" is all but the
+# browser tests, and "1/2" every other file of them, from the first.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -12,6 +15,17 @@ if [ "$project" = sunquizzed ] || [ "$project" = quizgame ]; then
     echo "COMPOSE_PROJECT_NAME must not be $project" >&2
     exit 1
 fi
+build=true
+if [ "${1:-}" = --no-build ]; then
+    build=
+    shift
+fi
+part=${1:-all}
+[[ $part =~ ^(all|checks|[1-9]/[1-9])$ ]] || { echo "usage: images.sh [--no-build] [checks | <k>/<n>]" >&2; exit 2; }
+# Whether this run has the checks, and the browser tests.
+checks() { [ "$part" = all ] || [ "$part" = checks ]; }
+tests() { [ "$part" != checks ]; }
+
 # A port that the system picks, on this machine only, and nothing from an .env file.
 export FRONTEND_PORT=127.0.0.1:0 PUBLIC_URL= TRUSTED_PROXY=
 export MEDIA_FOLDER=media MEDIA_IMAGE_MB= MEDIA_SOUND_MB= MEDIA_VIDEO_MB= MEDIA_TOTAL_GB= MEDIA_USER_GB=
@@ -40,13 +54,19 @@ clean_up() {
 trap clean_up EXIT
 trap 'exit 1' INT TERM
 
+if checks; then
+
 # Keycloak's build context cannot reach frontend/, so its image holds copies.
 echo "== Keycloak's pages have the theme of the app"
 theme=keycloak/themes/sunquizzed/login/resources
 diff -r frontend/src/theme "$theme/theme"
 cmp frontend/public/favicon.ico "$theme/img/favicon.ico"
 
-[ "${1:-}" = --no-build ] || compose build backend frontend keycloak
+fi
+
+[ -z "$build" ] || compose build backend frontend keycloak
+
+if checks; then
 
 echo "== The frontend image ships the licences of its libraries"
 docker run --rm --name "$project-startup" --entrypoint grep "$project-frontend" -q '@angular/core' \
@@ -131,9 +151,13 @@ if [ "$status" -ne 0 ] || [ "$took" -ge 30 ]; then
     exit 1
 fi
 
-echo "== Browser tests"
+fi
+
+echo "== The stack"
 # --no-build: compose.yaml would otherwise build again what was built above.
 compose up --detach --wait --wait-timeout 180 --no-build
+
+if checks; then
 
 echo "== Without ADMIN_USERNAME and ADMIN_PASSWORD there is no administrator"
 code=$(compose exec -T frontend curl --silent --output /dev/null --write-out '%{http_code}' \
@@ -213,9 +237,24 @@ if [ "$left" -ge 500 ]; then
     echo "FAILED: $left closed connections to the backend after 3000 requests" >&2
     exit 1
 fi
+
+fi
+
+if tests; then
+
+echo "== Browser tests"
+# By turns rather than "--shard", which cuts the list in two: the long games are early in it, and
+# one half took more than twice as long as the other.
+only=()
+if [ "$part" != all ]; then
+    mapfile -t files < <(cd e2e && printf '%s\n' tests/*.spec.ts | LC_ALL=C sort |
+        awk -v k="${part%/*}" -v n="${part#*/}" '(NR - 1) % n == k - 1')
+    [ "${#files[@]}" -gt 0 ] || { echo "FAILED: no test file for part $part" >&2; exit 1; }
+    only=(npx playwright test "${files[@]}")
+fi
 # The command in e2e/README.md. The default builder, so that the image is not copied from
 # another builder into Docker.
-BUILDX_BUILDER=default compose run --rm --build e2e
+BUILDX_BUILDER=default compose run --rm --build e2e "${only[@]}"
 
 echo "== The frontend's log has no query strings, which hold the codes of logins"
 logs=$(compose logs --no-color frontend 2>&1)
@@ -231,12 +270,16 @@ if ! grep -q '^{.*"message":"Game [0-9a-f-]* started with' <<< "$logs" || grep -
     exit 1
 fi
 
+fi
+
+checks || exit 0
+
 echo "== A backend that runs out of memory is started again"
 compose -f compose.yaml -f e2e/compose.memory.yaml up --detach --wait --wait-timeout 180 --no-build backend
 # Healthy before nginx has looked up the address of the new container: it does so every 2 s.
 compose exec -T frontend curl --silent --fail --output /dev/null --retry 10 --retry-delay 1 \
     --retry-all-errors http://127.0.0.1:8080/api/info
-BUILDX_BUILDER=default compose run --rm --no-deps e2e npx playwright test -c memory.config.ts
+BUILDX_BUILDER=default compose run --rm --build --no-deps e2e npx playwright test -c memory.config.ts
 backend=$(compose ps --quiet backend)
 restarts=$(docker inspect --format '{{.RestartCount}}' "$backend")
 # Read in full first: "grep -q" at the end of a pipe would break it at the first match.

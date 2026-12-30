@@ -9,13 +9,14 @@ Read only your task's contracts:
 | [`admin.md`](contracts/admin.md) | Registration, administrator |
 | [`studio.md`](contracts/studio.md) | Questions with a design, ready-made quizzes |
 | [`links.md`](contracts/links.md) | Sound and video by MeTube |
+| [`alone.md`](contracts/alone.md) | Playing alone |
 | [`live-game.md`](contracts/live-game.md) | Commands, live state, steps, rulings, answers, joining |
 
 ## Overview
 
 A browser (Angular) reaches the backend (Spring Boot, `/api`) and Keycloak (`/auth`, login pages) through nginx; both use PostgreSQL. The backend writes uploaded files to a folder, and nginx serves them. Containers run as non-root with any user id.
 
-**Gone when the backend restarts:** answers to an open question; connections; the app's sessions; and logins under way. Games are saved between questions (ADR 0021).
+**Gone when the backend restarts:** answers to an open question; connections; sessions; logins under way. Games are saved between questions (ADR 0021).
 
 ## Running it
 
@@ -29,7 +30,7 @@ A Keycloak user may lack an account (ADR 0025). The administrator is none (ADR 0
 
 `account` publishes `AccountLoggedIn` and `AccountDeleted` as events in its transaction; writes for an account first call `Accounts.hold`.
 
-**Live games** are kept by `GameStore` and sent by `GamePublisher` (ADR 0003). It hands out the live `Game` itself, which `GameService` changes under the game's lock. A thread of its own saves copies to `saved_game`. Nothing under the lock waits for the database or a client.
+**Live games** are kept by `GameStore` and sent by `GamePublisher` (ADR 0003). It hands out the live `Game` itself, which `GameService` changes under the game's lock. A thread saves copies to `saved_game`. Nothing under the lock waits for the database or a client.
 
 Never edit a merged migration.
 
