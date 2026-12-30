@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { answer, close, open, page, render, request, until } from '../../testing/harness';
+import { answer, close, open, page, render, request, until, filled } from '../../testing/harness';
+import texts from '../texts.en.json';
 import { chooseFile, listed, mediaFile, uploadOf } from '../../testing/media';
 
 const QUIZ = '/api/quizzes/q1';
@@ -181,6 +182,31 @@ describe('sound and video in the studio', () => {
 
     expect(words()).toContain('An MP3 may start a little wrong');
     expect(words()).not.toContain('phones get the whole file');
+  });
+
+  const picked = () =>
+    page.querySelector<HTMLInputElement>('app-studio-playable input[type=file]')!;
+  const film = (megabytes: number, name: string, type: string) =>
+    new File([new Uint8Array(megabytes * 1024 ** 2)], name, { type });
+
+  it('refuses a video that is too large before sending it, naming the limit', async () => {
+    await start('host', stored('song.m4a', 'sound'));
+    await chooseFile(picked(), film(51, 'film.mov', 'video/quicktime'));
+
+    await until(() =>
+      expect(words()).toContain(
+        filled(texts.editor.media.tooLarge, { size: '51 MB', limit: '50 MB' }),
+      ),
+    );
+  });
+
+  it('names a proxy when a file over 20 MB breaks off without an answer', async () => {
+    await start('host', stored('song.m4a', 'sound'));
+    await chooseFile(picked(), film(21, 'film.mp4', 'video/mp4'));
+    await until(() => uploadOf('film.mp4').error(new ProgressEvent('error')));
+    await render();
+
+    expect(words()).toContain(texts.editor.media.brokenOff);
   });
 
   it('uploads another file, and forgets the parts of the one before', async () => {

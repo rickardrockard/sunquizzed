@@ -201,7 +201,7 @@ class MediaApiTest extends AccountTest {
 				.isEqualTo(listed.path("files").valueStream().mapToLong(each -> each.path("bytes").asLong()).sum());
 		assertThat(listed.path("max").asLong()).isEqualTo(100L << 30);
 		assertThat(listed.path("limits").toString())
-				.isEqualTo("{\"image\":5242880,\"sound\":5242880,\"video\":15728640}");
+				.isEqualTo("{\"image\":5242880,\"sound\":5242880,\"video\":52428800}");
 
 		// Bo sees none of them, but counts them.
 		var bo = loggedIn("bo");
@@ -232,10 +232,10 @@ class MediaApiTest extends AccountTest {
 		assertProblem(upload(anna, "", frames(5 * mb / 417 + 1)), 413, "Content Too Large", "file_too_large");
 		assertProblem(upload(anna, "", join(sound, box("free", new byte[5 * mb]))), 413, "Content Too Large",
 				"file_too_large");
-		assertProblem(upload(anna, "", join(video, box("free", new byte[15 * mb]))), 413, "Content Too Large",
+		assertProblem(upload(anna, "", join(video, box("free", new byte[50 * mb]))), 413, "Content Too Large",
 				"file_too_large");
 		// Without a length, the bytes are counted as they come.
-		for (byte[] large : new byte[][] { frames(5 * mb / 417 + 1), join(video, box("free", new byte[15 * mb])) }) {
+		for (byte[] large : new byte[][] { frames(5 * mb / 417 + 1), join(video, box("free", new byte[50 * mb])) }) {
 			var chunked = HttpRequest.BodyPublishers.ofInputStream(() -> new ByteArrayInputStream(large));
 			assertProblem(send(anna.upload("/api/media", chunked)), 413, "Content Too Large", "file_too_large");
 		}

@@ -199,7 +199,7 @@
                 >
                   @if (state?.phase === 'failed') {
                     <app-icon name="alert" />
-                    <span>{{ state!.fault!.key | translate: { size: '', limit: '' } }}</span>
+                    <span>{{ state!.fault!.key | translate: faultParams(state!.fault!) }}</span>
                   } @else if (state) {
                     <span role="status">{{ 'editor.media.uploading' | translate }}</span>
                   } @else if (block.file) {

@@ -4,7 +4,7 @@
     @if (state.phase === 'failed') {
       <p class="banner error" role="alert">
         <app-icon name="alert" /><span>{{
-          state.fault!.key | translate: { size: '', limit: '' }
+          state.fault!.key | translate: faultParams(state.fault!)
         }}</span>
       </p>
       <div class="row">
