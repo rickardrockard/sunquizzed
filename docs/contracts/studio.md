@@ -188,7 +188,7 @@ Text, pictures and layers of a map can come later, in every kind of question:
 ## Quizzes that come with the app
 
 ```
-GET  /api/ready-quizzes?language=sv          {"quizzes":[{"id":"europe-countries","title":"Europas länder","questionCount":1,"parts":47,"partsWithoutSmallIslands":44}]}
+GET  /api/ready-quizzes?language=sv          {"quizzes":[{"id":"europe-countries","title":"Europas länder","questionCount":1,"parts":47,"partsWithoutSmallIslands":46}]}
 GET  /api/ready-quizzes/{id}?language=sv&smallIslands=false   a quiz as in authoring, without version; questions without id
 POST /api/quizzes {"readyId":"europe-countries","language":"sv","smallIslands":false}   201, an own copy
 POST /api/games {"readyId":"europe-countries","language":"sv","smallIslands":false}     201, played as it is
