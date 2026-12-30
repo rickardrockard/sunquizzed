@@ -246,8 +246,13 @@ public final class Asks {
 		}
 		refuseOthers(design, Set.of("rows", "asks"), "/design", errors);
 		var ids = new LinkedHashSet<String>();
-		var blockIds = new LinkedHashSet<String>();
-		boolean read = checkRows(array(design.get("rows")), type, ids, blockIds, errors);
+		checkRows(array(design.get("rows")), type, ids, errors);
+		// Every block's id as sent, so that a fault in the rows does not make those of an ask unknown.
+		Set<String> blockIds = design.path("rows").valueStream()
+				.flatMap(row -> row.valueStream())
+				.flatMap(area -> area.path("blocks").valueStream())
+				.map(block -> block.path("id").asString(""))
+				.collect(Collectors.toSet());
 		ArrayNode asks = array(design.get("asks"));
 		if (asks == null) {
 			errors.add(FieldError.required("/design/asks"));
@@ -258,24 +263,21 @@ public final class Asks {
 		else if (asks.size() > ASKS) {
 			errors.add(FieldError.tooMany("/design/asks", ASKS));
 		}
-		// Without the blocks, nothing can be said of the ids that an ask names.
-		else if (read) {
+		else {
 			for (int i = 0; i < asks.size(); i++) {
 				checkAsk(asks.get(i), "/design/asks/" + i, type, ids, blockIds, errors);
 			}
 		}
 	}
 
-	/** False if the rows as a whole are refused, and their blocks not looked at. */
-	private boolean checkRows(ArrayNode rows, boolean type, Set<String> ids, Set<String> blockIds,
-			List<FieldError> errors) {
+	private void checkRows(ArrayNode rows, boolean type, Set<String> ids, List<FieldError> errors) {
 		if (rows == null) {
 			errors.add(FieldError.required("/design/rows"));
-			return false;
+			return;
 		}
 		if (rows.isEmpty()) {
 			errors.add(FieldError.tooFew("/design/rows", 1));
-			return false;
+			return;
 		}
 		// Counted first, so that too many are not looked at.
 		int areaCount = 0;
@@ -288,11 +290,11 @@ public final class Asks {
 		}
 		if (rows.size() > MAX_AREAS || areaCount > MAX_AREAS) {
 			errors.add(FieldError.tooMany("/design/rows", MAX_AREAS));
-			return false;
+			return;
 		}
 		if (blockCount > MAX_BLOCKS) {
 			errors.add(FieldError.tooMany("/design/rows", MAX_BLOCKS));
-			return false;
+			return;
 		}
 		for (int r = 0; r < rows.size(); r++) {
 			String rowPointer = "/design/rows/" + r;
@@ -308,14 +310,13 @@ public final class Asks {
 			}
 			else {
 				for (int a = 0; a < row.size(); a++) {
-					checkArea(row.get(a), rowPointer + "/" + a, type, ids, blockIds, errors);
+					checkArea(row.get(a), rowPointer + "/" + a, type, ids, errors);
 				}
 			}
 		}
-		return true;
 	}
 
-	private void checkArea(JsonNode sent, String pointer, boolean type, Set<String> ids, Set<String> blockIds,
+	private void checkArea(JsonNode sent, String pointer, boolean type, Set<String> ids,
 			List<FieldError> errors) {
 		ObjectNode area = object(sent);
 		if (area == null) {
@@ -333,22 +334,19 @@ public final class Asks {
 		}
 		else {
 			for (int i = 0; i < content.size(); i++) {
-				checkBlock(content.get(i), pointer + "/blocks/" + i, type, ids, blockIds, errors);
+				checkBlock(content.get(i), pointer + "/blocks/" + i, type, ids, errors);
 			}
 		}
 	}
 
-	private void checkBlock(JsonNode sent, String pointer, boolean type, Set<String> ids, Set<String> blockIds,
+	private void checkBlock(JsonNode sent, String pointer, boolean type, Set<String> ids,
 			List<FieldError> errors) {
 		ObjectNode block = object(sent);
 		if (block == null) {
 			errors.add(FieldError.required(pointer));
 			return;
 		}
-		String id = checkId(block, pointer, ids, errors);
-		if (id != null) {
-			blockIds.add(id);
-		}
+		checkId(block, pointer, ids, errors);
 		String name = string(block.get("block"));
 		if (TextChecks.isBlank(name)) {
 			errors.add(FieldError.required(pointer + "/block"));
@@ -378,8 +376,7 @@ public final class Asks {
 		}
 	}
 
-	/** The id, if it can be one. */
-	private static String checkId(ObjectNode value, String pointer, Set<String> ids, List<FieldError> errors) {
+	private static void checkId(ObjectNode value, String pointer, Set<String> ids, List<FieldError> errors) {
 		String id = string(value.get("id"));
 		if (TextChecks.isBlank(id)) {
 			errors.add(FieldError.required(pointer + "/id"));
@@ -391,9 +388,7 @@ public final class Asks {
 			if (!ids.add(id)) {
 				errors.add(FieldError.duplicate(pointer + "/id"));
 			}
-			return id;
 		}
-		return null;
 	}
 
 	private void checkAsk(JsonNode sent, String pointer, boolean type, Set<String> ids, Set<String> blockIds,

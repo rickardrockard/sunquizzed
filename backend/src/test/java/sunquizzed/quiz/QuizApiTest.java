@@ -162,7 +162,15 @@ class QuizApiTest extends PostgresTest {
 				 {"id":"b84d1f07-2a6c-4e93-8c5a-91d7e0a4f23b","name":"Pairing with a file","own":false,"hidden":false,
 				  "content":[{"block":"text"},{"block":"media"}],
 				  "input":{"block":"pairing"},
-				  "scoring":{"block":"pair-match"}}]}"""));
+				  "scoring":{"block":"pair-match"}},
+				 {"id":"7c1e5a90-3b64-4d2f-9e18-a05d6f2b8c31","name":"True or false","own":false,"hidden":false,
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"media"}]}],[{"id":"a3","blocks":[{"id":"b3","block":"text","text":"True"},{"id":"b4","block":"text","text":"False"}]}]],"asks":[{"id":"k1","do":"click","blocks":["b3","b4"],"pick":"one"}]}},
+				 {"id":"d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62","name":"Pick the right answer","own":false,"hidden":false,
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"text"},{"id":"b3","block":"text"},{"id":"b4","block":"text"},{"id":"b5","block":"text"}]}]],"asks":[{"id":"k1","do":"click","blocks":["b2","b3","b4","b5"],"pick":"one"}]}},
+				 {"id":"4b96e3d8-0f52-47ac-a6c1-e83b7d15f9a0","name":"Pick the right picture","own":false,"hidden":false,
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"media"},{"id":"b3","block":"media"},{"id":"b4","block":"media"},{"id":"b5","block":"media"}]}]],"asks":[{"id":"k1","do":"click","blocks":["b2","b3","b4","b5"],"pick":"one"}]}},
+				 {"id":"f05a7c26-91de-4b38-b4f7-52d8c06e3a19","name":"Picture beside the answers","own":false,"hidden":false,
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"media"}]},{"id":"a3","blocks":[{"id":"b3","block":"text"},{"id":"b4","block":"text"},{"id":"b5","block":"text"}]}]],"asks":[{"id":"k1","do":"click","blocks":["b3","b4","b5"],"pick":"one"}]}}]}"""));
 	}
 
 	@Test
@@ -507,15 +515,13 @@ class QuizApiTest extends PostgresTest {
 				"{\"pointer\":\"/typeId\",\"code\":\"unknown\"}",
 				"{\"pointer\":\"/content/0\",\"code\":\"required\"}",
 				"{\"pointer\":\"/scoring\",\"code\":\"required\"}");
+		// Neither a design nor a type.
 		assertFaults(add(quiz, 1, "{}"),
 				"{\"pointer\":\"/id\",\"code\":\"required\"}",
-				"{\"pointer\":\"/typeId\",\"code\":\"required\"}",
+				"{\"pointer\":\"/design\",\"code\":\"invalid\"}",
 				"{\"pointer\":\"/timeLimitSeconds\",\"code\":\"required\"}",
 				"{\"pointer\":\"/readingTimeSeconds\",\"code\":\"required\"}",
-				"{\"pointer\":\"/maxPoints\",\"code\":\"required\"}",
-				"{\"pointer\":\"/content\",\"code\":\"required\"}",
-				"{\"pointer\":\"/input\",\"code\":\"required\"}",
-				"{\"pointer\":\"/scoring\",\"code\":\"required\"}");
+				"{\"pointer\":\"/maxPoints\",\"code\":\"required\"}");
 		assertFaults(call("POST", "/api/quizzes", "{\"title\":\"a\\u0000\"}"),
 				"{\"pointer\":\"/title\",\"code\":\"invalid\"}");
 		assertThat(jdbc.sql("SELECT count(*) FROM question").query(Integer.class).single()).isZero();

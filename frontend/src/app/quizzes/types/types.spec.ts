@@ -1,4 +1,6 @@
 import en from '../../../../public/i18n/en.json';
+import { canEdit } from '../blocks/registry';
+import { QuestionType } from '../quiz-api';
 import quizTexts from '../texts.en.json';
 import {
   answer,
@@ -105,6 +107,15 @@ describe('The page of question types', () => {
     // Only one's own can be changed.
     expect(() => button(filled(texts.renameNamed, { name: 'Red or blue' }))).toThrow();
     button(filled(texts.showNamed, { name: 'Old kind' }));
+  });
+
+  it('lists a type with a design, which has no parts to name', async () => {
+    const design = { content: undefined, input: undefined, scoring: undefined, design: {} };
+    await start(builtIn, made('layout', 'My layout', design));
+    expect(headings()).toEqual(['My layout', 'Multiple choice']);
+    button(filled(texts.renameNamed, { name: 'My layout' }));
+    const listedTypes = [builtIn, made('layout', 'My layout', design)] as unknown as QuestionType[];
+    expect(listedTypes.map(canEdit)).toEqual([true, false]);
   });
 
   it('makes a type with fixed options', async () => {

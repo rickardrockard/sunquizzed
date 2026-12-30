@@ -20,7 +20,7 @@ With Java 25 installed, `./mvnw verify` is enough.
 
 Running games are played in memory and saved to the table `saved_game` as they go, without the answers to an open question ([ADR 0021](../docs/adr/0021-saving-running-games.md)). Never run two backends on one database.
 
-`questiontype` holds the question types and building blocks, `quiz` the quizzes and questions, `game` the live games, `result` the finished ones, `media` the uploaded files, `account` login and access, also the administrator's, `admin` the administrator's view of users. A new path needs a rule in `account/SecurityConfiguration` (under `/api/admin` in `adminRules`), or it is not found; `AccessTest` lists every path. A new block is a component that implements `ContentBlock`, `InputBlock` or `ScoringBlock`; it is found by its name in a type.
+`questiontype` holds the question types, building blocks and designs (`Asks`, one class per `do`), `quiz` the quizzes and questions, `game` the live games, `result` the finished ones, `media` the uploaded files, `account` login and access, also the administrator's, `admin` the administrator's view of users. A new path needs a rule in `account/SecurityConfiguration` (under `/api/admin` in `adminRules`), or it is not found; `AccessTest` lists every path. A new block is a component that implements `ContentBlock`, `InputBlock` or `ScoringBlock`; it is found by its name in a type.
 
 `ModuleBoundariesTest` keeps the modules apart. A type that another module is to use, and the owner of a new table, are added to the lists at its top.
 

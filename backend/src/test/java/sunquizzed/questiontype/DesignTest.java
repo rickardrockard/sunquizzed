@@ -122,8 +122,7 @@ class DesignTest {
 				FieldError.required("/design/asks"));
 		assertThat(faults(built(List.of(1), 13).replace("[\"b0-0\",\"b0-1\"]",
 				IntStream.range(0, 13).mapToObj(i -> "\"b0-" + i + "\"").toList().toString())))
-				.containsExactly(FieldError.tooMany("/design/asks/0/blocks", 12),
-						FieldError.unknown("/design/asks/0/right/0"));
+				.containsExactly(FieldError.tooMany("/design/asks/0/blocks", 12));
 		assertThat(faults(DESIGN.formatted("one").replace("\"Which?\"", "\"" + "x".repeat(301) + "\"")))
 				.containsExactly(FieldError.tooLong("/design/rows/0/0/blocks/0/text", 300));
 		String two = DESIGN.formatted("one").replace("\"asks\":[", "\"asks\":[{\"id\":\"k0\"},");
