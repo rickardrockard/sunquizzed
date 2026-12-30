@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "devDependencies": {
+    "mapshaper": "0.8.40"
+  }
+}

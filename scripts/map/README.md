@@ -1,0 +1,29 @@
+# The map's data
+
+`build.sh` makes `backend/src/main/resources/map` from [Natural Earth](https://www.naturalearthdata.com) (public domain) and `corrections.json`. Run it after a change to either, and commit what it made. Never edit those files by hand.
+
+The backend serves them as `GET /api/map/<hash>/<file>`; the hash is `mapVersion` in `GET /api/info`.
+
+## Files
+
+| File | Holds |
+|---|---|
+| `countries.json` | TopoJSON: every country, 1:50m |
+| `regions/<country id>.json` | TopoJSON: its regions, 1:10m, simplified. Only a country with two or more has one |
+| `regions.json` | `[[id, sv, en], ...]`: all regions, for the search |
+| `places.json` | `[[sv, en, country id, lon, lat, thousands of people, capital 1 or 0], ...]`, capitals first, then by size |
+| `water.json` | TopoJSON: `objects.rivers` and `objects.lakes`, without names |
+
+**Areas** (`countries.json`, `regions/`): [TopoJSON](https://github.com/topojson/topojson-specification) with a `transform`, so arcs are delta-encoded integers. All are in `objects.areas.geometries`, sorted by `id`:
+
+```json
+{"type":"MultiPolygon","id":"SE-M","properties":{"sv":"Skåne län","en":"Skåne","at":[13.6,55.9],"rank":6},"arcs":[[[0]]]}
+```
+
+`at` is `[lon, lat]`, where the name goes; a lower `rank` matters more. `type` is `Polygon` or `MultiPolygon`. No ring crosses the 180th meridian: such an area is cut there.
+
+## Ids
+
+ISO 3166 (`SE`, `SE-M`), `XK` for Kosovo. Where ISO has none: countries `X-...`, regions `<country id>-~...`. A region's file is named by what comes before the last `-` of its id.
+
+An id is never given a new meaning, and the build fails if one would vanish. When a region ends, it has to stay in its file, marked `"old": true` in its properties (not offered or drawn, but still judged): teach `build.mjs` that with the first such correction.

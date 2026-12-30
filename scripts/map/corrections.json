@@ -1,0 +1,592 @@
+{
+ "about": "What differs from Natural Earth. build.mjs fails on an entry that no longer matches. An id is never given a new meaning (docs/tasks/M12-03.md).",
+ "fromTenMetres": [
+  "GIB"
+ ],
+ "countryIds": {
+  "KAS": "X-KAS",
+  "IOA": "X-IOA",
+  "ATC": "X-ATC"
+ },
+ "countryMerges": {
+  "CYN": "CYP",
+  "SOL": "SOM"
+ },
+ "placeCountries": {
+  "SSD": "SDS",
+  "SJM": "NOR",
+  "TKL": "NZL"
+ },
+ "crimea": {
+  "from": "RUS",
+  "to": "UKR",
+  "box": [
+   32,
+   44,
+   37,
+   47
+  ],
+  "regions": [
+   "UA-43",
+   "UA-40"
+  ]
+ },
+ "levels": {
+  "FRA": {
+   "by": "region",
+   "areas": {
+    "Auvergne-Rhône-Alpes": {
+     "id": "FR-ARA",
+     "sv": "Auvergne-Rhône-Alpes",
+     "en": "Auvergne-Rhône-Alpes"
+    },
+    "Bourgogne-Franche-Comté": {
+     "id": "FR-BFC",
+     "sv": "Bourgogne-Franche-Comté",
+     "en": "Bourgogne-Franche-Comté"
+    },
+    "Bretagne": {
+     "id": "FR-BRE",
+     "sv": "Bretagne",
+     "en": "Brittany"
+    },
+    "Centre-Val de Loire": {
+     "id": "FR-CVL",
+     "sv": "Centre-Val de Loire",
+     "en": "Centre-Val de Loire"
+    },
+    "Corse": {
+     "id": "FR-20R",
+     "sv": "Korsika",
+     "en": "Corsica"
+    },
+    "Grand Est": {
+     "id": "FR-GES",
+     "sv": "Grand Est",
+     "en": "Grand Est"
+    },
+    "Hauts-de-France": {
+     "id": "FR-HDF",
+     "sv": "Hauts-de-France",
+     "en": "Hauts-de-France"
+    },
+    "Normandie": {
+     "id": "FR-NOR",
+     "sv": "Normandie",
+     "en": "Normandy"
+    },
+    "Nouvelle-Aquitaine": {
+     "id": "FR-NAQ",
+     "sv": "Nouvelle-Aquitaine",
+     "en": "Nouvelle-Aquitaine"
+    },
+    "Occitanie": {
+     "id": "FR-OCC",
+     "sv": "Occitanien",
+     "en": "Occitania"
+    },
+    "Pays de la Loire": {
+     "id": "FR-PDL",
+     "sv": "Pays de la Loire",
+     "en": "Pays de la Loire"
+    },
+    "Provence-Alpes-Côte-d'Azur": {
+     "id": "FR-PAC",
+     "sv": "Provence-Alpes-Côte d'Azur",
+     "en": "Provence-Alpes-Côte d'Azur"
+    },
+    "Île-de-France": {
+     "id": "FR-IDF",
+     "sv": "Île-de-France",
+     "en": "Île-de-France"
+    },
+    "Guadeloupe": null,
+    "Guyane française": null,
+    "Martinique": null,
+    "Mayotte": null,
+    "Réunion": null
+   }
+  },
+  "ITA": {
+   "by": "region",
+   "areas": {
+    "Abruzzo": {
+     "id": "IT-65",
+     "sv": "Abruzzerna",
+     "en": "Abruzzo"
+    },
+    "Apulia": {
+     "id": "IT-75",
+     "sv": "Apulien",
+     "en": "Apulia"
+    },
+    "Basilicata": {
+     "id": "IT-77",
+     "sv": "Basilicata",
+     "en": "Basilicata"
+    },
+    "Calabria": {
+     "id": "IT-78",
+     "sv": "Kalabrien",
+     "en": "Calabria"
+    },
+    "Campania": {
+     "id": "IT-72",
+     "sv": "Kampanien",
+     "en": "Campania"
+    },
+    "Emilia-Romagna": {
+     "id": "IT-45",
+     "sv": "Emilia-Romagna",
+     "en": "Emilia-Romagna"
+    },
+    "Friuli-Venezia Giulia": {
+     "id": "IT-36",
+     "sv": "Friuli-Venezia Giulia",
+     "en": "Friuli-Venezia Giulia"
+    },
+    "Lazio": {
+     "id": "IT-62",
+     "sv": "Lazio",
+     "en": "Lazio"
+    },
+    "Liguria": {
+     "id": "IT-42",
+     "sv": "Ligurien",
+     "en": "Liguria"
+    },
+    "Lombardia": {
+     "id": "IT-25",
+     "sv": "Lombardiet",
+     "en": "Lombardy"
+    },
+    "Marche": {
+     "id": "IT-57",
+     "sv": "Marche",
+     "en": "Marche"
+    },
+    "Molise": {
+     "id": "IT-67",
+     "sv": "Molise",
+     "en": "Molise"
+    },
+    "Piemonte": {
+     "id": "IT-21",
+     "sv": "Piemonte",
+     "en": "Piedmont"
+    },
+    "Sardegna": {
+     "id": "IT-88",
+     "sv": "Sardinien",
+     "en": "Sardinia"
+    },
+    "Sicily": {
+     "id": "IT-82",
+     "sv": "Sicilien",
+     "en": "Sicily"
+    },
+    "Toscana": {
+     "id": "IT-52",
+     "sv": "Toscana",
+     "en": "Tuscany"
+    },
+    "Trentino-Alto Adige": {
+     "id": "IT-32",
+     "sv": "Trentino-Sydtyrolen",
+     "en": "Trentino-South Tyrol"
+    },
+    "Umbria": {
+     "id": "IT-55",
+     "sv": "Umbrien",
+     "en": "Umbria"
+    },
+    "Valle d'Aosta": {
+     "id": "IT-23",
+     "sv": "Aostadalen",
+     "en": "Aosta Valley"
+    },
+    "Veneto": {
+     "id": "IT-34",
+     "sv": "Veneto",
+     "en": "Veneto"
+    }
+   }
+  },
+  "ESP": {
+   "by": "region",
+   "areas": {
+    "Andalucía": {
+     "id": "ES-AN",
+     "sv": "Andalusien",
+     "en": "Andalusia"
+    },
+    "Aragón": {
+     "id": "ES-AR",
+     "sv": "Aragonien",
+     "en": "Aragon"
+    },
+    "Asturias": {
+     "id": "ES-AS",
+     "sv": "Asturien",
+     "en": "Asturias"
+    },
+    "Canary Is.": {
+     "id": "ES-CN",
+     "sv": "Kanarieöarna",
+     "en": "Canary Islands"
+    },
+    "Cantabria": {
+     "id": "ES-CB",
+     "sv": "Kantabrien",
+     "en": "Cantabria"
+    },
+    "Castilla y León": {
+     "id": "ES-CL",
+     "sv": "Kastilien och León",
+     "en": "Castile and León"
+    },
+    "Castilla-La Mancha": {
+     "id": "ES-CM",
+     "sv": "Kastilien-La Mancha",
+     "en": "Castilla-La Mancha"
+    },
+    "Cataluña": {
+     "id": "ES-CT",
+     "sv": "Katalonien",
+     "en": "Catalonia"
+    },
+    "Ceuta": {
+     "id": "ES-CE",
+     "sv": "Ceuta",
+     "en": "Ceuta"
+    },
+    "Extremadura": {
+     "id": "ES-EX",
+     "sv": "Extremadura",
+     "en": "Extremadura"
+    },
+    "Foral de Navarra": {
+     "id": "ES-NC",
+     "sv": "Navarra",
+     "en": "Navarre"
+    },
+    "Galicia": {
+     "id": "ES-GA",
+     "sv": "Galicien",
+     "en": "Galicia"
+    },
+    "Islas Baleares": {
+     "id": "ES-IB",
+     "sv": "Balearerna",
+     "en": "Balearic Islands"
+    },
+    "La Rioja": {
+     "id": "ES-RI",
+     "sv": "La Rioja",
+     "en": "La Rioja"
+    },
+    "Madrid": {
+     "id": "ES-MD",
+     "sv": "Madrid",
+     "en": "Madrid"
+    },
+    "Melilla": {
+     "id": "ES-ML",
+     "sv": "Melilla",
+     "en": "Melilla"
+    },
+    "Murcia": {
+     "id": "ES-MC",
+     "sv": "Murcia",
+     "en": "Murcia"
+    },
+    "País Vasco": {
+     "id": "ES-PV",
+     "sv": "Baskien",
+     "en": "Basque Country"
+    },
+    "Valenciana": {
+     "id": "ES-VC",
+     "sv": "Valencia",
+     "en": "Valencia"
+    }
+   }
+  },
+  "GBR": {
+   "by": "geonunit",
+   "areas": {
+    "England": {
+     "id": "GB-ENG",
+     "sv": "England",
+     "en": "England"
+    },
+    "Scotland": {
+     "id": "GB-SCT",
+     "sv": "Skottland",
+     "en": "Scotland"
+    },
+    "Wales": {
+     "id": "GB-WLS",
+     "sv": "Wales",
+     "en": "Wales"
+    },
+    "Northern Ireland": {
+     "id": "GB-NIR",
+     "sv": "Nordirland",
+     "en": "Northern Ireland"
+    }
+   }
+  },
+  "NOR": {
+   "by": "name",
+   "areas": {
+    "Østfold": {
+     "id": "NO-31",
+     "sv": "Østfold",
+     "en": "Østfold"
+    },
+    "Akershus": {
+     "id": "NO-32",
+     "sv": "Akershus",
+     "en": "Akershus"
+    },
+    "Oslo": {
+     "id": "NO-03",
+     "sv": "Oslo",
+     "en": "Oslo"
+    },
+    "Hedmark": {
+     "id": "NO-34",
+     "sv": "Innlandet",
+     "en": "Innlandet"
+    },
+    "Oppland": {
+     "id": "NO-34",
+     "sv": "Innlandet",
+     "en": "Innlandet"
+    },
+    "Buskerud": {
+     "id": "NO-33",
+     "sv": "Buskerud",
+     "en": "Buskerud"
+    },
+    "Vestfold": {
+     "id": "NO-39",
+     "sv": "Vestfold",
+     "en": "Vestfold"
+    },
+    "Telemark": {
+     "id": "NO-40",
+     "sv": "Telemark",
+     "en": "Telemark"
+    },
+    "Aust-Agder": {
+     "id": "NO-42",
+     "sv": "Agder",
+     "en": "Agder"
+    },
+    "Vest-Agder": {
+     "id": "NO-42",
+     "sv": "Agder",
+     "en": "Agder"
+    },
+    "Rogaland": {
+     "id": "NO-11",
+     "sv": "Rogaland",
+     "en": "Rogaland"
+    },
+    "Hordaland": {
+     "id": "NO-46",
+     "sv": "Vestland",
+     "en": "Vestland"
+    },
+    "Sogn og Fjordane": {
+     "id": "NO-46",
+     "sv": "Vestland",
+     "en": "Vestland"
+    },
+    "Møre og Romsdal": {
+     "id": "NO-15",
+     "sv": "Møre og Romsdal",
+     "en": "Møre og Romsdal"
+    },
+    "Sør-Trøndelag": {
+     "id": "NO-50",
+     "sv": "Trøndelag",
+     "en": "Trøndelag"
+    },
+    "Nord-Trøndelag": {
+     "id": "NO-50",
+     "sv": "Trøndelag",
+     "en": "Trøndelag"
+    },
+    "Nordland": {
+     "id": "NO-18",
+     "sv": "Nordland",
+     "en": "Nordland"
+    },
+    "Troms": {
+     "id": "NO-55",
+     "sv": "Troms",
+     "en": "Troms"
+    },
+    "Finnmark": {
+     "id": "NO-56",
+     "sv": "Finnmark",
+     "en": "Finnmark"
+    },
+    "Svalbard": {
+     "id": "NO-21",
+     "sv": "Svalbard",
+     "en": "Svalbard"
+    },
+    "Bouvet Island": null
+   }
+  }
+ },
+ "svSuffixes": {
+  "JPN": " prefektur"
+ },
+ "svFromEn": [
+  "LVA",
+  "MDG",
+  "UGA"
+ ],
+ "oneCode": {
+  "PH-MNL": {
+   "sv": "Metro Manila",
+   "en": "Metro Manila"
+  }
+ },
+ "countries": [
+  {
+   "id": "X-KAS",
+   "was": {
+    "sv": "Siachen Glaciären"
+   },
+   "sv": "Siachenglaciären"
+  },
+  {
+   "id": "X-IOA",
+   "was": {
+    "sv": "Australienska indiska oceanens havsområde"
+   },
+   "sv": "Kokosöarna och Julön",
+   "en": "Cocos and Christmas Islands"
+  },
+  {
+   "id": "SZ",
+   "was": {
+    "sv": "Swaziland"
+   },
+   "sv": "Eswatini"
+  },
+  {
+   "id": "CN",
+   "was": {
+    "en": "People's Republic of China"
+   },
+   "en": "China"
+  },
+  {
+   "id": "US",
+   "was": {
+    "en": "United States of America"
+   },
+   "en": "United States"
+  }
+ ],
+ "regions": [
+  {
+   "was": {
+    "sv": "Västra Dafur"
+   },
+   "sv": "Östra Darfur"
+  },
+  {
+   "id": "US-DC",
+   "was": {
+    "sv": "Washington"
+   },
+   "sv": "Washington D.C.",
+   "en": "Washington, D.C."
+  },
+  {
+   "id": "UA-32",
+   "was": {
+    "sv": "Kiev"
+   },
+   "sv": "Kiev oblast",
+   "en": "Kyiv Oblast"
+  },
+  {
+   "id": "RU-ALT",
+   "was": {
+    "sv": "Altajrepubliken"
+   },
+   "sv": "Altaj kraj",
+   "en": "Altai Krai"
+  },
+  {
+   "id": "RU-MOS",
+   "was": {
+    "sv": "Moskva"
+   },
+   "sv": "Moskva oblast",
+   "en": "Moscow Oblast"
+  },
+  {
+   "id": "UZ-TO",
+   "was": {
+    "sv": "Tasjkent"
+   },
+   "sv": "Tasjkentprovinsen",
+   "en": "Tashkent Region"
+  },
+  {
+   "id": "AR-C",
+   "was": {
+    "sv": "Buenos Aires"
+   },
+   "sv": "Buenos Aires stad",
+   "en": "Buenos Aires City"
+  },
+  {
+   "id": "CY-01",
+   "was": {
+    "sv": "Eparchía Lefkosías"
+   },
+   "sv": "Nicosia"
+  },
+  {
+   "id": "CY-02",
+   "was": {
+    "sv": "Eparchía Lemesoú"
+   },
+   "sv": "Limassol"
+  },
+  {
+   "id": "CY-03",
+   "was": {
+    "sv": "Eparchía Lárnakas"
+   },
+   "sv": "Larnaca"
+  },
+  {
+   "id": "CY-05",
+   "was": {
+    "sv": "Eparchía Páfou"
+   },
+   "sv": "Paphos"
+  }
+ ],
+ "places": [
+  {
+   "was": {
+    "sv": "Nur-Sultan"
+   },
+   "sv": "Astana",
+   "en": "Astana"
+  }
+ ]
+}
