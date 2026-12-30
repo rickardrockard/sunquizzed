@@ -1,6 +1,6 @@
 # Studio
 
-Questions with a `design` (ADR 0027, 0028), beside those in [authoring](authoring.md) and [live game](live-game.md), which hold where nothing is said here. **Being built in M11: the code does not have this yet.** Remove this line in M11-06.
+Questions with a `design` (ADR 0027, 0028), beside those in [authoring](authoring.md) and [live game](live-game.md), which hold where nothing is said here.
 
 ## A design
 
