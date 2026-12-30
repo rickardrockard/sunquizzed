@@ -13,7 +13,7 @@ async function killBackend() {
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 /** The words of a question. */
-const asked = (page: Page) => page.locator('.d-words');
+const asked = (page: Page) => page.locator('.d-words').first();
 /** Options that have just appeared take no press: a moment, as a player needs to read them. */
 async function answer(page: Page, option: 'True' | 'False') {
   await expect(page.getByRole('button', { name: option })).toBeVisible();

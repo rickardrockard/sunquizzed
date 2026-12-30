@@ -98,7 +98,7 @@ test('a quiz is played with all three timings', async ({ browser, page: host }) 
 
   await test.step('a limit where faster answers score more', async () => {
     for (const page of [host, anna]) {
-      await expect(page.locator('.d-words')).toHaveText('Fast?');
+      await expect(page.locator('.d-words').first()).toHaveText('Fast?');
       await expect(page.getByRole('timer')).toBeVisible();
       await expect(page.getByText(BONUS)).toHaveCount(0);
     }
@@ -115,7 +115,7 @@ test('a quiz is played with all three timings', async ({ browser, page: host }) 
     await host.getByRole('button', { name: 'Show the leaderboard' }).click();
     await host.getByRole('button', { name: 'Next question' }).click();
     for (const page of [host, anna, bo]) {
-      await expect(page.locator('.d-words')).toHaveText('Calm?');
+      await expect(page.locator('.d-words').first()).toHaveText('Calm?');
       await expect(page.getByRole('timer')).toBeVisible();
       await expect(page.getByText(BONUS)).toBeVisible();
     }
@@ -131,7 +131,7 @@ test('a quiz is played with all three timings', async ({ browser, page: host }) 
     await host.getByRole('button', { name: 'Show the leaderboard' }).click();
     await host.getByRole('button', { name: 'Next question' }).click();
     for (const page of [host, anna, bo]) {
-      await expect(page.locator('.d-words')).toHaveText('Endless?');
+      await expect(page.locator('.d-words').first()).toHaveText('Endless?');
       await expect(clocks(page)).toHaveCount(0);
     }
     await expect(anna.getByText('No time limit')).toBeVisible();

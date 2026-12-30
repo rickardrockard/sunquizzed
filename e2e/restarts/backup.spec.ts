@@ -32,7 +32,7 @@ test('a quiz with a picture is made @before-backup', async ({ page }) => {
       timeLimitSeconds: 60,
       readingTimeSeconds: 0,
       maxPoints: 1000,
-      design: choice('What is in the picture?', ['Oslo', 'Lund'], ['a'], [file]),
+      design: choice('What is in the picture?', ['Oslo', 'Lund'], ['a'], { files: [file] }),
     },
   });
   expect(added.status(), await added.text()).toBe(201);

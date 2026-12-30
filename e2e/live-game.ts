@@ -19,7 +19,7 @@ export async function createGame(request: APIRequestContext): Promise<TestGame> 
       timeLimitSeconds: 20,
       readingTimeSeconds: 3,
       maxPoints: 1000,
-      design: choice('E2E?', ['A', 'B']),
+      design: choice('E2E?', ['A', 'B'], ['a'], { many: true }),
     },
   });
   expect(added.status()).toBe(201);

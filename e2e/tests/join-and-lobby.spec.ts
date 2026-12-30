@@ -114,7 +114,7 @@ test('a host opens a game, players join, and both find their way back', async ({
   await test.step('starting moves everyone on', async () => {
     await start.click();
     for (const page of [host, anna, bo]) {
-      await expect(page.locator('.d-words')).toHaveText('E2E?');
+      await expect(page.locator('.d-words').first()).toHaveText('E2E?');
     }
   });
 

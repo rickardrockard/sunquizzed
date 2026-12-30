@@ -129,7 +129,9 @@ test('fills while the question is read, and stands where it should after a reloa
   // Nearly full when the options take its place.
   await phone.page.evaluate(() => {
     new MutationObserver((_, observer) => {
-      if (document.querySelector('.d-press')) {
+      // The options have their room from the start; their words come when one can answer.
+      const options = [...document.querySelectorAll('.d-press')];
+      if (options.some((option) => option.textContent!.includes('Norway'))) {
         observer.disconnect();
         return;
       }

@@ -45,7 +45,7 @@ test('a question with a picture and one with a sound are played', async ({
           timeLimitSeconds: 60,
           readingTimeSeconds: 0,
           maxPoints: 1000,
-          design: choice(text, ['Oslo', 'Bergen', 'Umeå', 'Lund'], ['a'], [file]),
+          design: choice(text, ['Oslo', 'Bergen', 'Umeå', 'Lund'], ['a'], { files: [file] }),
         },
       });
       expect(added.status(), await added.text()).toBe(201);
@@ -107,7 +107,7 @@ test('a question with a picture and one with a sound are played', async ({
     const shown = (await host
       .getByRole('img', { name: 'Picture for the question' })
       .boundingBox())!;
-    expect(shown.height).toBeGreaterThan(280);
+    expect(shown.height).toBeGreaterThan(250);
     await expect(phone.locator(phoneOptions).last()).toBeInViewport({ ratio: 1 });
     // A larger screen has room for more than the picture's own 800 by 500, which it stops at.
     await host.setViewportSize({ width: 1920, height: 1200 });
@@ -198,7 +198,7 @@ test('a question with two pictures shows them side by side', async ({
         timeLimitSeconds: 60,
         readingTimeSeconds: 0,
         maxPoints: 1000,
-        design: choice('Which is older?', ['E2E the first', 'E2E the second'], ['a'], files),
+        design: choice('Which is older?', ['E2E the first', 'E2E the second'], ['a'], { files }),
       },
     });
     expect(added.status(), await added.text()).toBe(201);

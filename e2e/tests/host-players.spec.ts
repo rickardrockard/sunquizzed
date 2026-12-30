@@ -418,8 +418,8 @@ test('a phone dies, the host removes the player, who joins on another', async ({
   const anna = await join('Anna');
   const bo = await join('Bo');
   await host.getByRole('button', { name: 'Start the game' }).tap();
-  await expect(anna.page.locator('.d-words')).toHaveText('E2E?');
-  await expect(bo.page.locator('.d-words')).toHaveText('E2E?');
+  await expect(anna.page.locator('.d-words').first()).toHaveText('E2E?');
+  await expect(bo.page.locator('.d-words').first()).toHaveText('E2E?');
   await bo.context.close();
 
   const spare = await join('Bo');
@@ -444,7 +444,7 @@ test('a phone dies, the host removes the player, who joins on another', async ({
   await expect(anna.page.getByRole('heading', { level: 1 })).toHaveText('Correct!');
   await host.getByRole('button', { name: 'Show the leaderboard' }).tap();
   await host.getByRole('button', { name: 'Next question' }).tap();
-  await expect(spare.page.locator('.d-words')).toHaveText('E2E?');
+  await expect(spare.page.locator('.d-words').first()).toHaveText('E2E?');
   // Options that have just appeared take no press.
   await expect(spare.page.getByRole('button', { name: 'True' })).toBeVisible();
   await spare.page.waitForTimeout(500);

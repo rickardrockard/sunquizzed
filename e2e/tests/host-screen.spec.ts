@@ -48,7 +48,7 @@ test.afterEach(async ({ request }) => {
 });
 
 /** The words of the question. */
-const heading = (page: Page) => page.locator('.d-words');
+const heading = (page: Page) => page.locator('.d-words').first();
 const at = async (page: Page) => (await heading(page).boundingBox())!;
 const boxes = async (page: Page) =>
   Promise.all((await page.locator('app-design-view .dc').all()).map((box) => box.boundingBox()));
@@ -144,6 +144,8 @@ test('six options under a question of two lines do not make the screen scroll', 
 
   for (const { page } of hosts) {
     await expect(page.locator('app-design-view .dc')).toHaveCount(6);
+    // The words of the options come when the time to read is over.
+    await expect(page.locator('app-design-view .dc').first()).toContainText('Oslo');
     // The options give up their size once they are there, which may take a moment.
     await expect.poll(() => hidden(page)).toBe(0);
   }

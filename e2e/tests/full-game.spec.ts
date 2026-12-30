@@ -138,7 +138,7 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
 
   await test.step('the question is read before the options appear', async () => {
     for (const page of [host, anna]) {
-      await expect(page.locator('.d-words')).toHaveText('Which are capitals?');
+      await expect(page.locator('.d-words').first()).toHaveText('Which are capitals?');
       await expect(page.getByText('You can answer soon…').first()).toBeVisible();
       await expect(page.locator('app-answers-coming app-timeline')).toBeVisible();
     }
@@ -180,7 +180,7 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
 
   await test.step('several answers are picked and sent', async () => {
     for (const page of [host, ...phones]) {
-      await expect(page.locator('.d-words')).toHaveText('Which are capitals?');
+      await expect(page.locator('.d-words').first()).toHaveText('Which are capitals?');
     }
     await read(...phones);
     await anna.getByRole('button', { name: /Oslo/ }).click();
@@ -273,7 +273,7 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
   await test.step('pick one takes one press, and two who score the same share a place', async () => {
     await host.getByRole('button', { name: 'Next question' }).click();
     for (const phone of phones) {
-      await expect(phone.locator('.d-words')).toHaveText('Where is Oslo?');
+      await expect(phone.locator('.d-words').first()).toHaveText('Where is Oslo?');
     }
     await read(...phones);
     await cissi.getByRole('button', { name: /Norway/ }).click();
@@ -379,7 +379,7 @@ test('an answer survives a reload, and no press counts for a question that was n
     await host.getByRole('button', { name: 'End question now' }).click();
     await host.getByRole('button', { name: 'Show the leaderboard' }).click();
     await host.getByRole('button', { name: 'Next question' }).click();
-    await expect(host.locator('.d-words')).toHaveText('Vänern is the larger lake.');
+    await expect(host.locator('.d-words').first()).toHaveText('Vänern is the larger lake.');
     // Not before the options are there: a phone that is back in time to read them needs no guard.
     await expect(host.getByRole('button', { name: 'End question now' })).toBeVisible();
     // A new connection is told where the game is now, and nothing of what was in between.
