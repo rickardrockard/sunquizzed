@@ -17,6 +17,7 @@ import { Limits, MediaApi, MediaFile, formatBytes } from '../media/media-api';
 import { Upload } from '../media/upload';
 import { MAX_PLAYED_PARTS, Model, WrittenPart, blocks, playedParts } from './model';
 import { StepSelect } from './step-select';
+import { StudioLink } from './studio-link';
 import { LATEST, SHORTEST, formatTime, parseTime } from './times';
 
 /** How long a new part is, and how much one press moves an end of one, in seconds. */
@@ -34,7 +35,7 @@ export class StudioFiles {
 /** A sound or video of the question: its file, and the parts of it that are played. */
 @Component({
   selector: 'app-studio-playable',
-  imports: [Icon, PartsPlayer, StepSelect, TranslatePipe],
+  imports: [Icon, PartsPlayer, StepSelect, StudioLink, TranslatePipe],
   templateUrl: './playable-panel.html',
   styleUrl: './playable-panel.css',
 })

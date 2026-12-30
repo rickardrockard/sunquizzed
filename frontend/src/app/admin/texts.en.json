@@ -176,6 +176,18 @@
       "help": "How many more invite links the user can make. Links already made keep working, also at 0, until you remove them under Invites.",
       "save": "Save number",
       "saved": "Saved."
+    },
+    "metube": {
+      "title": "Links to YouTube",
+      "help": "When this is on, everyone with an account can paste a link in the studio, and MeTube fetches the video or the sound.",
+      "terms": "YouTube’s terms forbid downloading without permission. Whoever runs MeTube answers for what is fetched, and must keep it off the internet.",
+      "on": "Allow links",
+      "version": "MeTube answers, version {{version}}.",
+      "silent": "MeTube does not answer right now.",
+      "keepsFiles": "MeTube keeps files that were to be deleted. Set DELETE_FILE_ON_TRASHCAN=ask in MeTube.",
+      "savedOn": "Saved. Links are on.",
+      "savedOff": "Saved. Links are off.",
+      "loading": "Asking MeTube…"
     }
   }
 }

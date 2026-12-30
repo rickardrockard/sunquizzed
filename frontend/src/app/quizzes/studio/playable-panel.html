@@ -207,10 +207,7 @@
       </p>
     }
   }
-  <!--
-    Where the file comes from. A third way, a link (M13-05), goes here:
-    @if (links()) { <app-studio-link [file]="block().file" (fetched)="fetched.emit($event)" /> }
-  -->
+  <!-- Where the file comes from: the device, the host's own files, or a link. -->
   <div class="row source" (dragover)="$event.preventDefault()" (drop)="drop($event)">
     <button type="button" class="button upload" [class.primary]="!file" (click)="device.click()">
       {{ (file ? 'editor.media.replace' : 'editor.media.upload') | translate }}
@@ -228,5 +225,8 @@
   </div>
   @if (!file) {
     <p class="small soft">{{ 'studio.playable.help' | translate }}</p>
+  }
+  @if (links()) {
+    <app-studio-link [file]="file" (fetched)="fetched.emit($event)" />
   }
 }
