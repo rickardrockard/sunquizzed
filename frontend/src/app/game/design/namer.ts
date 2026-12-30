@@ -115,8 +115,15 @@ import { SuggestField } from './suggest-field';
       gap: var(--space-3);
       min-height: var(--size-target);
     }
+    .d-row .button {
+      flex: none;
+    }
     app-suggest-field + .d-row {
       margin-top: var(--space-1);
+    }
+    /* A press on the map leads back, and typing over a name takes it away. */
+    :host-context(.d-low) .d-row {
+      display: none;
     }
     .d-result {
       text-align: center;

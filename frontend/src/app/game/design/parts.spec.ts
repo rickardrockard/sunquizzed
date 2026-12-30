@@ -279,6 +279,8 @@ describe('typing', () => {
     expect(suggestions()).toEqual(['Springfield Burkina Faso', 'Springfield Myanmar']);
     page.querySelectorAll<HTMLButtonElement>('.d-suggestion')[1].click();
     await render();
+    // Which of the two was chosen stays to be seen.
+    expect(inputs()[0].value).toBe('Springfield, Myanmar');
     sendButton().click();
     expect(request('POST', ANSWERS).request.body.answer).toEqual({ k: 'p1' });
   });
@@ -296,6 +298,20 @@ describe('typing', () => {
     expect(sendButton().textContent).toContain('Done, 2 of 2');
     sendButton().click();
     expect(request('POST', ANSWERS).request.body.answer).toEqual({ k1: 2097.5, k2: 'AX' });
+  });
+
+  it('does not call a plain answer wrong before the host has judged it', async () => {
+    const plainly: Design = {
+      rows: [[{ id: 'a', blocks: [{ id: 'f', block: 'field' }] }]],
+      asks: [{ id: 'k', do: 'type', blocks: ['f'] }],
+    };
+    await playing(plainly, {
+      state: 'QUESTION_CLOSED',
+      answer: { k: 'Oslo stad' },
+      solution: { k: { texts: ['Oslo'] } },
+    });
+    await serve(() => expect(words()).toContain('Oslo stad'));
+    expect(words()).not.toContain('Right answer: Oslo');
   });
 
   it('shows what was right, and on the big screen the nearest numbers', async () => {

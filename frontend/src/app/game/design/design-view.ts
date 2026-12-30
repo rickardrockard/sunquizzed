@@ -84,6 +84,7 @@ const full = (block: DesignBlock) => {
                   class="di"
                   [class.dc]="item.ask"
                   [class.d-map]="item.kind === 'map'"
+                  [class.d-listed]="item.map?.naming && solution()"
                   [class.d-ghost]="item.empty"
                   [class.d-hidden]="block.hidden"
                   [class.d-chosen]="item.chosen"
@@ -172,6 +173,7 @@ const full = (block: DesignBlock) => {
                       (retry)="again()"
                       [locked]="locked() || sent()"
                       [right]="field.right"
+                      [pending]="pending()"
                       [given]="field.given"
                       [number]="field.number"
                       [texts]="context().texts"
@@ -233,6 +235,8 @@ export class DesignView {
   readonly locked = input(false);
   /** The server has the answer. */
   readonly sent = input(false);
+  /** Closed, and the host has not judged all of the answer. */
+  readonly pending = input(false);
   /** Once the question is closed. */
   readonly solution = input<DesignSolution>();
   readonly counts = input<DesignCounts>();

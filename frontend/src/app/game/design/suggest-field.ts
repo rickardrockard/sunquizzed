@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ListItem, lettersNeeded, plain, suggest } from '../../map/suggest';
+import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/suggest';
 
 /**
  * A field where only what is in the list can be chosen. The suggestions stand above it, the best
@@ -120,9 +120,7 @@ export class SuggestField {
   private readonly language = inject(TranslateService).currentLang;
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
 
-  private readonly name = computed(
-    () => this.items().find(({ id }) => id === this.value())?.name ?? '',
-  );
+  private readonly name = computed(() => titleOf(this.items(), this.value() ?? '') ?? '');
   /** What is in the field: the chosen name, until something else is typed. */
   protected readonly query = linkedSignal<string, string>({
     source: this.name,
@@ -161,7 +159,7 @@ export class SuggestField {
   }
 
   protected choose(id: string): void {
-    this.query.set(this.items().find((item) => item.id === id)!.name);
+    this.query.set(titleOf(this.items(), id)!);
     this.chosen.emit(id);
     this.left.emit();
   }

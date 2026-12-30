@@ -89,6 +89,7 @@ const ICONS = {
         [design]="design"
         [answer]="answered()"
         [solution]="solution()"
+        [pending]="!state.result"
         [locked]="true"
         [sent]="true"
       />

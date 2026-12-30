@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ListItem } from '../../map/suggest';
+import { ListItem, titleOf } from '../../map/suggest';
 import { Icon } from '../../ui/icon';
 import { MAX_ANSWER } from '../blocks/free-text';
 import { MediaImage } from '../blocks/media-image';
@@ -45,6 +45,10 @@ import { formatNumber, numberOf, shareOf } from './values';
           }
         </p>
       }
+    } @else if (right() !== null && unjudged()) {
+      <p class="d-answer">
+        <app-icon name="clock" /><span class="verbatim">{{ shownValue() }}</span>
+      </p>
     } @else if (right() !== null) {
       <p class="d-answer" [class.d-right]="share() > 0" [class.d-wrong]="share() === 0">
         <app-icon [name]="share() > 0 ? 'check' : 'cross'" />
@@ -214,6 +218,8 @@ export class DesignField {
   readonly right = input<TypedRight | null>(null);
   /** Everyone's answers, for the host once closed. */
   readonly given = input<{ answer: unknown; nickname: string }[]>();
+  /** The host has yet to judge the answer. */
+  readonly pending = input(false);
   /** Which field this is, when the question has several; else 0. */
   readonly number = input(0);
   /** The texts and pictures of the question, shown while the field covers the page. */
@@ -266,6 +272,10 @@ export class DesignField {
     const value = this.value();
     return value === undefined ? 0 : shareOf(value, this.right()!);
   });
+  /** A plain text that no accepted one matches may still be taken. */
+  protected readonly unjudged = computed(
+    () => this.pending() && !!this.right()?.texts && !!this.value() && this.share() === 0,
+  );
   protected readonly shownValue = computed(() => this.shown(this.value()));
   protected readonly rightText = computed(() => {
     const right = this.right()!;
@@ -299,7 +309,7 @@ export class DesignField {
     if (typeof value === 'number') {
       return formatNumber(value, this.language() ?? 'en', this.block().unit);
     }
-    return this.items()?.find(({ id }) => id === value)?.name ?? value ?? '';
+    return titleOf(this.items() ?? [], value ?? '') ?? value ?? '';
   }
 
   protected type(text: string): void {
