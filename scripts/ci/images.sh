@@ -126,7 +126,7 @@ accepted_settings() {
         exit 1
     }
 }
-echo "== With an https PUBLIC_URL and a development password, the app does not start"
+echo "== With a PUBLIC_URL on the internet and a development password, the app does not start"
 all="DB_PASSWORD KEYCLOAK_ADMIN_PASSWORD KEYCLOAK_CLIENT_SECRET"
 refused_settings "$all" https://quiz.example.com "" "" "" ""
 # Again: a container that was refused once must not count as done.
@@ -136,7 +136,14 @@ refused_settings KEYCLOAK_DB_PASSWORD https://quiz.example.com own sunquizzed-de
 refused_settings KEYCLOAK_ADMIN_PASSWORD https://quiz.example.com own "" "" own
 refused_settings KEYCLOAK_CLIENT_SECRET https://quiz.example.com own "" own ""
 accepted_settings https://quiz.example.com own "" own own
-accepted_settings http://quiz.example.com "" "" "" ""
+# Over http too, if the address is not one of this machine or of a home network.
+refused_settings "$all" http://quiz.example.com "" "" "" ""
+refused_settings "$all" http://203.0.113.7:8090 "" "" "" ""
+accepted_settings http://192.168.1.20:8090 "" "" "" ""
+accepted_settings http://tower:8090 "" "" "" ""
+accepted_settings http://[::1]:8090 "" "" "" ""
+accepted_settings http://quizbox.local "" "" "" ""
+accepted_settings http://localhost:8090 "" "" "" ""
 
 # As "docker start" does, and "docker compose -p <name> start" away from compose.yaml.
 echo "== A start that runs no hook does not wait long for the one of settings-check"

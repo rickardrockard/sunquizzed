@@ -25,7 +25,7 @@ Fields that are not named here stay as they are. Turn on the advanced mode of a 
 | HTTP(S), Security Headers | Strict-Transport-Security time `31536000` |
 | HTTP(S), Location, first | URL Pattern `/`, the upstream, **Upstream Keepalive Support** |
 | HTTP(S), Location, second | URL Pattern `/api/live`, the upstream, **WebSocket Support** |
-| HTTP(S), HTTP Server | Listen `80`, `[::]:80` and HTTPS `443`, `[::]:443`; server name `quiz.example.com`; both locations; the certificate; **HTTPS Only**; the security header; Maximum Body Size `20m` |
+| HTTP(S), HTTP Server | Listen `80`, `[::]:80` and HTTPS `443`, `[::]:443`; server name `quiz.example.com`; both locations; the certificate; **HTTPS Only**; the security header; Maximum Body Size `60m` |
 | General Settings | Enable nginx, then Apply |
 
 Leave off "Enable Security Rules" (the web application firewall), "Limit Requests" and caching. The plugin's bot blocking, by the browser's name, needs no change. If a tool of yours, such as a monitor, gets "banned", see Services, Nginx, Banned.

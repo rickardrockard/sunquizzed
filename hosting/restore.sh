@@ -226,6 +226,8 @@ trap 'exit 1' INT TERM HUP
 fill() {
     local database=$1 role=$2 dump=$3
     docker exec "$postgres" createdb -w -U "$admin" --owner="$role" --template=template0 --encoding=UTF8 "$database"
+    # As databases.sql does: of the other roles, only administrators may connect.
+    query "$database" <<< "REVOKE CONNECT ON DATABASE :\"name\" FROM PUBLIC" > /dev/null
     # Everything that is made belongs to the role, whatever it was called where the backup was made.
     docker exec -i "$postgres" pg_restore -w -U "$admin" --dbname="$database" --no-owner --role="$role" \
         --exit-on-error < "$dump"
