@@ -411,18 +411,15 @@ export class MapView {
     this.draw();
   }
 
-  /** The camera that shows the box, with `room` pixels around it. */
-  private fit({ west, south, east, north }: View, room = 0): Camera {
+  /** The camera that shows the box, with room in pixels at its sides, and above and below it. */
+  private fit({ west, south, east, north }: View, side = 0, above = 0, below = 0): Camera {
     const top = mercator(north);
     const bottom = mercator(south);
-    return {
-      x: (west + east) / 2,
-      y: (top + bottom) / 2,
-      s: Math.min(
-        (this.width - 2 * room) / (east - west),
-        (this.height - 2 * room) / (bottom - top),
-      ),
-    };
+    const s = Math.min(
+      (this.width - 2 * side) / (east - west),
+      (this.height - above - below) / (bottom - top),
+    );
+    return { x: (west + east) / 2, y: (top + bottom) / 2 + (below - above) / 2 / s, s };
   }
 
   /** What is shown from the start: the map's view, or what is right and most pins. */
@@ -457,7 +454,10 @@ export class MapView {
         south: box.south - least,
         north: box.north + least,
       },
-      Math.min(this.width, this.height) * 0.09,
+      // Room for a pin, which stands above its point, and for the words below.
+      24,
+      48,
+      56,
     );
   }
 

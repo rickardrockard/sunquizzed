@@ -124,6 +124,10 @@ export function areaShapes(topology: Topology): Shape[] {
 export function lines(topology: Topology, object: string): Float32Array[] {
   const join = joiner(topology);
   return topology.objects[object].geometries.flatMap((geometry) => {
+    // A geometry without a type has nothing to draw.
+    if (!geometry.type) {
+      return [];
+    }
     const depth = { LineString: 0, MultiLineString: 1, Polygon: 1, MultiPolygon: 2 }[
       geometry.type
     ]!;
