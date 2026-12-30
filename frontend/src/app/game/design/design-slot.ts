@@ -53,6 +53,7 @@ export class DesignSlot {
   readonly locked = input(false);
   readonly sent = input(false);
   readonly solution = input<DesignSolution>();
+  readonly pending = input(false);
   readonly choose = output<DesignAnswer>();
   readonly button = output<DesignButton | null>();
 
@@ -89,6 +90,7 @@ export class DesignSlot {
     view.setInput('locked', this.locked());
     view.setInput('sent', this.sent());
     view.setInput('solution', this.solution());
+    view.setInput('pending', this.pending());
   }
 
   protected reload(): void {

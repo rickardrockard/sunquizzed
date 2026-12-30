@@ -77,3 +77,10 @@ export function suggest(
     .slice(0, MOST)
     .map(({ item }) => item);
 }
+
+/** The name of the chosen one, with what tells it from others of that name. */
+export function titleOf(items: ListItem[], id: string): string | undefined {
+  const item = items.find((each) => each.id === id);
+  const shared = items.some((other) => other !== item && other.name === item?.name);
+  return item && shared && item.where ? `${item.name}, ${item.where}` : item?.name;
+}

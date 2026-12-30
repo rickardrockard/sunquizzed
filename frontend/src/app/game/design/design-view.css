@@ -157,3 +157,10 @@ app-map {
 .d-sheet app-map {
   min-height: 4.5rem;
 }
+.d-sheet.d-low app-map {
+  min-height: 3.5rem;
+}
+/* They would cover what little is left of the map. */
+.d-sheet.d-low app-map ::ng-deep .zooms {
+  display: none;
+}

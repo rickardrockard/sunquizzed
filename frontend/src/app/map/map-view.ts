@@ -496,8 +496,10 @@ export class MapView {
    */
   private closeTo(id: string, spot: Pin): Camera {
     const shape = this.data.shape(id);
-    const whole = this.home().s;
-    let s = whole * 3;
+    // By the width: above a keyboard the height says little of how far apart things are.
+    const { west: left, east: right } = this.map().view;
+    const whole = this.width / (right - left);
+    let s = whole * 4;
     if (shape) {
       const [west, south, east, north] = shape.main;
       const fill =

@@ -173,6 +173,7 @@ const full = (block: DesignBlock) => {
                       (retry)="again()"
                       [locked]="locked() || sent()"
                       [right]="field.right"
+                      [pending]="pending()"
                       [given]="field.given"
                       [number]="field.number"
                       [texts]="context().texts"
@@ -234,6 +235,8 @@ export class DesignView {
   readonly locked = input(false);
   /** The server has the answer. */
   readonly sent = input(false);
+  /** Closed, and the host has not judged all of the answer. */
+  readonly pending = input(false);
   /** Once the question is closed. */
   readonly solution = input<DesignSolution>();
   readonly counts = input<DesignCounts>();
