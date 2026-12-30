@@ -285,13 +285,8 @@ class QuizService {
 	 */
 	private NewQuestion withFiles(NewQuestion question, UUID owner, List<FieldError> errors) {
 		var sizes = new LinkedHashMap<String, MediaLibrary.Size>();
-		question.named().forEach((pointer, name) -> media.find(name, owner).ifPresentOrElse(size -> {
-			// A design takes pictures only; they alone have a size.
-			if (question.design() != null && size.width() == null) {
-				errors.add(FieldError.invalid(pointer));
-			}
-			sizes.put(pointer, size);
-		}, () -> errors.add(FieldError.unknown(pointer))));
+		question.named().forEach((pointer, name) -> media.find(name, owner)
+				.ifPresentOrElse(size -> sizes.put(pointer, size), () -> errors.add(FieldError.unknown(pointer))));
 		sizes.values().removeIf(size -> size.width() == null);
 		return sized(question, sizes);
 	}

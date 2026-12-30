@@ -83,7 +83,7 @@ class TypeAsk implements AskKind {
 		}
 		else if (list != null && !list.isNull()) {
 			refuseOthers(right, Set.of("items"), at, errors);
-			checkRight(array(right.get("items")), at + "/items", errors, (item, pointerToItem) -> {
+			checkRight(array(right.get("items")), at + "/items", 1, errors, (item, pointerToItem) -> {
 				if (!inList(list, item)) {
 					errors.add(FieldError.unknown(pointerToItem));
 				}
@@ -91,7 +91,8 @@ class TypeAsk implements AskKind {
 		}
 		else {
 			refuseOthers(right, Set.of("texts"), at, errors);
-			checkRight(array(right.get("texts")), at + "/texts", errors,
+			// Without any, the host judges all.
+			checkRight(array(right.get("texts")), at + "/texts", 0, errors,
 					(text, pointerToText) -> TypedText.check(TypedText.normalize(text), pointerToText, errors));
 		}
 	}
@@ -101,12 +102,12 @@ class TypeAsk implements AskKind {
 		void check(String text, String pointer);
 	}
 
-	private static void checkRight(ArrayNode list, String pointer, List<FieldError> errors, Each each) {
+	private static void checkRight(ArrayNode list, String pointer, int min, List<FieldError> errors, Each each) {
 		if (list == null) {
 			errors.add(FieldError.required(pointer));
 		}
-		else if (list.isEmpty()) {
-			errors.add(FieldError.tooFew(pointer, 1));
+		else if (list.size() < min) {
+			errors.add(FieldError.tooFew(pointer, min));
 		}
 		else if (list.size() > MAX_RIGHT) {
 			errors.add(FieldError.tooMany(pointer, MAX_RIGHT));

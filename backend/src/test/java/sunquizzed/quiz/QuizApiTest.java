@@ -184,7 +184,9 @@ class QuizApiTest extends PostgresTest {
 				 {"id":"d82a8edc-3885-496b-83fa-496eb8167181","name":"Make pairs","own":false,"hidden":false,
 				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"text"},{"id":"b3","block":"text"},{"id":"b4","block":"text"}]},{"id":"a3","blocks":[{"id":"b5","block":"text"},{"id":"b6","block":"text"},{"id":"b7","block":"text"}]}]],"asks":[{"id":"k1","do":"drag","blocks":["b5","b6","b7"],"to":["b2","b3","b4"]}]}},
 				 {"id":"ce04529c-84e7-40cf-80e6-fc73316a634a","name":"Sort into groups","own":false,"hidden":false,
-				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"text"}]},{"id":"a3","blocks":[{"id":"b3","block":"text"}]}],[{"id":"a4","blocks":[{"id":"b4","block":"text"},{"id":"b5","block":"text"},{"id":"b6","block":"text"},{"id":"b7","block":"text"}]}]],"asks":[{"id":"k1","do":"drag","blocks":["b4","b5","b6","b7"],"to":["a2","a3"]}]}}]}"""));
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"text"}]},{"id":"a3","blocks":[{"id":"b3","block":"text"}]}],[{"id":"a4","blocks":[{"id":"b4","block":"text"},{"id":"b5","block":"text"},{"id":"b6","block":"text"},{"id":"b7","block":"text"}]}]],"asks":[{"id":"k1","do":"drag","blocks":["b4","b5","b6","b7"],"to":["a2","a3"]}]}},
+				 {"id":"82d5acdf-f82c-44ff-b99f-14a6cc9a1ab5","name":"Listen and answer","own":false,"hidden":false,
+				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"media","kind":"sound"}]}],[{"id":"a3","blocks":[{"id":"b3","block":"field"}]}]],"asks":[{"id":"k1","do":"type","blocks":["b3"]}]}}]}"""));
 	}
 
 	@Test
