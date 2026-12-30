@@ -129,13 +129,14 @@ A host designs a question type in a studio:
 **Milestones** (order agreed with the user, 2026-12-30; the first is M11, with "Try a quiz" above; the design and a prototype are shown to the user before building). The studio comes first, small but whole; each later one adds parts that work together with all the others:
 
 1. **The studio** with areas, text and images, clicking, and the rule "these blocks are right". Preview for phone and big screen.
-2. **Dragging** blocks to other blocks or areas, and typing, with their rules. From here on, building blocks are chosen in one menu instead of a button each (user, 2026-12-30).
+2. **Dragging** blocks to other blocks or areas, and typing, with their rules. From here on, building blocks are chosen in one menu instead of a button each (user, 2026-12-30). **2 and 3 are M12.**
 3. **Maps** and pins: see "Map answers".
 4. **Sound and video,** and content that changes over time: see "Clue questions with falling points".
 
 **To settle with the user:**
 
 - Settled (2026-12-30): the host chooses the areas, their order and which stand side by side, and the app fits them to each screen.
+- Settled (2026-12-30): work goes on while a version waits to be tried. Test images are published from branches, never as `latest`, so that the user chooses when to take one.
 - Settled (2026-12-30): the map comes with the app, unless that has a big downside. Measured: see "Map answers".
 
 ## Cluster (was M8)
@@ -179,6 +180,10 @@ A question has a topic and several clues, shown one at a time. A player locks in
 ## Map answers
 
 Raised by the user on 2026-12-27.
+
+**Wanted by the user (2026-12-30), in M12:** a map of the world where the host chooses what is drawn, for example country borders without names or cities. "Where is Burkina Faso?" is answered with a pin in the right country, "Where is Sofia?" with one as near as possible. This settles Q3: no streets.
+
+**The data:** [Natural Earth](https://www.naturalearthdata.com), public domain, comes with the app. Measured: the borders of 242 countries at 1:50m, with two decimals, are 430 kB compressed; 7,342 towns with positions, 530 kB with all their fields; rivers 270 kB. Countries have names in Swedish. The detailed map below is for later, if ever.
 
 The player answers by placing a pin on a map: as close as possible to a monument in a picture, or inside the country whose flag is shown.
 
