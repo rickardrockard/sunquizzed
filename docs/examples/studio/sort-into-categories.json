@@ -1,0 +1,18 @@
+{
+  "design": {
+    "rows": [
+      [{"id": "a1", "blocks": [
+         {"id": "b1", "block": "text", "text": "Whale"},
+         {"id": "b2", "block": "media", "file": "77ab.jpg", "width": 800, "height": 600},
+         {"id": "b3", "block": "text", "text": "Eagle"}]}],
+      [{"id": "a2", "blocks": [
+         {"id": "h1", "block": "text", "text": "Mammals"}]},
+       {"id": "a3", "blocks": [
+         {"id": "h2", "block": "text", "text": "Birds"}]}]
+    ],
+    "asks": [
+      {"id": "k1", "do": "drag", "blocks": ["b1", "b2", "b3"], "to": ["a2", "a3"], "right": {"b1": "a2", "b2": "a3", "b3": "a3"}}
+    ]
+  },
+  "answer": {"k1": {"b1": "a2", "b2": "a3", "b3": "a3"}}
+}

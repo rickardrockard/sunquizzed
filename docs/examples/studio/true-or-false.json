@@ -1,0 +1,17 @@
+{
+  "design": {
+    "rows": [
+      [{"id": "a1", "blocks": [
+         {"id": "q", "block": "text", "text": "This lighthouse is in Sweden."}]}],
+      [{"id": "a2", "blocks": [
+         {"id": "p", "block": "media", "file": "5f0c.jpg", "width": 1600, "height": 1200}]}],
+      [{"id": "a3", "blocks": [
+         {"id": "b1", "block": "text", "text": "Sant"},
+         {"id": "b2", "block": "text", "text": "Falskt"}]}]
+    ],
+    "asks": [
+      {"id": "k1", "do": "click", "blocks": ["b1", "b2"], "pick": "one", "right": ["b1"]}
+    ]
+  },
+  "answer": {"k1": ["b1"]}
+}

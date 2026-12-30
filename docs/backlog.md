@@ -154,43 +154,7 @@ A host designs a question type in a studio:
 **To settle with the user:**
 
 - Settled (2026-12-30): the host chooses the areas, their order and which stand side by side, and the app fits them to each screen.
-- Settled (2026-12-30): the map comes with the app, unless that has a big downside. To find out first: the size of the map data at the detail that a question needs, and whether it can be an extra that a server downloads once.
-
-## Cluster (was M8)
-
-Taken out of the milestones by the user on 2026-12-30. "M8" in ADRs and comments means this: the app deploys to Rancher or OpenShift from code, and runs several backend replicas during a live game. Not decided: which cluster first. The lead's suggestion was plain Kubernetes manifests in a Helm chart that satisfies OpenShift's restrictions, tested on a local cluster.
-
-From the review of the architecture (2026-12-29): a shared store cannot simply replace the one in memory (ADR 0003). Let each game live on one replica, which needs the PIN in the address of the WebSocket.
-
-Running games are saved in PostgreSQL (ADR 0021): a row for each, which can name the replica that runs it.
-
-Not planned: an OpenAPI file in the repository, written by a test that fails when it is outdated. Today an agent must start the backend to read it.
-
-## Impressions from the first full games (2026-12-27)
-
-From a tester. Ask the user after they have played.
-
-- Phones never say who won, and "Join a new game" forgets the nickname.
-- Long options are small on the host's screen at 1280x720.
-
-## Admin page
-
-**Asked for by the user** (2026-12-29). An administrator, whose user name and password are set by environment variables, manages the app in the browser:
-
-- **Users:** delete, reset a password, and unlock an account that five wrong passwords have locked.
-- **Saved data:** see it and clean it up. The user expects more to come up.
-
-**What already fits:** Keycloak keeps the accounts, and the backend has a service account there that may manage users (ADR 0009). Deleting an account with its data exists for one's own. Today a forgotten password takes the README's `reset-password` command.
-
-**Ideas from the lead, not decided:** space used per user, and deleting anyone's files, since a full server stops uploads for all; renaming or hiding question types without a maker, which nobody can do today (ADR 0018); running games; and closing registration.
-
-**Decided by the user** (2026-12-29): the administrator can read other people's quizzes, and is a separate account that does not host or play.
-
-**Planned in M9.** Decided by the user (2026-12-30): `/admin` may be reached from the internet. As assumed, without objection: per user, quizzes, files and space, where the administrator can delete a quiz or file; hiding any question type, and renaming those of hosts.
-
-**Later, for invites:** sending the link by email from the app; and registered users who hand out invites to friends, also while registration is closed. How they get them is open: perhaps the administrator gives out a number (user, 2026-12-30).
-
-**For the design:** no usable default password, so that without the variables there is no administrator. Lock after wrong passwords, as for others. The security review must cover it.
+- Settled (2026-12-30): the map comes with the app, unless that has a big downside. Measured: see "Map answers".
 
 ## Clue questions with falling points
 
@@ -223,7 +187,20 @@ The player answers by placing a pin on a map: as close as possible to a monument
 
 **What is missing:** the map itself, on phones and in the host's editor; country outlines for the area rule; and a view of everyone's pins after the question. Pictures come in M5.
 
-**To settle with the user:** absolute points by distance, or ranking between players? Should speed count too? Should the map come from an outside service or be bundled with the app? The first shows more detail, but is an outside dependency that sees players' network addresses.
+**The map's size** (measured 2026-12-30 with `pmtiles extract --maxzoom`, the world from [Protomaps](https://docs.protomaps.com/basemaps/downloads), built from OpenStreetMap):
+
+| Up to zoom | 4 | 5 | 6 | 7 | 8 | 10 |
+|---|---|---|---|---|---|---|
+| Size | 6 MB | 15 MB | 45 MB | 191 MB | 567 MB | 3.9 GB |
+
+- **Zoom 6 is enough** for countries, regions and towns, with names in Swedish: drawn with [MapLibre](https://maplibre.org/) in Chromium, zoomed in to 9. It shows no streets, and coasts are coarse from there on.
+- **It can come in the image** (167 MB to download today, then about 212). No downside seen, so no download of its own. A larger map can be one file that a server's owner adds; such a file can also be downloaded once.
+- **Country borders** for judging: [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), public domain, 0.2-0.9 MB compressed ([world-atlas](https://github.com/topojson/world-atlas)).
+- **In the browser** MapLibre is about 415 kB compressed, against a first download of 495: fetch it while players wait in the lobby.
+- **To check when building:** MapLibre's worker under our `Content-Security-Policy`, letters for names (served by us, not measured), WebGL on old phones, and the text "© OpenStreetMap", which the license demands. Protomaps discourages linking to its files, so we publish a copy.
+- **Street views** as on openguessr.com are another service's pictures and cannot come with the app. The host uses own photos.
+
+**To settle with the user:** absolute points by distance, or ranking between players? Should speed count too?
 
 ## Quizzes to do on your own ("async")
 

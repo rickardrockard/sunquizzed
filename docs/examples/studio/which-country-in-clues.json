@@ -1,0 +1,16 @@
+{
+  "design": {
+    "rows": [
+      [{"id": "a1", "blocks": [
+         {"id": "c1", "block": "text", "text": "It has more sheep than people.", "from": 1},
+         {"id": "c2", "block": "text", "text": "Its capital is Wellington.", "from": 2}]}],
+      [{"id": "a2", "blocks": [
+         {"id": "m", "block": "map"}]}]
+    ],
+    "steps": {"seconds": 15, "shares": [1, 0.6]},
+    "asks": [
+      {"id": "k1", "do": "pin", "in": "m", "right": {"country": "NZ"}}
+    ]
+  },
+  "answer": {"k1": [-41.3, 174.8]}
+}
