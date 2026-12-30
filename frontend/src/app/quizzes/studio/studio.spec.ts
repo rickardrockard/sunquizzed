@@ -967,7 +967,8 @@ describe('Typing and naming in the studio', () => {
     await write(0, 'How high is it?');
     button(studio.field.number).click();
     await render();
-    await input('.value', '2000');
+    await input('.value', '2,000');
+    expect(page.querySelector<HTMLInputElement>('.value')!.value).toBe('2000');
     await input('.unit', 'm');
     expect(page.querySelector<HTMLInputElement>('.none')!.value).toBe('1000');
     expect(todo()).toContain(studio.ready);

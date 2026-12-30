@@ -341,6 +341,15 @@ export function limits({ value, full, none }: Field) {
   };
 }
 
+/**
+ * A number as typed, without what English puts between the thousands: "8,849" is 8849 there. In
+ * Swedish the comma is the decimal sign, and stays.
+ */
+export const ungrouped = (text: string, language: string | null) =>
+  language === 'sv' || !/^\s*[-−]?[1-9]\d*(,\d{3})+(\.\d*)?\s*$/.test(text)
+    ? text
+    : text.replaceAll(',', '');
+
 const distance = (text: string, min: number, max: number) => {
   const km = text.trim() === '' ? NaN : Number(text.replace(',', '.'));
   return km >= min && km <= max ? km : null;

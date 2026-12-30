@@ -4,7 +4,17 @@ import { markId } from '../../map/map';
 import { MapData } from '../../map/map-data';
 import { ListItem, suggest } from '../../map/suggest';
 import { Icon } from '../../ui/icon';
-import { Field, MAX_FIELD, Model, PARTLY_FROM, askedMaps, blocks, limits, lines } from './model';
+import {
+  Field,
+  MAX_FIELD,
+  Model,
+  PARTLY_FROM,
+  askedMaps,
+  blocks,
+  limits,
+  lines,
+  ungrouped,
+} from './model';
 import { Sets } from './sets';
 
 /** A field to type in: what is typed, and what of it is right. */
@@ -262,7 +272,9 @@ export class StudioField {
   }
 
   protected write(key: 'value' | 'unit' | 'full' | 'none' | 'texts' | 'own', event: Event): void {
-    this.set(key, (event.target as HTMLInputElement).value);
+    const { value } = event.target as HTMLInputElement;
+    const number = key === 'value' || key === 'full' || key === 'none';
+    this.set(key, number ? ungrouped(value, this.language()) : value);
   }
 
   protected choose(event: Event): void {

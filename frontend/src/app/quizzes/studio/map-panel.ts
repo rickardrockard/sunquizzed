@@ -19,6 +19,7 @@ import {
   blocks,
   mapBlock,
   pinRight,
+  ungrouped,
 } from './model';
 import { CONTINENTS, Sets } from './sets';
 
@@ -479,7 +480,7 @@ export class StudioMap {
   }
 
   protected setDistance(which: 'full' | 'none', event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
+    const value = ungrouped((event.target as HTMLInputElement).value, this.language());
     this.change((_, ask) => (ask![which] = value));
   }
 
