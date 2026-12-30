@@ -6,7 +6,7 @@
          {"id": "f", "block": "field"}]}]
     ],
     "asks": [
-      {"id": "k1", "do": "type", "in": "f", "right": {"texts": ["Oslo"]}}
+      {"id": "k1", "do": "type", "blocks": ["f"], "right": {"texts": ["Oslo"]}}
     ]
   },
   "answer": {"k1": "oslo"}

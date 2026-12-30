@@ -2,15 +2,15 @@
   "design": {
     "rows": [
       [{"id": "a1", "blocks": [
-         {"id": "c1", "block": "text", "text": "It has more sheep than people.", "from": 1},
-         {"id": "c2", "block": "text", "text": "Its capital is Wellington.", "from": 2}]}],
+         {"id": "c1", "block": "text", "text": "It has more sheep than people."},
+         {"id": "c2", "block": "text", "text": "Its capital is Wellington.", "step": 2}]}],
       [{"id": "a2", "blocks": [
-         {"id": "m", "block": "map"}]}]
+         {"id": "m", "block": "map", "view": {"west": -180, "south": -60, "east": 180, "north": 80}, "layers": ["borders"]}]}]
     ],
-    "steps": {"seconds": 15, "shares": [1, 0.6]},
+    "stepPoints": [600],
     "asks": [
-      {"id": "k1", "do": "pin", "in": "m", "right": {"country": "NZ"}}
+      {"id": "k1", "do": "pin", "blocks": ["m"], "right": {"area": "NZ"}}
     ]
   },
-  "answer": {"k1": [-41.3, 174.8]}
+  "answer": {"k1": {"lat": -41.3, "lon": 174.8}}
 }

@@ -3,7 +3,7 @@
 # backup.sh here or by scripts/backup.sh of a Compose installation, then starts the app. For
 # containers without Compose. No other database is touched. Asks first; --yes answers for where
 # there is no terminal. A Keycloak that holds other realms than ours and "master" gets only the realm
-# "sunquizzed" back, unless --all-of-keycloak says to replace its whole database.
+# of the app, "sunquizzed" or its KEYCLOAK_REALM, back, unless --all-of-keycloak says to replace its whole database.
 #   restore.sh [--app sunquizzed] [--keycloak keycloak] [--postgres postgres] [--db-admin <role>]
 #       [--all-of-keycloak] [--yes] <backup folder>
 set -euo pipefail
@@ -98,6 +98,11 @@ owned() {
         die "refused: the database '$database' belongs to '$owner', not to '$role'. Nothing was changed."
 }
 owned "$app_database" "$app_role"
+# The app's realm, as its container is set. It goes into queries.
+realm=$(setting "$app" KEYCLOAK_REALM)
+realm=${realm:-sunquizzed}
+[[ $realm =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$ && $realm != master ]] ||
+    die "KEYCLOAK_REALM of '$app' is not the name of a realm. Nothing was changed."
 
 # The realms of Keycloak that are neither ours nor its own: they belong to other apps.
 schema=$(setting "$keycloak" KC_DB_SCHEMA)
@@ -113,7 +118,7 @@ if [ -n "$exists" ]; then
     table=$(in_database "$keycloak_database" <<< "SELECT to_regclass('realm')")
     if [ -n "$table" ]; then
         others=$(in_database "$keycloak_database" <<< \
-            "SELECT string_agg(name, ', ' ORDER BY name) FROM realm WHERE name NOT IN ('master', 'sunquizzed')")
+            "SELECT string_agg(name, ', ' ORDER BY name) FROM realm WHERE name NOT IN ('master', '$realm')")
     elif [ -z "$all" ]; then
         # Set by KC_DB_URL or an argument, say: not knowing the realms is not the same as none.
         elsewhere=$(in_database "$keycloak_database" <<< \
@@ -177,7 +182,7 @@ else
 fi
 echo "  the media files in $folder"
 if [ -n "$only_realm" ]; then
-    echo "In Keycloak it replaces only the realm 'sunquizzed': its users, passwords and settings."
+    echo "In Keycloak it replaces only the realm '$realm': its users, passwords and settings."
     echo "The other realms stay as they are: $others."
     echo "Keycloak is stopped for a few minutes, for their apps too."
 elif [ -n "$others" ]; then
@@ -258,7 +263,7 @@ run_keycloak() {
 if [ -n "$only_realm" ]; then
     # The realm is taken out of the backup by Keycloak itself, from a database that is only for this,
     # while everything still runs.
-    echo "Reading the realm 'sunquizzed' from the backup..."
+    echo "Reading the realm '$realm' from the backup..."
     work=$(mktemp -d)
     docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$keycloak" | sed '/^$/d' > "$work/env"
     temporary=sunquizzed_restore_$$
@@ -271,7 +276,7 @@ if [ -n "$only_realm" ]; then
         temporary_setting="KC_DB_URL_DATABASE=$temporary"
     fi
     like_keycloak "$helper-export" "$temporary_setting" \
-        export --realm sunquizzed --file /tmp/sunquizzed-realm.json
+        export --realm "$realm" --file /tmp/sunquizzed-realm.json
     run_keycloak "$helper-export" "read"
     docker cp "$helper-export:/tmp/sunquizzed-realm.json" "$work/realm.json" > /dev/null
     # For Keycloak's user in the container; on this server the folder is closed to others.
@@ -281,7 +286,7 @@ if [ -n "$only_realm" ]; then
     docker cp "$work/realm.json" "$helper-import:/tmp/sunquizzed-realm.json" > /dev/null
     # What belongs to this installation rather than to the backup.
     frontend=$(in_database "$keycloak_database" <<< "SELECT a.value FROM realm_attribute a
-        JOIN realm r ON r.id = a.realm_id WHERE r.name = 'sunquizzed' AND a.name = 'frontendUrl'")
+        JOIN realm r ON r.id = a.realm_id WHERE r.name = '$realm' AND a.name = 'frontendUrl'")
 fi
 
 echo "Stopping the app..."
@@ -313,20 +318,20 @@ replace "$app_database" "$app_role" "$backup/sunquizzed.dump"
 if [ -z "$only_realm" ]; then
     replace "$keycloak_database" "$keycloak_role" "$backup/keycloak.dump"
 else
-    echo "Restoring the realm sunquizzed..."
+    echo "Restoring the realm $realm..."
     run_keycloak "$helper-import" "import"
     # The app proves itself with its secret of today, which the backup's realm need not have, as
     # when it comes from another installation. Keycloak is stopped, and reads this at its start.
     secret=$(setting "$app" KEYCLOAK_CLIENT_SECRET)
     if [[ $secret =~ ^[A-Za-z0-9]+$ ]]; then
         in_database "$keycloak_database" "$secret" <<< "UPDATE client SET secret = :'value'
-            WHERE client_id = 'sunquizzed' AND realm_id = (SELECT id FROM realm WHERE name = 'sunquizzed')"
+            WHERE client_id = 'sunquizzed' AND realm_id = (SELECT id FROM realm WHERE name = '$realm')"
     fi
     if [ -n "$frontend" ]; then
         in_database "$keycloak_database" "$frontend" <<< "DELETE FROM realm_attribute
-            WHERE name = 'frontendUrl' AND realm_id = (SELECT id FROM realm WHERE name = 'sunquizzed');
+            WHERE name = 'frontendUrl' AND realm_id = (SELECT id FROM realm WHERE name = '$realm');
             INSERT INTO realm_attribute (realm_id, name, value)
-            SELECT id, 'frontendUrl', :'value' FROM realm WHERE name = 'sunquizzed'"
+            SELECT id, 'frontendUrl', :'value' FROM realm WHERE name = '$realm'"
     fi
 fi
 echo "Restoring the media files..."
