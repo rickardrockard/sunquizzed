@@ -33,9 +33,11 @@ class AccountController {
 	private final Keycloak keycloak;
 
 	private final Administrator administrator;
+	private final Google google;
 
 	AccountController(AccountRepository accounts, AccountService service, Keycloak keycloak,
-			Administrator administrator) {
+			Administrator administrator, Google google) {
+		this.google = google;
 		this.administrator = administrator;
 		this.accounts = accounts;
 		this.service = service;
@@ -45,16 +47,28 @@ class AccountController {
 	@GetMapping("/api/account")
 	@ApiResponse(responseCode = "200", description = "Logged in, or lapsed",
 			content = @Content(mediaType = "application/json", schema = @Schema(implementation = Account.class)))
-	@ApiResponse(responseCode = "204", description = "A guest", content = @Content)
+	@ApiResponse(responseCode = "204", description = "A guest, without Google", content = @Content)
 	ResponseEntity<Account> account(@Parameter(hidden = true) @AuthenticationPrincipal AccountUser user,
 			HttpServletRequest request) {
 		if (user != null) {
 			// Without an administrator in the environment there is nothing to administer (ADR 0031).
 			Boolean admin = administrator.isSetUp() && accounts.isAdministrator(user.accountId()) ? true : null;
-			return ResponseEntity.ok(new Account(user.username(), accounts.nickname(user.accountId()), null, admin));
+			return ResponseEntity.ok(new Account(user.username(), accounts.nickname(user.accountId()), null, admin,
+					google.said()));
 		}
-		return LoginCookie.get(request) == null ? ResponseEntity.noContent().build()
-				: ResponseEntity.ok(new Account(null, null, true, null));
+		boolean lapsed = LoginCookie.get(request) != null;
+		return lapsed || google.on()
+				? ResponseEntity.ok(new Account(null, null, lapsed ? true : null, null, google.said()))
+				: ResponseEntity.noContent().build();
+	}
+
+	/** Whether the user can log in with Google. There is no such path while Google is off. */
+	@GetMapping("/api/account/google")
+	Link link(@Parameter(hidden = true) @AuthenticationPrincipal AccountUser user) {
+		if (user == null) {
+			throw new ApiException(ErrorCode.LOGIN_REQUIRED);
+		}
+		return new Link(keycloak.hasLink(user.getName(), Google.PROVIDER));
 	}
 
 	/** Deletes the account with all that it has, and logs out everywhere. */
@@ -98,6 +112,9 @@ class AccountController {
 	}
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Account(String username, String nickname, Boolean lapsed, Boolean administrator) {
+	record Account(String username, String nickname, Boolean lapsed, Boolean administrator, Boolean google) {
+	}
+
+	record Link(boolean linked) {
 	}
 }

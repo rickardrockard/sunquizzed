@@ -106,8 +106,8 @@ public class Users {
 	}
 
 	/**
-	 * Sets a temporary password, which is returned and kept nowhere, ends the user's sessions, and
-	 * lifts the lock.
+	 * Sets a temporary password, which is returned and kept nowhere, ends the user's sessions,
+	 * removes the link to Google, and lifts the lock.
 	 */
 	public String resetPassword(String id) {
 		checkId(id);
@@ -126,6 +126,10 @@ public class Users {
 		finally {
 			resets.reset(id);
 		}
+		// Whoever got into the account may have linked their own (ADR 0035). After the logout, so
+		// that no session of Keycloak is left to link it anew; also while Google is off, as a link
+		// outlives that.
+		keycloak.removeLink(id, Google.PROVIDER);
 		keycloak.unlock(id);
 		return password.toString();
 	}

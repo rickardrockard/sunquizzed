@@ -102,13 +102,14 @@ class SecurityConfiguration {
 	private static final String UNINVITED_ERROR = "no_invite";
 	/** Where the token response carries what {@link ResetUsers#seen} said. */
 	private static final String SEEN = "sunquizzed-seen";
+	private static final Set<String> LINKING = Set.of("success", "cancelled", "error");
 	private static final String GAME_TOKEN_HEADER = "Game-Token";
 	private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
 
 	/** Every path of the application. One that is not here is not found. */
 	@Bean
-	List<AccessRule> accessRules() {
-		return List.of(
+	List<AccessRule> accessRules(Google google) {
+		var rules = new ArrayList<>(List.of(
 				open(GET, "/actuator/health/**"),
 				open(GET, "/actuator/prometheus"),
 				open(GET, "/api/info"),
@@ -168,7 +169,11 @@ class SecurityConfiguration {
 				open(POST, "/api/shares/{id}/run/answers"),
 				open(POST, "/api/shares/{id}/run/advance"),
 				// Any method: the controller decides which exist.
-				login(null, "/api/quizzes/**"));
+				login(null, "/api/quizzes/**")));
+		if (google.on()) {
+			rules.add(login(GET, "/api/account/google"));
+		}
+		return rules;
 	}
 
 	/**
@@ -264,7 +269,7 @@ class SecurityConfiguration {
 	@Bean
 	@Order(2)
 	SecurityFilterChain appChain(HttpSecurity http, List<List<AccessRule>> rules, Keycloak keycloak,
-			AccountService accounts, DeletedAccounts deleted, ResetUsers resets, Clock clock,
+			AccountService accounts, DeletedAccounts deleted, ResetUsers resets, Clock clock, Google google,
 			@Value("${sunquizzed.session-limit}") Duration sessionLimit,
 			@Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) throws Exception {
 		var registrations = registrations(keycloak);
@@ -291,7 +296,7 @@ class SecurityConfiguration {
 						.authorizedClientRepository(new NoTokens())
 						.authorizationEndpoint(endpoint -> endpoint
 								.authorizationRequestRepository(requests)
-								.authorizationRequestResolver(new LoginResolver(registrations, keycloak.path())))
+								.authorizationRequestResolver(new LoginResolver(registrations, keycloak.path(), google.on())))
 						.redirectionEndpoint(endpoint -> endpoint.baseUri(CALLBACK))
 						.tokenEndpoint(endpoint -> endpoint.accessTokenResponseClient(notingResets(tokenClient(), resets)))
 						.userInfoEndpoint(endpoint -> endpoint.oidcUserService(userService(accounts, clock)))
@@ -442,7 +447,11 @@ class SecurityConfiguration {
 		LoginCookie.set(request, response, user.keycloakSession());
 		PasswordCookie.remove(request, response);
 		InviteCookie.remove(request, response);
-		redirect(response, (String) request.getAttribute(LoginRequests.RETURN_TO));
+		String linking = request.getParameter("kc_action_status");
+		// How linking Google went, which "Mitt konto" says. Only these, as anyone can write one.
+		redirect(response, linking != null && LINKING.contains(linking)
+				? "/account?google=" + linking
+				: (String) request.getAttribute(LoginRequests.RETURN_TO));
 	}
 
 	/**
