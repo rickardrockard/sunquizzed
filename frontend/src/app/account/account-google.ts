@@ -16,7 +16,7 @@ import { useAccountTexts } from './texts';
   template: `
     <div class="card stack">
       <div class="row">
-        <h2>Google</h2>
+        <h2>{{ 'myGoogle.title' | translate }}</h2>
         <app-help topic="google" />
       </div>
       <div class="state stack tight" role="status">
@@ -59,12 +59,16 @@ export class AccountGoogle {
       return null;
     }
     const linked = this.link.value().linked;
-    if (this.asked === 'success') {
-      return linked ? 'myGoogle.success' : null;
+    switch (this.asked) {
+      case 'success':
+        return linked ? 'myGoogle.success' : null;
+      case 'cancelled':
+        return linked ? null : 'myGoogle.cancelled';
+      case 'error':
+        return linked ? null : 'myGoogle.error';
+      default:
+        return null;
     }
-    return !linked && (this.asked === 'cancelled' || this.asked === 'error')
-      ? `myGoogle.${this.asked}`
-      : null;
   });
 
   constructor() {

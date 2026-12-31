@@ -98,6 +98,7 @@
     "unknownOutcome": "It may still have been done. The list shows what works now."
   },
   "myGoogle": {
+    "title": "Google",
     "on": "Log in with Google: on",
     "text": "Link your Google account to log in without a password. You enter your password first.",
     "connect": "Link Google",

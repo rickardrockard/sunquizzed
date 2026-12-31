@@ -339,6 +339,10 @@ export type Owned = Pick<User, 'quizzes' | 'files' | 'bytes'>;
       align-items: flex-start;
       justify-content: space-between;
     }
+    /* A long name takes the lines it needs; the button keeps its word whole. */
+    .head button {
+      flex: none;
+    }
     h2 {
       min-width: 0;
       align-self: center;

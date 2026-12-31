@@ -5,6 +5,7 @@ import { get } from 'node:https';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
   account,
+  fillLogin,
   fillRegistration,
   logIn,
   loginError,
@@ -267,6 +268,15 @@ test('@google the app links Google by the password, and unlinks it at a new one'
   await logIn(second, base, () => fillRegistration(second, other.username, other.password));
   await choose(page, 'closed');
 
+  // A moment on: within the same second a login is as good as a password just given.
+  await first.waitForTimeout(2000);
+  // Also just after a login, and whatever address asks for it, linking asks for the password.
+  const written = new URL(loginUrl(base));
+  const asked = await first.request.get(written.href, { maxRedirects: 0 });
+  await first.goto(`${asked.headers()['location']}&kc_action=idp_link:google`);
+  await expect(first.locator('#password')).toBeVisible();
+  expect(await links(page, owner.username)).toEqual([]);
+
   // A link that someone else sends asks nothing of one who is logged in.
   await first.goto(`${base}/api/login/keycloak?connect=google`);
   await first.waitForURL(`${base}/`);
@@ -329,4 +339,41 @@ test('@google the app links Google by the password, and unlinks it at a new one'
   const after = await newPage(browser);
   await withGoogle(after, 'five');
   await after.waitForURL(closed);
+});
+
+test('@google a linking that is under way when the password is reset comes to nothing', async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const owner = newUser();
+  await page.goto(`${base}/admin`);
+  await page.getByLabel('User name').fill(process.env.ADMIN_USERNAME!);
+  await page.getByLabel('Password').fill(process.env.ADMIN_PASSWORD!);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await choose(page, 'open');
+  const own = await newPage(browser);
+  await logIn(own, base, () => fillRegistration(own, owner.username, owner.password));
+  await choose(page, 'closed');
+
+  // A browser that Keycloak knows nothing of, as far as the other provider's login.
+  const waiting = await newPage(browser);
+  const started = await waiting.request.get(loginUrl(base), { maxRedirects: 0 });
+  await waiting.goto(`${started.headers()['location']}&kc_action=idp_link:google`);
+  await fillLogin(waiting, owner.username, owner.password);
+  await waiting.locator('[name=continue]').click();
+  await waiting.waitForURL(/\/realms\/standin\//);
+
+  await page.reload();
+  await page.getByRole('button', { name: `Manage ${owner.username}` }).click();
+  await page.getByRole('button', { name: 'Reset password' }).click();
+  // A press in the first moment of a question is not taken as meant for it.
+  await page.waitForTimeout(1000);
+  await page.getByRole('button', { name: 'Yes, reset' }).click();
+  await expect(page.locator('dialog .password')).toBeVisible();
+
+  await atGoogle(waiting, 'six');
+  await expect(waiting.getByText(themeMessage('expiredActionMessage'))).toBeVisible();
+  expect(await links(page, owner.username)).toEqual([]);
+  expect(await account(waiting.request, base)).toBeNull();
 });

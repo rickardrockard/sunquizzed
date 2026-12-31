@@ -304,7 +304,7 @@ GOOGLE_CLIENT_ID=<the client ID>
 GOOGLE_CLIENT_SECRET=<the secret>
 ```
 
-Then set up Keycloak and start the app again, as at an [upgrade](#13-upgrade):
+Keycloak must have the extension of the version that you run, which the [upgrade](#13-upgrade) sees to: one that you built with `kc.sh build` is built again with it, and restarted. Then set up Keycloak and start the app again, as at an upgrade:
 
 ```sh
 cd /srv/sunquizzed

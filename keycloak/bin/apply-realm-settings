@@ -63,6 +63,10 @@ apply_google() {
         printf '{%s}' "$config" | kc create "authentication/executions/$execution/config" -r "$realm" -f -
     fi
 
+    # Linking asks for the password, also just after a login and whoever wrote the address.
+    printf '{"config":{"max_auth_age":"0"}}' |
+        kc update authentication/required-actions/idp_link/config -r "$realm" -f -
+
     # So that an account can be linked to Google from the app.
     app=$(kc get clients -r "$realm" -q clientId=sunquizzed --fields id --format csv --noquotes < /dev/null)
     account=$(kc get clients -r "$realm" -q clientId=account --fields id --format csv --noquotes < /dev/null)

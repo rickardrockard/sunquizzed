@@ -1573,6 +1573,7 @@
     "failed": "Hjälpen kunde inte hämtas."
   },
   "myGoogle": {
+    "title": "Google",
     "on": "Logga in med Google: på",
     "text": "Koppla ditt Google-konto för att logga in utan lösenord. Du anger ditt lösenord först.",
     "connect": "Koppla Google",

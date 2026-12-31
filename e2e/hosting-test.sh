@@ -607,6 +607,7 @@ google_settings() {
     kc get identity-provider/instances/google/mappers -r sunquizzed
     kc get authentication/flows/first%20broker%20login/executions -r sunquizzed
     kc get "clients/$id/scope-mappings/clients/$account" -r sunquizzed --fields name
+    kc get authentication/required-actions/idp_link/config -r sunquizzed
 }
 kc create realms -s realm=standin -s enabled=true -s sslRequired=none > /dev/null 2>&1
 untouched_realm=$(kc get realms/standin)
@@ -617,7 +618,8 @@ made+=$(update "${google[@]}") || fail "keycloak-update with Google, again"
 [ "$(google_settings)" = "$first" ] || fail "the second run changed something"
 for each in '"providerId" : "google"' '"defaultScope" : "openid"' '"prompt" : "select_account"' \
     '"trustEmail" : false' '"storeToken" : false' '"disableUserInfo" : "true"' '"syncMode" : "IMPORT"' \
-    '"template" : "${CLAIM.none}"' '"name" : "manage-account-links"'; do
+    '"template" : "${CLAIM.none}"' '"name" : "manage-account-links"' \
+    '"max_auth_age" : "0"'; do
     grep -qF "$each" <<< "$first" || fail "not set up: $each in $first"
 done
 [ "$(kc get realms/standin)" = "$untouched_realm" ] &&
@@ -637,7 +639,7 @@ done
 kc create clients -r standin -s 'defaultClientScopes=["basic"]' -s 'optionalClientScopes=["email","profile"]' \
     -s clientId=app -s secret=standin-secret \
     -s "redirectUris=[\"$public/auth/realms/sunquizzed/broker/google/endpoint\"]" > /dev/null 2>&1
-for each in one two three four five; do
+for each in one two three four five six; do
     kc create users -r standin -s "username=$each" -s enabled=true -s "email=$each@example.com" \
         -s emailVerified=true -s "firstName=$each" -s lastName=Person > /dev/null 2>&1
     kc set-password -r standin --username "$each" --new-password Standin-password
