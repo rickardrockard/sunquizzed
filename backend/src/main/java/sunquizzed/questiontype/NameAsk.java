@@ -110,11 +110,14 @@ class NameAsk implements AskKind {
 		for (String id : ids) {
 			JsonNode chosen = sent.get(id);
 			String other = hidden.get(id);
+			// What it was called by whoever sent it, which is all that a refusal may name.
+			String called = id;
 			if (other != null && sent.hasNonNull(other)) {
 				if (chosen != null && !chosen.isNull()) {
 					errors.add(FieldError.duplicate(pointer + "/" + other));
 				}
 				chosen = sent.get(other);
+				called = other;
 			}
 			if (chosen == null || chosen.isNull()) {
 				continue;
@@ -122,7 +125,7 @@ class NameAsk implements AskKind {
 			// Ids of places begin with "p", those of countries and regions do not.
 			if (!chosen.isString() || !(choices.contains(chosen.asString())
 					|| places && outlines.hasPlace(chosen.asString()))) {
-				errors.add(FieldError.unknown(pointer + "/" + id));
+				errors.add(FieldError.unknown(pointer + "/" + called));
 			}
 			else {
 				kept.put(id, chosen.asString());

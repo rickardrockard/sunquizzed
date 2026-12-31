@@ -30,6 +30,8 @@ const CODES = [
   'quiz_too_large',
   'server_full',
   'too_many_joins',
+  'request_too_large',
+  'server_busy',
 ];
 
 describe('toProblem', () => {

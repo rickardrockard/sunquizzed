@@ -17,6 +17,15 @@ New:
 - Links to YouTube, if you run [MeTube](https://github.com/alexta69/metube) beside the app: set `METUBE_ADDRESS` and turn it on as administrator.
 - Practise a quiz alone, and share one by a link that others play when they like, with a leaderboard of its own. Anyone with the link can play.
 
+## 1.5.2
+
+Limits for the size of what is sent:
+
+- What is sent to the server has a largest size, well above what the app sends.
+- Work on whole quizzes is done for a few requests at a time. When very many ask at once, the last are told that the server is busy.
+
+**All installations:** upgrade as usual.
+
 ## 1.5.1
 
 Safer defaults:

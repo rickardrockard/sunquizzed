@@ -48,6 +48,8 @@ const CODES = new Set([
   'quiz_too_large',
   'server_full',
   'too_many_joins',
+  'request_too_large',
+  'server_busy',
 ]);
 
 const FIELD_CODES = new Set([
