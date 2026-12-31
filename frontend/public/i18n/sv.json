@@ -628,7 +628,10 @@
     "you": "du",
     "loginTitle": "Logga in för att se dina spel",
     "loginText": "Spel som du spelar eller är värd för när du är inloggad sparas här.",
-    "notJudged": "Värden bedömde aldrig svaret"
+    "notJudged": "Värden bedömde aldrig svaret",
+    "questions": "Frågorna",
+    "hadRight": "{{right}} av {{count}} hade rätt",
+    "averageRight": "I snitt {{percent}} % rätt"
   },
   "myGames": {
     "back": "Tillbaka till ditt spel",
@@ -647,7 +650,6 @@
     "qr": "QR-kod som öppnar sidan för att bedöma svar",
     "oneWaits": "1 svar väntar på bedömning",
     "waits": "{{count}} svar väntar på bedömning",
-    "noneWaits": "Inget svar väntar på bedömning",
     "oneHolds": "1 svar väntar. Bedöm det för att gå vidare.",
     "hold": "{{count}} svar väntar. Bedöm dem för att gå vidare.",
     "allJudged": "Alla svar är bedömda.",
@@ -667,7 +669,9 @@
     "over": {
       "title": "Spelet är slut",
       "text": "Det finns inget mer att bedöma."
-    }
+    },
+    "phone": "Bedöm på telefonen",
+    "done": "Klar"
   },
   "media": {
     "imageAlt": "Frågans bild",

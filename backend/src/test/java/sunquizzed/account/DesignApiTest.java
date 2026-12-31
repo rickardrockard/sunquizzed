@@ -316,6 +316,12 @@ class DesignApiTest extends AccountTest {
 		assertThat(played.path("answer").toString()).isEqualTo("{\"k1\":\"Oslo\"}");
 		assertThat(played.path("shares").toString()).isEqualTo("{\"k1\":1.0}");
 		assertThat(played.path("design").path("minus").path("missed").asInt()).isEqualTo(5);
+		// The average share of the two, one of whom sent nothing. The minus is on points only.
+		var hosted = json(anna.get("/api/results/hosted/" + json(anna.get("/api/results/hosted"), 200)
+				.at("/games/0/gameId").asString()), 200).at("/questions/0");
+		assertThat(hosted.path("players").asInt()).isEqualTo(2);
+		assertThat(hosted.path("share").asDouble()).isEqualTo(0.25);
+		assertThat(hosted.has("right")).isFalse();
 	}
 
 	private JsonNode history(Browser browser) throws InterruptedException {

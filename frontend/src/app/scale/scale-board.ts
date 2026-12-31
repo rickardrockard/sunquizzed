@@ -1,6 +1,16 @@
-import { Component, computed, inject, input } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { measured, ranks, ruler, written } from './ruler';
+import { fitting, measured, ranks, ruler, written } from './ruler';
 import { ScaleBlock, ScaleClosed, ScaleGiven, ScaleRule, ScaleThing } from './scale';
 import { useScaleTexts } from './texts';
 import { ThingName } from './thing-name';
@@ -46,8 +56,8 @@ import { ThingName } from './thing-name';
         </ul>
       }
       <div class="foot" [class.under]="closed()">
-        <div class="axis" role="img" [attr.aria-label]="'scale.line' | translate: ends()">
-          @for (tick of ticks(); track $index) {
+        <div #axis class="axis" role="img" [attr.aria-label]="'scale.line' | translate: ends()">
+          @for (tick of shown(); track $index) {
             <span
               class="mark"
               [class.first]="$first"
@@ -100,6 +110,11 @@ export class ScaleBoard {
     }));
   });
 
+  private readonly axis = viewChild.required<ElementRef<HTMLElement>>('axis');
+  /** The axis's width in ems, once it has one. */
+  private readonly width = signal(0);
+  protected readonly shown = computed(() => fitting(this.ticks(), this.width()));
+
   protected readonly ends = computed(() => ({
     low: this.ticks()[0]?.text,
     high: this.ticks().at(-1)?.text,
@@ -138,5 +153,17 @@ export class ScaleBoard {
 
   constructor() {
     useScaleTexts();
+    const destroyed = inject(DestroyRef);
+    afterNextRender(() => {
+      const axis = this.axis().nativeElement;
+      const measure = () =>
+        this.width.set(axis.clientWidth / (parseFloat(getComputedStyle(axis).fontSize) || 16));
+      measure();
+      if (typeof ResizeObserver !== 'undefined') {
+        const observer = new ResizeObserver(measure);
+        observer.observe(axis);
+        destroyed.onDestroy(() => observer.disconnect());
+      }
+    });
   }
 }

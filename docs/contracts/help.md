@@ -270,13 +270,13 @@ Drafts: whoever builds may improve them, keeping what they say. "Värden" and "s
 > - Poängen räknas om direkt när värden trycker på ”Rätt”.
 > - ”Resten är fel” avgör alla som är kvar.
 >
-> Nästa fråga väntar tills allt är bedömt. Värden kan bedöma på sin telefon, så att svaren inte syns på storskärmen.
+> Nästa fråga väntar tills allt är bedömt. När frågan är avslutad öppnas listan av sig själv på storskärmen, så att ingen får en ledtråd. Vill värden hellre bedöma medan frågan är öppen går det på telefonen: tryck på ”Bedöm på telefonen”.
 
 > Here are free text answers that were not on the question’s list. Equal answers from several players are one row, and one press is for all of them.
 > - The points are counted again as soon as the host presses “Right”.
 > - “The rest are wrong” decides all that remain.
 >
-> The next question waits until all are judged. The host can judge on a phone, so that the answers do not show on the big screen.
+> The next question waits until all are judged. When the question is closed, the list opens by itself on the big screen, so that no player gets a hint. A host who would rather judge while the question is open can do so on a phone: press “Judge on your phone”.
 
 ### Subject: Konto och administration / Account and administration
 

@@ -222,37 +222,101 @@ describe('The judging page', () => {
 describe('A free text question on the host’s screen', () => {
   const next = () => page.querySelector<HTMLButtonElement>('button.go')!;
 
-  it('shows only how many wait while open, and where to judge them', async () => {
+  const list = () => page.querySelector('app-judging-list');
+  const phone = () => button(judging.phone);
+
+  it('shows only how many have answered while open, and the phone only when asked for', async () => {
     await hostScreen();
     await state([group('oslo'), group('bergen')]);
 
-    expect(text()).toContain(judging.waits.replace('{{count}}', '2'));
+    expect(text()).not.toContain(`/host/${PIN}/answers`);
+    expect(page.querySelector('.judge app-qr-code')).toBeNull();
+    expect(text()).not.toContain(judging.waits.replace('{{count}}', '2'));
+    expect(phone().getAttribute('aria-expanded')).toBe('false');
+
+    await press(judging.phone);
     expect(text()).toContain(`/host/${PIN}/answers`);
+    expect(page.querySelector('.judge app-qr-code')).not.toBeNull();
     expect(text()).not.toContain('OSLO');
-    expect(text()).not.toContain('BERGEN');
+    expect(text()).not.toContain(judging.waits.replace('{{count}}', '2'));
+    expect(list()).toBeNull();
+
+    // The next question starts without it.
+    await state([group('paris')], { questionNumber: 2 });
+    expect(text()).not.toContain(`/host/${PIN}/answers`);
   });
 
-  it('says why the game cannot go on, and lets the host judge here once closed', async () => {
+  it('opens the list by itself when the question closes, and only once', async () => {
+    await hostScreen();
+    await state([group('oslo')]);
+    expect(list()).toBeNull();
+    await state([group('oslo')], closed);
+
+    expect(shown()).toEqual(['OSLO']);
+    expect(text()).toContain(judging.oneHolds);
+    await settle();
+    await press(judging.close);
+    expect(list()).toBeNull();
+    // What the server says next does not bring it back.
+    await state([group('oslo'), group('bergen')], closed);
+    expect(list()).toBeNull();
+    expect(next().getAttribute('aria-disabled')).toBe('true');
+    next().click();
+    http.expectNone(ADVANCE);
+    await press(judging.open);
+    expect(shown()).toEqual(['OSLO', 'BERGEN']);
+  });
+
+  it('takes no press at once when it has opened by itself', async () => {
+    await hostScreen();
+    await state([group('oslo')]);
+    await state([group('oslo')], closed);
+
+    await rule(0, 'right');
+    await press(judging.rest);
+    await press(judging.close);
+    http.expectNone(RULINGS);
+    expect(page.querySelectorAll('dialog')).toHaveLength(1);
+    await settle();
+    await rule(0, 'right');
+    request('POST', RULINGS);
+  });
+
+  it('stays when the last is judged, with a button that closes it', async () => {
     await hostScreen();
     await state([group('oslo')], closed);
     await settle();
-
-    expect(next().getAttribute('aria-disabled')).toBe('true');
-    expect(text()).toContain(judging.oneHolds);
-    next().click();
-    http.expectNone(ADVANCE);
-
-    await press(judging.open);
-    expect(shown()).toEqual(['OSLO']);
     await rule(0, 'right');
     await answer('POST', RULINGS, null, 204);
     await state([group('oslo', 1, true)], closed);
 
+    expect(shown()).toEqual(['OSLO']);
     expect(next().getAttribute('aria-disabled')).toBe('false');
     expect(text()).not.toContain(judging.oneHolds);
-    await press(judging.close);
+    expect(list()!.textContent).not.toContain(judging.rest);
+    await press(judging.done);
     expect(page.querySelector('dialog')).toBeNull();
     button(hostTexts.host.toLeaderboard);
+  });
+
+  it('opens nothing when no answer waits', async () => {
+    await hostScreen();
+    await state([group('oslo', 1, true)]);
+    await state([group('oslo', 1, true)], closed);
+
+    expect(list()).toBeNull();
+  });
+
+  it('waits for the host to be done with another dialog', async () => {
+    await hostScreen();
+    await state([group('oslo')]);
+    await press(hostTexts.host.players);
+    await state([group('oslo')], closed);
+    expect(list()).toBeNull();
+
+    page.querySelector('dialog')!.close();
+    await render();
+    expect(shown()).toEqual(['OSLO']);
   });
 });
 

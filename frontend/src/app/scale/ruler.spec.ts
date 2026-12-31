@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distance, measured, ranks, ruler, spread, written } from './ruler';
+import { distance, fitting, measured, ranks, ruler, spread, written } from './ruler';
 
 describe('the measures of a scale', () => {
   it('chooses whole years, and marks round ones beside the ends', () => {
@@ -49,5 +49,23 @@ describe('the measures of a scale', () => {
   it('keeps labels apart and within the line, also at one value', () => {
     expect(spread([50, 50, 52], 10, 0, 100)).toEqual([50, 60, 70]);
     expect(spread([99, 100], 10, 0, 100)).toEqual([90, 100]);
+  });
+});
+
+describe('the numbers of a narrow axis', () => {
+  const ticks = [1900, 1920, 1940, 1960, 1980, 2000].map((year) => ({
+    at: year - 1900,
+    text: String(year),
+  }));
+  const written = (width: number) => fitting(ticks, width).map((tick) => tick.text);
+
+  it('are all written where there is room, and where the width is not known', () => {
+    expect(written(40)).toHaveLength(6);
+    expect(written(0)).toHaveLength(6);
+  });
+
+  it('are as many as fit, with the first and the last always', () => {
+    expect(written(14)).toEqual(['1900', '1940', '2000']);
+    expect(written(3)).toEqual(['1900', '2000']);
   });
 });

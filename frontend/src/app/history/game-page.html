@@ -53,7 +53,7 @@
         </p>
 
         <ol class="stack">
-          @for (question of game.questions; track question.number) {
+          @for (question of played(); track question.number) {
             <li class="card stack">
               <p class="soft small">
                 {{
@@ -144,6 +144,53 @@
           </ol>
         } @else {
           <p class="soft">{{ 'host.noPlayers' | translate }}</p>
+        }
+        @if (hosted().length) {
+          <h2>{{ 'history.questions' | translate }}</h2>
+          <ol class="stack tight questions">
+            @for (question of hosted(); track question.number) {
+              <li class="card">
+                <details (toggle)="open(question.number, $event)">
+                  <summary>
+                    <span class="strong verbatim"
+                      >{{ question.number }}.
+                      {{
+                        question.title ??
+                          ('game.questionOf'
+                            | translate: { number: question.number, count: game.questionCount })
+                      }}</span
+                    >
+                    <!-- What is not known is left out. -->
+                    @if (question.players) {
+                      @let share = question.share ?? question.right! / question.players;
+                      <span class="went">
+                        <span class="bar" aria-hidden="true"
+                          ><span [style.width.%]="share * 100"></span
+                        ></span>
+                        <span>{{
+                          question.share === undefined
+                            ? ('history.hadRight'
+                              | translate: { right: question.right, count: question.players })
+                            : ('history.averageRight'
+                              | translate: { percent: percent(question.share) })
+                        }}</span>
+                      </span>
+                    }
+                  </summary>
+                  @if (opened().has(question.number)) {
+                    <app-design-view
+                      screen="stage"
+                      [tall]="true"
+                      [design]="question.below"
+                      [solution]="question.solution"
+                      [counts]="question.counts"
+                      [total]="question.players ?? 0"
+                    />
+                  }
+                </details>
+              </li>
+            }
+          </ol>
         }
       }
     }
