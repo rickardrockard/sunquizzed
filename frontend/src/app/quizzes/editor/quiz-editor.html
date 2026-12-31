@@ -171,12 +171,15 @@
 
     @if (quiz.hasValue() && !quiz.error() && !gone() && changing()?.what !== 'timing') {
       <div class="row spread">
-        <p>
-          {{
-            'editor.quizTiming'
-              | translate: { timing: ('editor.timing.' + quizTiming() | translate) }
-          }}
-        </p>
+        <div class="said">
+          <p>
+            {{
+              'editor.quizTiming'
+                | translate: { timing: ('editor.timing.' + quizTiming() | translate) }
+            }}
+          </p>
+          <app-help topic="timing" />
+        </div>
         <button
           type="button"
           class="button quiet"
@@ -193,12 +196,15 @@
 
     @if (quiz.hasValue() && !quiz.error() && !gone() && changing()?.what !== 'playback') {
       <div class="row spread">
-        <p>
-          {{
-            'editor.quizPlayback'
-              | translate: { playback: ('editor.playback.' + quiz.value().playback | translate) }
-          }}
-        </p>
+        <div class="said">
+          <p>
+            {{
+              'editor.quizPlayback'
+                | translate: { playback: ('editor.playback.' + quiz.value().playback | translate) }
+            }}
+          </p>
+          <app-help topic="playback" />
+        </div>
         <button
           type="button"
           class="button quiet"
@@ -220,7 +226,10 @@
         aria-labelledby="playback-heading"
         (keydown.escape)="cancelChange()"
       >
-        <h2 id="playback-heading">{{ 'editor.playbackHeading' | translate }}</h2>
+        <div class="said">
+          <h2 id="playback-heading">{{ 'editor.playbackHeading' | translate }}</h2>
+          <app-help topic="playback" />
+        </div>
         <form class="stack tight" [formRoot]="playbackForm">
           <app-playback-choice [field]="playbackForm" />
           @if (newPlayback() === 'players') {
@@ -256,7 +265,10 @@
         aria-labelledby="timing-heading"
         (keydown.escape)="cancelChange()"
       >
-        <h2 id="timing-heading">{{ 'editor.timingHeading' | translate }}</h2>
+        <div class="said">
+          <h2 id="timing-heading">{{ 'editor.timingHeading' | translate }}</h2>
+          <app-help topic="timing" />
+        </div>
         <form class="stack tight" [formRoot]="timingForm">
           <p class="soft small">{{ 'editor.timingHelp' | translate }}</p>
           <app-timing-choice [field]="timingForm" legend="editor.timeToAnswer" [headed]="true" />

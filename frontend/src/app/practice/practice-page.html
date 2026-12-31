@@ -9,7 +9,10 @@
           <app-language-choice />
         </div>
         @if (quiz(); as quiz) {
-          <p class="strong verbatim center">{{ quiz.title }}</p>
+          <div class="row titled">
+            <p class="strong verbatim">{{ quiz.title }}</p>
+            <app-help topic="practice" />
+          </div>
         }
       </div>
       <h1 tabindex="-1" [class.visually-hidden]="!ended()">

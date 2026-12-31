@@ -40,7 +40,7 @@ type View = 'notHost' | 'gone' | 'connecting' | 'judge' | 'nothing' | 'over';
               'game.questionOf'
                 | translate: { number: state.questionNumber, count: state.questionCount }
             }}</span>
-            <app-language-choice class="push-end" />
+            <app-language-choice class="push-end" [docs]="false" />
           </div>
           <h1 tabindex="-1">
             @for (text of asked(); track $index) {
@@ -53,7 +53,7 @@ type View = 'notHost' | 'gone' | 'connecting' | 'judge' | 'nothing' | 'over';
       <main class="phone">
         <div class="row spread">
           <span class="wordmark"><app-icon name="logo" />{{ 'app.title' | translate }}</span>
-          <app-language-choice class="push-end" />
+          <app-language-choice class="push-end" [docs]="false" />
         </div>
         <app-connection-status
           [lost]="session.status() === 'lost' && !session.ended() && view() !== 'over'"

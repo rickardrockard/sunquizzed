@@ -5,6 +5,7 @@ import {
   afterEveryRender,
   computed,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
@@ -27,6 +28,14 @@ let menus = 0;
   selector: 'app-language-choice',
   imports: [Icon, TranslatePipe],
   template: `
+    <!-- In a tab of its own: the page may hold what is not saved. -->
+    <a
+      class="button quiet"
+      href="/manual"
+      target="_blank"
+      [style.display]="docs() ? null : 'none'"
+      >{{ 'app.manual' | translate }}</a
+    >
     <button #button type="button" class="button quiet" [attr.popovertarget]="id">
       <app-icon name="globe" /><span class="name">{{ 'language.title' | translate }}</span>
     </button>
@@ -75,7 +84,7 @@ let menus = 0;
         <button
           type="button"
           class="button quiet square"
-          [attr.aria-label]="'host.help.close' | translate"
+          [attr.aria-label]="'app.close' | translate"
           (click)="dismiss()"
         >
           <app-icon name="cross" />
@@ -84,10 +93,19 @@ let menus = 0;
     }
   `,
   styles: `
+    /* Beside the wordmark on a phone there is no room for both names: the globe says it. */
+    @media (width < 30rem) {
+      .name {
+        font-size: 0;
+      }
+      .button {
+        padding-inline: 0.5rem;
+      }
+    }
     :host {
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
     .button {
       font-size: var(--text-body);
@@ -128,6 +146,9 @@ let menus = 0;
   host: { '(keydown.escape)': 'open && $event.stopPropagation()' },
 })
 export class LanguageChoice {
+  /** Whether the manual is linked here: not from a running game. */
+  readonly docs = input(true);
+
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 

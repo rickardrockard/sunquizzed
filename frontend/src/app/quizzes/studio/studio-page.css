@@ -126,6 +126,23 @@ fieldset {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  /* The manual's link is a question mark in a ring, so that the row stays one. Its name is still
+     said. */
+  .top ::ng-deep app-language-choice a {
+    justify-content: center;
+    min-width: var(--size-target);
+    font-size: 0;
+  }
+  .top ::ng-deep app-language-choice a::before {
+    content: '?' / '';
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 2px solid;
+    border-radius: 50%;
+    font-size: var(--text-small);
+    line-height: 1.05rem;
+    text-align: center;
+  }
   .studio {
     display: block;
     overflow: auto;

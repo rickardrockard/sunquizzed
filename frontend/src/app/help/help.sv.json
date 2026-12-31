@@ -1,0 +1,99 @@
+{
+  "start-make": {
+    "title": "Göra ett quiz",
+    "text": [
+      [
+        "Logga in och öppna ”Mina quiz”. Skriv ett namn och tryck på ”Skapa quiz”.",
+        "Tryck på ”Lägg till fråga” och välj ett förslag. Allt i det går att ändra.",
+        "Längst ned i studion står vad som fattas. Prova att svara på mobilen i förhandsvisningen och tryck på ”Spara frågan”.",
+        "”Testa” spelar igenom hela quizet utan andra spelare.",
+        "Under ”Färdiga quiz” finns sådana som går att spela direkt. ”Gör en kopia” ger ett eget att ändra i."
+      ]
+    ]
+  },
+  "start-host": {
+    "title": "Hålla i ett spel",
+    "text": [
+      [
+        "”Starta spel” öppnar värdens skärm med en PIN-kod och en QR-kod. Visa den på en tv eller projektor, så att alla ser.",
+        "Spelarna går med på sina telefoner. De behöver inget konto.",
+        "”Starta spelet” visar den första frågan. Sedan går värden vidare i sin egen takt.",
+        "Laddas värdens sida om fortsätter spelet där det var."
+      ]
+    ]
+  },
+  "start-play": {
+    "title": "Spela med",
+    "text": [
+      [
+        "Skanna QR-koden på värdens skärm, eller öppna adressen och skriv PIN-koden. Välj ett smeknamn och tryck på ”Gå med”.",
+        "Det första svaret gäller. Det går inte att ändra när det är skickat.",
+        "Tappar telefonen kontakten ansluter den igen av sig själv, och poängen är kvar.",
+        "Den som är inloggad när den går med hittar spelet efteråt under ”Mina spel”."
+      ]
+    ]
+  },
+  "start-alone": {
+    "title": "Spela på egen hand",
+    "text": [
+      "Det finns två sätt utan värd:",
+      [
+        "”Öva” gäller egna quiz och de färdiga: utan klocka, och så många gånger man vill.",
+        "”Dela” ger en länk till ett eget quiz. Alla som har den spelar när det passar dem och hamnar i samma ställning."
+      ]
+    ]
+  },
+  "timing": {
+    "title": "Svarstid",
+    "text": [
+      [
+        "”Tidsgräns, snabbare svar ger mer poäng”: ett rätt svar direkt ger alla poäng, och i sista stund hälften. Passar tävlingar.",
+        "”Tidsgräns, snabbhet ger inga extra poäng”: alla rätta svar inom tiden ger lika mycket. Passar när spelarna behöver tänka.",
+        "”Ingen tidsgräns”: frågan är öppen tills alla har svarat, eller tills värden går vidare."
+      ],
+      "Valet gäller hela quizet. En enskild fråga kan ha ett eget. Frågor med ledtrådar eller flera delar ger aldrig extra poäng för snabbhet."
+    ]
+  },
+  "playback": {
+    "title": "Var ljud och video spelas",
+    "text": [
+      [
+        "”På värdens skärm”: ljudet kommer från värdens dator eller tv. Bäst när alla är i samma rum.",
+        "”På spelarnas enheter (passar små grupper)”: var och en trycker på en knapp och lyssnar själv. Bäst när spelarna sitter på olika ställen, till exempel i ett videosamtal."
+      ],
+      "När någon övar eller spelar med en länk är det alltid den egna enheten som spelar."
+    ]
+  },
+  "share": {
+    "title": "Dela med länk",
+    "text": [
+      [
+        "Länken spelar quizet som det var när länken skapades. Ändras quizet behövs en ny länk, och den får en egen ställning.",
+        "Alla som får länken kan spela, utan konto. Namnen i ställningen syns för alla som har den.",
+        "Fri text rättas mot de svar som står i frågan, eftersom ingen värd är med.",
+        "En stängd länk släpper inte in nya spelare, men de som har börjat kan spela klart."
+      ]
+    ]
+  },
+  "practice": {
+    "title": "Öva",
+    "text": [
+      [
+        "Det rätta svaret visas efter varje fråga. Ingen klocka går.",
+        "”Öva på det som blev fel” frågar bara om det som inte satt, tills allt är rätt.",
+        "Det bästa resultatet sparas, och bara från en omgång med alla frågor. Ingen annan ser det."
+      ]
+    ]
+  },
+  "phone": {
+    "title": "Får du inte in telefonen?",
+    "text": [
+      "Gäller när ni spelar på samma nätverk.",
+      [
+        "Kolla att telefonen är på samma wifi som den här datorn, inte på mobilnätet.",
+        "Frågar telefonen om sidan får nå enheter i det lokala nätverket: svara ja.",
+        "Säger webbläsaren att den inte kan ansluta, prova en annan, till exempel Chrome."
+      ]
+    ]
+  }
+}

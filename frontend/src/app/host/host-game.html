@@ -2,7 +2,7 @@
   <main class="phone">
     <div class="row spread">
       <span class="wordmark"><app-icon name="logo" />{{ 'app.title' | translate }}</span>
-      <app-language-choice class="push-end" />
+      <app-language-choice class="push-end" [docs]="false" />
     </div>
     <app-connection-status
       [lost]="view() === 'connecting' && session.status() === 'lost'"
@@ -80,7 +80,7 @@
         </span>
       }
       @if (view() === 'lobby' || view() === 'finished') {
-        <app-language-choice class="push-end" />
+        <app-language-choice class="push-end" [docs]="false" />
       }
       @if (view() !== 'finished' && !state.trial) {
         <button
@@ -207,7 +207,7 @@
         @if (view() !== 'finished') {
           <!-- Last, under what the game shows: it takes no room from that. -->
           <!-- Unseen while reading: the options would push it from under a finger. -->
-          <app-language-choice class="last" [class.unseen]="view() === 'reading'" />
+          <app-language-choice class="last" [class.unseen]="view() === 'reading'" [docs]="false" />
         }
       }
     </main>
@@ -221,7 +221,7 @@
       }
       @if (view() === 'lobby') {
         <button type="button" class="button quiet" (click)="dialog.set('help')">
-          <app-icon name="help" />{{ 'host.help.open' | translate }}
+          <app-icon name="help" />{{ 'host.phone' | translate }}
         </button>
         <span class="row start">
           @if (!players().length) {
@@ -302,27 +302,14 @@
     </footer>
 
     @if (dialog() === 'help') {
-      <app-dialog labelledBy="help-title" (closed)="dialog.set(null)">
-        <!-- Where reading starts; the button would scroll a long dialog past its title. -->
-        <h2 id="help-title" tabindex="-1" data-first-focus>{{ 'host.help.title' | translate }}</h2>
-        <p>{{ 'host.help.intro' | translate }}</p>
-        <ol class="stack tight steps-list">
-          <li>{{ 'host.help.sameNetwork' | translate }}</li>
-          <li>{{ 'host.help.permission' | translate }}</li>
-          <li>{{ 'host.help.otherBrowser' | translate }}</li>
-          <li>
-            {{
-              (address().localOnly ? 'host.help.addressLocal' : 'host.help.address')
-                | translate: { url: address().origin }
-            }}
-          </li>
-        </ol>
-        <div class="row end">
-          <button type="button" class="button primary" (click)="closeDialog()">
-            {{ 'host.help.close' | translate }}
-          </button>
-        </div>
-      </app-dialog>
+      <app-help-dialog topic="phone" (closed)="dialog.set(null)">
+        <p>
+          {{
+            (address().localOnly ? 'host.phoneAddressLocal' : 'host.phoneAddress')
+              | translate: { url: address().origin }
+          }}
+        </p>
+      </app-help-dialog>
     } @else if (dialog() === 'answers') {
       <app-dialog labelledBy="answers-title" [tall]="true" (closed)="dialog.set(null)">
         <div class="row spread">
