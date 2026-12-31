@@ -189,7 +189,7 @@
         "Poängen räknas om direkt när värden trycker på ”Rätt”.",
         "”Resten är fel” avgör alla som är kvar."
       ],
-      "Nästa fråga väntar tills allt är bedömt. Värden kan bedöma på sin telefon, så att svaren inte syns på storskärmen."
+      "Nästa fråga väntar tills allt är bedömt. När frågan är avslutad öppnas listan av sig själv på storskärmen, så att ingen får en ledtråd. Vill värden hellre bedöma medan frågan är öppen går det på telefonen: tryck på ”Bedöm på telefonen”."
     ]
   },
   "google": {
