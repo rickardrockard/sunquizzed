@@ -4,6 +4,8 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 
 ## Notes for later milestones
 
+- Ideas that the user has not decided on: a button "Lock the game" in the host's lobby, so that no more players can join; and the host's history for each question, with how many were right.
+- Links to YouTube: only the sound of an uploaded video cannot be chosen; and a fetch from YouTube itself, an iPhone and sound by ear were not tried by us.
 - From going online (M9), not planned:
   - the upload speed at home: a 300 kB image to 200 players takes about 5 s at 100 Mbit/s and 24 s at 20 Mbit/s. A smaller copy for phones can be made from the stored image
   - worth a review of their own: attacks from very many addresses; keeping system packages in the images up to date; unusual sound and video files; privacy law, which matters if a school uses the app
@@ -24,11 +26,9 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - With the judging list scrolled to its end, rows jump when "Connection lost" goes away (`judging-list.ts:84`): a press at that moment can rule on the row above. It shows, and can be changed.
   - A phone that misses states while another host screen rules can keep showing the old ruling (`judging-list.ts:282`).
   - With the keyboard up and the connection lost, the message covers the send button until the player scrolls (`player-answering.ts:100`).
-  - No test fails without the fit to the keyboard (`free-text-answer.ts:136`), or without the check that a draft belongs to this player (`answer-sender.ts:182`).
   - A quiz may list both "Oslo" and "oslo", and players then see both. The editor could drop repeats.
   - A player who reconnects while a question is open can see from `revision` that something changed, but not what.
   - Not tried on a real phone with a real keyboard: ask the user when the milestone is shown.
-- In the editor, an upload is dropped without a message in two rare cases: started while a save is on its way, or running in an otherwise unchanged question when the host presses "load latest" (`save()` and `reconcileDraft()` in `quiz-editor.ts`; read in the code, not reproduced).
 - The server refuses pictures over 12 million pixels, and a 12-megapixel phone photo (4032 x 3024) is 12.19 million (`Images.java`). The editor shrinks pictures first, so it matters only for uploads that go past it.
 - `ng serve` does not serve `/media/`: uploaded files show only on the Compose stack.
 - On the big screen, a two-line question with a picture and six answers of about 60 characters each needs 130-140 px of scrolling, so the last row starts out of sight. 11 other combinations fit.
@@ -42,18 +42,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - With the keyboard of a tablet up, the empty bar of a question with a picture takes 88 px of the little height left.
   - With six options, a two-line question and 768 px of height, the content is 10 px higher than its area; all is still in view.
   - The result page has much empty space on a computer: only its column became wider.
-- Two texts in a pairing list that differ only by an invisible character pass as different (`PairingBlock.checkList`, not tried).
-- Question types in the browser: on `/question-types`, Escape or leaving the page drops a half-filled form without asking; and no test covers that a dialog steps aside at login and comes back (`app-dialog`, tried by hand).
-- Pairing for the host:
-  - When the question closes, the rows move up 17-25 px, as the line above them wraps while it is open. `.title` could span all columns (`pairing-board.ts`).
-  - Choosing "Match pairs" and pressing Cancel with nothing written asks whether to discard changes, as the random ids always differ (`dirty()` in `question-draft.ts`).
-  - In a 390x800 host window with a picture, six pairs scroll 41-82 px.
-- Several files, and files with pairing:
-  - With six pairs, a picture on the big screen shrinks to about half when the pairs appear: the number of pairs is not known while the question is read.
-  - On a host's screen of 1366x625, a video with a sound covers a little of a two-line question and of "Play sound", and a picture is 127x95 beside one sound and 40x30 beside two.
-  - Several sounds are all called "Sound", without numbers. A portrait picture stands much taller than a landscape one beside it.
-  - If the first sound fails to load and the connection returns while another plays, the first starts by itself and pauses the other.
-- Pairing for the player (`pairing-answer.ts`): a screen reader hears "Swapped" also when the swap was refused as too early, and a cancelled second finger on another item ends the first finger's drag.
 - From the final test of M6 (2026-12-29): a type can be renamed to the name of a built-in one; fixed options that differ only in upper and lower case make a second type; and the question before an account is deleted does not say that its question types stay.
 - Logs: the frontend's health check writes a line every 10 s (`access_log off` for it), each request that fails while the database is down logs a full stack trace, and nginx's error log holds the login code while the backend is down (not usable without the browser's cookie).
 - Rare: after scrolling down in a wide window, zooming in, scrolling to the top and zooming out, the page jumps to the old place (`ui/shell.ts`).
@@ -64,7 +52,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 - Limits: count request bodies on all `/api` paths, not only uploads; and the README could advise a large group to register beforehand, as 60 can at the same moment from one address and then one a minute.
 - One account can take all 10 places for uploads, so others cannot upload while it keeps at it. The rest of the app goes on.
 - A tab refused with `too_many_connections` always needs a press; one try of its own when the phone wakes would spare it.
-- Hidden question types: a host who makes a type equal to one that the administrator has hidden shows it again for everyone.
 - From a review, both unlikely: the registration form stays blank until a reload if the connection is lost just as it asks whether one may register (`footer.ftl`, no `catch`); and on a very slow server, where the hook of `settings-check` starts more than 5 s after its container, a safe `docker compose up` stops with Docker's own error, and works when tried again.
 - From writing the guide: `docker compose down` can give the app's network a new address, so that `TRUSTED_PROXY` is wrong and logging in fails until it is set again; a fixed subnet in `compose.yaml` would prevent it, but may collide with one that the server has. And SWAG's fail2ban can block a visitor who opens pages that need a login five times in 10 minutes, as the app answers 401; another answer to a guest would prevent it.
 - With an https `PUBLIC_URL`, logging in also works on the plain port of the local network, where passwords cross unencrypted. The guide says not to use it.
@@ -94,7 +81,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - Not reached by hand: the backend's own limit of 10 uploads at once, and the limit of 200 login pages.
 - Backend memory crept 5-10 MB a run over 40 runs of four games with pictures, and answers in the last four runs took up to 420 ms instead of about 100. Run longer if a server with much traffic grows.
 
-- From the review of M11-04, all rare: a list of types that failed to load while a saved question opened goes unsaid, and sharing may then show a type that the administrator hid (`studio-page.ts`); an old choice question switched to another type cannot be switched back without discarding (`quiz-editor.ts`, `selectable`); an "Other type" chosen for a quiz that then failed to load opens in the next quiz visited (`new-question.ts`); a faulty time is sent, hidden, if the quiz has no time limit. A question at the limits of length is too small to read on the big screen: the studio could warn.
 
 ## A design studio for question types
 
@@ -111,20 +97,7 @@ A host designs a question type in a studio:
 
 **A test of any design:** today's types (multiple choice, true or false, free text, pairs), sorting into categories and an openguessr question can all be made in the studio, by a host, with no code for any of them.
 
-**What fits today** (ADR 0002, 0006): types are data, hosts run no code, and quizzes refer to types that never change. **What does not:** a type is a list of content, then one input, whose kind decides the scoring; options and pairs are parts of that input, and hold only text. The studio needs a model of its own: areas, blocks with ids, actions on blocks, and rules about them. That is an architecture decision, made and tried first.
-
-**Milestones** (order agreed with the user, 2026-12-30; the first is M11, with "Try a quiz" above; the design and a prototype are shown to the user before building). The studio comes first, small but whole; each later one adds parts that work together with all the others:
-
-1. **The studio** with areas, text and images, clicking, and the rule "these blocks are right". Preview for phone and big screen.
-2. **Dragging** blocks to other blocks or areas, and typing, with their rules. From here on, building blocks are chosen in one menu instead of a button each (user, 2026-12-30). **2 and 3 are M12.**
-3. **Maps** and pins.
-4. **Sound and video,** and content that changes over time.
-
-**To settle with the user:**
-
-- Settled (2026-12-30): the host chooses the areas, their order and which stand side by side, and the app fits them to each screen.
-- Settled (2026-12-30): work goes on while a version waits to be tried. Test images are published from branches, never as `latest`, so that the user chooses when to take one.
-- Settled (2026-12-30): the map comes with the app, unless that has a big downside.
+Built: M11 to M13.
 
 ## Cluster (was M8)
 
@@ -147,30 +120,6 @@ From a tester. Ask the user after they have played.
 
 Sending an invite link by email from the app.
 
-## One kind of question (M13)
-
-Designed: ADR 0030, 0032 and 0033, `docs/contracts/links.md`, and "Sound and video" in `docs/contracts/studio.md`. The user, 2026-12-30: MeTube in one step with sound and video, not after it; everyone with an account may use it once the administrator turns it on; `METUBE_ADDRESS` is already set in the user's container, do not rename it; a question can play several parts of a file, also as clues, "last play the chorus for the least amount of points". This replaces "No YouTube links". Left out: only the sound of an uploaded video.
-
-**The limit for a video becomes 50 MB,** as the usual value (user, 2026-12-30; it was 15). What follows:
-
-- **Proxies in front** must take 60 MB. Everyone who upgrades has to change theirs, and the release notes say so. Until then such a proxy refuses files over 20 MB.
-- **Space stays** at 10 GB per account, now 200 of the largest videos instead of 680, and 100 GB in all. Lower it with `MEDIA_USER_GB` on a small disk. Backups grow with the files.
-- **The checks** need no more memory or time: the file is copied in pieces of 64 kB, and of a video only its lists are read (seen in the code, not measured).
-- **nginx** stores what is being uploaded in `/tmp` of its container before the login is checked: at 20 at once per address, 1 GB instead of 300 MB. The app's free gigabyte is measured in the media folder, not there.
-- **On the big screen,** the usual, one device plays 2.5 Mbit/s in 720p.
-- **On phones,** 20 players take 50 Mbit/s together in 720p, and up to 1 GB for one video; an uplink of 20 Mbit/s carries about 8, and answers wait behind. Each phone may use 50 MB of its mobile data. So phones still fetch nothing before a press, and the studio says what it costs. A sound is 135 kbit/s: 3 Mbit/s for 20.
-
-**The conversion.** The user has nothing to keep, but others may. The least that is safe is all of ADR 0030, as each short cut costs as much or loses someone's work:
-
-- Leaving out the history saves only the answers of three inputs, and the history page would need games without questions.
-- One Flyway migration in Java, as `design_key` is made by code, with its own frozen copy of what it reads. In one transaction: if anything in it fails, the app does not start, nothing is changed, and the version before still works.
-- It changes the shape and checks nothing else: a missing file, or a text over a later limit, must not stop it.
-- `saved_game` is emptied, and the old built-in types are removed.
-- Ids of blocks are new and random, as players see them, and the order of a drag says what is right.
-- `accepted` may be empty, so a plain field's `texts` takes 0-20.
-- A host's type that becomes equal to one that exists is dropped, as `design_key` is unique; the log names it.
-- The release notes say first: make a backup, as the version before cannot read the database afterwards.
-
 ## Larger maps
 
 Wanted only if someone asks. Up to zoom 6, a map with streets left out but roads, water and names from [Protomaps](https://docs.protomaps.com/basemaps/downloads) (OpenStreetMap) is 45 MB; zoom 8 is 567 MB and zoom 10 3.9 GB (measured 2026-12-30). It needs [MapLibre](https://maplibre.org/), 415 kB, and the text "© OpenStreetMap". Street views as on openguessr.com are another service's pictures; the host uses own photos.
@@ -189,18 +138,9 @@ The user, 2026-12-30:
 
 **In the prototype** (`docs/examples/studio/prototype.html`): Cyprus starts on in Europe only; Kazakhstan, Georgia, Azerbaijan and Armenia in Asia only; Egypt in Africa only; Indonesia in Asia only. "Small island country" is one without a land border and under 6,000 km². Countries are the members of the UN, Vatican City, Kosovo, Palestine and Taiwan.
 
-## Play on your own (M14, after M13)
+## Play on your own
 
-Designed: ADR 0034 and `docs/contracts/alone.md`. The user, 2026-12-27 to 30: do a quiz alone, whenever one likes, and with others by a link with a scoreboard; "They would work great with the pre-made quizzes, you can practice your geography skills by naming countries." Practice comes first, then sharing.
-
-**Assumed, and easy to change** (the user has not been asked):
-
-- Practice has no clock, needs login, and whoever practises rules on a typed text that is not listed.
-- "Wrong" is a part that gave nothing; a pin that is a little off counts as right.
-- A shared quiz follows its own timing, shows the right answer after each question, and gives one run each. Its scoreboard is its own, not mixed with live games.
-- The host may close a share, and take a run off the scoreboard.
-
-**Not planned:** telling right from wrong for each country as it is named, and not only after the question; choosing when a share closes by itself; shared runs in the history; practice for guests.
+Built (M14): ADR 0034 and `docs/contracts/alone.md`. **Not planned:** telling right from wrong for each country as it is named, and not only after the question; choosing when a share closes by itself; shared runs in the history; practice for guests.
 
 ## Support for screen readers
 
