@@ -77,6 +77,8 @@ class Administrator {
 		}
 	}
 
+	/** For each address, the lock of which a refusal has been logged: the time it began. */
+	private final Map<String, Instant> refusedInLock = new ConcurrentHashMap<>();
 	/** Null if there is no administrator, and so for {@code password}. Hashes, of equal length. */
 	private final byte[] username;
 	private final byte[] password;
@@ -137,11 +139,13 @@ class Administrator {
 	String logIn(String name, String word, String address) {
 		forgetOld();
 		var refusal = new ErrorCode[1];
+		var quiet = new boolean[1];
 		wrong.compute(group(address), (key, times) -> {
 			Instant now = clock.instant();
 			Deque<Instant> recent = times == null ? new ArrayDeque<>() : times;
 			if (recent.size() >= MAX_WRONG && now.isBefore(recent.getLast().plus(LOCK))) {
 				refusal[0] = ErrorCode.TOO_MANY_ATTEMPTS;
+				quiet[0] = recent.getLast().equals(refusedInLock.put(key, recent.getLast()));
 				return recent;
 			}
 			while (!recent.isEmpty() && !now.isBefore(recent.getFirst().plus(LOCK))) {
@@ -160,6 +164,12 @@ class Administrator {
 			return recent;
 		});
 		if (refusal[0] != null) {
+			// Refusals of a locked address are many: the first of each lock is enough.
+			if (!quiet[0]) {
+				// Not the name that was given: it may be a password in the wrong field.
+				log.warn("An administrator login from {} failed: {}", SecurityConfiguration.forLog(address),
+						refusal[0].code());
+			}
 			throw new ApiException(refusal[0]);
 		}
 		var secret = new byte[32];
@@ -190,6 +200,7 @@ class Administrator {
 			wrong.computeIfPresent(address,
 					(key, times) -> now.isBefore(times.getLast().plus(LOCK)) ? times : null);
 		}
+		refusedInLock.keySet().retainAll(wrong.keySet());
 	}
 
 	/** An IPv6 address counts as its /64, which one client has all of (ADR 0020). */

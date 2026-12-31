@@ -10,6 +10,7 @@ import static sunquizzed.media.Samples.frames;
 import static sunquizzed.media.Samples.join;
 import static sunquizzed.media.Samples.resource;
 
+import java.util.stream.IntStream;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -183,6 +184,23 @@ class MediaApiTest extends AccountTest {
 			assertProblem(who.get("/api/admin/metube"), 404, "Not Found", "not_found");
 		}
 		assertThat(user.get("/api/media").body()).doesNotContain("\"links\"");
+	}
+
+	@Test
+	void questionsSavedWithTheSameFileAtTheSameInstantAreAllStored() {
+		String file = uploaded(anna, Samples.photo());
+		var quizzes = IntStream.range(0, 4).mapToObj(i -> quiz(anna, "Same file " + i).id()).toList();
+		try (var threads = Executors.newFixedThreadPool(quizzes.size())) {
+			var saved = quizzes.stream()
+					.map(quiz -> CompletableFuture.supplyAsync(() -> IntStream.rangeClosed(1, 15)
+							.mapToObj(version -> anna.change("POST",
+									"/api/quizzes/" + quiz + "/questions?version=" + version,
+									question(UUID.randomUUID().toString(), file)).statusCode())
+							.toList(), threads))
+					.toList();
+
+			assertThat(saved.stream().flatMap(answers -> answers.join().stream())).containsOnly(201);
+		}
 	}
 
 	@Test

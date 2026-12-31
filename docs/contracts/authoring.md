@@ -28,7 +28,7 @@ Clients choose new questions' `id` (random UUID). Changes name the quiz's `versi
 | `accepted` | 0-20 texts of 1-100 characters |
 | `left`, `right` | 2-6, equally many, each text 1-60 characters, once per list ignoring case and spacing; `id` as above |
 
-**Too large** (`question_too_large`, `quiz_too_large`) old ones remain readable, deletable.
+**Too large** (`question_too_large`, `quiz_too_large`) old ones stay readable, deletable.
 
 **Timing** (ADR 0014) is `speed` (faster gives more), `limit` (only a time limit) or `none`; a new quiz has `speed`. A question's is null or missing while it follows the quiz.
 
@@ -40,7 +40,7 @@ Clients choose new questions' `id` (random UUID). Changes name the quiz's `versi
 
 ## Question types
 
-ADR 0018. Others' hidden types cannot be chosen. A type: `{"id":"0d78...","name":"Nordic country","own":true,"hidden":false,"content":[{"block":"text"}],"input":{"block":"choice","multiple":false,"options":[...]},"scoring":{"block":"choice-match"}}`
+ADR 0018. Others' hidden types cannot be chosen; layouts listed: 4 MiB, smallest first. A type: `{"id":"0d78...","name":"Nordic country","own":true,"hidden":false,"content":[{"block":"text"}],"input":{"block":"choice","multiple":false,"options":[...]},"scoring":{"block":"choice-match"}}`
 
 ```
 GET   /api/question-types       200 {"questionTypes":[...]}, oldest first
@@ -62,6 +62,6 @@ GET    /media/{file}              the bytes, for anyone, in ranges; or 404
 Own files, largest first: `{"file":"5f0c....jpg","name":"beach.jpg","bytes":312000,"width":1600,"height":1200,"inUse":true,"quizzes":[{"id":"01a2...","title":"..."}]}`. `inUse` counts questions and running games.
 
 - **`name`:** never refused; invisible characters removed, cut to 100, else `file`.
-- **Kind** follows from the bytes; the extension tells it: `jpg`, `mp3`, `m4a`, `mp4`. Others, or broken or fragmented ones, are `unsupported_file`. Images are served upright.
-- **Limits:** bytes as sent; over: `file_too_large`. `used` and `max` count everyone's files, `ownUsed` and `ownMax` the user's. A 413 without `code` is from a proxy.
+- **Kind** follows from the bytes; the extension tells it: `jpg`, `mp3`, `m4a`, `mp4`. Others, broken or fragmented: `unsupported_file`. Images are served upright.
+- **Limits:** bytes as sent; over: `file_too_large`. `used` and `max` count everyone's files, `ownUsed` and `ownMax` the user's. 413 without `code`: a proxy.
 - **In a question,** send `{"file":"5f0c....jpg"}`; the server adds an image's size. A missing file, or another's, is `unknown` at `/content/1/file`.
