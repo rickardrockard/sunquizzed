@@ -1,11 +1,12 @@
 import { Component, computed, inject, input, model } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MAX_SCALE, Model, PARTLY_FROM, Scale, blocks, ruleOf, scaleLimits } from './model';
+import { Help } from '../../help/help';
 
 /** The ends of a scale, and under "More" how the steps grow and how near is right. */
 @Component({
   selector: 'app-studio-scale',
-  imports: [TranslatePipe],
+  imports: [Help, TranslatePipe],
   template: `
     @let at = blockId();
     @let scale = settings();
@@ -82,6 +83,7 @@ import { MAX_SCALE, Model, PARTLY_FROM, Scale, blocks, ruleOf, scaleLimits } fro
           </label>
           <div class="ask" role="group" [attr.aria-label]="'studio.scale.rule' | translate">
             <span class="strong">{{ 'studio.scale.rule' | translate }}</span>
+            <app-help topic="scale" />
             <span class="seg">
               @for (rule of ['near', 'order']; track rule) {
                 <button
@@ -98,10 +100,15 @@ import { MAX_SCALE, Model, PARTLY_FROM, Scale, blocks, ruleOf, scaleLimits } fro
             <div class="pair">
               @for (key of partly() ? ['full', 'none'] : ['full']; track key) {
                 <div class="field">
-                  <label [for]="key + at">
-                    {{ 'studio.field.' + key | translate
-                    }}{{ scale.growing ? ' (%)' : scale.unit ? ' (' + scale.unit + ')' : '' }}
-                  </label>
+                  <span class="labelled">
+                    <label [for]="key + at">
+                      {{ 'studio.field.' + key | translate
+                      }}{{ scale.growing ? ' (%)' : scale.unit ? ' (' + scale.unit + ')' : '' }}
+                    </label>
+                    @if (key === 'full') {
+                      <app-help topic="near" />
+                    }
+                  </span>
                   <input
                     class="input"
                     [id]="key + at"
@@ -140,6 +147,15 @@ import { MAX_SCALE, Model, PARTLY_FROM, Scale, blocks, ruleOf, scaleLimits } fro
       align-content: center;
       cursor: pointer;
       font-weight: var(--font-weight-strong);
+    }
+    /* A label with its question mark is higher: the inputs beside it stay level. */
+    .labelled {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+    .pair {
+      align-items: flex-end;
     }
   `,
   styleUrls: ['./seg.css', './switch.css'],

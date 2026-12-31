@@ -122,6 +122,8 @@ Use one word for one thing. In Swedish: spel, värd, spelare, quiz, fråga, svar
 
 The language is the one chosen before, otherwise the browser's (`src/app/i18n/languages.ts`). `app-language-choice` changes it; `app-shell` has one, and every other page puts in its own. A new language is one more file and a line in `languages.ts`. A route names its page title as `data.title`.
 
+Help texts and the manual are in `src/app/help/`, apart from the keys above: `docs/contracts/help.md`.
+
 ## Conventions
 
 What a player sees from the first question on is not in the first download either (`play/game-views.ts`, and the designs in `game/design/`): a player's page fetches it at once. The build fails when the first download passes its budget (`angular.json`).

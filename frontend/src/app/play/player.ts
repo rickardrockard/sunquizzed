@@ -80,12 +80,12 @@ const ICONS: Partial<Record<View, string>> = {
             <app-join-form [pin]="pin()" (joined)="joined($event)" (alreadyIn)="resume($event)" />
           }
           @case ('answer') {
-            <app-language-choice />
+            <app-language-choice [docs]="false" />
             <app-connection-status [lost]="lost()" detail="lobby.lostPlayer" />
             <ng-container [ngTemplateOutlet]="waiting" />
           }
           @case ('result') {
-            <app-language-choice />
+            <app-language-choice [docs]="false" />
             <app-connection-status [lost]="lost()" detail="lobby.lostPlayer" />
             @if (views(); as views) {
               <ng-container *ngComponentOutlet="views.PlayerResult" />
@@ -106,7 +106,7 @@ const ICONS: Partial<Record<View, string>> = {
           }
           @default {
             @if (me(); as me) {
-              <app-language-choice />
+              <app-language-choice [docs]="false" />
               <div class="row spread small">
                 <span class="strong verbatim">{{ me.nickname }}</span>
                 <span class="soft">
@@ -123,7 +123,7 @@ const ICONS: Partial<Record<View, string>> = {
             } @else {
               <div class="row spread">
                 <span class="wordmark"><app-icon name="logo" />{{ 'app.title' | translate }}</span>
-                <app-language-choice class="push-end" />
+                <app-language-choice class="push-end" [docs]="false" />
               </div>
             }
             <app-connection-status

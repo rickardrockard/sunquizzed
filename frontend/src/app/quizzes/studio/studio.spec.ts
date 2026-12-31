@@ -540,6 +540,38 @@ describe('The studio', () => {
     await saved(sent);
   });
 
+  it('saves a written question without any listed answer: the host judges all', async () => {
+    const written = {
+      ...stored,
+      design: {
+        rows: [
+          [{ id: 'a1', blocks: [{ id: 't', block: 'text', text: 'What do you think?' }] }],
+          [{ id: 'a2', blocks: [{ id: 'f', block: 'field' }] }],
+        ],
+        asks: [{ id: 'k1', do: 'type', blocks: ['f'], right: { texts: ['Yes'] } }],
+      },
+    };
+    await start('one', [trueFalse], written);
+    // The lists to write from, which the field's settings offer.
+    await until(() => request('GET', '/api/info').flush({ mapVersion: 'v1' }));
+    await answer('GET', '/api/map/v1/countries.json', []);
+    await answer('GET', '/api/map/v1/regions.json', []);
+    const texts = () => textareas().findIndex((area) => area.classList.contains('texts'));
+    await write(texts(), '');
+
+    expect(todo()).toContain(studio.ready);
+    const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+    expect(sent.request.body.design.asks[0].right).toEqual({ texts: [] });
+    await saved(sent);
+  });
+
+  it('says what the delay is, and nothing of what was to come later', async () => {
+    await start('one', [trueFalse], stored);
+
+    expect(page.textContent).toContain(texts.editor.readingTimeHelp);
+    expect(page.textContent).not.toContain('Later in the studio');
+  });
+
   it('says that only the type was not saved when sharing fails', async () => {
     await start('one', [trueFalse], stored);
     expect(share().checked).toBe(false);
@@ -1041,7 +1073,7 @@ describe('Typing and naming in the studio', () => {
     await start('new', [pinType]);
     await begin(texts.questionType[PIN].name);
     await write(0, 'Name the countries of Africa.');
-    const modes = () => [...page.querySelectorAll<HTMLButtonElement>('.mode button')];
+    const modes = () => [...page.querySelectorAll<HTMLButtonElement>('.mode .seg button')];
     modes()[1].click();
     await render();
     expect(todo()).toContain(studio.todo.marks);
@@ -1073,7 +1105,8 @@ describe('Typing and naming in the studio', () => {
   it('writes the answer with a number that may be near, and tries it', async () => {
     await start('new', [writeType]);
     await begin(texts.questionType[WRITE].name);
-    expect(todo()).toContain(studio.todo.texts);
+    // A field alone is enough: the host judges what is written.
+    expect(todo()).toContain(studio.ready);
     await add(studio.addText);
     await write(0, 'How high is it?');
     button(studio.field.number).click();

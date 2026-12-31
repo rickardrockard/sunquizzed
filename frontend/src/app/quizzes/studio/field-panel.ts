@@ -6,16 +6,18 @@ import { ListItem, suggest } from '../../map/suggest';
 import { Icon } from '../../ui/icon';
 import { Field, MAX_FIELD, Model, PARTLY_FROM, askedMaps, blocks, limits, lines } from './model';
 import { Sets } from './sets';
+import { Help } from '../../help/help';
 
 /** A field to type in: what is typed, and what of it is right. */
 @Component({
   selector: 'app-studio-field',
-  imports: [Icon, TranslatePipe],
+  imports: [Help, Icon, TranslatePipe],
   template: `
     @let at = blockId();
     @let field = settings();
     <div class="ask how" role="group" [attr.aria-label]="'studio.field.how' | translate">
       <span class="strong">{{ 'studio.field.how' | translate }}</span>
+      <app-help topic="typing" />
       <span class="seg">
         @for (how of hows; track how) {
           <button type="button" [attr.aria-pressed]="field.how === how" (click)="set('how', how)">
@@ -51,7 +53,10 @@ import { Sets } from './sets';
       </div>
       <div class="pair">
         <div class="field">
-          <label [for]="'full-' + at">{{ 'studio.field.full' | translate }}</label>
+          <span class="labelled">
+            <label [for]="'full-' + at">{{ 'studio.field.full' | translate }}</label>
+            <app-help topic="near" />
+          </span>
           <input
             class="input full"
             [id]="'full-' + at"

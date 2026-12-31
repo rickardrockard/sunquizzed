@@ -62,7 +62,7 @@ export interface FailedRemoval {
           }}</span>
         </h2>
         <button type="button" class="button quiet" (click)="close()">
-          <app-icon name="cross" />{{ 'host.help.close' | translate }}
+          <app-icon name="cross" />{{ 'app.close' | translate }}
         </button>
         <div class="now">
           <span

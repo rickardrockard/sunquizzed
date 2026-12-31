@@ -148,6 +148,15 @@ describe('a link in the studio', () => {
     expect(page.querySelector('app-studio-link progress')).toBeNull();
   });
 
+  it('takes the field away when links have been turned off since, and says why', async () => {
+    await start();
+    await send();
+    await refuse(failed(404, 'not_found'));
+
+    expect(page.querySelector('app-studio-link input')).toBeNull();
+    expect(words()).toContain('Links are turned off.');
+  });
+
   it('offers a piece of what is too long', async () => {
     await start();
     await send();

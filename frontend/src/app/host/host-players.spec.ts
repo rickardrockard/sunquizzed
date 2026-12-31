@@ -22,7 +22,7 @@ import { beingRead, question, untimed } from '../testing/questions';
 /** All the host's English texts: those in the first load, and those that come with the pages. */
 const english = {
   ...en,
-  host: { ...en.host, ...hostTexts.host, help: { ...en.host.help, ...hostTexts.host.help } },
+  host: { ...en.host, ...hostTexts.host },
 };
 const PIN = '482913';
 const REMOVE = `/api/games/${PIN}/players/p2`;
@@ -190,7 +190,7 @@ describe('The players during a game', () => {
     await settle();
     await remove('Bo');
 
-    await press(en.host.help.close);
+    await press(en.app.close);
     await loseConnection('DELETE', REMOVE);
 
     expect(page.querySelector('[role=alert]')!.textContent).toContain(en.errors.noAnswer);
@@ -275,7 +275,7 @@ describe('The players during a game', () => {
     await listed();
     await settle();
     await remove('Bo');
-    await press(en.host.help.close);
+    await press(en.app.close);
     await loseConnection('DELETE', REMOVE);
     expect(page.querySelector('[role=alert]')).not.toBeNull();
 

@@ -24,7 +24,8 @@ const languages = Object.fromEntries(
 );
 // The English texts of pages that are fetched apart lie beside them, so that they are too.
 for (const file of readdirSync(join(root, 'src/app'), { recursive: true })) {
-  if (file.endsWith('.en.json')) {
+  // The help texts are not texts of the interface: see help.test.mjs.
+  if (file.endsWith('.en.json') && !file.endsWith('help.en.json')) {
     const texts = JSON.parse(readFileSync(join(root, 'src/app', file), 'utf8'));
     for (const [key, text] of flatten(texts)) {
       assert.ok(!languages.en.has(key), `${key} is in two English files`);
@@ -308,4 +309,13 @@ test('no template has a text of its own', () => {
     writtenIn('probe', '<p title="Tip">Hello {{ name }} there</p>@if (a) {<b>x</b>}').length,
     3,
   );
+});
+
+// Chosen after the final test of M13: the studio tells the host what to do, a gap in the clues is
+// said plainly, and the big screen, which many read, speaks to none of them.
+test('Swedish keeps the wording that was chosen', () => {
+  const sv = JSON.parse(readFileSync(new URL('../public/i18n/sv.json', import.meta.url), 'utf8'));
+  assert.match(sv.studio.field.textsSay, /Bedöm andra svar/);
+  assert.equal(sv.studio.todo.clueGap, 'Någon ledtråd före den sista visar inget nytt.');
+  assert.equal(sv.game.answersComing, 'Snart går det att svara…');
 });

@@ -59,6 +59,11 @@ export const routes: Routes = [
     data: { title: 'titles.studio' },
     canDeactivate: [(page: StudioPage) => page.canLeave()],
   },
+  {
+    path: 'manual',
+    loadComponent: () => import('./help/manual-page').then((m) => m.ManualPage),
+    data: { title: 'app.manual' },
+  },
   // The pages of one user, fetched like the others: not in the first load.
   {
     path: 'shares',

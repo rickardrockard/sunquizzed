@@ -89,16 +89,9 @@
     },
     "waiting": "The question stays open until everyone has answered, or you end it.",
     "waitingShort": "Waiting for answers",
-    "help": {
-      "open": "Phone won’t connect?",
-      "title": "Phone won’t connect?",
-      "intro": "This applies when you play on the same network.",
-      "sameNetwork": "Check that the phone is on the same Wi-Fi as this computer, not on mobile data.",
-      "permission": "If the phone asks whether the page may reach devices on the local network, say yes.",
-      "otherBrowser": "If the browser says it cannot connect, try another one, for example Chrome.",
-      "address": "Type the address exactly as it is: {{url}}",
-      "addressLocal": "Open this page with the computer’s network address first: a phone cannot use the address it has now."
-    },
-    "nextClue": "Next clue"
+    "nextClue": "Next clue",
+    "phone": "Phone won’t connect?",
+    "phoneAddress": "Type the address exactly as it is: {{url}}",
+    "phoneAddressLocal": "Open this page with the computer’s network address first: a phone cannot use the address it has now."
   }
 }

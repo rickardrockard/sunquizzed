@@ -128,7 +128,7 @@ import { LanguageChoice } from '../ui/language-choice';
           there: they would push it away.
         -->
         @if (!reading) {
-          <app-language-choice />
+          <app-language-choice [docs]="false" />
         }
       </div>
       <div class="bar">
