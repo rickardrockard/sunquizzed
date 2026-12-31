@@ -74,4 +74,4 @@ POST   /api/shares/{id}/run/advance   {"state":"QUESTION_CLOSED","questionNumber
 - **Files** in a share are `media_in_use` until it is deleted.
 - **Deleting an account** deletes its shares. Its runs in those of others keep place and points, without name.
 
-**Limits:** 20 shares per account, `too_many_shares`. 1000 runs per share, `share_full`. From one address 30 starts an hour, `too_many_attempts`. Drafts at most every 5 s. Others: `share_not_found`, `share_closed`.
+**Limits:** 20 shares per account, `too_many_shares`. 1000 runs per share, `share_full`. From one address 30 starts an hour, `too_many_attempts`. Drafts at most every 5 s, three at once as when the page is left. Others: `share_not_found`, `share_closed`.
