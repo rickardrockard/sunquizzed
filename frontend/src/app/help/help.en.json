@@ -70,7 +70,7 @@
       [
         "The link plays the quiz as it was when the link was made. After a change a new link is needed, with a leaderboard of its own.",
         "Everyone who gets the link can play, without an account. The names on the leaderboard are seen by all who have it.",
-        "Free text is judged by the answers in the question, as no host is there.",
+        "Free text is judged by the answers in the question, as no host is there. A quiz with a free text question that lists no answer cannot be shared.",
         "A closed link lets no new players in, but those who have begun can finish."
       ]
     ]
@@ -148,7 +148,7 @@
     "title": "How typed answers are judged",
     "text": [
       [
-        "“free text”: an answer on the list is right at once, whether in capitals or not. Other answers are shown to the host, who decides during the game. Several spellings on the list therefore help.",
+        "“free text”: an answer on the list is right at once, whether in capitals or not. Other answers are shown to the host, who decides during the game; with an empty list, the host decides all of them. Several spellings on the list therefore help.",
         "“a number”: judged by itself, also as nearly right if the question allows it.",
         "“from a list”: the players get suggestions as they type, so spelling does not matter. Nothing needs judging."
       ]
@@ -167,7 +167,7 @@
     "text": [
       "Without parts the whole file is played. A part is a piece of it, from one time to another. The parts play in the order they stand, with a short pause between them.",
       "“Start here” and “End here” take the time where the playing is right now.",
-      "With clues, the parts can come one at a time. Example: the intro gives 5 points, the verse 3 and the chorus 1."
+      "With clues, the parts come one at a time: the first from the start, and each of the others at the next clue. Example: the intro gives 5 points, the verse 3 and the chorus 1."
     ]
   },
   "phone": {
