@@ -22,7 +22,7 @@ A multiplayer quiz game that anyone can host on their own server, and that frien
 
 ## Milestones
 
-Current: M15
+Current: M16
 
 | Id | Milestone | Done when | State |
 |---|---|---|---|
@@ -37,10 +37,10 @@ Current: M15
 | M10 | Easy to host | From finished images on a home server, friends play over the internet | built, waits for a game with friends |
 | M11 | Question studio | A host designs, tries and plays a question made of areas | done 2026-12-30 |
 | M12 | More building blocks | Maps with pins, scales, dragging, typing, and clues for fewer points work in any design | done 2026-12-30 |
-| M13 | One kind of question | Sound and video, also by link, work in any design; older questions are designs | in 1.6.0, user tries it |
+| M13 | One kind of question | Sound and video, also by link, work in any design | in 1.6.0, user tries it |
 | M14 | Play on your own | A user practises a quiz alone, or shares one by a link | in 1.6.0, user tries it |
-| M15 | Help, and Google | The app and a manual explain hard choices; login with Google can be turned on | current: user tries Google |
-| M16 | What the first use showed | Results per question, winners on phones, clear connection errors, practice that answers at once | planned |
+| M15 | Help, and Google | The app and a manual explain hard choices; login with Google can be turned on | in 1.7.0, user tries it |
+| M16 | What the first use showed | Results per question, winners on phones, clear errors, quicker practice | in 1.8.0, user tries it |
 
 Later milestones and ideas (also M8): `docs/backlog.md`.
 
