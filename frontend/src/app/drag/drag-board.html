@@ -71,9 +71,25 @@
         }
         @for (chip of goal.chips; track chip.block.id) {
           @if (chip.done) {
-            <span class="thing right">
+            <span
+              class="thing"
+              [class.right]="chip.told === undefined || (chip.told?.share ?? 0) > 0"
+              [class.wrong]="chip.told?.share === 0"
+            >
               <ng-container *ngTemplateOutlet="face; context: { $implicit: chip }" />
-              <small class="mark"><app-icon name="check" />{{ 'parts.already' | translate }}</small>
+              <small class="mark">
+                @if (chip.told === undefined) {
+                  <app-icon name="check" />{{ 'parts.already' | translate }}
+                } @else if (chip.told === null) {
+                  &nbsp;
+                } @else if (chip.told.share > 0) {
+                  <app-icon name="check" />{{ 'drag.right' | translate }}
+                } @else {
+                  <app-icon name="cross" />{{
+                    'drag.belongs' | translate: { place: placeName(chip.told.place) }
+                  }}
+                }
+              </small>
             </span>
           } @else if (interactive()) {
             <button

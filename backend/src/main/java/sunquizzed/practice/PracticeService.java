@@ -50,9 +50,12 @@ class PracticeService {
 	record Quiz(int version, String title, Result best, List<Question> questions) {
 	}
 
-	/** With {@code result}, or with {@code unruled}: the asks whose typed text is to be ruled on. */
+	/**
+	 * With {@code result}, or with {@code unruled}: the asks whose typed text is to be ruled on. For
+	 * single parts, only {@code solution} and {@code shares} of those, and {@code unruled}.
+	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Checked(JsonNode design, JsonNode solution, Judged result, List<String> unruled) {
+	record Checked(JsonNode design, JsonNode solution, Judged result, List<String> unruled, JsonNode shares) {
 	}
 
 	record Kept(Result latest, Result best, boolean better) {
@@ -111,7 +114,7 @@ class PracticeService {
 	}
 
 	Checked check(Which which, UUID account, Integer version, Integer number, Integer step, JsonNode answer,
-			JsonNode rulings) {
+			JsonNode rulings, boolean part) {
 		require(version, "/version", number, "/number");
 		QuizCopy.Question question = numbered(current(which, account, version), number);
 		var errors = new ArrayList<FieldError>();
@@ -119,10 +122,32 @@ class PracticeService {
 		ValidationFailedException.throwIfAny(errors);
 		Asks asks = types.asks();
 		JsonNode design = question.design();
+		if (part) {
+			return parts(design, given);
+		}
 		JsonNode closed = asks.shown(design, false, true, given.step());
 		JsonNode solution = asks.solution(design, given.texts(), given.rulings());
-		return given.unruled().isEmpty() ? new Checked(closed, solution, judge(question, given), null)
-				: new Checked(closed, solution, null, given.unruled());
+		return given.unruled().isEmpty() ? new Checked(closed, solution, judge(question, given), null, null)
+				: new Checked(closed, solution, null, given.unruled(), null);
+	}
+
+	/** Parts that are judged as they are filled in: nothing of the others is told. */
+	private Checked parts(JsonNode design, Given given) {
+		Asks asks = types.asks();
+		var errors = new ArrayList<FieldError>();
+		if (given.value().isEmpty()) {
+			errors.add(FieldError.required("/answer"));
+		}
+		design.path("asks").forEach(ask -> {
+			String id = ask.path("id").asString();
+			if (given.value().has(id) && (asks.parts(design) < 2 || !asks.judgedByPart(design, ask))) {
+				errors.add(FieldError.invalid("/answer/" + id));
+			}
+		});
+		ValidationFailedException.throwIfAny(errors);
+		Asks.Known known = asks.known(design, given.value(), given.texts(), given.rulings());
+		return new Checked(null, known.solution(), null, given.unruled().isEmpty() ? null : given.unruled(),
+				known.shares());
 	}
 
 	/** @param answers one for each question, null for one without an answer */

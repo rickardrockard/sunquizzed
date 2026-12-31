@@ -4,6 +4,7 @@ import {
   answer,
   button,
   close,
+  http,
   loseConnection,
   open,
   page,
@@ -83,7 +84,8 @@ const result = (right: number) => ({
 
 let skipped = 0;
 const words = () => page.textContent!.replace(/\s+/g, ' ');
-const inputs = () => [...page.querySelectorAll('input')];
+// Without the switch for right or wrong at once.
+const inputs = () => [...page.querySelectorAll<HTMLInputElement>('input:not([type="checkbox"])')];
 /** Time passes, so that what has just appeared takes a press. */
 const later = () => (skipped += GLANCE);
 
@@ -364,5 +366,143 @@ describe('practising a quiz alone', () => {
     // The map asks where its files are.
     request('GET', '/api/info');
     close();
+  });
+
+  describe('right or wrong at once', () => {
+    /** The field is left, or Enter pressed: what is written there is the answer. */
+    const done = async (selector: string) => {
+      page.querySelector(selector)!.dispatchEvent(new Event('change'));
+      await render();
+    };
+    const instant = () => page.querySelector<HTMLInputElement>('.instant input');
+    const field = (id: string) => page.querySelector<HTMLInputElement>(`#field-${id}`)!;
+    const wrong = {
+      solution: { k3: { texts: ['Paris'] } },
+      shares: { k3: 0 },
+    };
+
+    it('is on from the start: tells each part as it is done, and keeps the first answer', async () => {
+      await practising();
+      expect(instant()).toBeNull();
+      await toSecond();
+      expect(instant()!.checked).toBe(true);
+
+      await type('#field-f2', 'London');
+      http.expectNone(`${URL}/check`);
+      await done('#field-f2');
+      const sent = request('POST', `${URL}/check`);
+
+      expect(sent.request.body).toEqual({
+        quizId: 'q1',
+        version: 3,
+        number: 2,
+        step: 1,
+        part: true,
+        answer: { k3: 'London' },
+      });
+      expect(field('f2').readOnly).toBe(true);
+      sent.flush(wrong);
+      await render();
+      expect(words()).toMatch(/Wrong answer ?Right answer: Paris/);
+      expect(field('f1').readOnly).toBe(false);
+      expect(words()).not.toContain('Next question');
+
+      close();
+      await practising();
+      await until(() => expect(inputs()).toHaveLength(2));
+      expect(field('f2').readOnly).toBe(true);
+      expect(words()).toMatch(/Wrong answer ?Right answer: Paris/);
+    });
+
+    it('asks again about a part that did not get through', async () => {
+      await practising();
+      await toSecond();
+      await type('#field-f2', 'London');
+      await done('#field-f2');
+      loseConnection('POST', `${URL}/check`);
+      await render();
+
+      await press('Try again');
+      const sent = request('POST', `${URL}/check`);
+
+      expect(sent.request.body).toMatchObject({ part: true, answer: { k3: 'London' } });
+      sent.flush(wrong);
+      await render();
+      expect(words()).toContain('Right answer: Paris');
+    });
+
+    it('asks whether a typed text that is not listed counts, for that part', async () => {
+      await practising();
+      await toSecond();
+      await type('#field-f1', 'Roma');
+      await done('#field-f1');
+      const unjudged = { solution: { k2: { texts: ['Rom'] } }, shares: {} };
+      await answer('POST', `${URL}/check`, { ...unjudged, unruled: ['k2'] });
+      expect(words()).toContain('You wrote “Roma”. Should it count as right?');
+
+      later();
+      button('Yes, it is right').click();
+      await render();
+      const sent = request('POST', `${URL}/check`);
+
+      expect(sent.request.body).toMatchObject({ part: true, rulings: { k2: true } });
+      sent.flush({ ...unjudged, shares: { k2: 1 } });
+      await render();
+      expect(words()).not.toContain('Should it count');
+      expect(words()).toContain('Correct');
+    });
+
+    it('can be turned off, which the browser remembers', async () => {
+      await practising();
+      await toSecond();
+      instant()!.click();
+      await render();
+
+      await type('#field-f1', 'Rom');
+      await done('#field-f1');
+
+      http.expectNone(`${URL}/check`);
+      expect(field('f1').readOnly).toBe(false);
+      close();
+      await practising();
+      await until(() => expect(inputs()).toHaveLength(2));
+      expect(instant()!.checked).toBe(false);
+    });
+
+    it('says where a thing sorted wrong belongs, and keeps it there', async () => {
+      const sorting = {
+        ...quiz,
+        questions: [
+          {
+            design: {
+              rows: [
+                [options('a1', 'Whale', 'Owl')],
+                [options('mammals', 'Mammals'), options('birds', 'Birds')],
+              ],
+              asks: [{ id: 'k1', do: 'drag', blocks: ['whale', 'owl'], to: ['mammals', 'birds'] }],
+            },
+            timing: 'none',
+            maxPoints: 1,
+          },
+        ],
+      };
+      signedIn({ kind: 'user', username: 'asa' });
+      await open('/quizzes/q1/practice');
+      await until(() => request('GET', QUIZ).flush(sorting));
+      await until(() => expect(page.querySelector('app-drag-board')).not.toBeNull());
+      later();
+
+      await press('Whale');
+      page.querySelectorAll<HTMLButtonElement>('button.aim')[1].click();
+      await render();
+      await answer('POST', `${URL}/check`, {
+        solution: { k1: { whale: 'mammals' } },
+        shares: { k1: { whale: 0 } },
+      });
+
+      expect(words()).toContain('Wrong: it belongs in Mammals');
+      expect(page.querySelector('[data-drop="birds"] button[data-thing]')).toBeNull();
+      expect(instant()).not.toBeNull();
+    });
   });
 });

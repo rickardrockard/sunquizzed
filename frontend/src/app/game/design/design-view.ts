@@ -39,6 +39,7 @@ import {
   DesignSolution,
   FixedParts,
   fixedOf,
+  JudgedParts,
   Scored,
   TypedRight,
 } from './design';
@@ -141,6 +142,7 @@ export { Drafts } from './drafts';
               [solution]="board.solution"
               [shares]="board.shares"
               [fixed]="board.fixed"
+              [judged]="board.judged"
               [maxPoints]="maxPoints() ?? 1"
               [minus]="design().minus ?? {}"
               [counts]="counts()?.[board.ask.id]"
@@ -275,6 +277,9 @@ export { Drafts } from './drafts';
                             [total]="total()"
                             [nameOf]="nameOf()"
                             [fixed]="map.fixedMarks"
+                            [instant]="instant()"
+                            [shares]="map.shares"
+                            [told]="map.told"
                             (take)="take(ask, $event)"
                             (next)="next(ask)"
                             (back)="back()"
@@ -291,12 +296,15 @@ export { Drafts } from './drafts';
                         [items]="field.items"
                         [failed]="!!failed()[field.ask.id]"
                         (retry)="again()"
-                        [locked]="locked() || sent()"
+                        [locked]="locked() || sent() || field.held"
                         [right]="field.right"
                         [pending]="pending()"
                         [given]="field.given"
                         [number]="field.number"
                         [fixed]="field.fixed"
+                        [instant]="instant()"
+                        [verdict]="field.verdict"
+                        (finished)="written.emit(field.ask.id)"
                         [texts]="context().texts"
                         [pictures]="context().pictures"
                         (typed)="type(field.ask, $event)"
@@ -405,9 +413,16 @@ export class DesignView {
   readonly autoplay = input(false);
   /** Filled in from the start: shown as done, and cannot be changed. */
   readonly fixed = input<FixedParts>({});
+  /** Right or wrong is told part by part while open, see ADR 0034. */
+  readonly instant = input(false);
+  /** The parts that were answered, which cannot be changed, and what is told of them. */
+  readonly answered = input<FixedParts>({});
+  readonly judged = input<JudgedParts>();
   /** Also show empty blocks, as dashed boxes. */
   readonly ghosts = input(false);
 
+  /** The ask whose written answer is done. */
+  readonly written = output<string>();
   /** The whole answer as it is after a press; without a button, send it at once. */
   readonly choose = output<DesignAnswer>();
   /** Enter asks to send: the question is one written part, and nothing else. */
@@ -458,6 +473,16 @@ export class DesignView {
     )?.id;
   });
 
+  /** What cannot be changed: right from before, or answered. */
+  private readonly held = computed(() => {
+    const held: FixedParts = { ...this.fixed() };
+    for (const [ask, parts] of Object.entries(this.answered())) {
+      const before = held[ask];
+      held[ask] = parts === true || before === true ? true : [...(before ?? []), ...parts];
+    }
+    return held;
+  });
+
   private readonly namers = viewChildren(DesignNamer);
   private readonly changes = inject(ChangeDetectorRef);
   private readonly maps = inject(MapData);
@@ -475,6 +500,8 @@ export class DesignView {
     const counts = this.counts();
     const lists = this.lists();
     const fixed = this.fixed();
+    const held = this.held();
+    const judged = this.judged();
     const typed = asks.filter((ask) => ask.do === 'type');
     let letters = 0;
     // What is placed on a scale is shown by the scale, wherever it stands in the design.
@@ -496,21 +523,21 @@ export class DesignView {
           // A map is answered on itself, and a field is typed in; all else is a card to press.
           const ask = kind === 'map' || kind === 'field' || kind === 'scale' ? undefined : answered;
           const chosen = !!ask && !!(answer?.[ask.id] as string[] | undefined)?.includes(block.id);
+          const told = ask && (solution ?? judged?.solution)?.[ask.id];
           const right =
-            ask && solution
-              ? !!(solution[ask.id] as string[] | undefined)?.includes(block.id)
-              : null;
+            ask && (solution || told) ? !!(told as string[] | undefined)?.includes(block.id) : null;
           const count = ask && counts ? (counts[ask.id]?.[block.id] ?? 0) : null;
-          const whole = !!answered && fixed[answered.id] === true;
+          const whole = !!answered && held[answered.id] === true;
+          const before = !!answered && fixed[answered.id] === true;
           return {
             block,
             ask,
             fixed: !!ask && whole,
-            done: !!ask && whole && chosen && !solution,
+            done: !!ask && before && chosen && !solution,
             chosen,
             right,
             count,
-            badge: right || count !== null || (chosen && (this.sent() || !!solution)),
+            badge: right || count !== null || (chosen && (this.sent() || !!told || !!solution)),
             // A clue that is to come: its room, and when.
             kind: block.hidden && block.step ? ('soon' as const) : kind,
             map: kind === 'map' && block.view ? this.mapOf(block, answered) : null,
@@ -523,7 +550,14 @@ export class DesignView {
                     right: (solution?.[answered.id] as TypedRight | undefined) ?? null,
                     given: this.given()?.[answered.id],
                     number: typed.length > 1 ? typed.indexOf(answered) + 1 : 0,
-                    fixed: whole && !solution,
+                    fixed: before && !solution,
+                    held: whole,
+                    verdict: judged?.solution[answered.id]
+                      ? {
+                          right: judged.solution[answered.id] as TypedRight,
+                          share: (judged.shares[answered.id] as number | undefined) ?? null,
+                        }
+                      : null,
                   }
                 : null,
             scale: kind === 'scale' ? this.scaleOf(block, places) : null,
@@ -656,7 +690,8 @@ export class DesignView {
       board: {
         ...board,
         value: (this.answer()?.[id] as Placing | undefined) ?? {},
-        fixed: fixedOf(this.fixed(), board.ask),
+        fixed: fixedOf(this.held(), board.ask),
+        judged: this.judgedThings(board.ask),
         // While the question is read, the things are not there yet.
         locked: this.locked() || this.sent() || board.things.some((block) => block.hidden),
         solution,
@@ -667,6 +702,18 @@ export class DesignView {
       lines: 0,
       grow: big ? 4 + Math.ceil(board.goals.length / 4) * 2 : null,
     };
+  }
+
+  /** The things that were answered now: where each belongs, or null while that is asked for. */
+  private judgedThings({ id }: Ask): Record<string, { place: string; share: number } | null> {
+    const solution = this.judged()?.solution[id] as Placing | undefined;
+    const shares = this.judged()?.shares[id] as Record<string, number> | undefined;
+    return Object.fromEntries(
+      fixedOf(this.answered(), { id, blocks: [] } as unknown as Ask, []).map((thing) => [
+        thing,
+        solution?.[thing] ? { place: solution[thing], share: shares?.[thing] ?? 0 } : null,
+      ]),
+    );
   }
 
   /** How right each thing of a board is, where the result says. */
@@ -768,7 +815,10 @@ export class DesignView {
     const naming = ask?.do === 'name' ? ask : null;
     const done = !!ask && !naming && this.fixed()[ask.id] === true && !solution;
     const open = !!ask && !done && !stage && !solution && !this.sent() && !this.locked();
-    const fixedMarks = naming ? fixedOf(this.fixed(), naming, (block.marks ?? []).map(markId)) : [];
+    const ids = (block.marks ?? []).map(markId);
+    const shares = naming && (this.judged()?.shares[naming.id] as Record<string, number>);
+    const told = naming && (this.judged()?.solution[naming.id] as Record<string, string>);
+    const fixedMarks = naming ? fixedOf(this.fixed(), naming, ids) : [];
     const selected = this.selected();
     const focus = naming && selected?.ask === naming.id ? selected.mark : null;
     return {
@@ -777,6 +827,8 @@ export class DesignView {
       focus,
       done,
       fixedMarks,
+      shares: shares || {},
+      told: told || {},
       looks: naming
         ? looksOf(block.marks ?? [], {
             named: this.named(naming),
@@ -786,6 +838,8 @@ export class DesignView {
             counts: this.counts()?.[naming.id],
             total: this.total(),
             fixed: fixedMarks,
+            shares: shares || undefined,
+            told: told || undefined,
           })
         : {},
       block: {
@@ -945,7 +999,7 @@ export class DesignView {
   }
 
   private act(ask: Ask, value: AnswerValue | null): void {
-    if (!this.locked() && !this.sent() && this.fixed()[ask.id] !== true) {
+    if (!this.locked() && !this.sent() && this.held()[ask.id] !== true) {
       this.choose.emit(ACTS[ask.do](ask, this.answer(), value));
     }
   }
@@ -959,7 +1013,7 @@ export class DesignView {
   }
 
   protected select(ask: Ask, mark: string | null): void {
-    if (mark && fixedOf(this.fixed(), ask, [mark]).includes(mark)) {
+    if (mark && fixedOf(this.held(), ask, [mark]).includes(mark)) {
       return;
     }
     if (mark) {
@@ -1004,7 +1058,7 @@ export class DesignView {
     const { west, east, south, north } = map.view!;
     const mark = nextMark(
       (map.marks ?? []).filter(
-        (mark) => !fixedOf(this.fixed(), ask, [markId(mark)]).includes(markId(mark)),
+        (mark) => !fixedOf(this.held(), ask, [markId(mark)]).includes(markId(mark)),
       ),
       this.named(ask),
       this.lastNamed,
@@ -1019,7 +1073,7 @@ export class DesignView {
   }
 
   protected press(ask: Ask, block: DesignBlock): void {
-    if (!this.locked() && !block.hidden && full(block) && this.fixed()[ask.id] !== true) {
+    if (!this.locked() && !block.hidden && full(block) && this.held()[ask.id] !== true) {
       this.choose.emit(ACTS[ask.do](ask, this.answer(), block.id));
     }
   }

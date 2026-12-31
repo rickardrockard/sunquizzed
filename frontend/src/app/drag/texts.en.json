@@ -1,5 +1,6 @@
 {
   "drag": {
+    "belongs": "Wrong: it belongs in {{place}}",
     "how": "Drag a thing to its place, or press the thing and then the place.",
     "things": "Things to place",
     "put": "Put in {{place}}",

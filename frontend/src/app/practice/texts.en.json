@@ -1,5 +1,6 @@
 {
   "practice": {
+    "instant": "Show right or wrong at once",
     "open": "Practise",
     "openNamed": "Practise “{{title}}”",
     "listBest": "Best: {{right}} of {{parts}} right",

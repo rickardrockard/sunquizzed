@@ -19,7 +19,7 @@ import tools.jackson.databind.JsonNode;
 class PracticeController {
 
 	record CheckRequest(String quizId, String readyId, String language, Boolean smallIslands, Integer version,
-			Integer number, Integer step, JsonNode answer, JsonNode rulings) {
+			Integer number, Integer step, JsonNode answer, JsonNode rulings, Boolean part) {
 	}
 
 	record Entry(Integer step, JsonNode answer, JsonNode rulings) {
@@ -61,7 +61,7 @@ class PracticeController {
 	PracticeService.Checked check(@RequestBody CheckRequest request) {
 		return service.check(Which.of(request.quizId(), request.readyId(), request.language(), request.smallIslands()),
 				accounts.current(), request.version(), request.number(), request.step(), request.answer(),
-				request.rulings());
+				request.rulings(), Boolean.TRUE.equals(request.part()));
 	}
 
 	@PostMapping("/results")

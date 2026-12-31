@@ -306,6 +306,44 @@ class PracticeApiTest extends AccountTest {
 				"malformed_request");
 	}
 
+	private static HttpResponse<String> part(Browser browser, String quiz, int version, int number, String more) {
+		return check(browser, quiz, version, number, ",\"part\":true" + more);
+	}
+
+	@Test
+	void onePartIsJudgedWithNoWordAboutTheOthers() {
+		String sort = DRAG;
+		String quiz = quiz(NAME, sort, THREE_FIELDS);
+
+		var named = json(part(anna, quiz, 4, 1, ",\"answer\":{\"k1\":{\"NO\":\"FI\"}}"), 200);
+
+		assertThat(named).isEqualTo(JSON.readTree("{\"solution\":{\"k1\":{\"NO\":\"NO\"}},\"shares\":{\"k1\":{\"NO\":0.0}}}"));
+		var right = json(part(anna, quiz, 4, 1, ",\"answer\":{\"k1\":{\"SE\":\"SE\"}}"), 200);
+		assertThat(right.at("/shares/k1/SE").asDouble()).isEqualTo(1);
+
+		var sorted = json(part(anna, quiz, 4, 2, ",\"answer\":{\"k1\":{\"b1\":\"a3\"}}"), 200);
+
+		assertThat(sorted.path("solution").toString()).isEqualTo("{\"k1\":{\"b1\":\"a2\"}}");
+		assertThat(sorted.at("/shares/k1/b1").asDouble()).isZero();
+
+		var typed = json(part(anna, quiz, 4, 3, ",\"answer\":{\"k1\":\"Olso\"}"), 200);
+
+		assertThat(typed.path("unruled").toString()).isEqualTo("[\"k1\"]");
+		assertThat(typed.path("shares").toString()).isEqualTo("{}");
+		assertThat(typed.path("solution").propertyNames()).containsExactly("k1");
+		assertThat(json(part(anna, quiz, 4, 3, ",\"answer\":{\"k1\":\"Olso\"},\"rulings\":{\"k1\":true}"), 200)
+				.at("/shares/k1").asDouble()).isEqualTo(1);
+		assertFault(part(anna, quiz, 4, 1, ""), "/answer", "required");
+	}
+
+	@Test
+	void partsThatDependOnEachOtherAreNotJudgedOneByOne() {
+		String quiz = quiz(PLACE_ORDER, WHICH_PLANETS);
+
+		assertFault(part(anna, quiz, 3, 1, ",\"answer\":{\"k1\":{\"t1\":1950}}"), "/answer/k1", "invalid");
+		assertFault(part(anna, quiz, 3, 2, ",\"answer\":{\"k1\":[\"b1\"]}"), "/answer/k1", "invalid");
+	}
+
 	private static void assertFault(HttpResponse<String> response, String pointer, String code) {
 		var problem = json(response, 400);
 		assertThat(problem.path("code").asString()).isEqualTo("validation_failed");

@@ -10,6 +10,26 @@ export function marksOf(design: Design, ask: Ask) {
   return map?.marks ?? [];
 }
 
+/**
+ * The asks whose parts can each be told right or wrong as they are filled in (ADR 0034): not where
+ * the parts depend on each other, nor where one is moved about before it is done.
+ */
+export function judgedByPart(design: Design): Ask[] {
+  const areas = new Set(design.rows.flat().map((area) => area.id));
+  return design.asks.filter(
+    (ask) =>
+      ask.do === 'type' ||
+      ask.do === 'name' ||
+      (ask.do === 'click' && ask.pick !== 'many') ||
+      (ask.do === 'drag' && !!ask.to?.some((id) => areas.has(id))),
+  );
+}
+
+/** A plain or a number field, whose answer is done with Enter or by leaving it. */
+export function isWritten(design: Design, ask: Ask): boolean {
+  return ask.do === 'type' && !blocksOf(design).find((block) => block.id === ask.blocks[0])?.list;
+}
+
 /** How many parts a question has, and how many of them are filled in. */
 export function partsOf(design: Design, answer: DesignAnswer | null | undefined) {
   let count = 0;
