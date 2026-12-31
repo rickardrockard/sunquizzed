@@ -2,7 +2,6 @@ package sunquizzed.account;
 
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
-import java.time.Instant;
 import static org.springframework.http.HttpMethod.DELETE;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.PATCH;
@@ -439,7 +438,7 @@ class SecurityConfiguration {
 			var browser = ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest();
 			boolean refused;
 			try {
-				refused = afterReset.refuses(token.getSubject(), (Instant) browser.getAttribute(LoginRequests.LINKED_AT));
+				refused = afterReset.refuses(token.getSubject(), (LoginRequests.Linking) browser.getAttribute(LoginRequests.LINKING));
 			}
 			catch (RuntimeException failure) {
 				// No login without knowing.

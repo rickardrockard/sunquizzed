@@ -37,15 +37,15 @@ class GoogleAfterReset {
 	 * once, as the two cannot be told apart. While Google is off nobody came in by it, and the link is
 	 * only removed.
 	 *
-	 * @param linkedAt when the user pressed "Koppla Google", if this login is the return from that,
-	 *     and Keycloak says that it linked; otherwise null
+	 * @param linking who pressed "Koppla Google" and when, if this login is the return from that,
+	 *     and Keycloak says that it linked; otherwise null. It counts only for that same user
 	 */
-	boolean refuses(String subject, Instant linkedAt) {
+	boolean refuses(String subject, LoginRequests.Linking linking) {
 		Instant reset = repository.resetAt(subject).orElse(null);
 		if (reset == null || !keycloak.hasLink(subject, Google.PROVIDER)) {
 			return false;
 		}
-		if (linkedAt != null && linkedAt.isAfter(reset)) {
+		if (linking != null && linking.subject().equals(subject) && linking.at().isAfter(reset)) {
 			repository.forgetReset(subject, reset);
 			return false;
 		}

@@ -56,10 +56,14 @@ class LoginRequests implements AuthorizationRequestRepository<OAuth2Authorizatio
 	/** Where the request attribute holds the page to return to. */
 	static final String RETURN_TO = LoginRequests.class.getName() + ".returnTo";
 
-	/** An attribute of a login: that the user pressed "Koppla Google" to start it. */
+	/** An attribute of a login: who pressed "Koppla Google" to start it. */
 	static final String CONNECT = LoginRequests.class.getName() + ".connect";
-	/** Where the request attribute holds when that was, if the return says that Google was linked. */
-	static final String LINKED_AT = LoginRequests.class.getName() + ".linkedAt";
+	/** The request attribute that holds the {@link Linking}, if the return says that Google was linked. */
+	static final String LINKING = LoginRequests.class.getName() + ".linking";
+
+	/** Who pressed "Koppla Google", and when. */
+	record Linking(String subject, Instant at) {
+	}
 
 	/** How many requests may wait for another one at once, far below the server's threads. */
 	private static final int MAX_WAITERS = 50;
@@ -201,9 +205,9 @@ class LoginRequests implements AuthorizationRequestRepository<OAuth2Authorizatio
 			return null;
 		}
 		request.setAttribute(RETURN_TO, entry.returnTo());
-		if (Boolean.TRUE.equals(entry.request().getAttribute(CONNECT))
+		if (entry.request().getAttribute(CONNECT) instanceof String subject
 				&& "success".equals(request.getParameter("kc_action_status"))) {
-			request.setAttribute(LINKED_AT, entry.until().minus(AGE));
+			request.setAttribute(LINKING, new Linking(subject, entry.until().minus(AGE)));
 		}
 		return entry.request();
 	}

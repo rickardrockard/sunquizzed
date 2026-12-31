@@ -178,6 +178,19 @@ class GoogleTest extends AdminTest {
 	}
 
 	@Test
+	void aLinkingCountsOnlyForTheUserWhoBeganIt() {
+		User user = browser().logIn("g-owner");
+		newPassword(user);
+		keycloak.links.put(user.subject(), Set.of("google"));
+		var browser = browser();
+		browser.logIn("g-other");
+		Started connect = browser.startLogin(LOGIN + "?connect=google");
+
+		assertThat(returnOf(browser, connect, user, "&kc_action_status=success")).isEqualTo(RELINK);
+		assertThat(keycloak.links).isEmpty();
+	}
+
+	@Test
 	void myAccountRemovesALinkThatDoesNotCount() {
 		var browser = browser();
 		User user = browser.logIn("g-read");

@@ -46,9 +46,14 @@ class LoginResolver implements OAuth2AuthorizationRequestResolver {
 			return null;
 		}
 		String language = request.getParameter("language");
-		boolean connect = google && Google.PROVIDER.equals(request.getParameter("connect")) && isOwnPress(request);
+		AccountUser presser = google && Google.PROVIDER.equals(request.getParameter("connect")) ? ownPress(request) : null;
+		boolean connect = presser != null;
 		return OAuth2AuthorizationRequest.from(login)
-				.attributes(attributes -> attributes.put(LoginRequests.CONNECT, connect))
+				.attributes(attributes -> {
+					if (connect) {
+						attributes.put(LoginRequests.CONNECT, presser.getName());
+					}
+				})
 				.additionalParameters(parameters -> {
 					// Set.of does not take a question about null.
 					if (language != null && LANGUAGES.contains(language)) {
@@ -86,12 +91,12 @@ class LoginResolver implements OAuth2AuthorizationRequestResolver {
 	}
 
 	/**
-	 * Whether a logged-in user pressed this on a page of the app. A link from elsewhere, in a mail
+	 * The logged-in user who pressed this on a page of the app, or null. A link from elsewhere, in a mail
 	 * or on another site, is an ordinary login: nobody is asked to link anything by it. Browsers say
 	 * where a request comes from on https, which Google needs.
 	 */
-	private static boolean isOwnPress(HttpServletRequest request) {
+	private static AccountUser ownPress(HttpServletRequest request) {
 		String from = request.getHeader("Sec-Fetch-Site");
-		return (from == null || from.equals("same-origin")) && SecurityConfiguration.loggedInUser(request) != null;
+		return from == null || from.equals("same-origin") ? SecurityConfiguration.loggedInUser(request) : null;
 	}
 }
