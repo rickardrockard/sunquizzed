@@ -31,6 +31,8 @@ class Game {
 	/** In the order that they are played. */
 	final List<LiveQuestion> questions;
 	final Participant host;
+	/** See {@link GameSizes}. Set before the game can be found, and never changed. */
+	long size;
 	/** The players in the game, by their id, in the order that they joined. */
 	final Map<UUID, Player> players = new LinkedHashMap<>();
 	/**

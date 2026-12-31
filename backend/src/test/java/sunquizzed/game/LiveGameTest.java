@@ -364,6 +364,24 @@ class LiveGameTest extends LiveTest {
 	}
 
 	@Test
+	void aClosedConnectionIsNotHeldOpenForTheClient() throws Exception {
+		try (var socket = new java.net.Socket("localhost", port())) {
+			socket.getOutputStream()
+					.write(("GET /api/live HTTP/1.1\r\nHost: localhost:" + port() + "\r\nUpgrade: websocket\r\n"
+							+ "Connection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
+							+ "Sec-WebSocket-Version: 13\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+			var received = socket.getInputStream();
+			assertThat(received.read()).isEqualTo('H');
+			Thread.sleep(500);
+			clock.advance(SilentConnections.TIME_TO_SHOW_TOKEN);
+
+			// The client answers nothing, and the connection ends all the same.
+			socket.setSoTimeout(15_000);
+			received.readAllBytes();
+		}
+	}
+
+	@Test
 	void clientsThatDoNotReadDoNotHoldUpOtherGames() throws Exception {
 		// More of them than Spring's own pool for outgoing messages has threads.
 		int count = 2 * Runtime.getRuntime().availableProcessors() + 4;
@@ -372,7 +390,7 @@ class LiveGameTest extends LiveTest {
 		for (int i = 0; i < count; i += GameService.MAX_CONNECTIONS_PER_TOKEN) {
 			OpenGame game = openGame();
 			for (int j = 0; j < GameService.MAX_PLAYERS; j++) {
-				games.join(game.pin(), UUID.randomUUID(), "a player named %05d".formatted(j), "test");
+				games.join(game.pin(), UUID.randomUUID(), "a player named %05d".formatted(j), "test " + j);
 			}
 			big.add(game);
 		}
@@ -387,7 +405,7 @@ class LiveGameTest extends LiveTest {
 				for (int i = 0; i < 200; i++) {
 					UUID last = List.copyOf(playerIds(game)).getLast();
 					games.removePlayer(open.pin(), open.host(), last);
-					games.join(open.pin(), UUID.randomUUID(), "a new player %05d".formatted(i), "test");
+					games.join(open.pin(), UUID.randomUUID(), "a new player %05d".formatted(i), "test " + i);
 				}
 			}
 			Thread.sleep(1000);
@@ -437,7 +455,7 @@ class LiveGameTest extends LiveTest {
 			for (int i = 0; i < 10; i++) {
 				UUID oldest = playerIds(live).iterator().next();
 				games.removePlayer(game.pin(), game.host(), oldest);
-				games.join(game.pin(), UUID.randomUUID(), "new %d %d".formatted(batch, i), "test");
+				games.join(game.pin(), UUID.randomUUID(), "new %d %d".formatted(batch, i), "test " + batch);
 			}
 			for (int i = 0; i < 20; i++) {
 				int revision = host.state().path("revision").asInt();

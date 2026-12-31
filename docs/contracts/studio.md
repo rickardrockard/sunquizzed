@@ -75,7 +75,7 @@ The id of a marked area remains, as a browser needs it to draw; one who looks in
 
 ## Several parts
 
-A question has a **part** for each thing that is judged by itself: a `click`, `pin` or `type` is one part, `name` has one for each mark, `place` and `drag` one for each block. At most 250 in all.
+A question has a **part** for each thing that is judged by itself: a `click`, `pin` or `type` is one part, `name` has one for each mark, `place` and `drag` one for each block. At most 250 in all. Its maps have at most 500 marks in all.
 
 **With one part** all is as before: `maxPoints`, share and speed.
 
@@ -126,6 +126,7 @@ Numbers are within ±10^12 with at most 6 decimals. `unit` is 1-20 characters. I
 `{"id":"k1","do":"name","blocks":["m1"]}`: the player names each mark on the map. It has no `right`, in a type neither: the marks are right.
 
 - A mark that is a place must have `"place":"p1159151573"`, an id in `places.json`, beside `lat`, `lon` and `name`.
+- While the question is open, the state has a stand-in, `m<index>`, as `place`; `answer` and drafts are keyed by it, and the id itself is accepted too.
 - The list to choose from is all countries, all regions of the countries that marked regions are in, and all places, for each of the three that is marked.
 - **`answer`**: `{"k1":{"BF":"BF","ML":"NE"}}`: by the mark's id, the id chosen. **`counts`**: `{"k1":{"BF":17}}`: how many were right. **`solution`**: `{"k1":["BF","ML"]}`.
 

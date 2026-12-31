@@ -15,6 +15,8 @@ services:
   backend:
     environment:
       METUBE_ADDRESS: metube:8081
+      # All the tests join from one address.
+      JOINS_PER_MINUTE: 100000
   e2e:
     environment:
       METUBE_STANDIN: "1"

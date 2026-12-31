@@ -183,4 +183,34 @@ class NameDesignTest {
 					.contains("'" + layout.design() + "'", "'" + layout.key() + "'");
 		}
 	}
+
+	@Test
+	void whileOpenAPlaceIsNotNamedByItsIdAndIsAnsweredByTheNameItHas() {
+		var design = json(MARKS);
+
+		var shown = asks.shown(design, false, false, 1);
+		var marks = shown.at("/rows/0/0/blocks/0/marks");
+		assertThat(marks.get(2).path("place").asString()).isEqualTo("m2");
+		assertThat(marks.get(2).path("lat").asDouble()).isEqualTo(59.33);
+		assertThat(shown.toString()).doesNotContain("p1159151573", "Town");
+		// Closed, all is told.
+		assertThat(asks.shown(design, false, true, 1).at("/rows/0/0/blocks/0/marks/2/place").asString())
+				.isEqualTo("p1159151573");
+
+		var kept = asks.checkAnswer(design, json("{\"k1\":{\"m2\":\"p1159151573\",\"BF\":\"ML\"}}"), errors);
+		assertThat(errors).isEmpty();
+		assertThat(kept).isEqualTo(json("{\"k1\":{\"BF\":\"ML\",\"p1159151573\":\"p1159151573\"}}"));
+		assertThat(asks.shownAnswer(design, kept))
+				.isEqualTo(json("{\"k1\":{\"BF\":\"ML\",\"m2\":\"p1159151573\"}}"));
+		assertThat(asks.shares(design, kept, java.util.Map.of()).at("/k1/p1159151573").asDouble()).isEqualTo(1);
+	}
+
+	@Test
+	void aPlaceIsAnsweredOnce() {
+		asks.checkAnswer(json(MARKS), json("{\"k1\":{\"m2\":\"p1159151573\",\"p1159151573\":\"p1159151573\"}}"),
+				errors);
+
+		assertThat(errors).extracting(FieldError::pointer, FieldError::code)
+				.containsExactly(tuple("/answer/k1/m2", "duplicate"));
+	}
 }

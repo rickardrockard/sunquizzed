@@ -38,8 +38,11 @@ class GameServiceTest {
 	private final GameService games = new GameService(store, publisher, throttle, clock,
 			TestQuestionTypes.create(), finished -> { });
 
+	private int addresses;
+
 	private String join(Game game, String nickname) {
-		return games.join(game.pin, UUID.randomUUID(), nickname, "10.0.0.1");
+		// An address of its own, as each address may only make so many players a minute.
+		return games.join(game.pin, UUID.randomUUID(), nickname, "10.0.0." + addresses++);
 	}
 
 	private Player player(String token) {
@@ -58,7 +61,9 @@ class GameServiceTest {
 		UUID anna = UUID.randomUUID();
 		games.join(game.pin, UUID.randomUUID(), "Anna", "a", anna);
 		for (int i = 2; i < GameService.MAX_JOINS; i++) {
-			games.removePlayer(game.pin, game.host.token, player(join(game, "comes and goes")).id);
+			String token = join(game, "comes and goes");
+			games.connect("session " + i, token);
+			games.removePlayer(game.pin, game.host.token, player(token).id);
 		}
 		assertThat(game.players).hasSize(2);
 

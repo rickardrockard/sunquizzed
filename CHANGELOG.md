@@ -10,7 +10,6 @@ What someone who runs the app should know, and what to do at an upgrade. The upg
 - Every question is now of one kind, made in the studio. Older questions and results are converted.
 - Pairs give points for each right pair, without a bonus for speed. The most that an old question of pairs gives is divided by its number of pairs.
 - The answers "True" and "False" of older questions become the Swedish texts "Sant" and "Falskt", for every player.
-- A video may now be 50 MB. **If you have a proxy in front of the app, raise its limit for a request to 60 MB** (nginx: `client_max_body_size 60m;`). Until then it refuses files over 20 MB.
 
 ## 1.5.1
 
@@ -21,6 +20,18 @@ Safer defaults:
 - Authenticator apps and security keys can no longer be added to an account.
 - A role of your PostgreSQL that has nothing to do with the app can no longer connect to its databases.
 - With Docker Compose, an `http` `PUBLIC_URL` that is not an address of this computer or a home network now needs passwords of your own too, as an `https` one does.
+
+Limits for size and connections:
+
+- A question has a largest size, 128 kB, and a quiz 2 MB, far above what quizzes usually need. A larger one that is stored already can be read, made smaller and deleted, but not played.
+- The games that run at the same time have a largest size together.
+- A player whose phone has not connected within 30 seconds gives the place back and can join again. One address can add 240 new players a minute, which a school class is well within.
+- Invisible characters are taken out of nicknames.
+
+Also:
+
+- A video may now be 50 MB. **If you have a proxy in front of the app, raise its limit for a request to 60 MB** (nginx: `client_max_body_size 60m;`). Until then it refuses larger files than its limit.
+- In the studio, what is dragged in the preview of the phone stays where it is dropped, and pairs and sorting are explained better.
 
 **Docker Compose:** upgrade as usual.
 

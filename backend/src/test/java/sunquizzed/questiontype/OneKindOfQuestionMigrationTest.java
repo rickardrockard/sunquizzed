@@ -255,10 +255,10 @@ class OneKindOfQuestionMigrationTest {
 					contentValues(type, "Capitals?"), type.values(), type.right());
 			question(db, i + 1, type.typeId(), values);
 		}
-		// Longer than a later limit allows.
+		// Larger than the limit of a question, which came after it was stored.
 		question(db, types.size() + 1, BUILT_IN.getFirst().typeId(),
 				"{\"content\":[{\"text\":\"%s\"}],\"input\":%s,\"scoring\":{\"correct\":[\"a\"]}}"
-						.formatted("?".repeat(20_000), CHOICE_VALUES));
+						.formatted("?".repeat(200_000), CHOICE_VALUES));
 
 		var played = new ArrayList<String>();
 		types.forEach(type -> played.add(merged(type)));
@@ -378,7 +378,7 @@ class OneKindOfQuestionMigrationTest {
 			// A third of the points for each of three pairs.
 			assertThat(points.get(i)).isEqualTo(type.input().contains("pairing") ? "333" : "1000");
 		}
-		assertThat(JSON.readTree(designs.getLast()).at("/rows/0/0/blocks/0/text").asString()).hasSize(20_000);
+		assertThat(JSON.readTree(designs.getLast()).at("/rows/0/0/blocks/0/text").asString()).hasSize(200_000);
 		assertThat(db.one("SELECT concat_ws(' ', count(*), min(format), min(reading_time_seconds)) FROM question"))
 				.isEqualTo("13 2 3");
 	}

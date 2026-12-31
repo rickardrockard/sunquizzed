@@ -1,5 +1,6 @@
 package sunquizzed.questiontype;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -26,6 +27,8 @@ import sunquizzed.error.ValidationFailedException;
 class HostTypes {
 
 	static final int MAX_NAME_LENGTH = 60;
+	/** The largest layout of a type, as large as the largest question. */
+	static final int MAX_TYPE_BYTES = 128 * 1024;
 	/** Types that one account may have, hidden ones too (ADR 0020). */
 	static final int MAX_TYPES_PER_ACCOUNT = 50;
 
@@ -62,6 +65,9 @@ class HostTypes {
 		TextChecks.check(request.name(), "/name", MAX_NAME_LENGTH, errors);
 		QuestionTypeRepository.Content content = contentOf(request, errors);
 		ValidationFailedException.throwIfAny(errors);
+		if (content.design().getBytes(StandardCharsets.UTF_8).length > MAX_TYPE_BYTES) {
+			throw new ApiException(ErrorCode.QUESTION_TOO_LARGE);
+		}
 		accounts.hold(account);
 		if (repository.countForUpdate(account) >= MAX_TYPES_PER_ACCOUNT) {
 			// Nothing is added by a type that is there to use, or by showing one's own again.

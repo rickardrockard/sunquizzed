@@ -76,7 +76,7 @@ class SavedGameTest extends PostgresTest {
 
 		Instance(GameResults results) {
 			games = new GameService(store, new Recorder(), new PinThrottle(clock), clock, types, results);
-			saver = new GameSaver(store, jdbc, transaction, json, clock, results, accounts);
+			saver = new GameSaver(store, jdbc, transaction, json, clock, results, accounts, types);
 		}
 
 		/** Another instance with what was saved. */
@@ -631,6 +631,49 @@ class SavedGameTest extends PostgresTest {
 		assertThat(third.store.all()).hasSize(1);
 		assertThat(rows()).isOne();
 		assertThat(output.getAll()).contains("cannot be read and is deleted");
+	}
+
+	@Test
+	void aRowThatIsTooLargeIsSkippedWithoutBeingReadAndTheRestAreLoaded(CapturedOutput output) {
+		var first = new Instance(new Kept());
+		Table good = table(first, null);
+		first.saver.save();
+		// Newer than the good one, so they come first: too large, and nested too deeply to be read.
+		jdbc.sql("""
+				INSERT INTO saved_game (id, created_at, format, quiz, progress)
+				SELECT gen_random_uuid(), ?, 1, to_jsonb(repeat('x', ?)), progress FROM saved_game""")
+				.params(clock.instant().plusSeconds(1).atOffset(java.time.ZoneOffset.UTC),
+						(int) GameSaver.MAX_SAVED_QUIZ_BYTES)
+				.update();
+		jdbc.sql("""
+				INSERT INTO saved_game (id, created_at, format, quiz, progress)
+				SELECT gen_random_uuid(), ?, 1, (repeat('[', 5000) || repeat(']', 5000))::jsonb, progress
+				FROM saved_game WHERE octet_length(quiz::text) < 100000""")
+				.params(clock.instant().plusSeconds(2).atOffset(java.time.ZoneOffset.UTC))
+				.update();
+
+		var second = first.restarted(new Kept());
+
+		assertThat(second.store.all()).extracting(game -> game.pin).containsExactly(good.pin());
+		assertThat(rows()).isEqualTo(3);
+		assertThat(output.getAll()).contains("is too large and is skipped", "cannot be read and is skipped");
+	}
+
+	@Test
+	void onlyWhatFitsWithinTheBoundOfAllGamesIsLoadedTheNewestFirst(CapturedOutput output) {
+		var first = new Instance(new Kept());
+		Table old = table(first, null);
+		clock.advance(Duration.ofMinutes(1));
+		Table newer = table(first, null);
+		first.saver.save();
+		long one = first.game(old.pin()).size;
+
+		var store = new InMemoryGameStore();
+		new GameSaver(store, jdbc, transaction, json, clock, new Kept(), accounts, types,
+				new GameSizes.Bounds(one, one)).load();
+
+		assertThat(store.all()).extracting(game -> game.pin).containsExactly(newer.pin());
+		assertThat(output.getAll()).contains("does not fit beside the newer ones and is skipped");
 	}
 
 	@Test

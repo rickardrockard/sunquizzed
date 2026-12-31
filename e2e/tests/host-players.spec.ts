@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { test } from '../host';
+import { subscribe } from '../live-game';
 import { choice } from '../questions';
 
 /** The host's list of players during a game, and what it is for: a phone that dies. */
@@ -53,6 +54,7 @@ async function createGame(request: APIRequestContext) {
       const data = { nickname, joinId: randomUUID() };
       const joined = await request.post(`/api/games/${pin}/players`, { data });
       expect(joined.status()).toBe(201);
+      return ((await joined.json()) as { token: string }).token;
     },
     async advance(state: string, questionNumber: number) {
       const data = { state, questionNumber };
@@ -363,7 +365,10 @@ test('the list stays put when question 9 becomes question 10', async ({ page, re
     expect(question.status()).toBe(201);
   }
   const game = await createGame(request);
-  await game.join('Anna');
+  const anna = await game.join('Anna');
+  // A player who has never connected keeps the place only for a short while.
+  await page.goto('/');
+  await subscribe(page, anna);
   await game.advance('LOBBY', 0);
   for (let question = 1; question < 9; question++) {
     await game.advance('QUESTION_OPEN', question);

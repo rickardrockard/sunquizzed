@@ -112,7 +112,11 @@
     "login_unavailable": "The login service is not answering. Try again in a moment.",
     "answers_waiting": "Some answers still wait to be judged.",
     "question_type_not_found": "Only the one who made this question type can change it.",
-    "too_many_connections": "This game is open in too many places. Close some of those tabs, then try again."
+    "too_many_connections": "This game is open in too many places. Close some of those tabs, then try again.",
+    "question_too_large": "The question is too large. Shorten the list of answers or the texts, or make it into several questions.",
+    "quiz_too_large": "The quiz is too large. Remove or shorten a question, or make it into several quizzes.",
+    "server_full": "Too many games are running right now. Try again in a moment.",
+    "too_many_joins": "Many are joining right now. Wait a minute and try again."
   },
   "notFound": {
     "title": "Page not found",
