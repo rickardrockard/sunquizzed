@@ -206,7 +206,7 @@ class LinkApiTest extends AdminTest {
 		JsonNode done = links(anna).getFirst();
 		assertThat(done.path("state").asString()).isEqualTo("done");
 		var file = json(anna.get("/api/media"), 200).path("files").get(0);
-		assertThat(file.path("file").asString()).isEqualTo(done.path("file").asString());
+		assertThat(done.path("file")).isEqualTo(file);
 		assertThat(file.path("name").asString()).isEqualTo("Waterloo...");
 		ticks(2);
 		assertThat(metube.entries).isEmpty();
@@ -415,6 +415,32 @@ class LinkApiTest extends AdminTest {
 		assertThat(state()).isEqualTo("failed metube_unavailable");
 		ticks(2);
 		assertThat(metube.entries).isEmpty();
+	}
+
+	@Test
+	void aFileNameThatLeadsElsewhereEndsTheFetchAtOnce() {
+		fetch(anna, 1, "sound");
+		ticks(2);
+		metube.finish(sound());
+		metube.entries.values().forEach(entry -> entry.put("filename", "../secret"));
+		ticks(1);
+
+		assertThat(state()).isEqualTo("failed metube_unavailable");
+		ticks(2);
+		assertThat(metube.entries).isEmpty();
+	}
+
+	@Test
+	void aDoneFetchWhoseFileIsDeletedLeavesTheList() {
+		fetch(anna, 1, "sound");
+		ticks(2);
+		metube.finish(sound());
+		ticks(1);
+		String file = links(anna).getFirst().at("/file/file").asString();
+
+		assertThat(anna.change("DELETE", "/api/media/" + file, null).statusCode()).isEqualTo(204);
+
+		assertThat(links(anna)).isEmpty();
 	}
 
 	@Test

@@ -2,6 +2,22 @@
 # relative to the repository root.
 
 services:
+  # A stand-in for the MeTube that the host would run; fetching from links is off until a test
+  # or the administrator turns it on.
+  metube:
+    image: node:26.15.1-trixie-slim
+    command: [node, /standin/stand-in.mjs]
+    user: node
+    init: true
+    volumes:
+      - ./e2e/metube:/standin:ro
+      - ./backend/src/test/resources/media:/samples:ro
+  backend:
+    environment:
+      METUBE_ADDRESS: metube:8081
+  e2e:
+    environment:
+      METUBE_STANDIN: "1"
   frontend:
     volumes:
       - ./e2e/raise-login-limits.sh:/docker-entrypoint.d/30-raise-login-limits.sh:ro

@@ -183,14 +183,19 @@ public class Metube {
 		return response.statusCode() == 200;
 	}
 
+	/** Whether this is the name of a file within MeTube's folder; no other is asked for. */
+	static boolean fileName(String filename) {
+		return !filename.isEmpty() && !filename.startsWith("/")
+				&& filename.chars().noneMatch(Character::isISOControl)
+				&& Arrays.stream(filename.split("/", -1)).noneMatch(part -> part.equals(".") || part.equals(".."));
+	}
+
 	/** Each part of the name encoded, so that it cannot lead anywhere else. */
 	private URI file(boolean sound, String filename) throws IOException {
-		String[] parts = filename.split("/", -1);
-		if (filename.isEmpty() || filename.startsWith("/") || filename.chars().anyMatch(Character::isISOControl)
-				|| Arrays.stream(parts).anyMatch(part -> part.equals(".") || part.equals(".."))) {
+		if (!fileName(filename)) {
 			throw new IOException("MeTube named a file that is not asked for");
 		}
-		return URI.create(address + (sound ? "audio_download/" : "download/") + Arrays.stream(parts)
+		return URI.create(address + (sound ? "audio_download/" : "download/") + Arrays.stream(filename.split("/", -1))
 				.map(part -> UriUtils.encodePathSegment(part, StandardCharsets.UTF_8))
 				.collect(Collectors.joining("/")));
 	}

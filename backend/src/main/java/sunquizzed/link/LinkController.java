@@ -2,6 +2,7 @@ package sunquizzed.link;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.context.annotation.Conditional;
@@ -21,6 +22,8 @@ import sunquizzed.account.Accounts;
 import sunquizzed.error.FieldError;
 import sunquizzed.error.Ids;
 import sunquizzed.error.ValidationFailedException;
+import sunquizzed.media.MediaIntake;
+import sunquizzed.media.MediaLibrary.MediaFile;
 
 /** See {@code docs/contracts/links.md}. */
 @RestController
@@ -34,7 +37,10 @@ class LinkController {
 	private final FetchService fetches;
 	private final Accounts accounts;
 
-	LinkController(FetchService fetches, Accounts accounts) {
+	private final MediaIntake media;
+
+	LinkController(FetchService fetches, Accounts accounts, MediaIntake media) {
+		this.media = media;
 		this.fetches = fetches;
 		this.accounts = accounts;
 	}
@@ -43,14 +49,14 @@ class LinkController {
 	}
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Link(UUID id, String as, String state, Integer percent, String title, Integer seconds, String file,
-			String code, Integer max) {
+	record Link(UUID id, String as, String state, Integer percent, String title, Integer seconds,
+			MediaFile file, String code, Integer max) {
 
-		static Link of(Fetch fetch) {
-			boolean done = fetch.state().equals("done");
+		/** @param file of a done one */
+		static Link of(Fetch fetch, MediaFile file) {
 			return new Link(fetch.id(), fetch.sound() ? "sound" : "video", fetch.state(),
 					fetch.state().equals("fetching") ? fetch.percent() : null, fetch.title(), fetch.seconds(),
-					done ? fetch.file() : null, fetch.code(), fetch.max());
+					file, fetch.code(), fetch.max());
 		}
 	}
 
@@ -59,7 +65,14 @@ class LinkController {
 
 	@GetMapping
 	Links list() {
-		return new Links(fetches.list(accounts.current()).stream().map(Link::of).toList());
+		UUID account = accounts.current();
+		List<Fetch> list = fetches.list(account);
+		Map<String, MediaFile> files = list.stream().anyMatch(Fetch::done) ? media.files(account) : Map.of();
+		// A done one whose file the owner has deleted has nothing left to show.
+		return new Links(list.stream()
+				.filter(fetch -> !fetch.done() || files.containsKey(fetch.file()))
+				.map(fetch -> Link.of(fetch, fetch.done() ? files.get(fetch.file()) : null))
+				.toList());
 	}
 
 	@PostMapping
@@ -94,7 +107,7 @@ class LinkController {
 		}
 		ValidationFailedException.throwIfAny(errors);
 		return Link.of(fetches.create(accounts.current(), video, request.as().equals("sound"), request.from(),
-				request.to()));
+				request.to()), null);
 	}
 
 	private static void time(Double value, String pointer, List<FieldError> errors) {

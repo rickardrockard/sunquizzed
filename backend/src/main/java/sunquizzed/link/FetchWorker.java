@@ -302,6 +302,10 @@ class FetchWorker {
 	private void save(Fetch fetch, Metube.Entry entry) throws IOException {
 		repository.progress(fetch.id(), "saving", null);
 		describe(fetch, entry);
+		if (!Metube.fileName(entry.filename())) {
+			end(fetch, UNAVAILABLE, null, "it named a file that is not asked for");
+			return;
+		}
 		try {
 			var download = metube.download(fetch.sound(), entry.filename());
 			try (var body = download.body()) {
@@ -348,7 +352,7 @@ class FetchWorker {
 		if (entry != null) {
 			boolean done = entry.list().equals("done");
 			metube.delete(entry.url(), done ? "done" : "queue");
-			if (done && entry.status().equals("finished") && !entry.filename().isEmpty()) {
+			if (done && entry.status().equals("finished") && Metube.fileName(entry.filename())) {
 				boolean kept = metube.stillHas(fetch.sound(), entry.filename());
 				if (kept) {
 					log.warn("MeTube kept a file that was to be deleted: set DELETE_FILE_ON_TRASHCAN=ask there");

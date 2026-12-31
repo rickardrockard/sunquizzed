@@ -20,6 +20,10 @@ record Fetch(UUID id, UUID account, String video, boolean sound, Double from, Do
 		return endedAt != null;
 	}
 
+	boolean done() {
+		return state.equals("done");
+	}
+
 	/** What marks its entry in MeTube. */
 	String prefix() {
 		return "sunquizzed-" + id + "-";

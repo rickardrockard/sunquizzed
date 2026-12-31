@@ -2,10 +2,15 @@ package sunquizzed.media;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+
+import sunquizzed.media.MediaLibrary.MediaFile;
 
 /** The module's public service: files that the server fetches itself, checked as uploads are. */
 @Service
@@ -43,6 +48,11 @@ public class MediaIntake {
 	public String store(UUID owner, InputStream body, long declared, String label, Consumer<String> recorded)
 			throws IOException {
 		return media.upload(owner, body, declared, label, recorded).file();
+	}
+
+	/** The account's files as its list of them has them, by name. */
+	public Map<String, MediaFile> files(UUID owner) {
+		return media.library(owner).files().stream().collect(Collectors.toMap(MediaFile::file, Function.identity()));
 	}
 
 	/** Whether a file of this name has been stored whole, and is there. */
