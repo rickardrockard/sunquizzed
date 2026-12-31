@@ -84,7 +84,7 @@ function labelOf(data: MapData, id: string, look: MarkLook): string {
   if (look.state === 'open' || look.state === 'chosen' || look.state === 'named') {
     return look.name ? data.nameOf(look.name) : '';
   }
-  const name = `${SIGNS[look.state] ?? ''}${data.nameOf(id)}`;
+  const name = `${SIGNS[look.state] ?? ''}${data.nameOf(look.name ?? id)}`;
   return look.count === undefined ? name : `${name} ${look.count}`;
 }
 

@@ -80,6 +80,7 @@
     "text": [
       [
         "Det rätta svaret visas efter varje fråga. Ingen klocka går.",
+        "Med ”Visa rätt eller fel direkt” visas det redan för varje del när den fylls i. Det första svaret räknas.",
         "”Öva på det som blev fel” frågar bara om det som inte satt, tills allt är rätt.",
         "Det bästa resultatet sparas, och bara från en omgång med alla frågor. Ingen annan ser det."
       ]

@@ -1,6 +1,6 @@
-import type { Design, DesignAnswer, FixedParts } from '../game/design/design';
+import type { Design, DesignAnswer, FixedParts, JudgedParts } from '../game/design/design';
 import { markId } from '../map/map';
-import { marksOf, partsOf } from '../game/design/parts';
+import { isWritten, judgedByPart, marksOf, partsOf } from '../game/design/parts';
 import type { Given, Judged, Kept, PracticeQuiz, Which } from './practice-api';
 
 /** Where one question stands. */
@@ -12,6 +12,10 @@ export interface Entry {
   rulings?: Record<string, boolean>;
   /** Filled in from the start, as it was right before. */
   fixed?: FixedParts;
+  /** The parts that were answered with right or wrong told at once: they cannot be changed. */
+  answered?: FixedParts;
+  /** What was told of those. */
+  judged?: JudgedParts;
   /** The server has been asked how it went. */
   sent?: boolean;
   /** How it went, once judged. */
@@ -145,6 +149,90 @@ export function beginWrong(quiz: PracticeQuiz, progress: Progress): Progress {
       round.includes(index + 1) ? again(quiz.questions[index].design, entry) : entry,
     ),
   };
+}
+
+/**
+ * With what is now filled in among the parts that are judged one by one. A written field is
+ * answered only once it is done, which `written` says.
+ */
+export function answeredIn(design: Design, entry: Entry, written?: string): FixedParts {
+  const answered: FixedParts = { ...entry.answered };
+  for (const ask of judgedByPart(design)) {
+    const value = entry.answer?.[ask.id];
+    if (value === undefined || entry.fixed?.[ask.id] === true) {
+      continue;
+    }
+    if (ask.do === 'name' || ask.do === 'drag') {
+      const before = entry.fixed?.[ask.id] ?? [];
+      const parts = Object.keys(value as Record<string, string>).filter(
+        (part) => !(before as string[]).includes(part),
+      );
+      if (parts.length) {
+        answered[ask.id] = parts;
+      }
+    } else if (!isWritten(design, ask) || ask.id === written) {
+      answered[ask.id] = true;
+    }
+  }
+  return answered;
+}
+
+/** The answered parts that nothing has been told of yet: what to ask about. */
+export function untold(entry: Entry): DesignAnswer {
+  const answer: DesignAnswer = {};
+  for (const [ask, parts] of Object.entries(entry.answered ?? {})) {
+    const share = entry.judged?.shares[ask];
+    const value = entry.answer![ask];
+    if (parts === true) {
+      if (share === undefined) {
+        answer[ask] = value;
+      }
+      continue;
+    }
+    const left = parts.filter((part) => (share as Record<string, number>)?.[part] === undefined);
+    if (left.length) {
+      const all = value as Record<string, string>;
+      answer[ask] = Object.fromEntries(left.map((part) => [part, all[part]]));
+    }
+  }
+  return answer;
+}
+
+/** With what was now told added. */
+export function toldWith(before: JudgedParts | undefined, told: JudgedParts): JudgedParts {
+  const merged = <T>(old: Record<string, T> = {}, more: Record<string, T>): Record<string, T> => {
+    const result: Record<string, unknown> = { ...old };
+    for (const [ask, value] of Object.entries(more)) {
+      result[ask] =
+        typeof value === 'object' && value && !Array.isArray(value)
+          ? { ...(result[ask] as object), ...value }
+          : value;
+    }
+    return result as Record<string, T>;
+  };
+  return {
+    solution: merged(before?.solution, told.solution),
+    shares: merged(before?.shares, told.shares),
+  };
+}
+
+const INSTANT = 'sunquizzed.practice.instant';
+
+/** Whether right or wrong is told at once: on, until it is turned off in this browser. */
+export function readInstant(): boolean {
+  try {
+    return localStorage.getItem(INSTANT) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function writeInstant(instant: boolean): void {
+  try {
+    localStorage.setItem(INSTANT, String(instant));
+  } catch {
+    // Then it holds until the page is left.
+  }
 }
 
 /** What is sent to be judged: what is not set is left out. */

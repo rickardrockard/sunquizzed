@@ -416,6 +416,54 @@ public final class Asks {
 		return shares;
 	}
 
+	/** What is right in the parts that were answered, and how right each is. */
+	public record Known(JsonNode solution, JsonNode shares) {
+	}
+
+	/**
+	 * Whether each part of the ask can be told right or wrong by itself, with no word about the
+	 * others: not where they depend on each other, as with several to click, nor in pairs, nor where
+	 * a part is moved about before it is done, as a pin or a place on a scale.
+	 */
+	public boolean judgedByPart(JsonNode design, JsonNode ask) {
+		return switch (ask.path("do").asString("")) {
+			case "type", "name" -> true;
+			// Not in pairs: a thing put wrong would take the place of the one that belongs there.
+			case "drag" -> !content(design).containsKey(ask.path("to").path(0).asString(""));
+			case "click" -> !ask.path("pick").asString("").equals("many");
+			default -> false;
+		};
+	}
+
+	/**
+	 * For an answer to some of the parts: what is right in those and how right each is, by the names
+	 * of the open question, and nothing of the others. An ask that waits for a ruling has no share.
+	 */
+	public Known known(JsonNode design, JsonNode answer, Map<String, String> correct, Map<String, Boolean> rulings) {
+		JsonNode full = solution(design, correct, rulings);
+		ObjectNode shares = (ObjectNode) shares(design, answer, rulings);
+		shares.propertyNames().stream().filter(ask -> shares.get(ask).isNull()).toList().forEach(shares::remove);
+		ObjectNode solution = json.createObjectNode();
+		answer.properties().forEach(filled -> {
+			String ask = filled.getKey();
+			if (!(filled.getValue() instanceof ObjectNode parts)) {
+				solution.set(ask, full.get(ask));
+				return;
+			}
+			ObjectNode each = solution.putObject(ask);
+			// What is named is right as itself; what is dragged, where the solution puts it.
+			parts.propertyNames().forEach(part -> {
+				if (full.get(ask).isObject()) {
+					each.set(part, full.get(ask).get(part));
+				}
+				else {
+					each.put(part, part);
+				}
+			});
+		});
+		return new Known(shownAnswer(design, solution), shownAnswer(design, shares));
+	}
+
 	/** Whether the host rules on texts that are typed in this design. */
 	public boolean ruledByHost(JsonNode design) {
 		Map<String, JsonNode> content = content(design);

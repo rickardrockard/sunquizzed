@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Icon } from '../../ui/icon';
-import { Design, DesignAnswer, DesignSolution, FixedParts, Scored } from './design';
+import { Design, DesignAnswer, DesignSolution, FixedParts, JudgedParts, Scored } from './design';
 import type { DesignButton } from './button';
 import type { DesignView } from './design-view';
 
@@ -59,6 +59,10 @@ export class DesignSlot {
   readonly playback = input<'host' | 'players'>();
   readonly step = input<number>();
   readonly fixed = input<FixedParts>({});
+  readonly instant = input(false);
+  readonly answered = input<FixedParts>({});
+  readonly judged = input<JudgedParts>();
+  readonly written = output<string>();
   readonly choose = output<DesignAnswer>();
   readonly button = output<DesignButton | null>();
   readonly entered = output<void>();
@@ -77,6 +81,7 @@ export class DesignSlot {
           view.instance.choose.subscribe((answer) => this.choose.emit(answer));
           view.instance.button.subscribe((button) => this.button.emit(button));
           view.instance.entered.subscribe(() => this.entered.emit());
+          view.instance.written.subscribe((ask) => this.written.emit(ask));
           this.set(view);
           this.view.set(view);
         },
@@ -103,6 +108,9 @@ export class DesignSlot {
     view.setInput('playback', this.playback());
     view.setInput('step', this.step());
     view.setInput('fixed', this.fixed());
+    view.setInput('instant', this.instant());
+    view.setInput('answered', this.answered());
+    view.setInput('judged', this.judged());
   }
 
   protected reload(): void {

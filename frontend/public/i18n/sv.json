@@ -1476,6 +1476,7 @@
     "nobody": "Ingen placerade något."
   },
   "drag": {
+    "belongs": "Fel: hör till {{place}}",
     "how": "Dra en sak till sin plats, eller tryck på saken och sedan på platsen.",
     "things": "Saker att placera",
     "put": "Lägg i {{place}}",
@@ -1502,6 +1503,7 @@
     "onStage": "Spelas på storskärmen"
   },
   "practice": {
+    "instant": "Visa rätt eller fel direkt",
     "open": "Öva",
     "openNamed": "Öva på ”{{title}}”",
     "listBest": "Bäst: {{right}} av {{parts}} rätt",

@@ -24,9 +24,12 @@ export function looksOf(
     total: number;
     /** Right from before: shown as right while open. */
     fixed?: string[];
+    /** Told right or wrong while open: the share of each, and what is right. */
+    shares?: Record<string, number>;
+    told?: Record<string, string>;
   },
 ): Record<string, MarkLook> {
-  const { named, chosen, closed, stage, counts, total, fixed = [] } = state;
+  const { named, chosen, closed, stage, counts, total, fixed = [], shares = {}, told } = state;
   return Object.fromEntries(
     marks.map((mark): [string, MarkLook] => {
       const id = markId(mark);
@@ -43,7 +46,10 @@ export function looksOf(
         return [id, { state: !name ? 'missed' : name === id ? 'right' : 'wrong' }];
       }
       if (fixed.includes(id)) {
-        return [id, { state: 'right' }];
+        return [id, { state: 'right', name }];
+      }
+      if (shares[id] !== undefined) {
+        return [id, { state: shares[id] > 0 ? 'right' : 'wrong', name: told?.[id] }];
       }
       return [id, { state: id === chosen ? 'chosen' : name ? 'named' : 'open', name }];
     }),

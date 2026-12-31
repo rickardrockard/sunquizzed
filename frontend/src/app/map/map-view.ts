@@ -461,6 +461,8 @@ export class MapView {
         return;
       }
     } else if (resized) {
+      // A flight to where a box of another size had it must not go on.
+      cancelAnimationFrame(this.flight);
       // As when the phone is turned: what the player has zoomed to stays. A mark that is being
       // named is framed anew, also when an on-screen keyboard takes room.
       const spot = this.attended ? this.data.position(this.attended) : null;
@@ -486,7 +488,8 @@ export class MapView {
     this.attended = id;
     if (!id || !spot) {
       if (this.back) {
-        this.fly(this.back);
+        // Unless the player has moved the map, home: what was left may have been on its way there.
+        this.fly(this.own ? this.back : this.home());
         this.back = null;
       }
       return;

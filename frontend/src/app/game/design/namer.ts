@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, output, viewChild } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Target, markId } from '../../map/map';
@@ -10,8 +11,20 @@ import { SuggestField } from './suggest-field';
  */
 @Component({
   selector: 'app-design-namer',
-  imports: [SuggestField, TranslatePipe],
+  imports: [NgTemplateOutlet, SuggestField, TranslatePipe],
   template: `
+    <ng-template #list let-marks>
+      @if (marks.length) {
+        <p>
+          <strong>{{ 'parts.wrong' | translate }}</strong>&ngsp;
+          @for (mark of marks; track mark.id) {
+            <span class="d-one"
+              >✗ {{ mark.name }} ({{ 'parts.youWrote' | translate: { name: mark.wrote } }})</span
+            >
+          }
+        </p>
+      }
+    </ng-template>
     @if (screen() === 'stage') {
       @if (closed()) {
         @if (marks().length === 1) {
@@ -31,16 +44,7 @@ import { SuggestField } from './suggest-field';
         }
       }
     } @else if (closed()) {
-      @if (wrong().length) {
-        <p>
-          <strong>{{ 'parts.wrong' | translate }}</strong>&ngsp;
-          @for (mark of wrong(); track mark.id) {
-            <span class="d-one"
-              >✗ {{ mark.name }} ({{ 'parts.youWrote' | translate: { name: mark.wrote } }})</span
-            >
-          }
-        </p>
-      }
+      <ng-container *ngTemplateOutlet="list; context: { $implicit: wrong() }" />
       @if (missed().length) {
         <p>
           <strong>{{ 'parts.missed' | translate }}</strong>&ngsp;
@@ -83,14 +87,21 @@ import { SuggestField } from './suggest-field';
           </div>
         } @else {
           <div class="d-row">
-            <p class="soft">
-              {{ (left() ? 'parts.press' : 'parts.allNamed') | translate }}
-              @if (fixed().length) {
-                <span class="d-fixed"
-                  >✓ {{ 'parts.fixed' | translate: { count: fixed().length } }}</span
-                >
+            <!-- Told at once: what was wrong, the latest first, takes the prompt's place. -->
+            <div [class.d-told]="instant()">
+              @if (instant() && toldWrong().length) {
+                <ng-container *ngTemplateOutlet="list; context: { $implicit: toldWrong() }" />
+              } @else {
+                <p class="soft">
+                  {{ (left() ? 'parts.press' : 'parts.allNamed') | translate }}
+                  @if (fixed().length) {
+                    <span class="d-fixed"
+                      >✓ {{ 'parts.fixed' | translate: { count: fixed().length } }}</span
+                    >
+                  }
+                </p>
               }
-            </p>
+            </div>
             @if (left()) {
               <button type="button" class="button d-next" (click)="next.emit()">
                 {{ 'parts.next' | translate }}
@@ -134,6 +145,14 @@ import { SuggestField } from './suggest-field';
     :host-context(.d-low) .d-row {
       display: none;
     }
+    .d-told {
+      flex: 1;
+      min-width: 0;
+      height: var(--size-target);
+      overflow-y: auto;
+      font-size: var(--text-small);
+      line-height: 1.4;
+    }
     .d-fixed {
       display: block;
     }
@@ -161,6 +180,11 @@ export class DesignNamer {
   /** The marks that were right from before. */
   readonly fixed = input<string[]>([]);
   readonly closed = input(false);
+  /** Right or wrong is told as soon as a mark is named. */
+  readonly instant = input(false);
+  /** Told right or wrong while open: the share of each, and what is right. */
+  readonly shares = input<Record<string, number>>({});
+  readonly told = input<Record<string, string>>({});
   readonly counts = input<Record<string, number>>();
   readonly total = input(0);
   /** The name of a mark itself. */
@@ -190,6 +214,17 @@ export class DesignNamer {
       .filter(({ id, given }) => given !== undefined && given !== id)
       .map((mark) => ({ ...mark, wrote: this.nameOf()(mark.given) }))
       .sort(this.byName()),
+  );
+  /** While open: those told wrong, each by what is right. */
+  protected readonly toldWrong = computed(() =>
+    Object.entries(this.shares())
+      .filter(([id, share]) => share === 0 && this.named()[id] !== undefined)
+      .map(([id]) => ({
+        id,
+        name: this.nameOf()(this.told()[id] ?? id),
+        wrote: this.nameOf()(this.named()[id]),
+      }))
+      .reverse(),
   );
   protected readonly missed = computed(() =>
     this.all()

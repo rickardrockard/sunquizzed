@@ -116,6 +116,16 @@ export const fixedOf = (fixed: FixedParts, ask: Ask, all: string[] = ask.blocks)
 };
 
 /**
+ * The parts that have been told right or wrong before the question is closed, by the ids of asks:
+ * what is right in them, and the share of each, by part where the ask has several. A typed text
+ * that is yet to be ruled on has no share.
+ */
+export interface JudgedParts {
+  solution: DesignSolution;
+  shares: Record<string, number | Record<string, number>>;
+}
+
+/**
  * By ask id: with `click` the ids of the blocks, with `pin` the pin, with `type` a text, a number
  * or an id, with `name` the chosen id by the mark's, with `place` where each block is.
  */
