@@ -1,5 +1,5 @@
 import { Design, DesignBlock } from '../../game/design/design';
-import { Block, Model, StudioArea, drags } from './model';
+import { Block, Model, StudioArea, drags, playable } from './model';
 
 /** Text, pictures and layers of a map that come later, for fewer points (docs/contracts/studio.md). */
 
@@ -169,13 +169,15 @@ export const canComeLater = (model: Model, area: StudioArea, block: Block) =>
 
 /**
  * Turned on, each clue after the first comes a step later, if the host has chosen none; the first
- * is often the question itself.
+ * is often the question itself. A sound or video is heard from the start: its parts are the clues.
  */
 export function turnOn(model: Model): void {
   model.clues = !model.clues;
   const later = model.rows
     .flat()
-    .flatMap((area) => area.blocks.filter((block) => canComeLater(model, area, block)));
+    .flatMap((area) =>
+      area.blocks.filter((block) => canComeLater(model, area, block) && !playable(block)),
+    );
   const inParts = model.rows
     .flat()
     .flatMap((area) => area.blocks)

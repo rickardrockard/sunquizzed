@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from '../host';
+import { sound } from '../media';
 
-// A picture from the browser into a question, and a file deleted on "Your files".
+// A picture from the browser into a question, and a file deleted on "Your files"; a song in parts.
 
 let title: string;
 
@@ -85,4 +86,41 @@ test('a host puts a picture in a question, and deletes a file', async ({ page })
   await page.reload();
   await expect(item(second)).toBeVisible();
   await expect(item(first)).toHaveCount(0);
+});
+
+test('a song in three parts is three clues, the first heard at once', async ({ page }) => {
+  await page.goto('/quizzes');
+  await page.getByLabel('Title of a new quiz').fill(title);
+  await page.getByRole('button', { name: 'Create quiz' }).click();
+  await page.getByRole('link', { name: title, exact: true }).click();
+  await page.getByRole('button', { name: 'Add question' }).click();
+  await page.getByRole('button', { name: /Listen and answer/ }).click();
+  await page.getByRole('textbox', { name: 'Write your question or a text' }).fill('Which song?');
+
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Upload a file' }).click();
+  await (
+    await chooser
+  ).setFiles({ name: 'song.mp3', mimeType: 'audio/mpeg', buffer: sound(38 * 40) });
+  const clues = page.getByRole('switch', { name: 'Clues that come one after another' });
+  await expect(page.getByRole('button', { name: 'Add a part' })).toBeVisible();
+  await clues.check();
+  for (let part = 1; part <= 3; part++) {
+    await page.getByRole('button', { name: 'Add a part' }).click();
+    const added = page.getByRole('group', { name: `Part ${part}` });
+    await expect(added.getByRole('combobox')).toHaveValue(String(part));
+  }
+  await page.getByLabel('Right answers, one on each line').fill('Waterloo');
+  await page.getByRole('button', { name: 'Save question' }).click();
+  await expect(page.getByRole('dialog')).toContainText('The question is saved');
+
+  const { quizzes } = await (await page.request.get('/api/quizzes')).json();
+  const { id } = quizzes.find((quiz: { title: string }) => quiz.title === title);
+  const [{ design }] = (await (await page.request.get(`/api/quizzes/${id}`)).json()).questions;
+  const media = design.rows.flat().flatMap((area: { blocks: object[] }) => area.blocks);
+  const song = media.find((block: { kind?: string }) => block.kind === 'sound');
+  expect(song.step).toBeUndefined();
+  expect(song.parts.map((part: { step?: number }) => part.step ?? 1)).toEqual([1, 2, 3]);
+  expect(design.stepPoints).toHaveLength(2);
+  expect(design.stepPoints[0]).toBeGreaterThan(design.stepPoints[1]);
 });

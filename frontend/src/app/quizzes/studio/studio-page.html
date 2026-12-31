@@ -221,9 +221,12 @@
                       (input)="typed('readingTimeSeconds', $event)"
                       [attr.aria-invalid]="errorsOf('readingTimeSeconds').length > 0"
                       [attr.aria-describedby]="
-                        errorsOf('readingTimeSeconds').length ? 'reading-error' : null
+                        errorsOf('readingTimeSeconds').length ? 'reading-error' : 'reading-help'
                       "
                     />
+                    <p class="small soft" id="reading-help">
+                      {{ 'editor.readingTimeHelp' | translate }}
+                    </p>
                     <app-field-errors
                       [errors]="errorsOf('readingTimeSeconds')"
                       errorId="reading-error"
@@ -341,7 +344,6 @@
               }
             }
           </div>
-          <p class="small soft">{{ 'studio.later' | translate }}</p>
 
           <div class="status-line">
             <div role="status">

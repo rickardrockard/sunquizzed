@@ -441,7 +441,7 @@ class ShareApiTest extends AccountTest {
 				.containsExactly("Bo", "Used");
 	}
 
-	/** Prints the sizes of the outcome in docs/tasks/M14-05.md. */
+	/** Prints the sizes that ADR 0034 was built on. */
 	@Test
 	void aRunOfAHundredQuestionsIsSmall() {
 		String quiz = quiz(0, CAPITAL);
