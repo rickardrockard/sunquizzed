@@ -563,5 +563,10 @@ describe('How each question of a hosted game went', () => {
     expect(view.querySelector('.d-right')).not.toBeNull();
     expect(view.textContent).toContain('3');
     expect(view.textContent).toContain('2');
+    // The row has the question's text: it does not stand twice.
+    const text = question().design.rows[0][0].blocks[0].text!;
+    expect(page.querySelector('summary')!.textContent).toContain(text);
+    expect(view.textContent).not.toContain(text);
+    expect(view.classList).toContain('tall');
   });
 });

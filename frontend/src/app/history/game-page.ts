@@ -27,6 +27,28 @@ import { GameDetail, HistoryApi, HostedQuestion, Kind, PlayedQuestion } from './
 import { When } from './when';
 import { whoIsHere } from './who-is-here';
 
+/**
+ * A question's row and what it opens to: the row says the question's text, which is then left out
+ * below. A clue is not: it belongs among the others.
+ */
+function headed(design: Design): { title: string | undefined; below: Design } {
+  const options = new Set(design.asks.flatMap((ask) => ask.blocks));
+  const texts = design.rows
+    .flat()
+    .flatMap((area) => area.blocks)
+    .filter((block) => block.text && !options.has(block.id));
+  const heading = texts.find((block) => !block.step);
+  const rows = design.rows.map((row) =>
+    row
+      .map((area) => ({ ...area, blocks: area.blocks.filter((block) => block !== heading) }))
+      .filter((area) => area.blocks.length),
+  );
+  return {
+    title: (heading ?? texts[0])?.text,
+    below: { ...design, rows: rows.filter((row) => row.length) },
+  };
+}
+
 /** `/history/played/:gameId` and `/history/hosted/:gameId`: one finished game. */
 @Component({
   selector: 'app-game-page',
@@ -71,8 +93,10 @@ export class GamePage implements OnInit {
   protected readonly played = computed(
     () => (this.kind() === 'played' ? (this.game()?.questions as PlayedQuestion[]) : []) ?? [],
   );
-  protected readonly hosted = computed(
-    () => (this.kind() === 'hosted' ? (this.game()?.questions as HostedQuestion[]) : []) ?? [],
+  protected readonly hosted = computed(() =>
+    (this.kind() === 'hosted' ? ((this.game()?.questions ?? []) as HostedQuestion[]) : []).map(
+      (question) => ({ ...question, ...headed(question.design) }),
+    ),
   );
   /** The questions that have been opened: a design is made for those only. */
   protected readonly opened = signal<ReadonlySet<number>>(new Set());
@@ -138,13 +162,6 @@ export class GamePage implements OnInit {
   }
 
   /** Whether it has something that takes the height it is given: a picture, a map or a scale. */
-  protected drawn(design: Design): boolean {
-    return design.rows
-      .flat()
-      .flatMap((area) => area.blocks)
-      .some((block) => block.block !== 'text' && block.block !== 'field');
-  }
-
   protected firstText(design: Design): string | undefined {
     return design.rows
       .flat()

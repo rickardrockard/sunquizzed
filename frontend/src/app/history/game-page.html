@@ -155,7 +155,7 @@
                     <span class="strong verbatim"
                       >{{ question.number }}.
                       {{
-                        firstText(question.design) ??
+                        question.title ??
                           ('game.questionOf'
                             | translate: { number: question.number, count: game.questionCount })
                       }}</span
@@ -180,8 +180,8 @@
                   @if (opened().has(question.number)) {
                     <app-design-view
                       screen="stage"
-                      [class.drawn]="drawn(question.design)"
-                      [design]="question.design"
+                      [tall]="true"
+                      [design]="question.below"
                       [solution]="question.solution"
                       [counts]="question.counts"
                       [total]="question.players ?? 0"

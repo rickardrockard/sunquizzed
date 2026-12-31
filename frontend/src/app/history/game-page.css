@@ -66,11 +66,3 @@
 .questions details[open] > summary {
   margin-block-end: var(--space-3);
 }
-/* As on the host's screen once closed, which shows what is right without an answer of one's own:
-   it takes its size from its box. */
-.questions app-design-view {
-  height: min(20rem, 70dvh);
-}
-.questions app-design-view.drawn {
-  height: min(32rem, 70dvh);
-}
