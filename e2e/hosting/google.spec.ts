@@ -417,25 +417,35 @@ test('@google a taken name confirmed before a new password gives no link', async
   await taker.locator('[type=submit]').click();
   await taker.locator('#linkAccount').click();
   // The password is taken, and the step that writes the link is held back.
-  const action = (await taker.locator('form').getAttribute('action'))!;
-  const taken = await taker.request.post(action, {
-    form: { password: owner.password },
-    maxRedirects: 0,
+  let next = '';
+  await taker.route(/\/login-actions\/first-broker-login/, async (route) => {
+    if (route.request().method() !== 'POST') {
+      return route.fallback();
+    }
+    const response = await route.fetch({ maxRedirects: 0 });
+    const location = response.headers()['location'];
+    next = location ? new URL(location, base).href : `status ${response.status()}`;
+    await route.fulfill({ contentType: 'text/html', body: 'held' });
   });
-  const next = new URL(taken.headers()['location'], base).href;
+  await taker.locator('#password').fill(owner.password);
+  await taker.locator('#kc-login, [name=login]').click();
+  await expect(taker.getByText('held')).toBeVisible();
+  await taker.unroute(/\/login-actions\/first-broker-login/);
   expect(next).toContain('after-first-broker-login');
   expect(await links(page, owner.username)).toEqual([]);
 
   const temporary = await newPassword(page, owner.username);
   const password = newUser().password;
-  const back = await takeBack(browser, owner.username, temporary, password);
+  await takeBack(browser, owner.username, temporary, password);
 
   await taker.goto(next);
   await taker.waitForURL(`${base}/?login=relink`);
   expect(await links(page, owner.username)).toEqual([]);
   expect((await account(taker.request, base))?.username).toBeUndefined();
 
-  // The user's own linking after the reset counts, and Google then logs in.
+  // The user was logged out with it. Their own linking after the reset counts, and Google then logs in.
+  const back = await newPage(browser);
+  await logIn(back, base, () => fillLogin(back, owner.username, password));
   await back.goto(`${base}/account`);
   await pressLink(back, password);
   await back.locator('[name=continue]').click();
