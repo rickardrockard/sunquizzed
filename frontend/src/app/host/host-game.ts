@@ -233,6 +233,8 @@ export class HostGame implements OnInit {
     const failure = this.removalFailure();
     return failure && this.players().some((player) => player.id === failure.id) ? failure : null;
   });
+  /** The list that has just opened by itself takes no press: none was made for it. */
+  protected readonly fresh = signal(false);
   private readonly openDialog = viewChild(Dialog);
   private readonly roll = viewChild('roll', { read: ElementRef<HTMLElement> });
   /**
@@ -312,6 +314,7 @@ export class HostGame implements OnInit {
       });
     });
     this.destroyRef.onDestroy(() => settle?.unsubscribe());
+    this.judgeOnceClosed();
     // Whoever just joined sees their name, as long as the host is not using the list. Not with a
     // touch screen: the row under a finger on its way down would become another.
     afterRenderEffect(() => {
@@ -322,6 +325,35 @@ export class HostGame implements OnInit {
         roll.scrollTop = roll.scrollHeight;
       }
     });
+  }
+
+  /**
+   * A question that closes with answers that wait opens their list, once: what the host closes
+   * stays closed until the page is loaded anew. Another dialog is not taken from under the host:
+   * the list comes after it.
+   */
+  private judgeOnceClosed(): void {
+    let done = 0;
+    let settle: Subscription | null = null;
+    effect(() => {
+      const view = this.view();
+      const waiting = this.waiting();
+      const free = this.dialog() === null;
+      untracked(() => {
+        const question = this.session.state()?.questionNumber ?? 0;
+        if (view !== 'closed' || !free || done === question) {
+          return;
+        }
+        done = question;
+        if (waiting) {
+          this.dialog.set('answers');
+          this.fresh.set(true);
+          settle?.unsubscribe();
+          settle = timer(SETTLE).subscribe(() => this.fresh.set(false));
+        }
+      });
+    });
+    this.destroyRef.onDestroy(() => settle?.unsubscribe());
   }
 
   ngOnInit(): void {

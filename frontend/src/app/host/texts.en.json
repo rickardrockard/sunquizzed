@@ -6,7 +6,6 @@
     "qr": "QR code that opens the page for judging answers",
     "oneWaits": "1 answer waits to be judged",
     "waits": "{{count}} answers wait to be judged",
-    "noneWaits": "No answer waits to be judged",
     "oneHolds": "1 answer waits. Judge it to go on.",
     "hold": "{{count}} answers wait. Judge them to go on.",
     "allJudged": "All answers are judged.",
@@ -26,7 +25,9 @@
     "over": {
       "title": "The game is over",
       "text": "There is nothing more to judge."
-    }
+    },
+    "phone": "Judge on your phone",
+    "done": "Done"
   },
   "host": {
     "connecting": {

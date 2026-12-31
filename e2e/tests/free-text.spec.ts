@@ -105,13 +105,13 @@ test('a free text question is judged on the host’s phone', async ({
     await send(anna, 'Christiania');
     await expect(anna.getByText('Your answer has arrived.')).toBeVisible();
     await expect(row(judge, 'Christiania')).toContainText('×1');
-    await expect(host.getByText('1 answer waits to be judged')).toBeVisible();
+    await expect(host.getByText(`/host/${pin}/answers`)).toHaveCount(0);
+    await host.getByRole('button', { name: 'Judge on your phone' }).click();
     await expect(host.getByText(`/host/${pin}/answers`)).toBeVisible();
     await expect(host.getByText('Christiania')).toHaveCount(0);
 
     await row(judge, 'Christiania').getByRole('button', { name: 'Right' }).click();
     await expect(judge.getByText('All answers are judged.')).toBeVisible();
-    await expect(host.getByText('No answer waits to be judged')).toBeVisible();
     // Players learn nothing before the question closes.
     await expect(anna.getByText('Your answer has arrived.')).toBeVisible();
     // The last player's answer closes the question.
@@ -125,9 +125,10 @@ test('a free text question is judged on the host’s phone', async ({
     await expect(next).toHaveAttribute('aria-disabled', 'true');
     await expect(host.getByText('1 answer waits. Judge it to go on.')).toBeVisible();
 
-    // The same list on the big screen.
-    await host.getByRole('button', { name: 'Answers' }).click();
+    // The same list on the big screen, by itself.
     await expect(row(host, 'Bergen')).toBeVisible();
+    // A press in the first moment is not taken as meant for the list.
+    await host.waitForTimeout(1000);
     await host.getByRole('button', { name: 'Close' }).click();
 
     await judge.getByRole('button', { name: 'The rest are wrong' }).click();
@@ -146,6 +147,59 @@ test('a free text question is judged on the host’s phone', async ({
     await host.getByRole('button', { name: 'Show the final result' }).click();
     await expect(heading(judge)).toHaveText('The game is over');
   });
+
+  for (const context of contexts) {
+    await context.close();
+  }
+});
+
+test('a free text question is judged on the big screen, with no second device', async ({
+  browser,
+  page: host,
+  request,
+}) => {
+  const added = await request.post(`/api/quizzes/${quiz.id}/questions?version=1`, {
+    data: {
+      id: randomUUID(),
+      timeLimitSeconds: 60,
+      readingTimeSeconds: 0,
+      maxPoints: 1000,
+      design: typed(QUESTION, ['Oslo']),
+    },
+  });
+  expect(added.status()).toBe(201);
+  await host.goto(`/quizzes/${quiz.id}`);
+  await host.getByRole('button', { name: 'Start game', exact: true }).click();
+  await expect(host).toHaveURL(/\/host\/\d{6}$/);
+  const pin = new URL(host.url()).pathname.split('/').pop()!;
+  const contexts = [await browser.newContext(PHONE), await browser.newContext(PHONE)];
+  const [anna, bo] = await Promise.all(contexts.map((context) => context.newPage()));
+  for (const [phone, nickname] of [
+    [anna, 'Anna'],
+    [bo, 'Bo'],
+  ] as const) {
+    await phone.goto(`/play/${pin}`);
+    await phone.locator('#nickname').fill(nickname);
+    await phone.locator('button[type=submit]').click();
+    await expect(heading(phone)).toHaveText('You’re in!');
+  }
+  await host.getByRole('button', { name: 'Start the game' }).click();
+  await send(anna, 'Christiania');
+  await send(bo, 'Bergen');
+
+  // The list opens by itself, and stays when all are judged.
+  await expect(row(host, 'Christiania')).toBeVisible();
+  await host.reload();
+  await expect(row(host, 'Christiania')).toBeVisible();
+  await host.waitForTimeout(1000);
+  await row(host, 'Christiania').getByRole('button', { name: 'Right' }).click();
+  await row(host, 'Bergen').getByRole('button', { name: 'Wrong' }).click();
+  await expect(host.getByText('All answers are judged.')).toBeVisible();
+  await expect(heading(anna)).toHaveText('Correct!');
+  await expect(heading(bo)).toHaveText('Wrong answer');
+  await host.getByRole('button', { name: 'Done' }).click();
+  await expect(host.locator('app-judging-list')).toHaveCount(0);
+  await host.getByRole('button', { name: 'Show the final result' }).click();
 
   for (const context of contexts) {
     await context.close();

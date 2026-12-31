@@ -32,7 +32,7 @@ Tests that write quizzes are a logged-in host's (`host.ts`): each worker registe
 | `host-screen.spec.ts` | Creates a quiz and a game, checks that nothing on the host’s screen moves when the options appear or the question closes, and that six options do not make it scroll, and removes the quiz |
 | `leaderboard.spec.ts` | Creates a quiz and a game with 200 players who share first place, scrolls their list on the host’s screens and on a phone, and removes the quiz |
 | `timing.spec.ts` | Creates a quiz, chooses its timing and that of two questions in the browser, plays it with a host and two players, and removes the quiz |
-| `free-text.spec.ts` | Creates a quiz with a free text question in the browser, plays it with the host’s screen, the host’s phone and two players, and removes the quiz |
+| `free-text.spec.ts` | Creates a quiz with a free text question in the browser, plays it with the host’s screen and two players, once with the host’s phone too, and removes the quiz |
 | `pairing.spec.ts` | Creates quizzes with a pairing question, shows one on the host’s screen, plays one as a player who drags on a phone, and removes them |
 | `media-game.spec.ts` | Uploads pictures and a sound, plays quizzes with them on the host’s screen and a phone, and removes the quizzes and the files. The question type with two pictures that it makes stays, hidden: types cannot be removed |
 | `language-message.spec.ts` | Creates a quiz and a game, fails to load Swedish on the host’s screen and a phone, and removes the quiz |
