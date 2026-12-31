@@ -56,6 +56,17 @@ describe('a running game', () => {
   });
 });
 
+describe('a page inside a frame, as the screens of "Try" are', () => {
+  it('has no link to the manual, which would lead away', async () => {
+    vi.spyOn(window, 'parent', 'get').mockReturnValue({} as Window);
+    await open('/play');
+
+    const link = page.querySelector<HTMLElement>('app-language-choice a')!;
+    expect(link.style.display).toBe('none');
+    vi.restoreAllMocks();
+  });
+});
+
 describe('a question mark', () => {
   const quiz = {
     id: 'q1',

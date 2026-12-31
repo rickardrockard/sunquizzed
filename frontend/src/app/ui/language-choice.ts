@@ -14,6 +14,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { fromEvent, merge } from 'rxjs';
 import { LANGUAGES, Language, rememberLanguage } from '../i18n/languages';
 import { Icon } from './icon';
+import { framed } from './framed';
 
 /** The bars at the bottom of the pages that have one. */
 const BARS = '.stage > footer, .phone > .bar, .shell > .foot';
@@ -33,7 +34,7 @@ let menus = 0;
       class="button quiet"
       href="/manual"
       target="_blank"
-      [style.display]="docs() ? null : 'none'"
+      [style.display]="docs() && !framed ? null : 'none'"
       >{{ 'app.manual' | translate }}</a
     >
     <button #button type="button" class="button quiet" [attr.popovertarget]="id">
@@ -146,8 +147,9 @@ let menus = 0;
   host: { '(keydown.escape)': 'open && $event.stopPropagation()' },
 })
 export class LanguageChoice {
-  /** Whether the manual is linked here: not from a running game. */
+  /** Whether the manual is linked here: not from a running game, nor from inside a frame. */
   readonly docs = input(true);
+  protected readonly framed = framed();
 
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);

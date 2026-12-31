@@ -1,6 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Dialog } from '../ui/dialog';
+import { framed } from '../ui/framed';
 import { Icon } from '../ui/icon';
 import { HelpBody } from './help-body';
 import { Topic, helpTexts } from './help-texts';
@@ -35,9 +36,11 @@ import { useHelpTexts } from './texts';
       <!-- What this one place adds: it is there whether or not the text could be fetched. -->
       <ng-content />
       <div class="row end">
-        <a class="button quiet" [href]="'/manual#' + topic()" target="_blank">
-          {{ 'help.more' | translate }}
-        </a>
+        @if (!framed) {
+          <a class="button quiet" [href]="'/manual#' + topic()" target="_blank">
+            {{ 'help.more' | translate }}
+          </a>
+        }
         <button type="button" class="button primary" (click)="dialog.close()">
           {{ 'app.close' | translate }}
         </button>
@@ -54,6 +57,7 @@ export class HelpDialog {
   readonly topic = input.required<Topic>();
   readonly closed = output();
 
+  protected readonly framed = framed();
   protected readonly heading = `help-${++dialogs}`;
   protected readonly texts = helpTexts();
   protected readonly text = computed(() =>
