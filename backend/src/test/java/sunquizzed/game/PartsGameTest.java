@@ -156,4 +156,30 @@ class PartsGameTest {
 
 		assertThat(view(game, anna).path("result")).isEqualTo(Games.json("{\"share\":1.0,\"points\":100,\"maxPoints\":100}"));
 	}
+
+	@Test
+	void theStateOfAnOpenNamingQuestionTellsWhereItsPlacesAre() {
+		Game game = started("""
+				{"rows":[[{"id":"a1","blocks":[{"id":"m","block":"map",
+				  "view":{"west":-25,"south":34,"east":45,"north":71},"layers":["borders"],
+				  "marks":[{"lat":59.33,"lon":18.07,"name":"Town","place":"p1159151573"},{"area":"ML"}]}]}]],
+				 "asks":[{"id":"k1","do":"name","blocks":["m"]}]}""");
+		Player anna = join(game, "Anna");
+		games.connect("s", anna.token);
+		games.advance(game.pin, game.host.token, game.phase, 0);
+
+		draft(game, anna, "{\"k1\":{\"m0\":\"p1159151573\"}}");
+		// Her own choice is all that names a place.
+		var open = view(game, anna);
+		assertThat(open.path("draft")).isEqualTo(Games.json("{\"k1\":{\"m0\":\"p1159151573\"}}"));
+		assertThat(open.at("/question/design").toString()).doesNotContain("p1159151573");
+		assertThat(view(game, game.host).toString()).doesNotContain("p1159151573");
+
+		answer(game, anna, "{\"k1\":{\"m0\":\"p1159151573\"}}");
+		// Only she was to answer, so the question has closed.
+		var closed = view(game, anna);
+		assertThat(closed.at("/question/design/rows/0/0/blocks/0/marks/0/place").asString()).isEqualTo("p1159151573");
+		assertThat(closed.at("/answer/k1/p1159151573").asString()).isEqualTo("p1159151573");
+		assertThat(closed.at("/result/shares/k1/p1159151573").asDouble()).isEqualTo(1);
+	}
 }

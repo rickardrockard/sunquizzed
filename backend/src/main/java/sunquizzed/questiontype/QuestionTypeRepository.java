@@ -144,6 +144,16 @@ class QuestionTypeRepository {
 				.update() == 1;
 	}
 
+	/** Whether the account may choose the type: built in, not hidden, or its own. */
+	boolean isOffered(UUID id, UUID account) {
+		return jdbc.sql("""
+				SELECT EXISTS (SELECT FROM question_type
+						WHERE id = ? AND (built_in OR NOT hidden OR owner_id = ?::uuid))""")
+				.params(id, account)
+				.query(Boolean.class)
+				.single();
+	}
+
 	/** The type of blocks with this id; one with a design is none. */
 	Optional<QuestionType> find(UUID id) {
 		return jdbc.sql("SELECT id, name, blocks, design FROM question_type WHERE id = ? AND blocks IS NOT NULL")

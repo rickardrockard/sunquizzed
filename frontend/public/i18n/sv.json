@@ -144,7 +144,11 @@
     "too_many_games": "Du kan inte ha fler spel igång samtidigt. Gå till ett av dem från startsidan och avsluta det, och starta sedan det här.",
     "too_many_question_types": "Du kan inte göra fler frågetyper. Använd någon som du redan har. En dold typ går att visa igen.",
     "too_many_uploads": "Det laddas upp många filer just nu. Vänta lite och försök igen.",
-    "own_storage_full": "Ditt utrymme för filer är fullt. Ta bort filer som du inte använder längre och försök igen."
+    "own_storage_full": "Ditt utrymme för filer är fullt. Ta bort filer som du inte använder längre och försök igen.",
+    "question_too_large": "Frågan är för stor. Korta listan med svar eller texterna, eller dela upp den i flera frågor.",
+    "quiz_too_large": "Quizet är för stort. Ta bort eller korta en fråga, eller dela upp det i flera quiz.",
+    "server_full": "Det pågår för många spel just nu. Försök igen om en stund.",
+    "too_many_joins": "Många går med just nu. Vänta en minut och försök igen."
   },
   "notFound": {
     "title": "Sidan finns inte",

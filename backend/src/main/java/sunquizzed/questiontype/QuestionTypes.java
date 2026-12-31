@@ -71,6 +71,16 @@ public class QuestionTypes {
 	}
 
 	/**
+	 * As {@link #findUsable(UUID)}, of those that a host may choose for a new question: the built-in
+	 * types, the shared ones, which are not hidden, and the host's own.
+	 *
+	 * @param account of the host, or null for a guest
+	 */
+	public Optional<QuestionType> findUsable(UUID id, UUID account) {
+		return repository.isOffered(id, account) ? findUsable(id) : Optional.empty();
+	}
+
+	/**
 	 * The blocks of a type that a host makes (ADR 0018): one text, up to 3 files, an input with its
 	 * settings, and the scoring that goes with the input. Adds every fault to {@code errors}.
 	 *

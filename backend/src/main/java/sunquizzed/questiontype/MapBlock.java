@@ -181,6 +181,14 @@ class MapBlock implements ContentBlock {
 		return mark.has("area") ? mark.path("area").asString() : mark.path("place").asString("");
 	}
 
+	/**
+	 * What a mark that is a place is called while the question is open: its id would tell which
+	 * place it is, as the list of places is public. Only its position in the marks.
+	 */
+	static String hiddenId(int index) {
+		return "m" + index;
+	}
+
 	private static void checkView(ObjectNode view, String pointer, List<FieldError> errors) {
 		if (view == null) {
 			errors.add(FieldError.required(pointer));
@@ -305,6 +313,13 @@ class MapBlock implements ContentBlock {
 				}
 			}
 		}
-		block.path("marks").forEach(mark -> ((ObjectNode) mark).remove("name"));
+		JsonNode marks = block.path("marks");
+		for (int i = 0; i < marks.size(); i++) {
+			var mark = (ObjectNode) marks.get(i);
+			mark.remove("name");
+			if (mark.has("place")) {
+				mark.put("place", hiddenId(i));
+			}
+		}
 	}
 }

@@ -16,12 +16,14 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import sunquizzed.error.ApiException;
@@ -59,7 +61,10 @@ class GameService implements MediaHolders {
 	private static final Logger log = LoggerFactory.getLogger(GameService.class);
 
 	static final int MAX_PLAYERS = 200;
-	/** Joins that a game takes in all, those of removed players too (ADR 0020). */
+	/**
+	 * Joins that a game takes in all, those of removed players too, but not of those removed before
+	 * they had connected (ADR 0020).
+	 */
 	static final int MAX_JOINS = 1000;
 	/** Unfinished games that one account may host at once (ADR 0020). */
 	static final int MAX_GAMES_PER_HOST = 10;
@@ -67,6 +72,8 @@ class GameService implements MediaHolders {
 	static final int MAX_FINISHED_GAMES_PER_HOST = 10;
 	/** Live connections that one token may have open at once (ADR 0020). */
 	static final int MAX_CONNECTIONS_PER_TOKEN = 10;
+	/** A player who has not connected by then gives the place back (ADR 0020). */
+	static final Duration TIME_TO_CONNECT = Duration.ofSeconds(30);
 	static final Duration PLAYER_GRACE = Duration.ofSeconds(10);
 	static final Duration HOST_ABSENCE = Duration.ofMinutes(30);
 	static final Duration MAX_AGE = Duration.ofHours(24);
@@ -81,10 +88,18 @@ class GameService implements MediaHolders {
 	private final Supplier<String> pins;
 	private final GameResults results;
 	private final SecureRandom random = new SecureRandom();
+	private final JoinThrottle newPlayers;
+	private final GameSizes.Bounds bounds;
 	/** Who each open connection belongs to. */
 	private final Map<String, Participant> connections = new ConcurrentHashMap<>();
 
 	@Autowired
+	GameService(GameStore store, GamePublisher publisher, PinThrottle throttle, Clock clock, QuestionTypes types,
+			GameResults results, @Value("${sunquizzed.joins-per-address-per-minute}") int joinsPerAddress) {
+		this(store, publisher, throttle, clock, types, results, randomPins(), GameSizes.Bounds.DEFAULT,
+				joinsPerAddress);
+	}
+
 	GameService(GameStore store, GamePublisher publisher, PinThrottle throttle, Clock clock, QuestionTypes types,
 			GameResults results) {
 		this(store, publisher, throttle, clock, types, results, randomPins());
@@ -92,6 +107,18 @@ class GameService implements MediaHolders {
 
 	GameService(GameStore store, GamePublisher publisher, PinThrottle throttle, Clock clock, QuestionTypes types,
 			GameResults results, Supplier<String> pins) {
+		this(store, publisher, throttle, clock, types, results, pins, GameSizes.Bounds.DEFAULT);
+	}
+
+	GameService(GameStore store, GamePublisher publisher, PinThrottle throttle, Clock clock, QuestionTypes types,
+			GameResults results, Supplier<String> pins, GameSizes.Bounds bounds) {
+		this(store, publisher, throttle, clock, types, results, pins, bounds, JoinThrottle.LIMIT);
+	}
+
+	GameService(GameStore store, GamePublisher publisher, PinThrottle throttle, Clock clock, QuestionTypes types,
+			GameResults results, Supplier<String> pins, GameSizes.Bounds bounds, int joinsPerAddress) {
+		this.newPlayers = new JoinThrottle(clock, joinsPerAddress);
+		this.bounds = bounds;
 		this.results = results;
 		this.store = store;
 		this.publisher = publisher;
@@ -115,20 +142,21 @@ class GameService implements MediaHolders {
 	 * Opens a game. The host is the one who holds the returned game's host token.
 	 *
 	 * @param account of the host, or null for a guest
-	 * @throws ApiException {@code too_many_games} if the account hosts as many as it may
+	 * @throws ApiException {@code too_many_games} if the account hosts as many as it may,
+	 * {@code quiz_too_large} or {@code server_full}, see {@link #makeRoom}
 	 */
 	synchronized Game create(QuizCopy quiz, UUID account) {
 		// One at a time, so that many at once cannot pass the limit together.
 		if (account != null && unfinishedGamesHostedBy(account) >= MAX_GAMES_PER_HOST) {
 			throw new ApiException(ErrorCode.TOO_MANY_GAMES);
 		}
-		if (account != null) {
-			removeOldFinishedGames(account);
-		}
+		long size = GameSizes.of(quiz, types, MAX_PLAYERS);
+		makeRoom(size, account);
 		String token = newToken();
 		while (true) {
 			var game = new Game(pins.get(), quiz, token, clock.instant());
 			game.host.accountId = account;
+			game.size = size;
 			if (store.add(game)) {
 				return game;
 			}
@@ -158,10 +186,13 @@ class GameService implements MediaHolders {
 				}
 			}
 		}
+		long size = GameSizes.of(quiz, types, 1);
+		makeRoom(size, account);
 		String token = newToken();
 		while (true) {
 			var game = new Game(pins.get(), quiz, token, clock.instant());
 			game.host.accountId = account;
+			game.size = size;
 			game.trial = true;
 			// Held before anyone can find the game, which is whole when they do.
 			game.lock.lock();
@@ -194,11 +225,55 @@ class GameService implements MediaHolders {
 	}
 
 	/**
-	 * Ends the account's oldest finished games, as if their time was up: they are kept in memory, and
-	 * would otherwise pile up. One whose results are still on their way to the history stays.
+	 * Keeps the games that are held within the bounds: ends the account's oldest finished games, as
+	 * if their time was up, for they would otherwise pile up; and then, if all games together need
+	 * the room, the oldest finished ones of anyone. One whose results are still on their way to the
+	 * history stays.
+	 *
+	 * @param size of the game that is about to be added
+	 * @throws ApiException {@code quiz_too_large} for a game that would not fit on its own,
+	 * {@code too_many_games} or {@code server_full} if the account's games, or all, leave no room
 	 */
-	private void removeOldFinishedGames(UUID account) {
-		var finished = store.all().stream().filter(game -> !game.trial && account.equals(game.host.accountId)).filter(game -> {
+	private void makeRoom(long size, UUID account) {
+		if (size > Math.min(bounds.perHost(), bounds.inAll())) {
+			throw new ApiException(ErrorCode.QUIZ_TOO_LARGE);
+		}
+		if (account != null) {
+			var finished = finishedGames(game -> !game.trial && account.equals(game.host.accountId));
+			int tooMany = finished.size() - MAX_FINISHED_GAMES_PER_HOST;
+			for (Game game : finished) {
+				if (tooMany-- > 0 || held(account) + size > bounds.perHost()) {
+					endFinished(game);
+				}
+			}
+			if (held(account) + size > bounds.perHost()) {
+				throw new ApiException(ErrorCode.TOO_MANY_GAMES);
+			}
+		}
+		if (held(null) + size > bounds.inAll()) {
+			for (Game game : finishedGames(game -> true)) {
+				if (held(null) + size > bounds.inAll()) {
+					endFinished(game);
+				}
+			}
+			if (held(null) + size > bounds.inAll()) {
+				throw new ApiException(ErrorCode.SERVER_FULL);
+			}
+		}
+	}
+
+	/** The sizes of the account's games, or of all for null. A size never changes. */
+	private long held(UUID account) {
+		return store.all()
+				.stream()
+				.filter(game -> account == null || account.equals(game.host.accountId))
+				.mapToLong(game -> game.size)
+				.sum();
+	}
+
+	/** The oldest first. */
+	private List<Game> finishedGames(Predicate<Game> among) {
+		return store.all().stream().filter(among).filter(game -> {
 			game.lock.lock();
 			try {
 				return !game.ended && game.phase == GameState.Phase.FINISHED;
@@ -208,17 +283,18 @@ class GameService implements MediaHolders {
 			}
 			// A finished game's time does not change.
 		}).sorted(Comparator.comparing((Game game) -> game.finishedAt)).toList();
-		for (Game game : finished.subList(0, Math.max(0, finished.size() - MAX_FINISHED_GAMES_PER_HOST))) {
-			game.lock.lock();
-			try {
-				// The ticker may have ended it meanwhile.
-				if (!game.ended && !results.isPending(game.id)) {
-					end(game);
-				}
+	}
+
+	private void endFinished(Game game) {
+		game.lock.lock();
+		try {
+			// The ticker may have ended it meanwhile.
+			if (!game.ended && !results.isPending(game.id)) {
+				end(game);
 			}
-			finally {
-				game.lock.unlock();
-			}
+		}
+		finally {
+			game.lock.unlock();
 		}
 	}
 
@@ -277,13 +353,15 @@ class GameService implements MediaHolders {
 				throw new ApiException(ErrorCode.GAME_FINISHED);
 			}
 			// Removed players are saved with the game, so joining and being removed must end too.
-			if (game.players.size() >= MAX_PLAYERS || game.everyone.size() >= MAX_JOINS) {
+			if (game.players.size() >= MAX_PLAYERS
+					|| game.everyone.stream().filter(p -> !p.removed || p.hasConnected).count() >= MAX_JOINS) {
 				throw new ApiException(ErrorCode.GAME_FULL);
 			}
 			String wanted = TextChecks.caseless(nickname);
 			if (game.players.values().stream().anyMatch(p -> TextChecks.caseless(p.nickname).equals(wanted))) {
 				throw new ApiException(ErrorCode.NICKNAME_TAKEN);
 			}
+			newPlayers.count(address);
 			var player = new Player(game, newToken(), clock.instant(), nickname);
 			player.accountId = account;
 			game.joins.put(joinHash, player);
@@ -398,9 +476,52 @@ class GameService implements MediaHolders {
 	private void remove(Game game, Player player) {
 		game.players.remove(player.id);
 		player.removed = true;
+		// Nothing asks for a removed player's answers again, and they are not to pile up.
+		player.answers.clear();
+		player.results.clear();
+		player.result = null;
+		player.draft = null;
 		disconnect(player, ErrorCode.PLAYER_REMOVED);
+		if (!player.hasConnected) {
+			forgetOldRemoved(game);
+		}
 		closeIfDue(game, clock.instant());
 		changed(game);
+	}
+
+	/**
+	 * Of those removed before they had connected, only the latest are remembered, so that they can
+	 * be told. The rest are forgotten, as they count towards no limit. The caller holds the lock.
+	 */
+	private void forgetOldRemoved(Game game) {
+		List<Player> never = game.everyone.stream().filter(p -> p.removed && !p.hasConnected).toList();
+		never.subList(0, Math.max(0, never.size() - MAX_PLAYERS)).forEach(player -> forget(game, player));
+	}
+
+	/** As if the player had never joined. The caller holds the lock. */
+	private void forget(Game game, Player player) {
+		game.players.remove(player.id);
+		game.everyone.remove(player);
+		game.joins.values().removeIf(each -> each == player);
+		store.removeTokens(player);
+		game.unsaved = true;
+	}
+
+	/**
+	 * Gives back the places of those who have not connected in time: their token and join are then
+	 * unknown, and they can join again. The caller holds the lock. Returns whether there were any.
+	 */
+	private boolean releaseUnconnected(Game game, Instant now) {
+		if (game.trial || game.phase == GameState.Phase.FINISHED) {
+			return false;
+		}
+		List<Player> gone = game.players.values()
+				.stream()
+				.filter(player -> !player.hasConnected && player.answers.isEmpty() && player.draft == null
+						&& !now.isBefore(player.lastSeen.plus(TIME_TO_CONNECT)))
+				.toList();
+		gone.forEach(player -> forget(game, player));
+		return !gone.isEmpty();
 	}
 
 	/**
@@ -987,6 +1108,7 @@ class GameService implements MediaHolders {
 			}
 		}
 		throttle.cleanUp();
+		newPlayers.cleanUp();
 	}
 
 	private void tick(Game game) {
@@ -1002,12 +1124,13 @@ class GameService implements MediaHolders {
 			return;
 		}
 		boolean connectivity = false;
+		boolean released = releaseUnconnected(game, now);
 		for (Player player : game.players.values()) {
 			boolean connected = !player.sessions.isEmpty() || now.isBefore(player.lastSeen.plus(PLAYER_GRACE));
 			connectivity |= connected != player.connected;
 			player.connected = connected;
 		}
-		if (showOptionsIfDue(game, now) || closeIfDue(game, now)) {
+		if (showOptionsIfDue(game, now) || closeIfDue(game, now) || released) {
 			changed(game);
 		}
 		else if (connectivity) {
