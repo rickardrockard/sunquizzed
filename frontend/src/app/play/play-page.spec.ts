@@ -160,6 +160,7 @@ describe('Joining', () => {
 
   it.each([
     ['game_full', 409],
+    ['game_locked', 409],
     ['game_finished', 409],
     ['too_many_attempts', 429],
     ['player_removed', 403],

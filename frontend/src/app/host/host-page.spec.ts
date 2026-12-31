@@ -82,6 +82,28 @@ afterEach(() => {
 });
 
 describe('Host lobby', () => {
+  it('locks and unlocks the game, and says what the server says', async () => {
+    await lobby();
+    const sign = () => page.querySelector('.join .locked:not(.unseen)')?.textContent!.trim() ?? '';
+    const lock = () => page.querySelector<HTMLButtonElement>('button.lock')!;
+    const named = () => lock().querySelector('.names span:not(.unseen)')!.textContent!.trim();
+    expect(named()).toBe(hostTexts.host.lock);
+
+    lock().click();
+    lock().click();
+    const sent = request('PUT', `/api/games/${PIN}/lock`);
+    expect(sent.request.body).toEqual({ locked: true });
+    sent.flush(null);
+    expect(sign()).toBe('');
+
+    await send({ revision: 2, role: 'host', players: [anna], publicUrl: PUBLIC, locked: true });
+    expect(sign()).toBe(hostTexts.host.locked);
+    expect(named()).toBe(hostTexts.host.unlock);
+
+    lock().click();
+    expect(request('PUT', `/api/games/${PIN}/lock`).request.body).toEqual({ locked: false });
+  });
+
   it('shows where to go, the PIN, a QR code and who has joined, in the order they joined', async () => {
     await lobby();
 

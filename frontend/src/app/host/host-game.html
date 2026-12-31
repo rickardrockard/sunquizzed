@@ -71,13 +71,22 @@
             [over]="view() !== 'reading' && view() !== 'question'"
           />
         </span>
-        <!-- For those who come late. -->
-        <span class="join-at" [class.unseen]="state.trial">
-          <span>{{ address().hostname }}{{ address().portSuffix }}</span>
-          <span
-            >· {{ 'game.pinShort' | translate }} <span class="number">{{ shownPin() }}</span></span
-          >
+        <!-- For those who come late, who cannot while the game is locked: it says that instead. -->
+        <span class="stacked">
+          <span class="join-at" [class.unseen]="state.trial || state.locked">
+            <span>{{ address().hostname }}{{ address().portSuffix }}</span>
+            <span
+              >· {{ 'game.pinShort' | translate }}
+              <span class="number">{{ shownPin() }}</span></span
+            >
+          </span>
+          <span class="locked" role="status" [class.unseen]="!state.locked">
+            <app-icon name="lock" />{{ 'host.locked' | translate }}
+          </span>
         </span>
+        @if (!state.trial) {
+          <ng-container *ngTemplateOutlet="lock; context: { quiet: true }" />
+        }
       }
       @if (view() === 'lobby' || view() === 'finished') {
         <app-language-choice class="push-end" [docs]="false" />
@@ -116,6 +125,24 @@
       }
     </ng-template>
 
+    <!-- Both names have their room, so that the button keeps its size under the finger. -->
+    <ng-template #lock let-quiet="quiet">
+      <button
+        type="button"
+        class="button lock"
+        [class.quiet]="quiet && !state.locked"
+        [class.primary]="state.locked"
+        [attr.aria-disabled]="locking()"
+        (click)="toggleLock()"
+      >
+        <app-icon [name]="state.locked ? 'lock' : 'unlock'" />
+        <span class="names">
+          <span [class.unseen]="state.locked">{{ 'host.lock' | translate }}</span>
+          <span [class.unseen]="!state.locked">{{ 'host.unlock' | translate }}</span>
+        </span>
+      </button>
+    </ng-template>
+
     <main>
       @if (view() === 'lobby') {
         <h1 class="visually-hidden" tabindex="-1">{{ 'host.lobbyTitle' | translate }}</h1>
@@ -127,8 +154,17 @@
                 >{{ address().hostname }}<wbr />{{ address().portSuffix }}</span
               >
             </p>
+            <!-- The sign takes the place of the words above the PIN, and the button stands beside. -->
+            <div class="over-pin">
+              <span class="stacked">
+                <span [class.unseen]="state.locked">{{ 'host.enterPin' | translate }}</span>
+                <span class="locked" role="status" [class.unseen]="!state.locked">
+                  <app-icon name="lock" />{{ 'host.locked' | translate }}
+                </span>
+              </span>
+              <ng-container *ngTemplateOutlet="lock" />
+            </div>
             <p>
-              {{ 'host.enterPin' | translate }}
               <span class="pin number">{{ shownPin() }}</span>
             </p>
             <app-qr-code [text]="joinUrl()" />

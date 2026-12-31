@@ -72,6 +72,29 @@ footer > .messages {
 .progress app-steps {
   width: min(12vw, 14rem);
 }
+/* One cell for two: what is shown changes, and nothing around it moves. */
+.stacked,
+.names {
+  display: grid;
+}
+.stacked > *,
+.names > * {
+  grid-area: 1 / 1;
+}
+.locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  font-weight: var(--font-weight-strong);
+}
+.over-pin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1) var(--space-3);
+}
 .join-at {
   display: flex;
   flex-wrap: wrap;
@@ -153,12 +176,31 @@ footer > .messages {
     font-size: min(var(--text-stage-hero), 17vw, 12vh);
   }
   .lobby .join .card > p,
+  .lobby .over-pin,
   .lobby footer,
   .stage.lobby footer .button {
     font-size: min(var(--text-stage-body), 8vw, 3.5vh);
   }
   .stage.lobby footer .button {
     min-height: min(3.5rem, 9vh);
+  }
+  /* Small beside the PIN: the code to scan stays whole under them. */
+  .lobby .over-pin .button {
+    min-height: min(3rem, 7vh);
+    gap: 0.4em;
+    padding-block: 0;
+    padding-inline: 1vw;
+    font-size: inherit;
+  }
+  .lobby .over-pin {
+    column-gap: 1vw;
+  }
+}
+
+/* The button to lock takes its room from the code, which stays whole. */
+@media (min-width: 50.01rem) and (max-height: 50rem) {
+  .lobby app-qr-code {
+    width: min(20vw, 23vh);
   }
 }
 
@@ -213,6 +255,11 @@ footer > .messages {
   .stage header {
     gap: var(--space-1) var(--space-3);
     font-size: min(var(--text-body), 8vw);
+  }
+  /* Beside the button that ends the game, not above it. */
+  .stage.live header .lock {
+    padding-inline: var(--space-2);
+    font-size: var(--text-small);
   }
   .stage footer {
     gap: var(--space-2);

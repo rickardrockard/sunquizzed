@@ -352,6 +352,10 @@ class GameService implements MediaHolders {
 			if (game.phase == GameState.Phase.FINISHED) {
 				throw new ApiException(ErrorCode.GAME_FINISHED);
 			}
+			// After those who are in already, who come back as before.
+			if (game.locked) {
+				throw new ApiException(ErrorCode.GAME_LOCKED);
+			}
 			// Removed players are saved with the game, so joining and being removed must end too.
 			if (game.players.size() >= MAX_PLAYERS
 					|| game.everyone.stream().filter(p -> !p.removed || p.hasConnected).count() >= MAX_JOINS) {
@@ -453,6 +457,24 @@ class GameService implements MediaHolders {
 	/** The open WebSocket connections that a host or a player has been accepted on. */
 	int liveConnections() {
 		return (int) connections.values().stream().filter(participant -> !participant.game.trial).count();
+	}
+
+	/** Locks the game against new players, or opens it again. Those in it are not affected. */
+	void lock(String pin, String token, boolean locked) {
+		Participant caller = identify(pin, token);
+		Game game = caller.game;
+		game.lock.lock();
+		try {
+			requireHost(caller);
+			if (game.locked != locked) {
+				game.locked = locked;
+				game.unsaved = true;
+				changedForHost(game);
+			}
+		}
+		finally {
+			game.lock.unlock();
+		}
 	}
 
 	/** Removes a player for good. Nothing happens if the player is not in the game. */

@@ -19,7 +19,7 @@ import tools.jackson.databind.JsonNode;
 record GameState(long revision, String role, Phase state, String quizTitle, int questionNumber, int questionCount,
 		int playerCount, Question question, JsonNode solution, Me me, Boolean playing, JsonNode answer, JsonNode draft, Result result,
 		Answers answers, List<PlayerEntry> players, List<Standing> leaderboard,
-		Boolean trial) {
+		Boolean trial, Boolean locked) {
 
 	enum Phase {
 		LOBBY, QUESTION_READING, QUESTION_OPEN, QUESTION_CLOSED, LEADERBOARD, FINISHED

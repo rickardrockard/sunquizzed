@@ -4,7 +4,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 
 ## Notes for later milestones
 
-- Decided by the user on 2026-12-31, next after login with Google: a button "Lock the game" in the host's lobby, so that no more players can join.
 - An idea that the user has not decided on: the host's history for each question, with how many were right.
 - Links to YouTube: only the sound of an uploaded video cannot be chosen; and a fetch from YouTube itself, an iPhone and sound by ear were not tried by us.
 - From going online (M9), not planned:

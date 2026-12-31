@@ -220,6 +220,16 @@ class GameController {
 		games.finish(pin, token);
 	}
 
+	@PutMapping("/{pin}/lock")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void lock(@PathVariable String pin, @RequestBody Lock request,
+			@RequestHeader(name = TOKEN_HEADER, required = false) String token) {
+		if (request.locked() == null) {
+			throw new ValidationFailedException(List.of(FieldError.required("/locked")));
+		}
+		games.lock(pin, token, request.locked());
+	}
+
 	/** Only the names of the states: a mapper would also take their ordinal numbers. */
 	private static GameState.Phase phase(JsonNode name) {
 		for (GameState.Phase phase : GameState.Phase.values()) {
@@ -256,6 +266,9 @@ class GameController {
 	}
 
 	record Joined(String token) {
+	}
+
+	record Lock(Boolean locked) {
 	}
 
 	record RunningGames(List<GameService.RunningGame> games) {

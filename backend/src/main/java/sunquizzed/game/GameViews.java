@@ -225,6 +225,6 @@ class GameViews {
 				game.questionNumber, game.questions.size(), game.players.size(),
 				participant instanceof Player ? playerQuestion : question,
 				solution, me, playing, answer, draft, result, host ? answers : null,
-				players, leaderboard, game.trial ? true : null);
+				players, leaderboard, game.trial ? true : null, host && game.locked ? true : null);
 	}
 }

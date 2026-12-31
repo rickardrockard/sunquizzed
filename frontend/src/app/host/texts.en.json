@@ -92,6 +92,9 @@
     "nextClue": "Next clue",
     "phone": "Phone won’t connect?",
     "phoneAddress": "Type the address exactly as it is: {{url}}",
-    "phoneAddressLocal": "Open this page with the computer’s network address first: a phone cannot use the address it has now."
+    "phoneAddressLocal": "Open this page with the computer’s network address first: a phone cannot use the address it has now.",
+    "lock": "Lock the game",
+    "unlock": "Unlock the game",
+    "locked": "The game is locked"
   }
 }

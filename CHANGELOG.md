@@ -2,6 +2,10 @@
 
 What someone who runs the app should know, and what to do at an upgrade. The upgrade itself is [step 13](docs/going-online.md#13-upgrade), on Unraid [this](docs/examples/unraid.md#upgrade), and with Docker Compose [this](README.md#run-the-game).
 
+## 1.7.0
+
+- The host can lock a game, so that nobody new joins.
+
 ## 1.6.0
 
 **Make a backup first.** This version changes how every quiz and played game is stored, and the version before cannot read the database afterwards: the backup is the only way back. If the upgrade fails, the app does not start and nothing is changed.

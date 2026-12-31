@@ -105,6 +105,7 @@
     "no_players": "At least one player is needed.",
     "quiz_not_playable": "This quiz cannot be played. It needs at least one question, and only kinds of questions that the server knows.",
     "nickname_taken": "Someone in the game already has that nickname. Choose another.",
+    "game_locked": "The host has locked the game, so nobody new can join. Try again if the host opens it.",
     "game_full": "The game is full. No more players can join.",
     "game_finished": "This game is over. No more players can join.",
     "game_moved_on": "The game has already moved on.",

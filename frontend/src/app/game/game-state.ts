@@ -98,6 +98,8 @@ export interface GameState {
   publicUrl?: string;
   /** A host plays alone, to try the quiz: there is nobody to invite, list or go on to. */
   trial?: boolean;
+  /** The host's: nobody new can join. */
+  locked?: boolean;
   leaderboard?: Standing[];
 }
 
