@@ -300,6 +300,8 @@ test('@google the app links Google by the password, and unlinks it at a new one'
   await page.getByRole('button', { name: `Manage ${owner.username}` }).click();
   await page.getByRole('button', { name: 'Reset password' }).click();
   await expect(page.getByText('A link to Google is removed.')).toBeVisible();
+  // A press in the first moment of a question is not taken as meant for it.
+  await page.waitForTimeout(1000);
   await page.getByRole('button', { name: 'Yes, reset' }).click();
   await expect(page.locator('dialog .password')).toBeVisible();
   expect(await links(page, owner.username)).toEqual([]);
