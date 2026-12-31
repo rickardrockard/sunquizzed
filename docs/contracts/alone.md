@@ -49,7 +49,7 @@ A host shares a quiz as it is now. Whoever has the link plays it alone, when it 
 
 ```
 POST   /api/shares              Q       201 a share; needs login, as the four below
-GET    /api/shares              200 {"shares":[...]}, own, newest first
+GET    /api/shares              200 {"publicUrl":"https://...","shares":[...]}, own, newest first; publicUrl only if set
 PATCH  /api/shares/{id}         {"open":false}   200 the share
 DELETE /api/shares/{id}         204, with its runs
 DELETE /api/shares/{id}/runs/{number}   204, off the scoreboard
