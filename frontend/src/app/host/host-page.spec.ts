@@ -86,7 +86,7 @@ describe('Host lobby', () => {
     await lobby();
     const sign = () => page.querySelector('.join .locked:not(.unseen)')?.textContent!.trim() ?? '';
     const lock = () => page.querySelector<HTMLButtonElement>('button.lock')!;
-    const named = () => lock().querySelector('.names span:not(.unseen)')!.textContent!.trim();
+    const named = () => lock().querySelector('.names > span:not(.unseen)')!.textContent!.trim();
     expect(named()).toBe(hostTexts.host.lock);
 
     lock().click();
@@ -99,6 +99,8 @@ describe('Host lobby', () => {
     await send({ revision: 2, role: 'host', players: [anna], publicUrl: PUBLIC, locked: true });
     expect(sign()).toBe(hostTexts.host.locked);
     expect(named()).toBe(hostTexts.host.unlock);
+    // Starting the game is the one main thing to do here.
+    expect(lock().classList).not.toContain('primary');
 
     lock().click();
     expect(request('PUT', `/api/games/${PIN}/lock`).request.body).toEqual({ locked: false });

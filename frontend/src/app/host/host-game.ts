@@ -39,6 +39,7 @@ import { HostEntry } from './host-entry';
 import { HostFinal } from './host-final';
 import { HostLeaderboard } from './host-leaderboard';
 import { FailedRemoval, HostPlayers } from './host-players';
+import { LockButton } from './lock-button';
 import { HostQuestion } from './host-question';
 import { JudgingList } from './judging-list';
 import { useHostTexts } from './texts';
@@ -84,6 +85,7 @@ interface Held {
     HostFinal,
     HostLeaderboard,
     HostPlayers,
+    LockButton,
     HostQuestion,
     Icon,
     JudgingList,

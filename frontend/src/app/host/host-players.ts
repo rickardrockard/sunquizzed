@@ -23,6 +23,7 @@ import { SETTLE } from '../game/settle';
 import { Timer } from '../game/timer';
 import { Dialog } from '../ui/dialog';
 import { Icon } from '../ui/icon';
+import { LockButton } from './lock-button';
 import { PlayerList, PlayerRow } from './player-list';
 
 /** How many players a game holds. */
@@ -42,7 +43,7 @@ export interface FailedRemoval {
  */
 @Component({
   selector: 'app-host-players',
-  imports: [ConnectionStatus, Dialog, Icon, PlayerList, Timer, TranslatePipe],
+  imports: [ConnectionStatus, Dialog, Icon, LockButton, PlayerList, Timer, TranslatePipe],
   host: { '(click)': 'pressed($event)', '(document:keydown.escape)': 'escape($event)' },
   template: `
     @let state = session.state()!;
@@ -115,7 +116,16 @@ export interface FailedRemoval {
           {{ 'host.removedName' | translate: { name } }}
         }
       </p>
-      <p class="soft hint">{{ 'host.removeHint' | translate }}</p>
+      <!-- At the top: far from "Players", where a second press may follow. -->
+      <div class="over-rows">
+        <p class="soft hint">{{ 'host.removeHint' | translate }}</p>
+        <app-lock-button
+          [locked]="state.locked"
+          [locking]="locking()"
+          [quiet]="true"
+          (toggled)="lockToggled.emit()"
+        />
+      </div>
       <div class="listing">
         @if (rows().length) {
           <app-player-list
@@ -136,6 +146,12 @@ export interface FailedRemoval {
         <div class="messages">
           <!-- Short: it lies over the list. -->
           <app-connection-status [lost]="session.status() === 'lost'" detail="lobby.lostHost" />
+          @if (problem(); as problem) {
+            <div class="banner error" role="alert">
+              <app-icon name="alert" />
+              <p>{{ problem.key | translate }}</p>
+            </div>
+          }
           @if (failure(); as failure) {
             <div class="banner error" role="alert">
               <app-icon name="alert" />
@@ -184,7 +200,15 @@ export interface FailedRemoval {
       content: attr(data-widest);
       visibility: hidden;
     }
+    .over-rows {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0 var(--space-3);
+    }
     .hint {
+      flex: 1 1 12em;
       font-size: 0.8em;
     }
     /* A low, wide window: one line, to leave the height to the list. */
@@ -261,7 +285,11 @@ export class HostPlayers {
   /** Players whose removal has been asked for and not refused. */
   readonly pending = input.required<ReadonlySet<string>>();
   readonly failure = input.required<FailedRemoval | null>();
+  readonly locking = input.required<boolean>();
+  /** What the server refused to do, other than a removal. */
+  readonly problem = input<Problem | null>(null);
   readonly removal = output<string>();
+  readonly lockToggled = output();
   readonly closed = output();
 
   protected readonly session = inject(GameSession);
@@ -280,7 +308,8 @@ export class HostPlayers {
   protected readonly MOST = MOST;
   /** A message has been shown here; see the styles. */
   protected readonly said = linkedSignal<boolean, boolean>({
-    source: () => this.session.status() === 'lost' || this.failure() !== null,
+    source: () =>
+      this.session.status() === 'lost' || this.failure() !== null || this.problem() !== null,
     computation: (now, before) => now || !!before?.value,
   });
 

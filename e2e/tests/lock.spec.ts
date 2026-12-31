@@ -73,9 +73,16 @@ test("a locked game takes nobody new, and keeps those who are in", async ({
     host.getByRole("heading", { name: "2 players have joined" }),
   ).toBeVisible();
 
-  // And while the game runs.
+  // And while the game runs, from the list of players.
   await host.getByRole("button", { name: "Start the game" }).click();
+  await host.getByRole("button", { name: "Players" }).click();
+  const running = await lock.boundingBox();
   await host.getByRole("button", { name: "Lock the game" }).click();
+  await expect(
+    host.getByRole("button", { name: "Unlock the game" }),
+  ).toBeVisible();
+  expect(await lock.boundingBox()).toEqual(running);
+  await host.getByRole("button", { name: "Close" }).click();
   await expect(host.getByText("The game is locked")).toBeVisible();
   await anna.reload();
   await expect(anna.getByRole("button", { name: /A/ }).first()).toBeVisible();

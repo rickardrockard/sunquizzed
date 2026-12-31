@@ -174,6 +174,21 @@ describe('The players during a game', () => {
     expect(document.activeElement).toBe(page.querySelector('h1'));
   });
 
+  it('locks the game, and says when that did not work', async () => {
+    await listed();
+
+    const lock = () => dialog()!.querySelector<HTMLButtonElement>('button.lock')!;
+    lock().click();
+    await answer('PUT', `/api/games/${PIN}/lock`, null, 500);
+
+    expect(dialog()!.querySelector('[role=alert]')).not.toBeNull();
+
+    await state({ locked: true });
+    expect(lock().querySelector('.names > span:not(.unseen)')!.textContent!.trim()).toBe(
+      hostTexts.host.unlock,
+    );
+  });
+
   it('gives the row back, and says so, when a removal fails', async () => {
     await listed();
     await settle();
