@@ -1,5 +1,6 @@
 import type { Design, DesignAnswer, FixedParts } from '../game/design/design';
-import { partsOf } from '../game/design/parts';
+import { markId } from '../map/map';
+import { marksOf, partsOf } from '../game/design/parts';
 import type { Given, Judged, Kept, PracticeQuiz, Which } from './practice-api';
 
 /** Where one question stands. */
@@ -106,6 +107,28 @@ function again(design: Design, entry: Entry): Entry {
     fixed,
     rulings,
   };
+}
+
+/**
+ * What is by the ids of marks, in one design's names, in those of the other. Marks that are places
+ * have stand-ins while a question is open (docs/contracts/alone.md): the two are tied by a mark's
+ * place among the marks, which is the same in both.
+ */
+export function renamed<T extends object>(values: T, from: Design, to: Design): T {
+  const result: Record<string, unknown> = { ...(values as Record<string, unknown>) };
+  for (const ask of from.asks.filter((ask) => ask.do === 'name')) {
+    const of = result[ask.id];
+    if (typeof of !== 'object' || !of) {
+      continue;
+    }
+    const others = marksOf(to, ask).map(markId);
+    const names = new Map(marksOf(from, ask).map((mark, index) => [markId(mark), others[index]]));
+    const name = (id: string) => names.get(id) ?? id;
+    result[ask.id] = Array.isArray(of)
+      ? of.map(name)
+      : Object.fromEntries(Object.entries(of).map(([id, value]) => [name(id), value]));
+  }
+  return result as T;
 }
 
 /** A round with only what was wrong or missed. */

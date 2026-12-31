@@ -100,8 +100,8 @@
           @if (question(); as question) {
             <app-design-slot
               [design]="check()?.design ?? question.design"
-              [answer]="entry()!.answer"
-              [fixed]="entry()!.fixed ?? {}"
+              [answer]="filled()"
+              [fixed]="fixed()"
               [solution]="check()?.solution"
               [result]="check()?.result"
               [pending]="!!check() && !check()!.result"

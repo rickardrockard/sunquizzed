@@ -41,6 +41,7 @@ import {
   beginWrong,
   givenOf,
   read,
+  renamed,
   storageKey,
   tallyOf,
   wrongIn,
@@ -149,6 +150,15 @@ export class PracticePage {
     const clued = this.clued();
     return clued && clued.number === number && clued.step === entry.step ? clued.question : null;
   });
+  /** What is filled in, and fixed, by the names of the marks in the design that is shown. */
+  protected readonly filled = computed(() => this.shown(this.entry()?.answer ?? null));
+  protected readonly fixed = computed(() => this.shown(this.entry()?.fixed ?? {}));
+
+  private shown<T extends object | null>(values: T): T {
+    const closed = this.check()?.design;
+    const open = this.question()?.design;
+    return values && closed && open ? renamed(values, open, closed) : values;
+  }
   /** The points of a right answer at the clue that is shown. */
   protected readonly maxPoints = computed(() => {
     const result = this.check()?.result;
@@ -412,7 +422,12 @@ export class PracticePage {
         this.busy.set(null);
         this.shownAt = performance.now();
         this.answered.set({ number, check });
-        this.change({ sent: true, result: check.result });
+        // Kept by the names of the open question, as the answer is.
+        const open = this.quiz()!.questions[number - 1].design;
+        const result = check.result?.shares
+          ? { ...check.result, shares: renamed(check.result.shares, check.design, open) }
+          : check.result;
+        this.change({ sent: true, result });
         this.focus(this.unruled() ? '.ruling button' : '.go');
       },
       error: (error: unknown) => this.failed(error),

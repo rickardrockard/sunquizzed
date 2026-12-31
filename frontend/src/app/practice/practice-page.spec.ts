@@ -239,4 +239,74 @@ describe('practising a quiz alone', () => {
     await until(() => expect(words()).toContain('The quiz has changed, so it begins again.'));
     expect(words()).toContain('Question 1 of 2');
   });
+
+  it('fills in the places that were right, which have stand-ins while open', async () => {
+    const map = (...places: string[]) => ({
+      rows: [
+        [
+          {
+            id: 'a1',
+            blocks: [
+              {
+                id: 'm',
+                block: 'map',
+                view: { west: 0, south: 40, east: 20, north: 60 },
+                layers: ['borders'],
+                marks: places.map((place, index) => ({ place, lat: 50, lon: 5 + index })),
+              },
+            ],
+          },
+        ],
+      ],
+      asks: [{ id: 'k1', do: 'name', blocks: ['m'] }],
+    });
+    const standIns = map('m0', 'm1');
+    const places = {
+      version: 1,
+      title: 'Cities',
+      questions: [{ design: standIns, timing: 'none', maxPoints: 1 }],
+    };
+    const got = { right: 1, parts: 2, points: 1, maxPoints: 2, at: '2026-12-30T12:00:00Z' };
+    // Kept as after a check: one right, one wrong.
+    localStorage.setItem(
+      'sunquizzed.practice.asa.q1',
+      JSON.stringify({
+        version: 1,
+        round: [1],
+        all: true,
+        at: 0,
+        entries: [{ step: 1, answer: { k1: { m0: 'p1', m1: 'p1' } }, sent: true }],
+      }),
+    );
+    signedIn({ kind: 'user', username: 'asa' });
+    await open('/quizzes/q1/practice');
+    await until(() => request('GET', QUIZ).flush(places));
+    await until(() =>
+      request('POST', `${URL}/check`).flush({
+        design: map('p1', 'p2'),
+        solution: { k1: ['p1', 'p2'] },
+        result: {
+          share: 0.5,
+          points: 1,
+          right: 1,
+          wrong: 1,
+          missed: 0,
+          maxPoints: 1,
+          shares: { k1: { p1: 1, p2: 0 } },
+        },
+      }),
+    );
+    later();
+    await press('See the result');
+    await answer('POST', `${URL}/results`, { latest: got, best: got, better: true });
+    later();
+    await press('Practise what was wrong');
+
+    const kept = JSON.parse(localStorage.getItem('sunquizzed.practice.asa.q1')!);
+    expect(kept.entries[0].answer).toEqual({ k1: { m0: 'p1' } });
+    expect(kept.entries[0].fixed).toEqual({ k1: ['m0'] });
+    // The map asks where its files are.
+    request('GET', '/api/info');
+    close();
+  });
 });
