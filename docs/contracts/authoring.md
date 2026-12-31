@@ -28,7 +28,7 @@ Clients choose new questions' `id` (random UUID). Changes name the quiz's `versi
 | `accepted` | 0-20 texts of 1-100 characters |
 | `left`, `right` | 2-6, equally many, each text 1-60 characters, once per list ignoring case and spacing; `id` as above |
 
-**Too large** (`question_too_large`, `quiz_too_large`) old ones stay readable.
+**Too large** (`question_too_large`, `quiz_too_large`) old ones stay readable, deletable.
 
 **Timing** (ADR 0014) is `speed` (faster gives more), `limit` (only a time limit) or `none`; a new quiz has `speed`. A question's is null or missing while it follows the quiz.
 
