@@ -93,7 +93,7 @@ describe('App', () => {
     await open('/');
     await answer({ message: 'Hi' });
 
-    expect(page.querySelector('a')?.getAttribute('href')).toBe('/quizzes');
+    expect(page.querySelector('a:not([target])')?.getAttribute('href')).toBe('/quizzes');
   });
 
   it('tries again on request and keeps the focus on the status', async () => {
@@ -186,7 +186,7 @@ describe('App', () => {
     await open('/no/such/page');
 
     expect(text('h1')).toBe(en.notFound.title);
-    expect(page.querySelector('a')?.getAttribute('href')).toBe('/');
+    expect(page.querySelector('a:not([target])')?.getAttribute('href')).toBe('/');
   });
 });
 

@@ -2,6 +2,7 @@
 @if (mode(); as mode) {
   <div class="ask mode" role="group" [attr.aria-label]="'studio.map.mode' | translate">
     <span class="strong">{{ 'studio.map.mode' | translate }}</span>
+    <app-help topic="map" />
     <span class="seg">
       <button type="button" [attr.aria-pressed]="mode === 'pin'" (click)="setMode('pin')">
         {{ 'studio.map.modePin' | translate }}
@@ -44,7 +45,10 @@
         </div>
         <div class="distances">
           <div class="field">
-            <label [for]="'full-' + at">{{ 'studio.map.full' | translate }}</label>
+            <span class="labelled">
+              <label [for]="'full-' + at">{{ 'studio.map.full' | translate }}</label>
+              <app-help topic="near" />
+            </span>
             <input
               class="input full"
               [id]="'full-' + at"

@@ -31,6 +31,7 @@ import { PlayerEntry, formatPin, waitingAnswers } from '../game/game-state';
 import { SETTLE } from '../game/settle';
 import { Steps } from '../game/steps';
 import { Dialog } from '../ui/dialog';
+import { HelpDialog } from '../help/help-dialog';
 import { Icon } from '../ui/icon';
 import { keyDistance } from '../ui/scroll';
 import { joinAddress } from './address';
@@ -44,6 +45,7 @@ import { useHostTexts } from './texts';
 import { PlayerList } from './player-list';
 import { QrCode } from './qr-code';
 import { LanguageChoice } from '../ui/language-choice';
+import { Help } from '../help/help';
 
 type View =
   | 'notHost'
@@ -74,9 +76,11 @@ interface Held {
 @Component({
   selector: 'app-host-game',
   imports: [
+    Help,
     LanguageChoice,
     ConnectionStatus,
     Dialog,
+    HelpDialog,
     HostFinal,
     HostLeaderboard,
     HostPlayers,

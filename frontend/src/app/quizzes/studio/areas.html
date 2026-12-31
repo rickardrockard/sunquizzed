@@ -10,6 +10,9 @@
       >
         <div class="ahead">
           <span class="name">{{ 'studio.area' | translate: { number: n } }}</span>
+          @if (n === 1) {
+            <app-help class="of-areas" topic="areas" />
+          }
           @if (row.length === 1 && ri > 0 && design().rows[ri - 1].length < max.beside) {
             <button type="button" class="tool beside" (click)="move(area, 'beside')">
               <app-icon name="beside" />{{ 'studio.beside' | translate }}

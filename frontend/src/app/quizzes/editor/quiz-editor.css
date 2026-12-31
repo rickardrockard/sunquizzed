@@ -55,3 +55,16 @@
   border-top: var(--border-width) solid var(--color-line);
   padding-top: var(--space-3);
 }
+
+/* What is chosen, or the heading of the choice, and the question mark that explains it. */
+.said {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* The bar holds three actions and the manual's link: the globe says the language. */
+::ng-deep app-language-choice .name {
+  font-size: 0;
+}

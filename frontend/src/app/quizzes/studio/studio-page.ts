@@ -72,6 +72,7 @@ import { StudioPreview } from './preview';
 import { Sets } from './sets';
 import { StudioFiles } from './playable-panel';
 import { StudioStarts } from './starts';
+import { Help } from '../../help/help';
 
 const TIME = { min: 5, max: 600, suggested: 20 };
 const READING = { min: 0, max: 300, suggested: 3, withMedia: 5 };
@@ -165,6 +166,7 @@ export function bodyOf(
 @Component({
   selector: 'app-studio-page',
   imports: [
+    Help,
     AccountGuard,
     Dialog,
     FieldErrors,

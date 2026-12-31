@@ -234,9 +234,14 @@
                   </div>
                 }
                 <div class="field">
-                  <label for="points">{{
-                    (many() ? 'studio.points.right' : 'editor.points') | translate
-                  }}</label>
+                  <span class="labelled">
+                    <label for="points">{{
+                      (many() ? 'studio.points.right' : 'editor.points') | translate
+                    }}</label>
+                    @if (many()) {
+                      <app-help topic="parts" />
+                    }
+                  </span>
                   <input
                     class="input"
                     id="points"

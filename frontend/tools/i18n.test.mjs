@@ -24,7 +24,8 @@ const languages = Object.fromEntries(
 );
 // The English texts of pages that are fetched apart lie beside them, so that they are too.
 for (const file of readdirSync(join(root, 'src/app'), { recursive: true })) {
-  if (file.endsWith('.en.json')) {
+  // The help texts are not texts of the interface: see help.test.mjs.
+  if (file.endsWith('.en.json') && !file.endsWith('help.en.json')) {
     const texts = JSON.parse(readFileSync(join(root, 'src/app', file), 'utf8'));
     for (const [key, text] of flatten(texts)) {
       assert.ok(!languages.en.has(key), `${key} is in two English files`);

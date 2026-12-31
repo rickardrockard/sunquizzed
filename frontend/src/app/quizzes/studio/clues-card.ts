@@ -2,16 +2,20 @@ import { Component, computed, input, model, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { stepPointsOf, turnOn } from './clues';
 import { Model } from './model';
+import { Help } from '../../help/help';
 
 /** Turns clues on, and says what each step gives. */
 @Component({
   selector: 'app-studio-clues',
-  imports: [TranslatePipe],
+  imports: [Help, TranslatePipe],
   template: `
-    <label class="switch">
-      <input type="checkbox" role="switch" [checked]="!!design().clues" (change)="toggle()" />
-      <span class="strong">{{ 'studio.clues.switch' | translate }}</span>
-    </label>
+    <div class="titled">
+      <label class="switch">
+        <input type="checkbox" role="switch" [checked]="!!design().clues" (change)="toggle()" />
+        <span class="strong">{{ 'studio.clues.switch' | translate }}</span>
+      </label>
+      <app-help topic="clues" />
+    </div>
     @if (design().clues) {
       <p class="small soft">{{ 'studio.clues.say' | translate }}</p>
       @if (count() > 1) {
@@ -36,6 +40,11 @@ import { Model } from './model';
   `,
   styleUrl: './switch.css',
   styles: `
+    .titled {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
     .switch {
       display: flex;
       align-items: center;
