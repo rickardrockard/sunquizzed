@@ -20,7 +20,7 @@ export const SUBJECTS: { id: string; sv: string; en: string; topics: Topic[] }[]
     id: 'account',
     sv: 'Konto och administration',
     en: 'Account and administration',
-    topics: ['administrator', 'privacy'],
+    topics: ['google', 'administrator', 'privacy'],
   },
 ];
 

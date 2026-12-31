@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LoadError } from '../api/load-error';
 import { REQUEST_TIMEOUT } from '../api/problem';
+import { Help } from '../help/help';
 import { Icon } from '../ui/icon';
 import { LoginLink } from './login-link';
 import { useAccountTexts } from './texts';
@@ -11,11 +12,13 @@ import { useAccountTexts } from './texts';
 /** On "Mitt konto", while Google is on: whether it is linked, and linking it (ADR 0035). */
 @Component({
   selector: 'app-account-google',
-  imports: [Icon, LoadError, LoginLink, TranslatePipe],
+  imports: [Help, Icon, LoadError, LoginLink, TranslatePipe],
   template: `
     <div class="card stack">
-      <!-- M15-05: the question mark of the help text goes beside this heading. -->
-      <h2>Google</h2>
+      <div class="row">
+        <h2>Google</h2>
+        <app-help topic="google" />
+      </div>
       <div class="state stack tight" role="status">
         @if (link.error(); as error) {
           <app-load-error [error]="error" (retry)="link.reload()" />

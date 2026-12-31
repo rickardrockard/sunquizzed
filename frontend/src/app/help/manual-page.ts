@@ -11,6 +11,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Accounts } from '../account/accounts';
 import { Icon } from '../ui/icon';
 import { Shell } from '../ui/shell';
 import { HelpBody } from './help-body';
@@ -95,6 +96,7 @@ export class ManualPage {
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly language = inject(TranslateService).currentLang;
   private readonly fragment = toSignal(inject(ActivatedRoute).fragment);
+  private readonly accounts = inject(Accounts);
   protected readonly texts = helpTexts();
   protected readonly subjects = computed(() => {
     if (!this.texts.hasValue()) {
@@ -102,10 +104,14 @@ export class ManualPage {
     }
     const texts = this.texts.value();
     const language = this.language() === 'sv' ? 'sv' : 'en';
+    const google = this.accounts.google();
     return SUBJECTS.map((subject) => ({
       id: subject.id,
       name: subject[language],
-      texts: subject.topics.map((topic) => ({ topic, text: texts[topic] })),
+      texts: subject.topics.map((topic) => {
+        const { title, text, whenGoogle = [] } = texts[topic];
+        return { topic, text: { title, text: google ? [...text, ...whenGoogle] : text } };
+      }),
     }));
   });
 

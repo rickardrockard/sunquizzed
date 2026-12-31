@@ -1,6 +1,6 @@
 # Login with Google
 
-ADR 0035. Built in M15, but for the privacy text, the guide and the help text.
+ADR 0035. Built in M15. The guide: [Log in with Google](../going-online.md#log-in-with-google).
 
 ## For whoever hosts
 

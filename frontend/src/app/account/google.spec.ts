@@ -1,7 +1,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import en from '../../../public/i18n/en.json';
+import help from '../help/help.en.json';
 import invites from '../invite/texts.en.json';
-import { answer, close, open, page, press, registers, render, signedIn } from '../testing/harness';
+import {
+  answer,
+  close,
+  open,
+  page,
+  press,
+  registers,
+  render,
+  signedIn,
+  until,
+} from '../testing/harness';
 import lazy from './texts.en.json';
 
 const anna = { username: 'anna', google: true };
@@ -29,6 +40,20 @@ describe('Google on "Your account"', () => {
 
     await press(lazy.myAccount.delete);
     expect(said()).toContain(lazy.myAccount.google);
+  });
+
+  it('explains it beside the heading', async () => {
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal ??= function () {
+      this.open = true;
+    };
+    await account('/account', { linked: false });
+    const name = `[aria-label="Help: ${help.google.title}"]`;
+    await until(() => expect(page.querySelector(name)).not.toBeNull());
+
+    page.querySelector<HTMLElement>(name)!.click();
+    await render();
+    expect(page.querySelector('dialog')!.textContent).toContain(help.google.text[1]);
   });
 
   it('says that it is on', async () => {

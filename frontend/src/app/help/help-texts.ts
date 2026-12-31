@@ -8,6 +8,8 @@ export interface HelpText {
   title: string;
   /** Paragraphs; a list among them is a bulleted list. */
   text: (string | string[])[];
+  /** More paragraphs, only while login with Google is on. */
+  whenGoogle?: string[];
 }
 
 export type HelpTexts = Record<Topic, HelpText>;
