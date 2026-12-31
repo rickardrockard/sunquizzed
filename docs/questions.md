@@ -13,3 +13,21 @@ Recommended and assumed: anyone, with a nickname, as in a live game. Friends the
 - Needed by: M14, practice
 
 Recommended and assumed: only the best. What is not stored from the start cannot be found later, such as "the countries you most often miss" or a curve over time. That can be added, but then begins empty.
+
+## Q3: Shall a new password from the administrator also remove the link to Google?
+
+- Needed by: M15, login with Google
+
+Recommended and assumed: yes. A stranger who got into an account could have linked a Google account of their own, and would otherwise still get in. Whoever used Google must then link it again. No would spare them that.
+
+## Q4: Shall the app ask Google for a name and email address?
+
+- Needed by: M15, login with Google
+
+Recommended and assumed: no, only for the number that Google has for the user. Less is stored, and nobody can take over an account by its address. The administrator then sees a chosen user name only, unless the invite had an address.
+
+## Q5: Does the text about what is stored say what whoever hosts wants to promise?
+
+- Needed by: M15, the manual
+
+The draft is `privacy` in `docs/contracts/help.md`. It names nobody: "whoever runs this installation". Recommended: read it before it is published, and say whether a contact address shall be shown, set by a variable. Assumed: none.

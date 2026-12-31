@@ -10,11 +10,13 @@ Read only your task's contracts:
 | [`studio.md`](contracts/studio.md) | Questions with a design, ready-made quizzes |
 | [`links.md`](contracts/links.md) | Sound and video by MeTube |
 | [`alone.md`](contracts/alone.md) | Playing alone |
-| [`live-game.md`](contracts/live-game.md) | Commands, live state, steps, rulings, answers, joining |
+| [`help.md`](contracts/help.md) | Help, manual |
+| [`google.md`](contracts/google.md) | Google login |
+| [`live-game.md`](contracts/live-game.md) | Commands, live state, answers, joining |
 
 ## Overview
 
-A browser (Angular) reaches the backend (Spring Boot, `/api`) and Keycloak (`/auth`, login pages) through nginx; both use PostgreSQL. The backend writes uploaded files to a folder, and nginx serves them. Containers run as non-root with any user id.
+A browser (Angular) reaches the backend (Spring Boot, `/api`) and Keycloak (`/auth`, login pages) through nginx; both use PostgreSQL. nginx serves the uploaded files. Containers run as non-root with any user id.
 
 **Gone when the backend restarts:** answers to an open question; connections; sessions; logins under way. Games are saved between questions (ADR 0021).
 
