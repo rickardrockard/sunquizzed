@@ -11,6 +11,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { Accounts } from '../account/accounts';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
@@ -173,6 +174,9 @@ export type Owned = Pick<User, 'quizzes' | 'files' | 'bytes'>;
             <div class="stack" role="group" aria-labelledby="reset-question">
               <p class="strong" id="reset-question">{{ 'admin.reset.question' | translate }}</p>
               <p>{{ 'admin.reset.text' | translate }}</p>
+              @if (accounts.google()) {
+                <p>{{ 'admin.reset.google' | translate }}</p>
+              }
               <app-confirm
                 yes="admin.reset.yes"
                 [busy]="pending()"
@@ -398,6 +402,7 @@ export class AdminUserDialog implements OnInit {
   /** The user has become an administrator, or stopped being one. */
   readonly marked = output<boolean>();
 
+  protected readonly accounts = inject(Accounts);
   private readonly api = inject(AdminApi);
   private readonly panel = inject(AdminPanel);
   private readonly destroyRef = inject(DestroyRef);

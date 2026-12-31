@@ -100,7 +100,12 @@
     @let here = accounts.state().kind;
     <div class="banner" role="alert" [class.unseen]="here === 'unknown' || here === 'user'">
       <app-icon name="alert" />
-      <p>{{ 'account.loginClosed' | translate }}</p>
+      <p>
+        {{ 'account.loginClosed' | translate }}
+        @if (accounts.google()) {
+          {{ 'account.loginClosedGoogle' | translate }}
+        }
+      </p>
     </div>
   }
 

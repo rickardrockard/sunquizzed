@@ -66,7 +66,9 @@ export async function tryPassword(
 export async function account(browser: APIRequestContext, base: string) {
   const response = await browser.get(`${base}/api/account`);
   expect([200, 204]).toContain(response.status());
-  return response.status() === 204 ? null : response.json();
+  const body = response.status() === 204 ? null : await response.json();
+  // A guest has no body, unless Google is on.
+  return body?.username || body?.lapsed ? body : null;
 }
 
 /**

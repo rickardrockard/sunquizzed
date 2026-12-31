@@ -17,6 +17,7 @@ import { Icon } from '../ui/icon';
 import { LanguageChoice } from '../ui/language-choice';
 import { Shell } from '../ui/shell';
 import { AccountDeletion, Deletion } from './account-deletion';
+import { AccountGoogle } from './account-google';
 import { AccountGuard } from './account-guard';
 import { AccountInvites, InviteFailure } from './account-invites';
 import { AccountState, Accounts } from './accounts';
@@ -28,6 +29,7 @@ import { useAccountTexts } from './texts';
 @Component({
   selector: 'app-account-page',
   imports: [
+    AccountGoogle,
     AccountGuard,
     AccountInvites,
     Icon,
@@ -41,6 +43,10 @@ import { useAccountTexts } from './texts';
   ],
   templateUrl: './account-page.html',
   styles: `
+    /* An address is one long word. */
+    .address {
+      overflow-wrap: anywhere;
+    }
     .consequences li {
       list-style: disc;
       margin-inline-start: var(--space-5);

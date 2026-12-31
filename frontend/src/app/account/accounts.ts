@@ -4,11 +4,15 @@ import { REQUEST_TIMEOUT, Problem, toProblem } from '../api/problem';
 import { GameTokens } from '../game/game-tokens';
 import { JoinDraft } from '../play/join-draft';
 
-/** Who the server says this browser is. `lapsed` is a login that has ended, but not been left. */
-export type Account =
+/**
+ * Who the server says this browser is. `lapsed` is a login that has ended, but not been left.
+ * `google` is there when login with Google is on.
+ */
+export type Account = { google?: true } & (
   | { kind: 'guest' }
   | { kind: 'user'; username: string; nickname?: string; administrator?: true }
-  | { kind: 'lapsed' };
+  | { kind: 'lapsed' }
+);
 
 /** `unknown` until the server has answered, `failed` when it did not say. */
 export type AccountState = Account | { kind: 'unknown' } | { kind: 'failed'; error: unknown };
@@ -30,6 +34,12 @@ export class Accounts {
       return { kind: 'failed', error };
     }
     return this.resource.hasValue() ? this.resource.value() : { kind: 'unknown' };
+  });
+
+  /** Whether login with Google is on, by what the server last said of this browser. */
+  readonly google = computed(() => {
+    const state = this.state();
+    return 'google' in state && !!state.google;
   });
 
   /** Whether the server has yet to answer the last question. */
@@ -66,7 +76,7 @@ export class Accounts {
 
   /** The server has no account for this browser any more. */
   becomeGuest(): void {
-    this.resource.set({ kind: 'guest' });
+    this.resource.set(this.google() ? { kind: 'guest', google: true } : { kind: 'guest' });
   }
 
   /**
@@ -114,19 +124,23 @@ export class Accounts {
   }
 }
 
-/** A guest has no body: 204. */
+/** A guest has no body, 204, unless Google is on. */
 function parseAccount(body: unknown): Account {
   if (body === null) {
     return { kind: 'guest' };
   }
   const account = body as Partial<Record<string, unknown>> | undefined;
+  const google = account?.['google'] === true ? { google: true as const } : {};
   if (account?.['lapsed'] === true) {
-    return { kind: 'lapsed' };
+    return { kind: 'lapsed', ...google };
+  }
+  if (google.google && account?.['username'] === undefined) {
+    return { kind: 'guest', ...google };
   }
   if (typeof account?.['username'] !== 'string') {
     throw new Error('Unexpected response from /api/account');
   }
   const nickname = typeof account['nickname'] === 'string' ? account['nickname'] : undefined;
   const administrator = account['administrator'] === true ? true : undefined;
-  return { kind: 'user', username: account['username'], nickname, administrator };
+  return { kind: 'user', username: account['username'], nickname, administrator, ...google };
 }

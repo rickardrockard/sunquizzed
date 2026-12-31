@@ -81,6 +81,11 @@ type Invite =
               }}</a>
               <a class="button wide" appLogin="/">{{ 'invite.haveName' | translate }}</a>
             }
+            @if (accounts.google()) {
+              <a class="button wide" appLogin="/" google="with">{{
+                'invite.google' | translate
+              }}</a>
+            }
           }
           @if (account.kind !== 'guest') {
             <button

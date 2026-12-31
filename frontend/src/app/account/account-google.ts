@@ -1,0 +1,70 @@
+import { httpResource } from '@angular/common/http';
+import { Component, computed, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { LoadError } from '../api/load-error';
+import { REQUEST_TIMEOUT } from '../api/problem';
+import { Icon } from '../ui/icon';
+import { LoginLink } from './login-link';
+import { useAccountTexts } from './texts';
+
+/** On "Mitt konto", while Google is on: whether it is linked, and linking it (ADR 0035). */
+@Component({
+  selector: 'app-account-google',
+  imports: [Icon, LoadError, LoginLink, TranslatePipe],
+  template: `
+    <div class="card stack">
+      <!-- M15-05: the question mark of the help text goes beside this heading. -->
+      <h2>Google</h2>
+      <div class="state stack tight" role="status">
+        @if (link.error(); as error) {
+          <app-load-error [error]="error" (retry)="link.reload()" />
+        } @else if (link.hasValue()) {
+          @if (outcome(); as outcome) {
+            <p class="strong">{{ outcome | translate }}</p>
+          }
+          @if (link.value().linked) {
+            <p>{{ 'myGoogle.on' | translate }}</p>
+          } @else {
+            <p>{{ 'myGoogle.text' | translate }}</p>
+            <a class="button wide" appLogin="/account" google="connect">
+              <app-icon name="next" />{{ 'myGoogle.connect' | translate }}
+            </a>
+          }
+        }
+      </div>
+    </div>
+  `,
+  styles: `
+    /* The answer comes after the page: it has its room already. */
+    .state {
+      min-height: 7rem;
+    }
+  `,
+})
+export class AccountGoogle {
+  protected readonly link = httpResource<{ linked: boolean }>(() => ({
+    url: '/api/account/google',
+    timeout: REQUEST_TIMEOUT,
+  }));
+
+  /** How linking went, as the login that did it left it in the address. */
+  private readonly asked = inject(ActivatedRoute).snapshot.queryParamMap.get('google');
+  /** Anyone can write the address: what it says is shown only if the answer agrees. */
+  protected readonly outcome = computed(() => {
+    if (!this.link.hasValue()) {
+      return null;
+    }
+    const linked = this.link.value().linked;
+    if (this.asked === 'success') {
+      return linked ? 'myGoogle.success' : null;
+    }
+    return !linked && (this.asked === 'cancelled' || this.asked === 'error')
+      ? `myGoogle.${this.asked}`
+      : null;
+  });
+
+  constructor() {
+    useAccountTexts();
+  }
+}
