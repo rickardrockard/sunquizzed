@@ -6,14 +6,12 @@ import org.springframework.core.task.VirtualThreadTaskExecutor;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.scheduling.TaskScheduler;
-import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
 
 /** The WebSocket at {@code /api/live}, see "Connection" in {@code docs/contracts/live-game.md}. */
 @Configuration(proxyBeanMethods = false)
-@EnableWebSocketMessageBroker
 class LiveConfiguration implements WebSocketMessageBrokerConfigurer {
 
 	private static final long HEARTBEAT_MILLIS = 5000;
@@ -28,8 +26,11 @@ class LiveConfiguration implements WebSocketMessageBrokerConfigurer {
 	private final PublicUrl publicUrl;
 	private final SilentConnections silent;
 
+	private final LiveBacklog backlog;
+
 	LiveConfiguration(@Lazy LiveConnectionGuard guard, @Lazy TaskScheduler messageBrokerTaskScheduler,
-			PublicUrl publicUrl, SilentConnections silent) {
+			PublicUrl publicUrl, SilentConnections silent, LiveBacklog backlog) {
+		this.backlog = backlog;
 		this.silent = silent;
 		this.publicUrl = publicUrl;
 		this.guard = guard;
@@ -73,6 +74,7 @@ class LiveConfiguration implements WebSocketMessageBrokerConfigurer {
 	@Override
 	public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
 		registration.addDecoratorFactory(silent);
+		registration.addDecoratorFactory(backlog);
 		registration.setMessageSizeLimit(MAX_INCOMING_BYTES).setSendBufferSizeLimit(MAX_WAITING_BYTES);
 	}
 }

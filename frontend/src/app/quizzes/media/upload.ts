@@ -38,6 +38,9 @@ export interface UploadState {
 const BUSY_TRIES = 5;
 const BUSY_WAIT = 1000;
 
+/** The limit that a proxy set up for earlier versions has: 20 MB. */
+const OLD_PROXY_LIMIT = 20 * 1024 ** 2;
+
 /** The most content blocks a question has, and so the most uploads at once. */
 const MAX_SLOTS = 10;
 
@@ -204,6 +207,10 @@ function faultOf(
   // Without a code, it is not the app's server that refused.
   if (response?.status === 413) {
     return { key: 'editor.media.tooLargeForProxy' };
+  }
+  // A proxy may close the connection while the file is being sent, and its answer is then lost.
+  if (response?.status === 0 && kind !== 'image' && file.size > OLD_PROXY_LIMIT) {
+    return { key: 'editor.media.brokenOff' };
   }
   if (code === 'unsupported_file') {
     return {

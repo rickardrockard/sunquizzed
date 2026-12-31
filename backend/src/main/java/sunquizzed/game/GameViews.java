@@ -34,11 +34,13 @@ class GameViews {
 	private final GameState.Question question;
 	private final GameState.Question playerQuestion;
 	private final GameState.Answers answers;
+	private final QuestionTypes types;
 	private final JsonNode solution;
 	private final List<GameState.Standing> leaderboard;
 
 	GameViews(Game game, QuestionTypes types, Instant now) {
 		this.game = game;
+		this.types = types;
 		List<Player> ranked = game.players.values()
 				.stream()
 				.sorted(Comparator.comparingInt((Player player) -> player.points).reversed())
@@ -232,6 +234,11 @@ class GameViews {
 				if (sent == null && game.phase == GameState.Phase.QUESTION_OPEN && player.draft != null
 						&& player.draft.question() == game.questionNumber) {
 					draft = player.draft.value();
+				}
+				// As the marks of the question are named while it is open.
+				if (!closed && game.question().design() != null) {
+					answer = types.asks().shownAnswer(game.question().design(), answer);
+					draft = types.asks().shownAnswer(game.question().design(), draft);
 				}
 				if (closed && player.result != null) {
 					// What the answer could give at the step where it was sent, and without one what is shown.

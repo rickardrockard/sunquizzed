@@ -10,8 +10,9 @@ name=${COMPOSE_PROJECT_NAME:-sunquizzed}-hosting-test
 app=$name-app
 e2e=$name-e2e
 proxy=$name-https-proxy
-keycloak_image=quay.io/keycloak/keycloak:26.8.4
-postgres_image=postgres:18.7-trixie
+# Those of the files that Dependabot keeps up to date.
+keycloak_image=$(grep -om1 'quay\.io/keycloak/keycloak:[0-9.]*' hosting/Dockerfile)
+postgres_image=$(grep -om1 'postgres:[0-9][0-9.a-z-]*' compose.yaml)
 state=$(mktemp -d)
 # The tests write here as another user.
 chmod 777 "$state"
@@ -131,6 +132,7 @@ fi
 docker volume create "$name-media" > /dev/null
 docker run --rm --name "$name-once" --user 0 -v "$name-media:$media" --entrypoint chown "$app" 12345:12345 "$media"
 docker run --detach --name "$name-app" --network "$name" --network-alias first-door --memory 2g \
+    --security-opt no-new-privileges \
     --user 12345:12345 -v "$name-media:$media:nocopy" \
     -e PUBLIC_URL=https://first-door:8443 -e TRUSTED_PROXY=127.0.0.1 \
     -e DB_HOST=postgres -e DB_PASSWORD="$database_password" -e KEYCLOAK_CLIENT_SECRET="$secret" \
@@ -232,6 +234,34 @@ kc() {
 users() {
     kc get users -r "$1" --fields username --format csv --noquotes | sort | tr '\n' ' '
 }
+
+# A role of PostgreSQL cannot connect to a database that is not its own, after a restore neither.
+kept_to_itself() {
+    local output
+    if output=$(docker exec -e PGPASSWORD="$database_password" "$name-postgres" \
+        psql -h postgres -U sunquizzed -d keycloak -c 'SELECT 1' 2>&1); then
+        fail "the app's role can connect to Keycloak's database"
+    fi
+    grep -q 'permission denied for database' <<< "$output" || fail "$output"
+}
+kept_to_itself
+
+echo "== \"keycloak-update\" brings a realm from before up to date"
+realm_settings() {
+    kc get realms/sunquizzed --fields passwordPolicy,ssoSessionMaxLifespan &&
+        kc get authentication/required-actions -r sunquizzed --fields alias,enabled --format csv --noquotes
+}
+now=$(realm_settings)
+grep -q '^CONFIGURE_TOTP,false' <<< "$now" && grep -q notUsername <<< "$now" ||
+    fail "the imported realm has not the settings: $now"
+kc update realms/sunquizzed -s 'passwordPolicy=length(8)' -s ssoSessionMaxLifespan=2592000
+kc update authentication/required-actions/CONFIGURE_TOTP -r sunquizzed -s enabled=true
+# Twice: it can be run any number of times.
+for run in 1 2; do
+    docker run --rm --name "$name-once" "$app" keycloak-update | docker exec -i "$name-keycloak" bash ||
+        fail "keycloak-update, run $run"
+    [ "$(realm_settings)" = "$now" ] || fail "not up to date after run $run: $(realm_settings)"
+done
 
 echo "== A second installation in the same PostgreSQL and Keycloak, with a realm of its own"
 second=$name-second
@@ -404,6 +434,7 @@ docker stop "$name-keycloak" > /dev/null
 database -c 'DROP DATABASE keycloak WITH (FORCE)'
 PATH="$state/short:$PATH" restore --yes "$saved" || fail "not restored"
 ready
+kept_to_itself
 step backup restored
 [ "$(database -d otherapp -c 'SELECT kept FROM precious')" = 1 ] || fail "the other database was touched"
 

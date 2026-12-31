@@ -547,6 +547,64 @@ class PracticeApiTest extends AccountTest {
 		assertThat(jdbc.sql("SELECT count(*) FROM practice_best").query(Integer.class).single()).isZero();
 	}
 
+	@Test
+	void marksThatArePlacesAreNamedByStandInsOrIdsAndTiedByTheirPosition() {
+		var ready = json(anna.get("/api/practice?readyId=europe-capitals&language=sv"), 200);
+		var copy = json(anna.change("POST", "/api/quizzes",
+				"{\"readyId\":\"europe-capitals\",\"language\":\"sv\"}"), 201);
+		String quiz = copy.path("id").asString();
+		int version = copy.path("version").asInt();
+		var open = json(anna.get("/api/practice?quizId=" + quiz), 200).at("/questions/0/design");
+		List<String> standIns = places(open);
+		assertThat(standIns).hasSameSizeAs(places(ready.at("/questions/0/design"))).startsWith("m0", "m1");
+		var closed = json(check(anna, quiz, version, 1, ""), 200);
+		List<String> ids = places(closed.path("design"));
+		assertThat(ids).hasSameSizeAs(standIns).allMatch(id -> id.startsWith("p"));
+		assertThat(closed.at("/solution/k1").valueStream().map(JsonNode::asString)).containsExactlyElementsOf(ids);
+
+		// Half right: every other mark is given its own name, the rest that of the next.
+		var first = JSON.createObjectNode();
+		for (int i = 0; i < ids.size(); i++) {
+			first.put(standIns.get(i), ids.get(i % 2 == 0 ? i : (i + 1) % ids.size()));
+		}
+		var half = json(check(anna, quiz, version, 1, ",\"answer\":{\"k1\":" + first + "}"), 200);
+		int right = (ids.size() + 1) / 2;
+		assertThat(half.at("/result/right").asInt()).isEqualTo(right);
+
+		// What was right, filled in again by the stand-ins, and the rest named now.
+		var again = JSON.createObjectNode();
+		for (int i = 0; i < ids.size(); i++) {
+			if (half.at("/result/shares/k1/" + ids.get(i)).asDouble() > 0) {
+				again.put(standIns.get(i), ids.get(i));
+			}
+		}
+		assertThat(again.size()).isEqualTo(right);
+		for (int i = 1; i < ids.size(); i += 2) {
+			again.put(standIns.get(i), ids.get(i));
+		}
+		var all = json(check(anna, quiz, version, 1, ",\"answer\":{\"k1\":" + again + "}"), 200);
+		assertThat(all.at("/result/right").asInt()).isEqualTo(ids.size());
+		assertThat(json(results(anna, own(quiz), version, "{\"answer\":{\"k1\":" + again + "}}"), 200)
+				.at("/latest/right").asInt()).isEqualTo(ids.size());
+	}
+
+	private static List<String> places(JsonNode design) {
+		return design.findValues("marks").getFirst().valueStream().map(mark -> mark.path("place").asString())
+				.toList();
+	}
+
+	@Test
+	void aQuizThatIsTooLargeToBePlayedIsNotPractised() {
+		String quiz = quiz(CLUES);
+		jdbc.sql("""
+				UPDATE question SET design = jsonb_set(design, '{rows,0,0,blocks,0,text}', to_jsonb(repeat('x', 140000)))
+				WHERE quiz_id = ?::uuid""").param(quiz).update();
+
+		assertProblem(anna.get("/api/practice?quizId=" + quiz), 413, "Content Too Large", "quiz_too_large");
+		assertProblem(check(anna, quiz, 2, 1, ""), 413, "Content Too Large", "quiz_too_large");
+		assertProblem(results(anna, own(quiz), 2, "null"), 413, "Content Too Large", "quiz_too_large");
+	}
+
 	/** Every mark of a design's map, each named right: as large as an answer gets. */
 	private static String allNamed(JsonNode question) {
 		var named = JSON.createObjectNode();
