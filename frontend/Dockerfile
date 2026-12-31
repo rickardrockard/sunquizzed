@@ -30,11 +30,11 @@ RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/client-network.js /etc/nginx/
 COPY nginx/default.conf.template /etc/nginx/templates/
-COPY nginx/05-check-backend-url.sh nginx/06-trusted-proxy.sh nginx/07-public-host.sh nginx/08-media-limit.sh nginx/09-keycloak-realm.envsh /docker-entrypoint.d/
+COPY nginx/05-check-backend-url.sh nginx/06-trusted-proxy.sh nginx/07-public-host.sh nginx/08-media-limit.sh nginx/09-keycloak-realm.envsh nginx/09-login-google.sh /docker-entrypoint.d/
 # The entrypoint skips scripts that are not executable, whatever the mode in the checkout.
 RUN chmod 755 /docker-entrypoint.d/05-check-backend-url.sh /docker-entrypoint.d/06-trusted-proxy.sh \
     /docker-entrypoint.d/07-public-host.sh /docker-entrypoint.d/08-media-limit.sh \
-    /docker-entrypoint.d/09-keycloak-realm.envsh
+    /docker-entrypoint.d/09-keycloak-realm.envsh /docker-entrypoint.d/09-login-google.sh
 COPY --from=build /app/dist/sunquizzed/browser /usr/share/nginx/html
 # The licences of the libraries in the bundle. Those of the fonts are in licenses/ already.
 COPY --from=build /app/dist/sunquizzed/3rdpartylicenses.txt /usr/share/nginx/html/

@@ -69,6 +69,7 @@ Settings come from environment variables or an untracked `.env` file:
 | `FRONTEND_PORT` | `8090` | Port on this machine. The game is reachable from your network; `127.0.0.1:8090` limits it to this machine |
 | `PUBLIC_URL` | empty | The address that players use, such as `https://quiz.example.com`, if it is not the one that pages are opened on, or has [another domain](#host-names). Scheme, host and optionally port |
 | `TRUSTED_PROXY` | empty | The address or range of an [HTTPS proxy](#behind-an-https-proxy) in front of the app |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | [Log in with Google](docs/contracts/google.md): both or neither, and an https `PUBLIC_URL` |
 | `DB_PASSWORD` | `sunquizzed-dev-only` | **Development default, never for a real deployment.** It is set when the database is first created: see [Change the passwords](#change-the-passwords) |
 | `KEYCLOAK_DB_PASSWORD` | that of `DB_PASSWORD` | Keycloak's own database role. Any text; a change applies at the next start |
 | `KEYCLOAK_ADMIN_PASSWORD` | `sunquizzed-dev-only` | **Development default, never for a real deployment.** Keycloak's administrator, used by [`reset-password`](#forgotten-passwords). See below to change it |

@@ -13,3 +13,59 @@ apply_realm_settings() {
         kc update "authentication/required-actions/$action" -r "$realm" -s enabled=false < /dev/null
     done
 }
+
+# Login with Google (ADR 0035) in the realm named $1: with GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
+# set, the provider "google" and what goes with it; without them a provider that is there is switched
+# off, not deleted, which would lose the links. The secret goes through standard input only: "printf"
+# is the shell's own, so that it is on no command line.
+apply_google() {
+    local realm=$1 providers config mapper id flow line execution='' settings='' app account role
+    providers=$(kc get identity-provider/instances -r "$realm" --fields alias --format csv --noquotes < /dev/null)
+    if [ -z "${GOOGLE_CLIENT_ID-}" ]; then
+        if grep -qx google <<< "$providers"; then
+            kc update identity-provider/instances/google -r "$realm" -s enabled=false < /dev/null
+        fi
+        return 0
+    fi
+
+    # "openid" only: a number for the user, no name or address. "prompt": Google would otherwise let
+    # the next person at the computer in after a logout.
+    config=$(printf '{"alias":"google","providerId":"google","enabled":true,"trustEmail":false,"storeToken":false,"firstBrokerLoginFlowAlias":"first broker login","config":{"clientId":"%s","clientSecret":"%s","defaultScope":"openid","prompt":"select_account","syncMode":"IMPORT","disableUserInfo":"true"}}' \
+        "$GOOGLE_CLIENT_ID" "$GOOGLE_CLIENT_SECRET")
+    if grep -qx google <<< "$providers"; then
+        printf '%s' "$config" | kc update identity-provider/instances/google -r "$realm" -f -
+    else
+        printf '%s' "$config" | kc create identity-provider/instances -r "$realm" -f -
+    fi
+
+    # The field for the user name at the first login is empty: Google's number would stand there.
+    mapper='"name":"username","identityProviderAlias":"google","identityProviderMapper":"oidc-username-idp-mapper","config":{"template":"${CLAIM.none}","syncMode":"INHERIT","target":"LOCAL"}'
+    id=$(kc get identity-provider/instances/google/mappers -r "$realm" --fields id,name \
+        --format csv --noquotes < /dev/null | sed -n 's/,username$//p')
+    if [ -n "$id" ]; then
+        printf '{"id":"%s",%s}' "$id" "$mapper" |
+            kc update "identity-provider/instances/google/mappers/$id" -r "$realm" -f -
+    else
+        printf '{%s}' "$mapper" | kc create identity-provider/instances/google/mappers -r "$realm" -f -
+    fi
+
+    # The first login always shows the page on which the name is chosen.
+    flow='authentication/flows/first%20broker%20login/executions'
+    while IFS=, read -r line id config; do
+        [ "$line" != idp-review-profile ] || { execution=$id settings=$config; }
+    done < <(kc get "$flow" -r "$realm" --fields providerId,id,authenticationConfig --format csv --noquotes < /dev/null)
+    [ -n "$execution" ] || { echo "ERROR: the flow 'first broker login' has no 'Review Profile'." >&2; return 1; }
+    config='"alias":"review profile config","config":{"update.profile.on.first.login":"on"}'
+    if [ -n "$settings" ]; then
+        printf '{"id":"%s",%s}' "$settings" "$config" |
+            kc update "authentication/config/$settings" -r "$realm" -f -
+    else
+        printf '{%s}' "$config" | kc create "authentication/executions/$execution/config" -r "$realm" -f -
+    fi
+
+    # So that an account can be linked to Google from the app.
+    app=$(kc get clients -r "$realm" -q clientId=sunquizzed --fields id --format csv --noquotes < /dev/null)
+    account=$(kc get clients -r "$realm" -q clientId=account --fields id --format csv --noquotes < /dev/null)
+    role=$(kc get "clients/$account/roles/manage-account-links" -r "$realm" < /dev/null)
+    printf '[%s]' "$role" | kc create "clients/$app/scope-mappings/clients/$account" -r "$realm" -f -
+}

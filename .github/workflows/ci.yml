@@ -270,14 +270,14 @@ jobs:
 
   # The app's one image (hosting/), with a stock PostgreSQL and Keycloak and without Compose. A push to
   # main does not run it, and so does not write its cache: a pull request builds what it needs.
-  # The tests of the one image in two parts at the same time. The job "hosting" gathers them.
+  # The tests of the one image in parts at the same time. The job "hosting" gathers them.
   hosting-parts:
     needs: check
     if: needs.check.outputs.hosting == 'true'
     strategy:
       fail-fast: false
       matrix:
-        part: [install, restore]
+        part: [install, restore, google]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

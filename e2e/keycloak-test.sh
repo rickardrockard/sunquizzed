@@ -59,6 +59,7 @@ refused() {
 # A port that the system picks, on this machine only, and nothing from an .env file.
 export FRONTEND_PORT=127.0.0.1:0 PUBLIC_URL= TRUSTED_PROXY=
 export KEYCLOAK_ADMIN_PASSWORD= KEYCLOAK_OLD_ADMIN_PASSWORD= KEYCLOAK_CLIENT_SECRET=
+export GOOGLE_CLIENT_ID= GOOGLE_CLIENT_SECRET=
 # An existing installation may have any database password: nothing here may need it changed.
 export DB_PASSWORD=' db $$ ${x} \ "quoted" ' KEYCLOAK_DB_PASSWORD=
 # The administrator, whose password reaches the backend as it is written.
@@ -184,6 +185,28 @@ step gate
 compose exec -T keycloak reset-password "$user" > /dev/null || fail "reset with the new password"
 
 admin=$KEYCLOAK_ADMIN_PASSWORD secret=$KEYCLOAK_CLIENT_SECRET
+
+# The provider "google" as Keycloak has it, or nothing.
+google() {
+    compose exec -T keycloak bash -c '. /usr/local/bin/kc-admin && login "$KC_BOOTSTRAP_ADMIN_PASSWORD" > /dev/null 2>&1 &&
+        kc get identity-provider/instances -r sunquizzed'
+}
+echo "== Login with Google is set up at the start, and switched off without its variables"
+[ "$(google)" = '[ ]' ] || fail "there is a provider without the variables: $(google)"
+GOOGLE_CLIENT_ID=keycloak-test.apps.example GOOGLE_CLIENT_SECRET=GOCSPX-keycloak-test_secret
+# Twice: the second start finds it there.
+for start in first second; do
+    compose up --detach --wait --wait-timeout 180 --no-deps --force-recreate keycloak
+    made=$(google)
+    grep -qF '"enabled" : true' <<< "$made" && grep -qF "\"$GOOGLE_CLIENT_ID\"" <<< "$made" ||
+        fail "not set up at the $start start: $made"
+done
+if grep -qF "$GOOGLE_CLIENT_SECRET" <<< "$(compose logs keycloak)"; then
+    fail "Google's secret is in Keycloak's log"
+fi
+GOOGLE_CLIENT_ID='' GOOGLE_CLIENT_SECRET=''
+compose up --detach --wait --wait-timeout 180 --no-deps keycloak
+grep -qF '"enabled" : false' <<< "$(google)" || fail "Google is still on: $(google)"
 
 echo "== A client secret that Keycloak cannot store stops it"
 # Longer than the column that holds it.

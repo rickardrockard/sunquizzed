@@ -366,6 +366,57 @@ input[type='submit']:hover {
   background: var(--color-accent-hover);
 }
 
+/* Login with Google: its button as Google's rules say, white in every theme, with its sign small. */
+.kc-login-divider {
+  text-align: center;
+}
+
+#kc-social-providers ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+#kc-social-providers a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 3.5rem;
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid #747775;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: #1f1f1f;
+  font-weight: var(--font-weight-strong);
+  line-height: var(--line-tight);
+  text-align: center;
+  text-decoration: none;
+}
+
+#kc-social-providers a:hover {
+  background: #f2f2f2;
+}
+
+#kc-social-providers img {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.name-seen {
+  display: none;
+  text-align: center;
+}
+
+body[data-page-id='login-idp-review-user-profile'] .name-seen {
+  display: block;
+}
+
 /* Messages */
 .pf-v5-c-alert {
   display: flex;

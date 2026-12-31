@@ -1,0 +1,240 @@
+// The login with Google (ADR 0035), with a realm of the same Keycloak as Google: hosting-test.sh
+// sets it up and runs this. Keycloak's side only: the app's own buttons come later.
+import { get } from 'node:https';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import {
+  account,
+  fillRegistration,
+  logIn,
+  loginError,
+  loginUrl,
+  newUser,
+  serviceToken,
+  themeMessage,
+} from '../login';
+
+const base = 'https://first-door:8443';
+const admin = 'http://keycloak:8080/auth/admin/realms/sunquizzed';
+const closed = `${base}/?login=closed`;
+
+async function newPage(browser: Browser, javaScriptEnabled = true) {
+  return (await browser.newContext({ javaScriptEnabled })).newPage();
+}
+
+/** Who Keycloak has, but for the client's own account. */
+async function users(page: Page) {
+  const { access_token } = await (await serviceToken(page.request)).json();
+  const headers = { Authorization: `Bearer ${access_token}` };
+  const all: { id: string; username: string; email?: string; firstName?: string }[] = await (
+    await page.request.get(`${admin}/users?max=1000&briefRepresentation=false`, { headers })
+  ).json();
+  return all.filter((user) => !user.username.startsWith('service-account-'));
+}
+
+/** The names of the providers that the user of this name is linked to. */
+async function links(page: Page, username: string) {
+  const { access_token } = await (await serviceToken(page.request)).json();
+  const { id } = (await users(page)).find((user) => user.username === username)!;
+  const response = await page.request.get(`${admin}/users/${id}/federated-identity`, {
+    headers: { Authorization: `Bearer ${access_token}` },
+  });
+  return (await response.json()).map((link: { identityProvider: string }) => link.identityProvider);
+}
+
+async function choose(page: Page, mode: 'open' | 'closed') {
+  const radio = page.locator(`input[value=${mode}]`);
+  if (!(await radio.isChecked())) {
+    await radio.check();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText(/^Saved\./)).toBeVisible();
+  }
+}
+
+async function invite(page: Page) {
+  await page.getByRole('button', { name: 'Make invite' }).click();
+  const link = (await page.locator('dialog .link').textContent())!.trim();
+  await page.getByRole('button', { name: 'Done' }).press('Enter');
+  await expect(page.locator('dialog')).toHaveCount(0);
+  return link;
+}
+
+/** Logs in at the stand-in, which the browser is on its way to. */
+async function atGoogle(page: Page, who: string) {
+  await page.waitForURL(/\/realms\/standin\//);
+  await page.locator('#username').fill(who);
+  await page.locator('#password').fill('Standin-password');
+  await page.locator('#kc-login').click();
+}
+
+async function withGoogle(page: Page, who: string) {
+  await page.goto(loginUrl(base));
+  await page.locator('#social-google').click();
+  await atGoogle(page, who);
+}
+
+/** The status and address that a path gives, sent as it is written: a browser would tidy it. */
+function raw(path: string, cookies: string) {
+  return new Promise<string>((resolve, reject) => {
+    const options = { host: 'first-door', port: 8443, path, rejectUnauthorized: false };
+    get({ ...options, headers: { Cookie: cookies } }, (response) => {
+      let body = '';
+      response.on('data', (part) => (body += part));
+      response.on('end', () =>
+        resolve(`${response.statusCode} ${response.headers.location ?? ''}\n${body}`),
+      );
+    }).on('error', reject);
+  });
+}
+
+test('@google an account with Google only by invite, and a taken name only by its password', async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const chosen = newUser();
+  const owner = newUser();
+  await page.goto(`${base}/admin`);
+  await page.getByLabel('User name').fill(process.env.ADMIN_USERNAME!);
+  await page.getByLabel('Password').fill(process.env.ADMIN_PASSWORD!);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  // Someone with a password, from before.
+  await choose(page, 'open');
+  const before = await newPage(browser);
+  await logIn(before, base, () => fillRegistration(before, owner.username, owner.password));
+  await choose(page, 'closed');
+  const count = (await users(page)).length;
+
+  // The button, in both languages, and none on a page that is not https: Google refuses those.
+  const looking = await newPage(browser);
+  await looking.setViewportSize({ width: 360, height: 800 });
+  await looking.goto(loginUrl(base));
+  await expect(looking.locator('#social-google')).toHaveText('Log in with Google');
+  const authorization = new URL(looking.url());
+  await looking.locator('#login-select-toggle').selectOption({ label: 'Swedish (Svenska)' });
+  await expect(looking.locator('#social-google')).toHaveText('Logga in med Google');
+  authorization.protocol = 'http:';
+  authorization.host = 'keycloak:8080';
+  authorization.searchParams.set('redirect_uri', 'http://keycloak:8080/api/logged-in');
+  await looking.goto(authorization.href);
+  await expect(looking.locator('#username')).toBeVisible();
+  await expect(looking.locator('#social-google')).toHaveCount(0);
+
+  // Closed: no user is made, however the path is spelled.
+  const stranger = await newPage(browser);
+  const passed: string[] = [];
+  stranger.on('request', (sent) => {
+    if (sent.url().includes('first-broker-login')) passed.push(sent.url());
+  });
+  await withGoogle(stranger, 'one');
+  await stranger.waitForURL(closed);
+  expect(passed).toHaveLength(1);
+  const { pathname, search } = new URL(passed[0]);
+  const cookies = (await stranger.context().cookies(`${base}${pathname}`))
+    .map(({ name, value }) => `${name}=${value}`)
+    .join('; ');
+  const spelled = (part: string) => raw(pathname.replace('first-broker-login', part) + search, cookies);
+  for (const part of [
+    'first-broker-login',
+    'first-broker-login/',
+    '/first-broker-login',
+    './first-broker-login',
+    'x/../first-broker-login',
+    'first%2Dbroker%2Dlogin',
+    '%66irst-broker-login',
+  ]) {
+    expect(await spelled(part), part).toMatch(/^302 \/\?login=closed\n/);
+  }
+  for (const part of ['first-broker-login;a=b', 'First-Broker-Login', '%252Ffirst-broker-login']) {
+    expect(await spelled(part), part).toMatch(/^(400|404) /);
+  }
+  // What else Keycloak's login pages offer, with the same parameters: not the form that goes on.
+  for (const part of ['authenticate', 'post-broker-login', 'required-action']) {
+    expect(await spelled(part), part).not.toMatch(/action="[^"]*first-broker-login/);
+  }
+  // Nothing else below "broker/", such as what gives out Google's token.
+  for (const path of ['google/token', 'google/link', 'other/login', 'google/endpoint/x']) {
+    expect(await raw(`/auth/realms/sunquizzed/broker/${path}`, cookies), path).toMatch(/^404 /);
+  }
+  expect((await users(page)).length).toBe(count);
+
+  // With an invite: the name is chosen, in an empty field.
+  const link = await invite(page);
+  const guest = await newPage(browser);
+  await guest.goto(link);
+  await expect(guest.getByRole('link', { name: 'Register', exact: true })).toBeVisible();
+  await withGoogle(guest, 'one');
+  const form = new URL((await guest.locator('form').getAttribute('action'))!, base);
+  await expect(guest.getByRole('heading')).toHaveText(themeMessage('loginProfileTitle'));
+  await expect(guest.getByText(themeMessage('nameSeen'))).toBeVisible();
+  await expect(guest.locator('#username')).toHaveValue('');
+  await expect(guest.locator('input:not([type=hidden], [type=submit])')).toHaveCount(1);
+  await guest.locator('#username').fill(chosen.username);
+  await guest.locator('[type=submit]').click();
+  await guest.waitForURL(`${base}/`);
+  expect(await account(guest.request, base)).toEqual({ username: chosen.username });
+  expect((await users(page)).length).toBe(count + 1);
+  const made = (await users(page)).find((user) => user.username === chosen.username)!;
+  expect(made.email).toBeUndefined();
+  expect(made.firstName).toBeUndefined();
+  expect(await links(page, chosen.username)).toEqual(['google']);
+  const second = await newPage(browser);
+  await second.goto(link);
+  await expect(second.getByRole('heading', { name: 'This link does not work' })).toBeVisible();
+
+  // Who knows the step on which the name is chosen still cannot send it elsewhere while closed.
+  const replayer = await newPage(browser);
+  const blocked: string[] = [];
+  replayer.on('request', (sent) => {
+    if (sent.url().includes('first-broker-login')) blocked.push(sent.url());
+  });
+  await withGoogle(replayer, 'three');
+  await replayer.waitForURL(closed);
+  const own = new URL(blocked[0]);
+  // The login page of the same attempt gives a session code.
+  const shown = await (
+    await replayer.request.get(blocked[0].replace('first-broker-login', 'authenticate'))
+  ).text();
+  const code = /session_code=([^&"]+)/.exec(shown)?.[1];
+  expect(code).toBeTruthy();
+  own.searchParams.set('session_code', code!);
+  own.searchParams.set('execution', form.searchParams.get('execution')!);
+  for (const part of ['authenticate', 'post-broker-login', 'required-action']) {
+    const url = own.href.replace('first-broker-login', part);
+    await replayer.request.post(url, { form: { username: newUser().username } });
+  }
+  expect((await users(page)).length).toBe(count + 1);
+
+  // One who is linked logs in while closed, also without scripts, and by the app's hint.
+  const again = await newPage(browser, false);
+  await withGoogle(again, 'one');
+  await again.waitForURL(`${base}/`);
+  expect(await account(again.request, base)).toEqual({ username: chosen.username });
+  const hinted = await newPage(browser);
+  const login = await hinted.request.get(loginUrl(base), { maxRedirects: 0 });
+  await hinted.goto(`${login.headers()['location']}&kc_idp_hint=google`);
+  await atGoogle(hinted, 'one');
+  await hinted.waitForURL(`${base}/`);
+  expect(await account(hinted.request, base)).toEqual({ username: chosen.username });
+
+  // A taken name is not handed over: its password links Google to it.
+  const taker = await newPage(browser);
+  await taker.goto(await invite(page));
+  await expect(taker.getByRole('link', { name: 'Register', exact: true })).toBeVisible();
+  await withGoogle(taker, 'two');
+  await taker.locator('#username').fill(owner.username);
+  await taker.locator('[type=submit]').click();
+  await expect(taker.getByRole('heading')).toHaveText(themeMessage('confirmLinkIdpTitle'));
+  await expect(taker.getByText('and Google is linked to it')).toBeVisible();
+  await taker.locator('#linkAccount').click();
+  await taker.locator('#password').fill('not the password');
+  await taker.locator('[type=submit]').click();
+  await expect(loginError(taker)).toBeVisible();
+  expect(await links(page, owner.username)).toEqual([]);
+  expect((await account(taker.request, base))).toBeNull();
+  await taker.locator('#password').fill(owner.password);
+  await taker.locator('[type=submit]').click();
+  await taker.waitForURL(`${base}/`);
+  expect(await account(taker.request, base)).toEqual({ username: owner.username });
+  expect(await links(page, owner.username)).toEqual(['google']);
+  expect((await users(page)).length).toBe(count + 1);
+});

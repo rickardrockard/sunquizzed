@@ -21,6 +21,14 @@ usable() {
 }
 usable KEYCLOAK_ADMIN_PASSWORD "$KC_BOOTSTRAP_ADMIN_PASSWORD"
 usable KEYCLOAK_CLIENT_SECRET "$KEYCLOAK_CLIENT_SECRET"
+# They go into JSON as they are. Google's consist of these.
+for name in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+    if [[ ! ${!name-} =~ ^[A-Za-z0-9._~+/=-]*$ ]]; then
+        echo "ERROR: $name has characters that Google's have not. Keycloak stops; the app runs" \
+            "without login." >&2
+        exit 1
+    fi
+done
 
 # The database password may be any text: the role has a hash of it, made the same way by db-setup.
 if [ -n "${KEYCLOAK_DB_PASSWORD-}" ]; then
@@ -65,6 +73,9 @@ configure() {
 
     step="setting the realm's settings"
     apply_realm_settings sunquizzed < /opt/keycloak/realm-settings
+
+    step="setting up the login with Google"
+    apply_google sunquizzed
 
     touch /tmp/configured
     echo "Keycloak is ready for the app."
