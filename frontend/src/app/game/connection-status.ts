@@ -2,10 +2,12 @@ import { Component, ElementRef, inject, input, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Icon } from '../ui/icon';
 import { GameSession } from './game-session';
+import { LiveConnection, PROXY_GUIDE } from './live-connection';
 
 /**
  * Says when the live connection is away, and offers to try again where that is not done by itself.
- * The region stays, so that the message is announced.
+ * The region stays, so that the message is announced. Where no connection has ever got through, it
+ * says so instead: a host is pointed to the guide, a player to the host.
  */
 @Component({
   selector: 'app-connection-status',
@@ -21,6 +23,21 @@ import { GameSession } from './game-session';
               <button type="button" class="button" (click)="retry()">
                 {{ 'errors.retry' | translate }}
               </button>
+            </div>
+          </div>
+        } @else if (live.blocked()) {
+          <div class="banner">
+            <app-icon name="alert" />
+            <div class="stack tight">
+              <p>
+                <strong>{{ 'game.blocked' | translate }}</strong>
+                {{ (session.hosting() ? 'game.blockedHost' : 'game.blockedPlayer') | translate }}
+              </p>
+              @if (session.hosting()) {
+                <a class="button" [href]="guide" target="_blank" rel="noopener noreferrer">
+                  {{ 'game.blockedGuide' | translate }}
+                </a>
+              }
             </div>
           </div>
         } @else {
@@ -55,6 +72,8 @@ export class ConnectionStatus {
   readonly detail = input.required<string>();
 
   protected readonly session = inject(GameSession);
+  protected readonly live = inject(LiveConnection);
+  protected readonly guide = PROXY_GUIDE;
   private readonly region = viewChild.required<ElementRef<HTMLElement>>('region');
 
   protected retry(): void {

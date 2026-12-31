@@ -16,7 +16,7 @@ import {
   request,
   until,
 } from '../testing/harness';
-import { accept, refuse, send, socket, useFakeSockets } from '../testing/live-server';
+import { accept, neverThrough, refuse, send, socket, useFakeSockets } from '../testing/live-server';
 import { choices, question } from '../testing/questions';
 import { joinAddress } from './address';
 import { HOLD } from './host-game';
@@ -451,5 +451,38 @@ describe('joinAddress', () => {
     const address = joinAddress(PUBLIC, 'http://localhost:8090');
 
     expect([address.host, address.localOnly]).toEqual(['quiz.example.com', false]);
+  });
+});
+
+describe('A live connection that never gets through', () => {
+  const guide = () => page.querySelector<HTMLAnchorElement>('app-connection-status a');
+
+  it('is said to be stopped, with the way to the guide, until one gets through', async () => {
+    localStorage.setItem(TOKEN_KEY, 'host-token');
+    await open(`/host/${PIN}`);
+    await neverThrough(2);
+    expect(page.textContent).toContain(en.game.lost);
+    expect(page.textContent).not.toContain(en.game.blocked);
+
+    await neverThrough(1);
+    await answer('GET', '/api/info', { version: '1.0.0' });
+
+    expect(page.textContent).toContain(en.game.blocked);
+    expect(page.textContent).toContain(en.game.blockedHost);
+    expect(page.textContent).not.toContain(en.game.lost);
+    expect(guide()!.textContent!.trim()).toBe(en.game.blockedGuide);
+    expect(guide()!.href).toContain('/docs/going-online.md#8-the-reverse-proxy');
+
+    await accept();
+    await send({ role: 'host', players: [], playerCount: 0 });
+    expect(page.textContent).not.toContain(en.game.blocked);
+  });
+
+  it('is not what a connection that worked and was lost is called', async () => {
+    await lobby();
+    await neverThrough(5);
+
+    expect(page.textContent).toContain(en.game.lost);
+    expect(page.textContent).not.toContain(en.game.blocked);
   });
 });

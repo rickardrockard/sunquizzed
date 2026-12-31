@@ -4,6 +4,7 @@ What someone who runs the app should know, and what to do at an upgrade. The upg
 
 ## 1.8.0
 
+- A host is told when a proxy stops the live connection, and the administrator's page can test it.
 - Whoever made a question type can delete it, and the administrator anyone's. Questions made from it stay as they are.
 
 ## 1.7.0

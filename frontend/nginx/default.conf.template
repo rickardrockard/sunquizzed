@@ -94,6 +94,8 @@ server {
     proxy_set_header X-Forwarded-Host "";
     proxy_set_header X-Forwarded-Prefix "";
     proxy_set_header Forwarded "";
+    # Whether it was TRUSTED_PROXY that connected, for the backend's log.
+    proxy_set_header X-From-Proxy $from_proxy;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection $upgrade_connection;
     # What kept connections need.

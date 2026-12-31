@@ -72,6 +72,17 @@ export async function refuse(code: string): Promise<void> {
   await render();
 }
 
+/** Ends this many connections before they get through, each after the last has been retried. */
+export async function neverThrough(tries = 3): Promise<void> {
+  vi.useFakeTimers();
+  for (let i = 0; i < tries; i++) {
+    socket().close();
+    await vi.advanceTimersByTimeAsync(2000);
+  }
+  vi.useRealTimers();
+  await render();
+}
+
 export async function send(state: Partial<GameState>): Promise<void> {
   const body = {
     revision: 1,

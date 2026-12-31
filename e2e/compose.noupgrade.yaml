@@ -1,0 +1,12 @@
+# Added to compose.yaml by proxy-test.sh. Paths are relative to the repository root.
+
+services:
+  frontend:
+    ports: !reset []
+    volumes:
+      - ./e2e/no-upgrade.sh:/docker-entrypoint.d/30-no-upgrade.sh:ro
+  e2e:
+    command: [npx, playwright, test, -c, noupgrade.config.ts]
+    environment:
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}

@@ -189,6 +189,13 @@
       "savedOn": "Saved. Links are on.",
       "savedOff": "Saved. Links are off.",
       "loading": "Asking MeTube…"
+    },
+    "live": {
+      "title": "Live connection",
+      "help": "Games need it. It is tested from this browser, at the address that the page is open on.",
+      "test": "Test the connection",
+      "testing": "Testing…",
+      "works": "The live connection works."
     }
   }
 }

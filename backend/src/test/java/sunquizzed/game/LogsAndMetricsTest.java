@@ -37,6 +37,25 @@ class LogsAndMetricsTest extends LiveTest {
 		databaseSettings(registry, postgres);
 	}
 
+	/** As nginx sends it on, without the Upgrade header that a proxy in front of it held back. */
+	@Test
+	void aProxyThatDoesNotPassOnTheUpgradeIsSaidOnce(CapturedOutput output) throws Exception {
+		var client = java.net.http.HttpClient.newHttpClient();
+		var asked = java.net.http.HttpRequest.newBuilder(
+				java.net.URI.create("http://localhost:" + port() + "/api/live"));
+		// Not the trusted proxy: nothing is said.
+		client.send(asked.build(), java.net.http.HttpResponse.BodyHandlers.discarding());
+		assertThat(output.getAll()).doesNotContain("without the upgrade to WebSocket");
+
+		for (int i = 0; i < 3; i++) {
+			var answered = client.send(asked.copy().header("X-From-Proxy", "1").build(),
+					java.net.http.HttpResponse.BodyHandlers.discarding());
+			assertThat(answered.statusCode()).isEqualTo(400);
+		}
+
+		assertThat(output.getAll().split("without the upgrade to WebSocket", -1)).hasSize(2);
+	}
+
 	@Test
 	void aGameIsCountedAndLoggedWithoutItsSecrets(CapturedOutput output) throws Exception {
 		assertThat(metric("sunquizzed_games_running")).isZero();

@@ -8,6 +8,7 @@ import { Icon } from '../ui/icon';
 import { Shell } from '../ui/shell';
 import { AdminApi, adminProblem } from './admin-api';
 import { AdminInvites } from './admin-invites';
+import { AdminLive } from './admin-live';
 import { AdminLogin } from './admin-login';
 import { AdminMetube } from './admin-metube';
 import { AdminPanel } from './admin-panel';
@@ -24,6 +25,7 @@ import { useAdminTexts } from './texts';
   selector: 'app-admin-page',
   imports: [
     AdminInvites,
+    AdminLive,
     AdminLogin,
     AdminMetube,
     AdminRegistration,
@@ -109,6 +111,7 @@ import { useAdminTexts } from './texts';
         @if (overview.metube) {
           <app-admin-metube />
         }
+        <app-admin-live />
         <section class="card stack tight" aria-labelledby="storage">
           <h2 id="storage">{{ 'admin.user.files' | translate }}</h2>
           <p>

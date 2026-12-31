@@ -231,7 +231,11 @@
     "board": "Leaderboard",
     "place": "{{place}} place",
     "you": "You",
-    "scrollForAll": "Scroll to see all {{count}} players."
+    "scrollForAll": "Scroll to see all {{count}} players.",
+    "blocked": "The live connection does not get through.",
+    "blockedHost": "A proxy in front of the app may not pass on WebSocket.",
+    "blockedPlayer": "Ask the host.",
+    "blockedGuide": "Read the guide"
   },
   "lobby": {
     "lostPlayer": "You are still in the game.",

@@ -5,7 +5,15 @@ import { TestBed } from '@angular/core/testing';
 import en from '../../../public/i18n/en.json';
 import sv from '../../../public/i18n/sv.json';
 import { answer, close, open, page, press, render, request, type } from '../testing/harness';
-import { FakeSocket, accept, refuse, send, socket, useFakeSockets } from '../testing/live-server';
+import {
+  FakeSocket,
+  accept,
+  refuse,
+  send,
+  socket,
+  useFakeSockets,
+  neverThrough,
+} from '../testing/live-server';
 
 const PIN = '482913';
 const TOKEN_KEY = `sunquizzed.token.player.${PIN}`;
@@ -453,5 +461,18 @@ describe('A player in a game', () => {
     await render();
 
     expect(first.sent.some((frame) => frame.startsWith('DISCONNECT'))).toBe(true);
+  });
+});
+
+describe('A live connection that never gets through', () => {
+  it('tells a player to ask the host, without a way to the guide', async () => {
+    localStorage.setItem(TOKEN_KEY, 'player-token');
+    await open(`/play/${PIN}`);
+    await neverThrough();
+    await answer('GET', '/api/info', { version: '1.0.0' });
+
+    expect(page.textContent).toContain(en.game.blocked);
+    expect(page.textContent).toContain(en.game.blockedPlayer);
+    expect(page.querySelector('app-connection-status a')).toBeNull();
   });
 });
