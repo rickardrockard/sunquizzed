@@ -13,6 +13,7 @@ import { LanguageChoice } from '../ui/language-choice';
 import { HostEntry } from './host-entry';
 import { JudgingList } from './judging-list';
 import { useHostTexts } from './texts';
+import { Help } from '../help/help';
 
 type View = 'notHost' | 'gone' | 'connecting' | 'judge' | 'nothing' | 'over';
 
@@ -20,6 +21,7 @@ type View = 'notHost' | 'gone' | 'connecting' | 'judge' | 'nothing' | 'over';
 @Component({
   selector: 'app-answers-game',
   imports: [
+    Help,
     ConnectionStatus,
     Icon,
     JudgingList,
@@ -40,7 +42,8 @@ type View = 'notHost' | 'gone' | 'connecting' | 'judge' | 'nothing' | 'over';
               'game.questionOf'
                 | translate: { number: state.questionNumber, count: state.questionCount }
             }}</span>
-            <app-language-choice class="push-end" [docs]="false" />
+            <app-help class="push-end" topic="judging" />
+            <app-language-choice [docs]="false" />
           </div>
           <h1 tabindex="-1">
             @for (text of asked(); track $index) {

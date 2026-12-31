@@ -25,7 +25,7 @@ afterEach(close);
 describe('the manual', () => {
   it('shows every text by subject to anyone, and is linked beside the language button', async () => {
     await open('/manual');
-    await until(() => expect(words()).toContain(en.phone.title));
+    await until(() => expect(words()).toContain(en.privacy.title));
 
     for (const text of Object.values(en)) {
       expect(words()).toContain(text.title);

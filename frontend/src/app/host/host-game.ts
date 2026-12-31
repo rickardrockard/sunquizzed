@@ -45,6 +45,7 @@ import { useHostTexts } from './texts';
 import { PlayerList } from './player-list';
 import { QrCode } from './qr-code';
 import { LanguageChoice } from '../ui/language-choice';
+import { Help } from '../help/help';
 
 type View =
   | 'notHost'
@@ -75,6 +76,7 @@ interface Held {
 @Component({
   selector: 'app-host-game',
   imports: [
+    Help,
     LanguageChoice,
     ConnectionStatus,
     Dialog,

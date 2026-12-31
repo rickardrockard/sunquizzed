@@ -1041,7 +1041,7 @@ describe('Typing and naming in the studio', () => {
     await start('new', [pinType]);
     await begin(texts.questionType[PIN].name);
     await write(0, 'Name the countries of Africa.');
-    const modes = () => [...page.querySelectorAll<HTMLButtonElement>('.mode button')];
+    const modes = () => [...page.querySelectorAll<HTMLButtonElement>('.mode .seg button')];
     modes()[1].click();
     await render();
     expect(todo()).toContain(studio.todo.marks);
