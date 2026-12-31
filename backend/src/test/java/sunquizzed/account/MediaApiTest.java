@@ -170,6 +170,22 @@ class MediaApiTest extends AccountTest {
 		return new Made(id, questions, version);
 	}
 
+	/** No METUBE_ADDRESS: nothing of links is there, for anyone (ADR 0032). */
+	@Test
+	void withoutMetubeNothingOfLinksIsThere() {
+		var user = browser();
+		user.logIn("no-links");
+		for (Browser who : new Browser[] { user, browser() }) {
+			assertProblem(who.get("/api/media/links"), 404, "Not Found", "not_found");
+			assertProblem(who.change("POST", "/api/media/links", "{}"), 404, "Not Found", "not_found");
+			assertProblem(who.change("DELETE", "/api/media/links", null), 404, "Not Found", "not_found");
+			assertProblem(who.change("DELETE", "/api/media/links/" + UUID.randomUUID(), null), 404, "Not Found",
+					"not_found");
+			assertProblem(who.get("/api/admin/metube"), 404, "Not Found", "not_found");
+		}
+		assertThat(user.get("/api/media").body()).doesNotContain("\"links\"");
+	}
+
 	@Test
 	void anImageIsStoredListedAndServedToNginx() throws Exception {
 		var made = json(upload(anna, "?name=My%20beach%20%C3%A5.jpg", Samples.photo()), 201);

@@ -206,6 +206,18 @@ Uploads are also refused when the disk of the folder has less than 1 GB free. Ac
 
 A file stays until its owner deletes it, or deletes the question, quiz or account that used it. [A backup](#back-up-and-restore) holds them too.
 
+#### From a link
+
+The app can fetch the sound or video of a YouTube link into a host's own files, through a [MeTube](https://github.com/alexta69/metube) that you run yourself. Nothing of this is there unless `METUBE_ADDRESS` is set.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `METUBE_ADDRESS` | empty | Where the app reaches MeTube, such as `192.168.1.10:8081`. An `https://` address and a path are allowed; a user name, a query or a fragment stop the app from starting |
+
+- **MeTube must not be on the internet.** It has no login of its own, so anyone who reaches it can use it.
+- Set `DELETE_FILE_ON_TRASHCAN=ask` in MeTube. The app then has MeTube delete its copy of each file that it has fetched. Without it the copies stay, and the administrator's page says so.
+- The administrator turns it on. After that, everyone with an account may use it.
+
 #### A folder instead of a volume
 
 To put the files on a disk of your choice, make the folder **before the first start** and let the app write to it. The backend runs as user 10001 and group 0, and nginx must be able to read:

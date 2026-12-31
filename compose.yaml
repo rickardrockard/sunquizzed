@@ -234,6 +234,8 @@ services:
       MEDIA_VIDEO_MB: &media-video-mb ${MEDIA_VIDEO_MB:-50}
       MEDIA_TOTAL_GB: ${MEDIA_TOTAL_GB:-100}
       MEDIA_USER_GB: ${MEDIA_USER_GB:-10}
+      # A MeTube of your own, to fetch sound and video from links. See "From a link" in README.md.
+      METUBE_ADDRESS: ${METUBE_ADDRESS:-}
       # "ecs" for JSON lines. See "Logs and metrics" in README.md.
       LOG_FORMAT: ${LOG_FORMAT:-}
     volumes:

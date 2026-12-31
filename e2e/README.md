@@ -22,6 +22,7 @@ Tests that write quizzes are a logged-in host's (`host.ts`): each worker registe
 |---|---|
 | `start-page.spec.ts` | Reads the database |
 | `security-headers.spec.ts` | Reads pages |
+| `links.spec.ts` | Turns fetching from links on, fetches from a stand-in for MeTube (`metube/`, started by `compose.suite.yaml`; without it the test is skipped), turns it off, and removes the quiz. The fetched file goes with the user |
 | `media.spec.ts` | Registers a user, who uploads files, fetches them and deletes them, and removes the user |
 | `join-and-lobby.spec.ts` | Creates a quiz, opens a game of it in the browser, joins and removes players, checks that the QR code is whole in low windows, and removes the quiz |
 | `host-players.spec.ts` | Creates a quiz and games of it, joins and removes players, plays on the phone of one who was removed, and removes the quiz |
