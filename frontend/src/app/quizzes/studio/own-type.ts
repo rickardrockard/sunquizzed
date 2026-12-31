@@ -15,14 +15,16 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { LoginLink } from '../../account/login-link';
 import { Problem, asksForReload, toProblem } from '../../api/problem';
 import { focusIsElsewhere } from '../../focus';
+import { Confirm } from '../../admin/confirm';
+import { Dialog } from '../../ui/dialog';
 import { Icon } from '../../ui/icon';
 import { MAX_TYPE_NAME, QuestionType, QuizApi } from '../quiz-api';
 import { RejectedTitle, TitleForm } from '../title-form';
 
-/** What a host can do with a question type of their own: rename it, hide it and show it again. */
+/** What a host can do with a question type of their own: rename, hide, show again and delete it. */
 @Component({
   selector: 'app-own-type',
-  imports: [Icon, LoginLink, TitleForm, TranslatePipe],
+  imports: [Confirm, Dialog, Icon, LoginLink, TitleForm, TranslatePipe],
   template: `
     @if (renaming()) {
       <app-title-form
@@ -65,6 +67,30 @@ import { RejectedTitle, TitleForm } from '../title-form';
           {{ (type().hidden ? 'types.show' : 'types.hide') | translate }}
         </button>
       </div>
+      <!-- On a line of its own, where the two texts above move it nowhere. -->
+      <button
+        type="button"
+        class="button delete"
+        [attr.aria-label]="'types.deleteNamed' | translate: { name: name() }"
+        [attr.aria-disabled]="pending()"
+        (click)="askToDelete()"
+      >
+        <app-icon name="trash" />{{ 'types.delete' | translate }}
+      </button>
+    }
+    @if (asking()) {
+      <app-dialog #dialog [labelledBy]="'delete-' + type().id" (closed)="asking.set(false)">
+        <h2 [id]="'delete-' + type().id">
+          {{ 'types.deleteTitle' | translate: { name: name() } }}
+        </h2>
+        <p>{{ 'types.deleteText' | translate }}</p>
+        <app-confirm
+          yes="quizzes.confirmDelete"
+          no="quizzes.cancel"
+          (cancelled)="dialog.close()"
+          (confirmed)="dialog.close(); remove()"
+        />
+      </app-dialog>
     }
     <!-- Under the buttons: what appears must not move the one just pressed. -->
     <p class="small soft" role="status">
@@ -93,6 +119,9 @@ import { RejectedTitle, TitleForm } from '../title-form';
       flex-direction: column;
       gap: var(--space-2);
     }
+    .delete {
+      align-self: start;
+    }
     [role='status']:empty {
       position: absolute;
     }
@@ -103,6 +132,7 @@ export class OwnType {
   /** Its name, as the card shows it. */
   readonly name = input.required<string>();
   readonly changed = output<QuestionType>();
+  readonly deleted = output<void>();
 
   private readonly api = inject(QuizApi);
   private readonly destroyRef = inject(DestroyRef);
@@ -116,6 +146,7 @@ export class OwnType {
   protected readonly draft = signal('');
   protected readonly rejected = signal<RejectedTitle | null>(null);
   protected readonly pending = signal(false);
+  protected readonly asking = signal(false);
   protected readonly problem = signal<Problem | null>(null);
   /** What says that the change was made. */
   protected readonly done = signal<string | null>(null);
@@ -169,6 +200,34 @@ export class OwnType {
           if (fault && 'name' in change) {
             this.rejected.set({ title: this.draft(), error: fault });
             this.form()?.focus();
+          } else {
+            this.problem.set(problem);
+          }
+        },
+      });
+  }
+
+  protected askToDelete(): void {
+    if (!this.pending()) {
+      this.problem.set(null);
+      this.done.set(null);
+      this.asking.set(true);
+    }
+  }
+
+  protected remove(): void {
+    this.pending.set(true);
+    this.api
+      .deleteType(this.type().id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.deleted.emit(),
+        error: (error: unknown) => {
+          this.pending.set(false);
+          const problem = toProblem(error);
+          // Gone already, such as after an answer that was lost.
+          if (problem.code === 'question_type_not_found') {
+            this.deleted.emit();
           } else {
             this.problem.set(problem);
           }

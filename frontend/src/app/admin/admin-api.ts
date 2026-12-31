@@ -266,6 +266,10 @@ export class AdminApi {
       .pipe(map((body) => parseQuestionType(body) as unknown as AdminType));
   }
 
+  deleteType(id: string): Observable<unknown> {
+    return this.http.delete(`${URL}/question-types/${encodeURIComponent(id)}`, OPTIONS);
+  }
+
   private userUrl(id: string): string {
     return `${URL}/users/${encodeURIComponent(id)}`;
   }

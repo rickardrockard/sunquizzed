@@ -150,6 +150,7 @@ class SecurityConfiguration {
 				login(GET, "/api/question-types"),
 				login(POST, "/api/question-types"),
 				login(PATCH, "/api/question-types/{id}"),
+				login(DELETE, "/api/question-types/{id}"),
 				login(GET, "/api/results/played"),
 				login(GET, "/api/results/played/{gameId}"),
 				login(GET, "/api/results/hosted"),
@@ -206,7 +207,8 @@ class SecurityConfiguration {
 				admin(DELETE, "/api/admin/quizzes/{id}"),
 				admin(DELETE, "/api/admin/media/{file}"),
 				admin(GET, "/api/admin/question-types"),
-				admin(PATCH, "/api/admin/question-types/{id}")));
+				admin(PATCH, "/api/admin/question-types/{id}"),
+				admin(DELETE, "/api/admin/question-types/{id}")));
 		if (metube) {
 			rules.add(admin(GET, "/api/admin/metube"));
 			rules.add(admin(PUT, "/api/admin/metube"));

@@ -16,7 +16,7 @@ Hosts make types, shared by all: tens, not thousands.
 
 **Reuse:** `GET /api/question-types` gives all types, hidden ones too, as quizzes may use those. No search or pages yet.
 
-**Changes:** only the maker may rename a type or hide it from the choices; both can be undone. Quizzes that use it go on as before. Types are never deleted. Making a hidden one again shows it, under the new name and maker.
+**Changes:** only the maker may rename a type or hide it from the choices; both can be undone. Quizzes that use it go on as before. Types can be deleted (M16-06). Making a hidden one again shows it, under the new name and maker.
 
 **A deleted account** leaves its types, without a maker: others use them.
 

@@ -143,7 +143,12 @@
     "shownNow": "“{{name}}” is shown again.",
     "form": {
       "name": "Name"
-    }
+    },
+    "delete": "Delete",
+    "deleteNamed": "Delete {{name}}",
+    "deleteTitle": "Delete the question type “{{name}}”?",
+    "deleteText": "Questions made from it stay as they are.",
+    "deleted": "“{{name}}” is deleted."
   },
   "errors": {
     "too_many_games": "You cannot have more games under way at once. Go back to one of them from the start page and end it, then start this one.",

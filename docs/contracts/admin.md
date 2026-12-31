@@ -68,6 +68,7 @@ DELETE /api/admin/quizzes/{id}          204
 DELETE /api/admin/media/{file}          204, or 409 media_in_use
 GET    /api/admin/question-types        200 {"questionTypes":[...]}
 PATCH  /api/admin/question-types/{id}   name, hidden or both; 200 with the type
+DELETE /api/admin/question-types/{id}   204, also if gone
 ```
 
 **Invites.** Those without a link first, oldest first; then by `expiresAt`:
@@ -101,4 +102,4 @@ PATCH  /api/admin/question-types/{id}   name, hidden or both; 200 with the type
 
 **Quizzes and files** go as when their owner deletes them. A running game goes on.
 
-**Question types** are as in [authoring](authoring.md#question-types), without `own` but with `builtIn`, and `maker`, the user's `id`, if there is one. A built-in type can be hidden, not renamed, as the app translates its name: `name` is then `invalid`.
+**Question types** are as in [authoring](authoring.md#question-types), without `own` but with `builtIn`, and `maker`, the user's `id`, if there is one. A built-in type can be hidden, not renamed, as the app translates its name: `name` is then `invalid`. Nor deleted: 404 `question_type_not_found`.

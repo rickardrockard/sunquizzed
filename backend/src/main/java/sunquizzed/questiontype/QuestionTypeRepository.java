@@ -153,6 +153,18 @@ class QuestionTypeRepository {
 				.update() == 1;
 	}
 
+	/** Returns false if the owner has no such type. A built-in type has no owner. */
+	boolean delete(UUID id, UUID owner) {
+		return jdbc.sql("DELETE FROM question_type WHERE id = ? AND owner_id = ? AND NOT built_in")
+				.params(id, owner)
+				.update() == 1;
+	}
+
+	/** Whoever made it, unless it is built in. */
+	void deleteAny(UUID id) {
+		jdbc.sql("DELETE FROM question_type WHERE id = ? AND NOT built_in").param(id).update();
+	}
+
 	private ListedType listed(ResultSet row) throws SQLException {
 		Stored type = stored(row);
 		return new ListedType(type.id(), type.name(), row.getBoolean("own"), row.getBoolean("hidden"), type.design());

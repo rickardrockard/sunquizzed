@@ -511,6 +511,7 @@
               [types]="types.value() ?? []"
               (chosen)="begin($event)"
               (changed)="typeChanged($event)"
+              (deleted)="typeDeleted($event)"
               (readyChosen)="beginReady($event)"
             />
           } @else if (view() === 'missing') {

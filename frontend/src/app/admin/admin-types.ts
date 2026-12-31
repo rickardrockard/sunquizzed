@@ -20,19 +20,21 @@ import { OrStored } from '../quizzes/or-stored';
 import { RejectedTitle, TitleForm } from '../quizzes/title-form';
 import { MAX_TYPE_NAME } from '../quizzes/quiz-api';
 import { TypeParts } from '../quizzes/types/type-parts';
+import { Dialog } from '../ui/dialog';
 import { Icon } from '../ui/icon';
 import { AdminApi, AdminType } from './admin-api';
 import { AdminPanel } from './admin-panel';
+import { Confirm } from './confirm';
 
 /**
- * Every question type: each can be hidden and shown again, and one made by a host renamed. A row
- * keeps its place and its size through both.
+ * Every question type: each can be hidden and shown again, and one made by a host renamed and
+ * deleted. A row keeps its place and its size through hiding and renaming.
  */
 @Component({
   selector: 'app-admin-types',
-  imports: [Icon, LoadError, OrStored, TitleForm, TranslatePipe, TypeParts],
+  imports: [Confirm, Dialog, Icon, LoadError, OrStored, TitleForm, TranslatePipe, TypeParts],
   template: `
-    <h2>{{ 'types.title' | translate }}</h2>
+    <h2 tabindex="-1">{{ 'types.title' | translate }}</h2>
     @if (error(); as error) {
       <app-load-error role="alert" [error]="error" (retry)="load()" />
     }
@@ -85,6 +87,15 @@ import { AdminPanel } from './admin-panel';
                       >
                         <app-icon name="edit" />{{ 'quizzes.rename' | translate }}
                       </button>
+                      <button
+                        type="button"
+                        class="button delete"
+                        [attr.aria-label]="'types.deleteNamed' | translate: { name }"
+                        [attr.aria-disabled]="panel.busy()"
+                        (click)="askToDelete(type, name)"
+                      >
+                        <app-icon name="trash" />{{ 'types.delete' | translate }}
+                      </button>
                     }
                     <!-- Last, so that its two texts move no other button. -->
                     <button
@@ -110,6 +121,18 @@ import { AdminPanel } from './admin-panel';
           </ul>
         </section>
       }
+    }
+    @if (deleting(); as asked) {
+      <app-dialog #dialog labelledBy="delete-type" (closed)="deleting.set(null)">
+        <h2 id="delete-type">{{ 'types.deleteTitle' | translate: { name: asked.name } }}</h2>
+        <p>{{ 'types.deleteText' | translate }}</p>
+        <app-confirm
+          yes="quizzes.confirmDelete"
+          no="quizzes.cancel"
+          (cancelled)="dialog.close()"
+          (confirmed)="dialog.close(); remove(asked.type, asked.name)"
+        />
+      </app-dialog>
     }
   `,
   styles: `
@@ -151,6 +174,8 @@ export class AdminTypes {
   protected readonly types = signal<AdminType[] | null>(null);
   protected readonly error = signal<unknown>(null);
   protected readonly renaming = signal<string | null>(null);
+  /** The type that "Delete" was pressed for, under the name its row has. */
+  protected readonly deleting = signal<{ type: AdminType; name: string } | null>(null);
   protected readonly draft = signal('');
   protected readonly rejected = signal<RejectedTitle | null>(null);
   protected readonly groups = computed(() => {
@@ -260,6 +285,44 @@ export class AdminTypes {
           } else {
             this.panel.failed(error);
           }
+        },
+      });
+  }
+
+  protected askToDelete(type: AdminType, name: string): void {
+    if (!this.panel.busy()) {
+      this.deleting.set({ type, name });
+    }
+  }
+
+  protected remove({ id }: AdminType, name: string): void {
+    if (this.panel.busy()) {
+      return;
+    }
+    this.panel.begin();
+    this.api
+      .deleteType(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.panel.busy.set(false);
+          const rows = () => [...this.host.nativeElement.querySelectorAll<HTMLElement>('li')];
+          const at = rows().findIndex((row) => row.dataset['type'] === id);
+          this.types.update((types) => types!.filter((other) => other.id !== id));
+          this.panel.notice.set({ key: 'types.deleted', params: { name } });
+          // The row that takes its place, else the heading.
+          afterNextRender(
+            () =>
+              (
+                rows()[at]?.querySelector('button') ??
+                this.host.nativeElement.querySelector<HTMLElement>('h2')
+              )?.focus(),
+            { injector: this.injector },
+          );
+        },
+        error: (error: unknown) => {
+          this.panel.busy.set(false);
+          this.panel.failed(error);
         },
       });
   }

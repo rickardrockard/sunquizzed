@@ -20,8 +20,9 @@ import sunquizzed.error.TextChecks;
 import sunquizzed.error.ValidationFailedException;
 
 /**
- * The types that hosts make (ADR 0018). Every host sees all of them; only the maker changes one.
- * Types are never deleted, so a type that has been found stays.
+ * The types that hosts make (ADR 0018). Every host sees all of them; only the maker changes or
+ * deletes one. Nothing refers to a type, as a question holds its whole design, so a type is deleted
+ * without a change to any question. A built-in type is only ever hidden.
  */
 @Service
 class HostTypes {
@@ -112,7 +113,10 @@ class HostTypes {
 		}
 		checkName(change);
 		repository.changeAny(id, change.name(), change.hidden());
-		return forAdmin(List.of(repository.findWithMaker(id).orElseThrow())).getFirst();
+		// It may have been deleted meanwhile.
+		var changed = repository.findWithMaker(id)
+				.orElseThrow(() -> new ApiException(ErrorCode.QUESTION_TYPE_NOT_FOUND));
+		return forAdmin(List.of(changed)).getFirst();
 	}
 
 	private List<AdminType> forAdmin(List<QuestionTypeRepository.Made> found) {
@@ -143,5 +147,22 @@ class HostTypes {
 			throw new ApiException(ErrorCode.QUESTION_TYPE_NOT_FOUND);
 		}
 		return repository.find(id, account).orElseThrow();
+	}
+
+	@Transactional
+	void delete(UUID id, UUID account) {
+		accounts.hold(account);
+		if (!repository.delete(id, account)) {
+			throw new ApiException(ErrorCode.QUESTION_TYPE_NOT_FOUND);
+		}
+	}
+
+	/** For the administrator. One that is gone already counts as done. */
+	@Transactional
+	void deleteAnyones(UUID id) {
+		if (repository.findWithMaker(id).filter(QuestionTypeRepository.Made::builtIn).isPresent()) {
+			throw new ApiException(ErrorCode.QUESTION_TYPE_NOT_FOUND);
+		}
+		repository.deleteAny(id);
 	}
 }

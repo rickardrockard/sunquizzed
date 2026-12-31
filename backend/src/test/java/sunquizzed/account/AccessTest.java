@@ -67,6 +67,7 @@ class AccessTest extends AdminTest {
 		PATHS.put("GET /api/question-types", Needs.LOGIN);
 		PATHS.put("POST /api/question-types", Needs.LOGIN);
 		PATHS.put("PATCH /api/question-types/{id}", Needs.LOGIN);
+		PATHS.put("DELETE /api/question-types/{id}", Needs.LOGIN);
 		PATHS.put("GET /api/ready-quizzes", Needs.LOGIN);
 		PATHS.put("GET /api/ready-quizzes/{id}", Needs.LOGIN);
 		PATHS.put("GET /api/practice", Needs.LOGIN);
@@ -124,6 +125,7 @@ class AccessTest extends AdminTest {
 		PATHS.put("DELETE /api/admin/media/{file}", Needs.ADMIN);
 		PATHS.put("GET /api/admin/question-types", Needs.ADMIN);
 		PATHS.put("PATCH /api/admin/question-types/{id}", Needs.ADMIN);
+		PATHS.put("DELETE /api/admin/question-types/{id}", Needs.ADMIN);
 		// Last: it deletes the account that is logged in.
 		PATHS.put("DELETE /api/account", Needs.LOGIN);
 	}
