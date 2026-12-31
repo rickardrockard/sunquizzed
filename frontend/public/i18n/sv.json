@@ -156,7 +156,9 @@
     "question_too_large": "Frågan är för stor. Korta listan med svar eller texterna, eller dela upp den i flera frågor.",
     "quiz_too_large": "Quizet är för stort. Ta bort eller korta en fråga, eller dela upp det i flera quiz.",
     "server_full": "Det pågår för många spel just nu. Försök igen om en stund.",
-    "too_many_joins": "Många går med just nu. Vänta en minut och försök igen."
+    "too_many_joins": "Många går med just nu. Vänta en minut och försök igen.",
+    "request_too_large": "Det du skickade är för stort.",
+    "server_busy": "Servern har mycket att göra just nu. Försök igen om en stund."
   },
   "notFound": {
     "title": "Sidan finns inte",

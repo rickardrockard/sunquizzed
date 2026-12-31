@@ -371,8 +371,9 @@ class PracticeApiTest extends AccountTest {
 		String quiz = quiz(CLUES);
 		String large = ",\"answer\":{\"k1\":\"" + "x".repeat(1 << 20) + "\"}";
 
-		assertFault(check(anna, quiz, 2, 1, large), "", "too_long");
-		assertFault(results(anna, own(quiz), 2, "{%s}".formatted(large.substring(1))), "", "too_long");
+		assertProblem(check(anna, quiz, 2, 1, large), 413, "Content Too Large", "request_too_large");
+		assertProblem(results(anna, own(quiz), 2, "{%s}".formatted(large.substring(1))), 413, "Content Too Large",
+				"request_too_large");
 	}
 
 	@Test

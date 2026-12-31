@@ -121,7 +121,9 @@
     "question_too_large": "The question is too large. Shorten the list of answers or the texts, or make it into several questions.",
     "quiz_too_large": "The quiz is too large. Remove or shorten a question, or make it into several quizzes.",
     "server_full": "Too many games are running right now. Try again in a moment.",
-    "too_many_joins": "Many are joining right now. Wait a minute and try again."
+    "too_many_joins": "Many are joining right now. Wait a minute and try again.",
+    "request_too_large": "What you sent is too large.",
+    "server_busy": "The server is busy right now. Try again in a moment."
   },
   "notFound": {
     "title": "Page not found",
