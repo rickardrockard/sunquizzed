@@ -3,6 +3,7 @@ package sunquizzed.questiontype;
 import static sunquizzed.questiontype.Json.array;
 import static sunquizzed.questiontype.Json.refuseOthers;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -98,12 +99,23 @@ class NameAsk implements AskKind {
 		var ids = new TreeSet<String>();
 		marks.forEach(mark -> ids.add(MapBlock.markId(mark)));
 		int faults = errors.size();
-		refuseOthers(sent, ids, pointer, errors);
+		// A mark that is a place is also answered by the name that it has while the question is open.
+		Map<String, String> hidden = hiddenIds(marks);
+		var allowed = new TreeSet<>(ids);
+		allowed.addAll(hidden.values());
+		refuseOthers(sent, allowed, pointer, errors);
 		Set<String> choices = choices(marks);
 		boolean places = choices.remove("places");
 		ObjectNode kept = JSON.createObjectNode();
 		for (String id : ids) {
 			JsonNode chosen = sent.get(id);
+			String other = hidden.get(id);
+			if (other != null && sent.hasNonNull(other)) {
+				if (chosen != null && !chosen.isNull()) {
+					errors.add(FieldError.duplicate(pointer + "/" + other));
+				}
+				chosen = sent.get(other);
+			}
 			if (chosen == null || chosen.isNull()) {
 				continue;
 			}
@@ -117,6 +129,26 @@ class NameAsk implements AskKind {
 			}
 		}
 		return errors.size() > faults || kept.isEmpty() ? null : kept;
+	}
+
+	/** By the id of each mark that is a place: what it is called while the question is open. */
+	private static Map<String, String> hiddenIds(List<JsonNode> marks) {
+		var hidden = new HashMap<String, String>();
+		for (int i = 0; i < marks.size(); i++) {
+			if (marks.get(i).has("place")) {
+				hidden.put(MapBlock.markId(marks.get(i)), MapBlock.hiddenId(i));
+			}
+		}
+		return hidden;
+	}
+
+	@Override
+	public JsonNode shownAnswer(JsonNode ask, Map<String, JsonNode> blocks, JsonNode answer) {
+		Map<String, String> hidden = hiddenIds(marks(ask, blocks));
+		ObjectNode shown = JSON.createObjectNode();
+		answer.properties()
+				.forEach(chosen -> shown.set(hidden.getOrDefault(chosen.getKey(), chosen.getKey()), chosen.getValue()));
+		return shown;
 	}
 
 	/**

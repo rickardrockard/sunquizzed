@@ -119,6 +119,7 @@ class QuizService {
 			repository.insertQuestion(id, UUID.randomUUID(), new NewQuestion(null, question.timeLimitSeconds(),
 					question.readingTimeSeconds(), question.maxPoints(), design, Map.of()));
 		}
+		SizeLimits.checkPlayable(repository.sizes(id));
 		return get(id, owner);
 	}
 
@@ -179,11 +180,14 @@ class QuizService {
 			// Before anything is stored: a name that is no file's may not even fit in the database.
 			throw new ValidationFailedException(errors);
 		}
+		long before = repository.sizes(quizId).total();
 		// The database decides whether the id is free: another quiz may be adding it right now.
 		if (!repository.insertQuestion(quizId, id, question)) {
 			errors.add(FieldError.duplicate("/id"));
 		}
 		ValidationFailedException.throwIfAny(errors);
+		// Measured as stored; a refusal takes the question back, with the rest of the change.
+		SizeLimits.checkStored(repository.size(id), before, repository.sizes(quizId).total());
 		media.setUses(id, question.files());
 		return get(quizId, owner);
 	}
@@ -196,9 +200,11 @@ class QuizService {
 		var errors = new ArrayList<FieldError>();
 		question = withFiles(question, owner, errors);
 		ValidationFailedException.throwIfAny(errors);
+		long before = repository.sizes(quizId).total();
 		if (!repository.updateQuestion(quizId, questionId, question)) {
 			throw new ApiException(ErrorCode.QUESTION_NOT_FOUND);
 		}
+		SizeLimits.checkStored(repository.size(questionId), before, repository.sizes(quizId).total());
 		media.setUses(questionId, question.files());
 		return get(quizId, owner);
 	}

@@ -21,12 +21,16 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import sunquizzed.account.Accounts;
 import sunquizzed.error.ApiException;
@@ -52,9 +56,11 @@ class MediaService {
 	record Limits(long image, long sound, long video) {
 	}
 
-	record Library(List<MediaFile> files, long used, long max, long ownUsed, long ownMax, Limits limits) {
+	record Library(List<MediaFile> files, long used, long max, long ownUsed, long ownMax, Limits limits,
+			@JsonInclude(JsonInclude.Include.NON_NULL) Boolean links) {
 	}
 
+	private final ObjectProvider<MediaLinks> links;
 	private final MediaRepository repository;
 	private final MediaLibrary media;
 	private final MediaStorage storage;
@@ -73,7 +79,8 @@ class MediaService {
 	private final Set<String> underWay = ConcurrentHashMap.newKeySet();
 
 	MediaService(MediaRepository repository, MediaLibrary media, MediaStorage storage, MediaSettings settings, MediaUsers users,
-			Accounts accounts, Clock clock, TransactionTemplate transaction) {
+			Accounts accounts, Clock clock, TransactionTemplate transaction, ObjectProvider<MediaLinks> links) {
+		this.links = links;
 		this.repository = repository;
 		this.media = media;
 		this.storage = storage;
@@ -101,7 +108,8 @@ class MediaService {
 						.toList()))
 				.toList();
 		return new Library(files, repository.totalBytes(), settings.total, repository.bytesOf(owner), settings.perUser,
-				new Limits(settings.image, settings.sound, settings.video));
+				new Limits(settings.image, settings.sound, settings.video),
+				links.stream().anyMatch(MediaLinks::offered) ? true : null);
 	}
 
 	private static MediaFile file(MediaRepository.Row row, boolean inUse, List<MediaUsers.Quiz> quizzes) {
@@ -179,18 +187,26 @@ class MediaService {
 	 * @throws ApiException {@code too_many_uploads} at once, rather than waiting for a place
 	 */
 	MediaFile upload(UUID owner, InputStream body, long declared, String sentName) throws IOException {
+		return upload(owner, body, declared, sentName, name -> {
+		});
+	}
+
+	/** As above; {@code recorded} is told the name in the transaction that first stores the file. */
+	MediaFile upload(UUID owner, InputStream body, long declared, String sentName, Consumer<String> recorded)
+			throws IOException {
 		if (!places.tryAcquire()) {
 			throw new ApiException(ErrorCode.TOO_MANY_UPLOADS);
 		}
 		try {
-			return receive(owner, body, declared, sentName);
+			return receive(owner, body, declared, sentName, recorded);
 		}
 		finally {
 			places.release();
 		}
 	}
 
-	private MediaFile receive(UUID owner, InputStream body, long declared, String sentName) throws IOException {
+	private MediaFile receive(UUID owner, InputStream body, long declared, String sentName,
+			Consumer<String> recorded) throws IOException {
 		if (declared > settings.largest()) {
 			throw new ApiException(ErrorCode.FILE_TOO_LARGE);
 		}
@@ -228,7 +244,7 @@ class MediaService {
 					|| checked.kind() == MediaKind.MP4 && received > settings.video) {
 				throw new ApiException(ErrorCode.FILE_TOO_LARGE);
 			}
-			return store(owner, work, checked, label(sentName));
+			return store(owner, work, checked, label(sentName), recorded);
 		}
 		finally {
 			release(owner, room);
@@ -252,7 +268,8 @@ class MediaService {
 		return total;
 	}
 
-	private MediaFile store(UUID owner, Path work, MediaFiles.Checked checked, String label) throws IOException {
+	private MediaFile store(UUID owner, Path work, MediaFiles.Checked checked, String label,
+			Consumer<String> recorded) throws IOException {
 		// 122 random bits: who knows the name may read the file (ADR 0017).
 		String name = UUID.randomUUID() + "." + checked.kind().extension();
 		Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
@@ -265,6 +282,7 @@ class MediaService {
 			transaction.executeWithoutResult(status -> {
 				accounts.hold(owner);
 				repository.insert(row, owner, now);
+				recorded.accept(name);
 			});
 			storage.store(work, name, now);
 			repository.ready(name);

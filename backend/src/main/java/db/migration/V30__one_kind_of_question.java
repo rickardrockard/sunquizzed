@@ -564,10 +564,13 @@ public class V30__one_kind_of_question extends BaseJavaMigration {
 	 * then converted with the rest.
 	 */
 	private void keepFinishedGames(Connection db) throws SQLException {
-		for (var row : query(db, "SELECT id, quiz::text AS quiz, progress::text AS progress FROM saved_game "
+		for (var found : query(db, "SELECT id FROM saved_game "
 				+ "WHERE format = 1 AND progress ->> 'phase' = 'FINISHED' "
 				+ "AND NOT EXISTS (SELECT FROM game WHERE game.id = saved_game.id)")) {
-			UUID id = (UUID) row.get("id");
+			UUID id = (UUID) found.get("id");
+			// One at a time, as they may be large together.
+			var row = query(db, "SELECT quiz::text AS quiz, progress::text AS progress FROM saved_game WHERE id = ?",
+					id).getFirst();
 			FinishedGame game;
 			try {
 				game = finished(JSON.readTree((String) row.get("quiz")), JSON.readTree((String) row.get("progress")));

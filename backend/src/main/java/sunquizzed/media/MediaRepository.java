@@ -82,6 +82,13 @@ class MediaRepository {
 				.optional();
 	}
 
+	boolean isReady(String name) {
+		return jdbc.sql("SELECT count(*) FROM media WHERE name = ? AND ready")
+				.param(name)
+				.query(Integer.class)
+				.single() > 0;
+	}
+
 	/** The owner's files, largest first. */
 	List<Row> list(UUID owner) {
 		return jdbc.sql("""

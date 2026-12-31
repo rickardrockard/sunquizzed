@@ -56,11 +56,17 @@ public class QuizCopies {
 	 * is either wholly in the copy or not at all.
 	 *
 	 * @param owner the account that asks, or null for a guest, who has the quizzes without one
-	 * @throws ApiException {@code quiz_not_found}, also for a quiz of anyone else, or {@code quiz_not_playable} if it has no
-	 * questions or one that this version does not know
+	 * @throws ApiException {@code quiz_not_found}, also for a quiz of anyone else,
+	 * {@code quiz_too_large}, or {@code quiz_not_playable} if it has no questions or one with an
+	 * unknown block
 	 */
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	public QuizCopy playableCopy(UUID quizId, UUID owner) {
+		if (!repository.exists(quizId, owner)) {
+			throw new ApiException(ErrorCode.QUIZ_NOT_FOUND);
+		}
+		// Before the questions are read, so that what is too large is never taken into memory.
+		SizeLimits.checkPlayable(repository.sizes(quizId));
 		Quiz quiz = repository.find(quizId, owner).orElseThrow(() -> new ApiException(ErrorCode.QUIZ_NOT_FOUND));
 		if (quiz.questions().isEmpty()) {
 			throw new ApiException(ErrorCode.QUIZ_NOT_PLAYABLE);

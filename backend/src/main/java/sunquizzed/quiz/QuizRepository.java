@@ -194,6 +194,26 @@ class QuizRepository {
 		return jdbc.sql("SELECT id FROM question WHERE quiz_id = ?").param(quizId).query(UUID.class).list();
 	}
 
+	/** How large the stored questions are, see {@link SizeLimits}. Reads none of them into the app. */
+	SizeLimits.Sizes sizes(UUID quizId) {
+		return jdbc.sql("""
+				SELECT coalesce(max(size), 0) AS largest, coalesce(sum(size), 0) AS total
+				FROM (SELECT octet_length(design::text) AS size
+						FROM question WHERE quiz_id = ?) AS sizes""")
+				.param(quizId)
+				.query((row, number) -> new SizeLimits.Sizes(row.getLong("largest"), row.getLong("total")))
+				.single();
+	}
+
+	/** As {@link #sizes}, of one question. */
+	long size(UUID questionId) {
+		return jdbc.sql("SELECT octet_length(design::text) FROM question WHERE id = ?")
+				.param(questionId)
+				.query(Long.class)
+				.optional()
+				.orElse(0L);
+	}
+
 	/** Adds the question last. Returns false, and stores nothing, if the id is taken. */
 	boolean insertQuestion(UUID quizId, UUID id, QuizService.NewQuestion question) {
 		return jdbc.sql("""

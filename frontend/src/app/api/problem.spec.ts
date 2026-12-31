@@ -26,6 +26,10 @@ const CODES = [
   'too_many_attempts',
   'internal_error',
   'database_unavailable',
+  'question_too_large',
+  'quiz_too_large',
+  'server_full',
+  'too_many_joins',
 ];
 
 describe('toProblem', () => {
