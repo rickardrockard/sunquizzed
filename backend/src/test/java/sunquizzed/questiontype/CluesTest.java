@@ -70,6 +70,49 @@ class CluesTest {
 	}
 
 	@Test
+	void aNewClueMayReplaceTheOneBefore() {
+		String replacing = DESIGN.replace("\"stepPoints\"", "\"replaceClues\":true,\"stepPoints\"");
+
+		assertThat(asks.check(json(replacing), errors)).isNotNull();
+		assertThat(errors).isEmpty();
+		// The app's to draw: all that has come is still sent, and what has not is not.
+		JsonNode second = asks.shown(json(replacing), false, false, 2);
+		assertThat(second.path("replaceClues").asBoolean()).isTrue();
+		assertThat(second.at("/rows/0/0/blocks/0/text").asString()).isEqualTo("Where?");
+		assertThat(second.at("/rows/0/0/blocks/1/text").asString()).isEqualTo("Here.");
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = ';', quoteCharacter = '`', value = { "\"text\":\"Where?\";true;false;true",
+			"\"text\":\"Where?\";false;false;false", "\"text\":\"Where?\";true;true;false",
+			"\"step\":2;true;false;false" })
+	void whatStaysIsSaidAtTheBlock(String after, String value, boolean type, boolean taken) {
+		String design = DESIGN.replace(after, after + ",\"stays\":" + value);
+
+		if (type) {
+			asks.layout(json(design.replace("\"stepPoints\":[500,100],", "")
+					.replace(",\"right\":{\"area\":\"NZ\"}", "")), errors);
+		}
+		else {
+			asks.check(json(design), errors);
+		}
+
+		assertThat(errors).extracting(FieldError::pointer)
+				.isEqualTo(taken ? List.of() : List.of("/design/rows/0/0/blocks/" + (after.contains("step") ? 1 : 0) + "/stays"));
+	}
+
+	@Test
+	void replacingIsYesOrNoAndNotOfAType() {
+		asks.check(json(DESIGN.replace("\"stepPoints\"", "\"replaceClues\":\"yes\",\"stepPoints\"")), errors);
+		assertThat(errors).extracting(FieldError::pointer).containsExactly("/design/replaceClues");
+
+		errors.clear();
+		asks.layout(json(DESIGN.replace("\"stepPoints\":[500,100],", "\"replaceClues\":true,")
+				.replace(",\"right\":{\"area\":\"NZ\"}", "")), errors);
+		assertThat(errors).extracting(FieldError::pointer).containsExactly("/design/replaceClues");
+	}
+
+	@Test
 	void theSecondStepGivesNoMoreThanTheFirst() {
 		asks.checkPoints(json(DESIGN), 500, errors);
 		assertThat(errors).isEmpty();

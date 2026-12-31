@@ -52,10 +52,33 @@ import { listsOf, looksOf, nextMark } from './naming';
 import { blocksOf, marksOf, partsOf } from './parts';
 import { ACTS, BLOCKS } from './registry';
 import { useDesignTexts } from './texts';
+import { Turn, turnsOf } from './turns';
 
 /** Which size of text: by the length of the longest, up to the first of these, the second, or more. */
 const size = (short: number, medium: number, length: number) =>
   length <= short ? 0 : length <= medium ? 1 : 2;
+
+/**
+ * Where each block of an area stands when clues take turns: those of each step stand in the same
+ * lines as those of the others, from where the first of them is. Null where none do.
+ */
+function linesOf(turns: (Turn | undefined)[]): number[] | null {
+  const first = turns.findIndex((turn) => turn);
+  if (first < 0) {
+    return null;
+  }
+  const count = new Map<number, number>();
+  const within = turns.map((turn) => {
+    if (!turn) {
+      return 0;
+    }
+    count.set(turn.at, (count.get(turn.at) ?? 0) + 1);
+    return count.get(turn.at)!;
+  });
+  const shared = Math.max(...count.values());
+  let after = first + shared;
+  return turns.map((turn, i) => (turn ? first + within[i] : i < first ? i + 1 : ++after));
+}
 
 const full = (block: DesignBlock) => {
   const kind = BLOCKS[block.block];
@@ -135,12 +158,16 @@ export { Drafts } from './drafts';
             @for (area of row.areas; track area.id) {
               <div
                 [class]="area.shape"
+                [class.d-turning]="area.tracks"
+                [style.grid-template-rows]="area.tracks"
                 [style.max-height.em]="big && !row.pictured && area.asked ? area.lines * 5.5 : null"
               >
                 @for (item of area.items; track item.block.id) {
                   @let block = item.block;
                   <div
                     class="di"
+                    [class.d-off]="item.off"
+                    [style.grid-row]="item.line"
                     [class.dc]="item.ask"
                     [class.d-map]="item.kind === 'map'"
                     [class.d-scale]="item.kind === 'scale'"
@@ -455,6 +482,7 @@ export class DesignView {
     const onScale = new Set(places.flatMap((ask) => ask.blocks));
     // Nor what is dragged, or dragged to: the board shows both.
     const boards = asks.filter((ask) => ask.do === 'drag').map((ask) => this.boardOf(ask));
+    const turns = turnsOf(this.design());
     const elsewhere = new Set([...onScale, ...boards.flatMap((board) => board.blocks)]);
     const areaOf = (area: Area, alone: boolean) => {
       const items = area.blocks
@@ -503,6 +531,25 @@ export class DesignView {
             letter: ask ? letters++ : 0,
           };
         });
+      const taking = items.map((item) => turns.get(item.block.id));
+      const lines = linesOf(taking);
+      const placed = items.map((item, i) => ({
+        ...item,
+        off: !!taking[i]?.off,
+        line: lines?.[i] ?? null,
+      }));
+      // A picture takes the height that is over, on the big screen.
+      const tracks = lines
+        ? Array.from({ length: Math.max(...lines) }, (_, at) =>
+            big &&
+            items.some(
+              (item, i) =>
+                lines[i] === at + 1 && ['picture', 'video', 'map'].includes(item.kind ?? ''),
+            )
+              ? 'minmax(0, 1fr)'
+              : 'auto',
+          ).join(' ')
+        : null;
       const asked = items.filter((item) => item.ask);
       // Also a picture that is still to come.
       const pictured = items.some((item) =>
@@ -528,7 +575,8 @@ export class DesignView {
       const length = many ? size(16, 40, longest) : size(50, 120, longest);
       return {
         id: area.id,
-        items,
+        items: placed,
+        tracks,
         asked: !!many,
         pictured,
         lines: many ? Math.ceil(many / columns) + items.length - many : 0,

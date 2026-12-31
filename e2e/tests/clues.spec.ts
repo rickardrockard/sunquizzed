@@ -41,7 +41,14 @@ test.beforeEach(async ({ request }) => {
           ],
           [{ id: 'a2', blocks: [{ id: 'f', block: 'field' }] }],
         ],
-        asks: [{ id: 'k1', do: 'type', blocks: ['f'], right: { texts: ['New Zealand'] } }],
+        asks: [
+          {
+            id: 'k1',
+            do: 'type',
+            blocks: ['f'],
+            right: { texts: ['New Zealand'] },
+          },
+        ],
         stepPoints: [600, 300],
       },
     },
@@ -137,4 +144,71 @@ test('clues come one after another, for fewer points', async ({ browser, page })
   const { rows, stepPoints } = questions[0].design;
   expect(stepPoints).toEqual([600, 300]);
   expect(rows[0][0].blocks.map((block: { step?: number }) => block.step ?? 1)).toEqual([1, 2, 3]);
+});
+
+test('a new clue may take the place of the one before, and nothing moves', async ({
+  browser,
+  page,
+}) => {
+  // The host chooses it in the studio.
+  await page.goto(`/quizzes/${quiz}`);
+  await page.getByRole('button', { name: 'Edit question 1' }).click();
+  await page.getByRole('button', { name: 'Replace the one before' }).click();
+  // The only thing there from the start is suggested to be the first clue: the host says otherwise.
+  const when = page.getByRole('combobox', { name: 'Comes' });
+  await expect(when.first()).toHaveValue('1');
+  await when.first().selectOption({ label: 'all the time' });
+  await expect(when.nth(1)).toHaveValue('2');
+  await page.getByRole('button', { name: 'Save question' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  await page.goto(`/quizzes/${quiz}`);
+  await page.getByRole('button', { name: 'Start game', exact: true }).click();
+  await expect(page).toHaveURL(/\/host\/\d{6}$/);
+  const pin = new URL(page.url()).pathname.split('/').pop()!;
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 640 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const phone = await context.newPage();
+  await phone.goto(`/play/${pin}`);
+  await phone.getByLabel('Nickname').fill('Anna');
+  await phone.getByRole('button', { name: 'Join', exact: true }).click();
+  await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start the game' }).click();
+
+  const screens = [page, phone];
+  const sees = async (clue: number) => {
+    for (const screen of screens) {
+      await expect(screen.getByText('Which country?')).toBeVisible();
+      for (const [index, text] of CLUES.entries()) {
+        await expect(screen.getByText(text)).toBeVisible({
+          visible: index === clue,
+        });
+      }
+    }
+  };
+  const field = phone.locator('app-design-view input');
+  await expect(phone.getByText('Clue 1 of 3, 1,000 points')).toBeVisible();
+  await sees(-1);
+  const at = await field.boundingBox();
+  await page.getByRole('button', { name: 'Next clue' }).click();
+  await expect(phone.getByText(CLUES[0])).toBeVisible();
+  await sees(0);
+  expect(await field.boundingBox()).toEqual(at);
+  await page.getByRole('button', { name: 'Next clue' }).click();
+  await expect(phone.getByText(CLUES[1])).toBeVisible();
+  await sees(1);
+  expect(await field.boundingBox()).toEqual(at);
+
+  // Closed, the last clue stays, with the right answer.
+  await field.fill('New Zealand');
+  await expect(async () => {
+    await phone.getByRole('button', { name: 'Send answer' }).tap({ timeout: 1000 });
+    await expect(phone.getByRole('button', { name: 'Send answer' })).toBeHidden();
+  }).toPass({ timeout: 8000 });
+  await expect(phone.getByText('+300')).toBeVisible();
+  await sees(1);
+  await context.close();
 });

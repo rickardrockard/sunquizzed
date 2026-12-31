@@ -12,7 +12,12 @@ import { MAX_STEPS } from './clues';
       @for (step of steps(); track step) {
         <option [value]="step" [selected]="step === value()">
           {{
-            (step === 1 ? 'studio.clues.start' : 'studio.clues.at') | translate: { number: step }
+            (step === 0
+              ? 'studio.clues.always'
+              : step === 1 && !replacing()
+                ? 'studio.clues.start'
+                : 'studio.clues.at'
+            ) | translate: { number: step }
           }}
         </option>
       }
@@ -40,11 +45,17 @@ export class StepSelect {
   readonly count = input.required<number>();
   /** The first that can be chosen: a part does not come before its block. */
   readonly first = input(1);
+  /** A new clue takes the place of the one before: 0 is there all the time, 1 is the first clue. */
+  readonly replacing = input(false);
+  /** Not to be taken from its place: it cannot be the first clue only. */
+  readonly staying = input(false);
   readonly changed = output<number>();
 
-  protected readonly steps = computed(() =>
-    Array.from({ length: Math.min(MAX_STEPS, this.count() + 1) }, (_, index) => index + 1).filter(
-      (step) => step >= this.first(),
-    ),
-  );
+  protected readonly steps = computed(() => [
+    ...(this.replacing() ? [0] : []),
+    ...Array.from(
+      { length: Math.min(MAX_STEPS, this.count() + 1) },
+      (_, index) => index + 1,
+    ).filter((step) => step >= this.first() && !(step === 1 && this.staying())),
+  ]);
 }

@@ -202,3 +202,23 @@ export function nextLayerStep(on: boolean, step: number, count: number): number 
   }
   return step < Math.min(MAX_STEPS, Math.max(3, count + 1)) ? step + 1 : null;
 }
+
+/** Whether a later part of a sound or video is a clue: then it stays, so that the part is heard. */
+export const hasLaterParts = (block: Block) =>
+  (block.parts ?? []).some((part) => (part.step ?? 1) > (block.step ?? 1));
+
+/**
+ * A first choice of what stays, for the host to see and change, by where things stand and never by
+ * what they say: where later clues come, the first of several things there from the start stays,
+ * and the rest are the first clue; elsewhere all stay. What has been chosen is left as it is.
+ */
+export function chooseStays(model: Model): void {
+  for (const area of model.rows.flat()) {
+    const own = area.blocks.filter(
+      (block) => canComeLater(model, area, block) && !hasLaterParts(block),
+    );
+    const first = own.filter((block) => (block.step ?? 1) < 2);
+    const clued = own.length > first.length;
+    first.forEach((block, at) => (block.stays ??= !clued || (at === 0 && first.length > 1)));
+  }
+}

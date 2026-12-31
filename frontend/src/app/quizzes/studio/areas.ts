@@ -48,7 +48,7 @@ import {
   scaleIn,
   switchDrag,
 } from './model';
-import { canComeLater, stepsOfBlocks } from './clues';
+import { canComeLater, hasLaterParts, stepsOfBlocks } from './clues';
 import { StepSelect } from './step-select';
 import { StudioField } from './field-panel';
 import { StudioScale } from './scale-panel';
@@ -250,8 +250,28 @@ export class StudioAreas {
   /** How many steps the clues have. */
   protected readonly steps = computed(() => stepsOfBlocks(this.design()));
 
+  protected readonly laterParts = hasLaterParts;
+
+  /** When it comes, as the choice shows it: 0 is all the time. */
+  protected when(block: Block): number {
+    const step = block.step ?? 1;
+    return this.design().replace && step < 2 && (block.stays || hasLaterParts(block)) ? 0 : step;
+  }
+
   protected setStep(id: string, step: number): void {
-    this.change((design) => (find(design, id).block.step = step));
+    this.change((design) => {
+      const { block } = find(design, id);
+      if (step === 0) {
+        delete block.step;
+        block.stays = true;
+      } else {
+        block.step = step;
+        // While the earlier clues are kept, "from the start" says nothing of staying.
+        if (step > 1 || design.replace) {
+          block.stays = false;
+        }
+      }
+    });
   }
 
   /** A text of its own for the next clue. */
