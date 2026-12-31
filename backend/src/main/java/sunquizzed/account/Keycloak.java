@@ -18,6 +18,7 @@ import java.util.function.Function;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.http.MediaType;
@@ -258,7 +259,9 @@ class Keycloak {
 		}
 		catch (TimeoutException | ExecutionException failure) {
 			done.cancel(true);
-			log.warn("Keycloak did not {}", what, failure);
+			// One line: what is retried says this again and again while Keycloak is away.
+			log.warn("Keycloak did not {}: {}", what, NestedExceptionUtils.getMostSpecificCause(failure).toString());
+			log.debug("Keycloak did not {}", what, failure);
 			throw new ApiException(ErrorCode.LOGIN_UNAVAILABLE);
 		}
 		catch (InterruptedException interrupted) {

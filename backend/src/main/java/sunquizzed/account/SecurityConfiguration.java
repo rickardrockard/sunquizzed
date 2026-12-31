@@ -451,7 +451,7 @@ class SecurityConfiguration {
 
 	/**
 	 * Whether this failure is only of one of two tabs that logged in at the same moment, and the
-	 * browser is logged in by the other (ADR 0012).
+	 * browser is logged in by the other (ADR 0013).
 	 */
 	private static boolean loggedInByAnotherTab(HttpServletRequest request, AuthenticationException failure,
 			LoginRequests requests, Clock clock) {

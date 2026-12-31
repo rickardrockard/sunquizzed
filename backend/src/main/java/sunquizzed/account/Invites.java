@@ -177,9 +177,11 @@ public class Invites {
 	Link createOwn(UUID account) {
 		var link = new Link(UUID.randomUUID(), token(), expiry());
 		transaction.executeWithoutResult(status -> {
-			accounts.hold(account);
-			// One at a time for a user, so that the count holds until the invite is in.
+			// One at a time for a user, so that the count holds until the invite is in. This comes
+			// before the hold: a lock that is made stronger later can deadlock with a deletion that
+			// waits in between.
 			repository.lockAccount(account);
+			accounts.hold(account);
 			if (repository.left(account, clock.instant()).orElse(0) == 0) {
 				throw new ApiException(ErrorCode.NO_INVITES_LEFT);
 			}

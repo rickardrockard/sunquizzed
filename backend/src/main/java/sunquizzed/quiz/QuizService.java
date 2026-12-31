@@ -296,6 +296,7 @@ class QuizService {
 	 * {@link #claim}, so that every change locks the quiz before the files.
 	 */
 	private NewQuestion withFiles(NewQuestion question, UUID owner, List<FieldError> errors) {
+		media.lock(question.named().values(), owner);
 		var sizes = new LinkedHashMap<String, MediaLibrary.Size>();
 		question.named().forEach((pointer, name) -> media.find(name, owner).ifPresentOrElse(size -> {
 			// A design takes pictures only; they alone have a size.

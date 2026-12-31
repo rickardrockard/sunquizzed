@@ -35,10 +35,25 @@ class QuestionTypeRepository {
 			SELECT id, name, blocks, design, hidden, coalesce(owner_id = ?, false) AS own FROM question_type
 			""";
 
-	/** Every type, hidden ones too, oldest first. */
+	/** How much of the layouts that others made is listed, in bytes as stored. */
+	static final int MAX_LISTED_LAYOUT_BYTES = 4 * 1024 * 1024;
+
+	/**
+	 * Every type, hidden ones too, oldest first. Of the layouts that others made, only as many as
+	 * fit in {@link #MAX_LISTED_LAYOUT_BYTES}, the smallest first, so that the answer stays bounded
+	 * however many accounts there are.
+	 */
 	List<ListedType> list(UUID account) {
-		return jdbc.sql(LISTED + "ORDER BY created_at, id")
-				.param(account)
+		return jdbc.sql(LISTED + """
+				WHERE design IS NULL OR built_in OR owner_id = ?::uuid OR id IN (
+						SELECT id FROM (
+								SELECT id, sum(octet_length(design::text))
+										OVER (ORDER BY octet_length(design::text), created_at, id) AS total
+								FROM question_type
+								WHERE design IS NOT NULL AND NOT built_in AND owner_id IS DISTINCT FROM ?::uuid) AS others
+						WHERE total <= ?)
+				ORDER BY created_at, id""")
+				.params(account, account, account, MAX_LISTED_LAYOUT_BYTES)
 				.query((row, number) -> listed(row))
 				.list();
 	}

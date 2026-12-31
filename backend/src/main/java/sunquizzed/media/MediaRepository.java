@@ -106,9 +106,25 @@ class MediaRepository {
 		return uses;
 	}
 
-	/** The owner's file, locked against deletion until the transaction ends. */
+	/**
+	 * Locks those of these that are the owner's until the transaction ends, in the order of their
+	 * names, as {@link #release} does, so that two who want the same files wait for each other.
+	 */
+	void lockAll(Collection<String> names, UUID owner) {
+		if (!names.isEmpty()) {
+			jdbc.sql("""
+					SELECT name FROM media WHERE name IN (:names) AND owner_id = :owner AND ready
+					ORDER BY name FOR NO KEY UPDATE""")
+					.param("names", names)
+					.param("owner", owner)
+					.query()
+					.listOfRows();
+		}
+	}
+
+	/** The owner's file, locked against deletion and other users until the transaction ends. */
 	Optional<MediaLibrary.Size> lockForUse(String name, UUID owner) {
-		return jdbc.sql("SELECT width, height FROM media WHERE name = ? AND owner_id = ? AND ready FOR SHARE")
+		return jdbc.sql("SELECT width, height FROM media WHERE name = ? AND owner_id = ? AND ready FOR NO KEY UPDATE")
 				.params(name, owner)
 				.query((row, number) -> new MediaLibrary.Size(row.getObject("width", Integer.class),
 						row.getObject("height", Integer.class)))

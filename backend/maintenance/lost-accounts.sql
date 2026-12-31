@@ -37,6 +37,8 @@ SELECT subject, created_at,
   BEGIN;
   SELECT count(*) AS locked FROM (SELECT FROM account WHERE id IN (SELECT id FROM lost) FOR UPDATE) AS rows \gset
   SELECT pg_advisory_xact_lock(3, 0) AS waited \gset
+  -- A running game that such an account is in goes whole: it is saved for a day at most.
+  DELETE FROM saved_game WHERE EXISTS (SELECT FROM lost WHERE strpos(progress::text, lost.id::text) > 0);
   DELETE FROM quiz WHERE owner_id IN (SELECT id FROM lost);
   UPDATE game_result SET nickname = NULL, answers = NULL
     WHERE account_id IS NULL AND game_id IN (SELECT id FROM game WHERE host_id IN (SELECT id FROM lost));
