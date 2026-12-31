@@ -4,7 +4,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 
 ## Notes for later milestones
 
-- An idea that the user has not decided on: the host's history for each question, with how many were right.
 - Links to YouTube: only the sound of an uploaded video cannot be chosen; and a fetch from YouTube itself, an iPhone and sound by ear were not tried by us.
 - From going online (M9), not planned:
   - the upload speed at home: a 300 kB image to 200 players takes about 5 s at 100 Mbit/s and 24 s at 20 Mbit/s. A smaller copy for phones can be made from the stored image
@@ -113,7 +112,6 @@ Not planned: an OpenAPI file in the repository, written by a test that fails whe
 
 From a tester. Ask the user after they have played.
 
-- Phones never say who won, and "Join a new game" forgets the nickname.
 - Long options are small on the host's screen at 1280x720.
 
 ## Admin page
@@ -140,7 +138,7 @@ The user, 2026-12-30:
 
 ## Play on your own
 
-Built (M14): ADR 0034 and `docs/contracts/alone.md`. **Not planned:** telling right from wrong for each country as it is named, and not only after the question; choosing when a share closes by itself; shared runs in the history; practice for guests.
+Built (M14): ADR 0034 and `docs/contracts/alone.md`. **Not planned:** choosing when a share closes by itself; shared runs in the history; practice for guests.
 
 ## Support for screen readers
 
