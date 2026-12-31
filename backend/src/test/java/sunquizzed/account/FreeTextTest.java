@@ -137,6 +137,14 @@ class FreeTextTest extends AccountTest {
 		assertThat(ruled.path("points").asInt()).isEqualTo(1000);
 		assertThat(ruled.at("/answer/k1").asString()).isEqualTo("Christiania");
 		assertThat(ruled.at("/solution/k1/texts").valueStream().map(JsonNode::asString)).containsExactly(" Oslo ");
+		// The host sees what was accepted in the game too, and not what was never judged.
+		var hosted = json(owner.get("/api/results/hosted/" + json(owner.get("/api/results/hosted"), 200)
+				.at("/games/0/gameId").asString()), 200).at("/questions/0");
+		assertThat(hosted.at("/solution/k1/texts").valueStream().map(JsonNode::asString))
+				.containsExactly(" Oslo ", "Christiania");
+		assertThat(hosted.path("players").asInt()).isOne();
+		assertThat(hosted.path("right").asInt()).isOne();
+
 		var waited = history(cy);
 		assertThat(waited.at("/answer/k1").asString()).isEqualTo("Bergen");
 		assertThat(waited.has("share")).isFalse();

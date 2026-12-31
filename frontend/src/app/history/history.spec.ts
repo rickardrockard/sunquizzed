@@ -516,3 +516,57 @@ describe('A scale in a played game', () => {
     expect(page.querySelector('app-drag-board')!.textContent).toContain('+250');
   });
 });
+
+describe('How each question of a hosted game went', () => {
+  const asked = (number: number, numbers: object) => ({
+    number,
+    design: question().design,
+    solution: { k1: ['a'] },
+    ...numbers,
+  });
+  const rows = () =>
+    [...page.querySelectorAll('.questions > li')].map((each) =>
+      each.querySelector('summary')!.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+
+  async function hosted(questions: object[]) {
+    await open('/history/hosted/g1');
+    await answer('GET', '/api/results/hosted/g1', { ...game(1), players: [], questions });
+  }
+
+  it('says how many had it right, and leaves out what is not known', async () => {
+    await hosted([
+      asked(1, { players: 5, right: 3, counts: { k1: { a: 3, b: 2 } } }),
+      asked(2, { players: 5, share: 0.6 }),
+      asked(3, { players: 5, right: 0 }),
+      asked(4, {}),
+    ]);
+
+    expect(rows()[0]).toContain(filled(lazy.history.hadRight, { right: 3, count: 5 }));
+    expect(rows()[1]).toContain(filled(lazy.history.averageRight, { percent: 60 }));
+    expect(rows()[2]).toContain(filled(lazy.history.hadRight, { right: 0, count: 5 }));
+    expect(rows()[3]).not.toContain('0');
+    const bars = [...page.querySelectorAll<HTMLElement>('.questions .bar span')];
+    expect(bars.map((bar) => bar.style.width)).toEqual(['60%', '60%', '0%']);
+  });
+
+  it('shows what was right and chosen once a question is opened', async () => {
+    await hosted([asked(1, { players: 5, right: 3, counts: { k1: { a: 3, b: 2 } } })]);
+    expect(page.querySelector('app-design-view')).toBeNull();
+
+    const details = page.querySelector('details')!;
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    await render();
+
+    const view = page.querySelector('app-design-view')!;
+    expect(view.querySelector('.d-right')).not.toBeNull();
+    expect(view.textContent).toContain('3');
+    expect(view.textContent).toContain('2');
+    // The row has the question's text: it does not stand twice.
+    const text = question().design.rows[0][0].blocks[0].text!;
+    expect(page.querySelector('summary')!.textContent).toContain(text);
+    expect(view.textContent).not.toContain(text);
+    expect(view.classList).toContain('tall');
+  });
+});
