@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  output,
   linkedSignal,
   signal,
   untracked,
@@ -108,14 +109,20 @@ const idOf = ({ ask, key }: { ask?: string; key: string }) => `${ask ?? ''}/${ke
           ) | translate: { count: waiting().length }
         }}
       </p>
-      <button
-        type="button"
-        class="button wide big rest"
-        [attr.aria-disabled]="!waiting().length"
-        (click)="askForRest()"
-      >
-        {{ 'judging.rest' | translate }}
-      </button>
+      @if (closable() && !waiting().length) {
+        <button type="button" class="button primary wide big done" (click)="finish()">
+          {{ 'judging.done' | translate }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="button wide big rest"
+          [attr.aria-disabled]="!waiting().length"
+          (click)="askForRest()"
+        >
+          {{ 'judging.rest' | translate }}
+        </button>
+      }
     </div>
 
     @if (asked(); as asked) {
@@ -231,6 +238,11 @@ const idOf = ({ ask, key }: { ask?: string; key: string }) => `${ask ?? ''}/${ke
 })
 export class JudgingList {
   readonly pin = input.required<string>();
+  /** No press is taken while true. */
+  readonly wait = input(false);
+  /** In a dialog: with nothing left to judge, the button at the bottom closes it. */
+  readonly closable = input(false);
+  readonly done = output();
 
   protected readonly session = inject(GameSession);
   private readonly api = inject(GameApi);
@@ -345,8 +357,14 @@ export class JudgingList {
     this.asked.set(null);
   }
 
+  protected finish(): void {
+    if (this.takesPresses()) {
+      this.done.emit();
+    }
+  }
+
   private takesPresses(): boolean {
-    return !this.settling || this.settling.closed;
+    return !this.wait() && (!this.settling || this.settling.closed);
   }
 
   private send(question: number, rows: Row[], correct: boolean): void {

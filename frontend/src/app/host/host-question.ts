@@ -1,11 +1,10 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AnswersComing } from '../game/answers-coming';
 import { ClueStatus } from '../game/clue-status';
 import { DesignSolution, DesignCounts } from '../game/design/design';
 import { DesignView } from '../game/design/design-view';
 import { GameSession, moment } from '../game/game-session';
-import { waitingAnswers } from '../game/game-state';
 import { Timer } from '../game/timer';
 import { QrCode } from './qr-code';
 
@@ -81,26 +80,26 @@ import { QrCode } from './qr-code';
       </div>
       <!-- By itself: in one column it comes last, so that its coming moves nothing above. -->
       @if (state.answers?.groups && state.state === 'QUESTION_OPEN' && !state.trial) {
+        @let shown = onPhone() === state.questionNumber;
+        <!-- An option: the answers are judged on this screen once the question is closed. -->
         <div class="judge">
-          <app-qr-code [text]="judgeUrl()" label="judging.qr" />
-          <div class="how">
-            <div class="words">
-              <p class="strong" role="status">
-                {{
-                  (waiting() === 1
-                    ? 'judging.oneWaits'
-                    : waiting()
-                      ? 'judging.waits'
-                      : 'judging.noneWaits'
-                  ) | translate: { count: waiting() }
-                }}
-              </p>
-              <p class="small soft">{{ 'judging.onPhone' | translate }}</p>
+          <button
+            type="button"
+            class="button quiet"
+            [attr.aria-expanded]="shown"
+            (click)="onPhone.set(shown ? null : state.questionNumber)"
+          >
+            {{ 'judging.phone' | translate }}
+          </button>
+          @if (shown) {
+            <app-qr-code [text]="judgeUrl()" label="judging.qr" />
+            <div class="how">
+              <p class="words small soft">{{ 'judging.onPhone' | translate }}</p>
+              <!-- A long address breaks before a slash, not inside a word. -->
+              <!-- prettier-ignore -->
+              <p class="small address">@for (part of judgeParts(); track $index) {<wbr />{{ part }}}</p>
             </div>
-            <!-- A long address breaks before a slash, not inside a word. -->
-            <!-- prettier-ignore -->
-            <p class="small address">@for (part of judgeParts(); track $index) {<wbr />{{ part }}}</p>
-          </div>
+          }
         </div>
       }
     </div>
@@ -173,6 +172,9 @@ import { QrCode } from './qr-code';
       gap: var(--space-3);
       font-size: 0.8em;
     }
+    .judge > button {
+      flex-basis: 100%;
+    }
     .judge app-qr-code {
       width: 6rem;
     }
@@ -226,6 +228,8 @@ export class HostQuestion {
   readonly pin = input.required<string>();
 
   protected readonly session = inject(GameSession);
+  /** The question whose code for judging on a phone the host has asked to see. */
+  protected readonly onPhone = signal<number | null>(null);
   /**
    * Whether the sound of a design starts by itself: while the question is open, unless it was so
    * already when the page was loaded. A trial's screen is loaded with its first question under way.
@@ -251,7 +255,6 @@ export class HostQuestion {
     `/host/${this.pin()}`,
     '/answers',
   ]);
-  protected readonly waiting = computed(() => waitingAnswers(this.session.state()!));
 
   private readonly question = computed(() => this.session.state()!.question!);
   protected readonly solution = computed(

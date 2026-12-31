@@ -336,11 +336,11 @@
             {{ 'judging.title' | translate }}
           </h2>
           <app-help topic="judging" />
-          <button type="button" class="button quiet push-end" (click)="closeDialog()">
+          <button type="button" class="button quiet push-end" (click)="fresh() || closeDialog()">
             <app-icon name="cross" />{{ 'judging.close' | translate }}
           </button>
         </div>
-        <app-judging-list [pin]="pin()" />
+        <app-judging-list [pin]="pin()" [wait]="fresh()" [closable]="true" (done)="closeDialog()" />
       </app-dialog>
     } @else if (dialog() === 'players') {
       <app-host-players

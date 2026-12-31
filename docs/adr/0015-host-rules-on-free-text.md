@@ -14,7 +14,7 @@ The user decided: right or wrong, listed answers are accepted at once, the host 
 
 **When.** The host may rule while the question is open, while it is closed and on its leaderboard, where players protest. Players learn nothing before the question closes. `advance` from `QUESTION_CLOSED` is refused while answers wait. One command takes many rulings, so "the rest are wrong" is one press, and names each answer, so that none slips in unseen.
 
-**Where.** The host's screen is usually the big one. It never shows incoming answers while the question is open, only how many wait. The host judges on a page of its own, `/host/{pin}/answers`, made for a phone: logging in there gives the token (ADR 0010), and a host may have several connections. Once closed, the big screen can open the same list.
+**Where.** The host's screen is usually the big one. While open it shows no answers and no count of those that wait, so that no player gets a hint. By default the host judges there: the list opens by itself when the question closes. To judge earlier, the host may use a page made for a phone, `/host/{pin}/answers`: it asks for a login (ADR 0010).
 
 **History** gets answer, share and points as they ended. Without a ruling, because the host ended the game or left, the answer is kept without share, for 0 points.
 
