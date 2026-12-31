@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { provideTranslations } from '../i18n/provide-translations';
 import { ScaleBoard } from './scale-board';
 
@@ -48,5 +48,19 @@ describe('a scale on the big screen', () => {
     expect(rows[1].querySelector('.is')!.textContent).toBe('1989');
     expect(rows[1].querySelectorAll('.dot')).toHaveLength(2);
     expect(page.querySelector('.sum')!.textContent).toContain('1 of 2 had it all right');
+  });
+});
+
+describe('a scale on a narrow screen', () => {
+  it('writes only the numbers that fit on its axis', async () => {
+    // jsdom lays nothing out.
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(160);
+    const page = await show({});
+
+    const written = [...page.querySelectorAll('.mark')].map((mark) => mark.textContent);
+    expect(written[0]).toBe('1900');
+    expect(written.at(-1)).toBe('2000');
+    expect(written.length).toBeLessThan(6);
+    width.mockRestore();
   });
 });

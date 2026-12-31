@@ -117,3 +117,51 @@
     height: 9rem;
   }
 }
+/*
+ * In a page that scrolls, as in the history: as high as its content, with nothing to scroll inside
+ * it. What has no height of its own, as a map and a picture, is given one.
+ */
+:host(.tall):has(.ds) {
+  container-type: inline-size;
+}
+:host(.tall) .ds {
+  height: auto;
+  overflow: visible;
+  font-size: var(--text-body);
+}
+:host(.tall) .ds .dr,
+:host(.tall) .ds .dr.d-answers,
+:host(.tall) .ds .dr.d-pictured,
+:host(.tall) .ds .di.d-map,
+:host(.tall) .ds .di.d-scale,
+:host(.tall) .ds .di:has(.d-picture):not(.dc) {
+  flex: none;
+  height: auto;
+  max-height: none !important;
+}
+:host(.tall) .ds .da {
+  height: auto;
+  max-height: none !important;
+}
+:host(.tall) .ds .da:has(.dc) {
+  grid-auto-rows: auto;
+}
+:host(.tall) .ds app-map {
+  flex: none;
+  height: 18rem;
+}
+:host(.tall) .ds app-scale-board {
+  height: auto;
+  container-type: inline-size;
+}
+:host(.tall) .ds .di.d-video {
+  flex: none;
+  height: 18rem;
+}
+:host(.tall) .ds .d-picture {
+  flex: none;
+  height: 14rem;
+}
+:host(.tall) .ds .dc .d-picture {
+  height: 9rem;
+}

@@ -198,6 +198,19 @@ class ResultRepository {
 				.list();
 	}
 
+	/** The answers of each player of a game whose answers are kept. */
+	List<List<FinishedGame.Answered>> answers(UUID gameId) {
+		return jdbc.sql("SELECT answers FROM game_result WHERE game_id = ? AND answers IS NOT NULL ORDER BY number")
+				.param(gameId)
+				.query((row, number) -> json.readValue(row.getString("answers"), ANSWERS))
+				.list();
+	}
+
+	/** The id of the copy of the quiz that a game played. */
+	UUID playedQuizOf(UUID gameId) {
+		return jdbc.sql("SELECT played_quiz_id FROM game WHERE id = ?").param(gameId).query(UUID.class).single();
+	}
+
 	List<FinishedGame.Question> questions(UUID playedQuiz) {
 		return json.readValue(jdbc.sql("SELECT questions FROM played_quiz WHERE id = ?")
 				.param(playedQuiz)

@@ -131,7 +131,7 @@ test('register, make a quiz, host it, and find it in the histories', async ({
       const entry = board.getByRole('link', { name: title });
       await expect(entry).toContainText('2 players');
       await entry.click();
-      const rows = board.getByRole('listitem');
+      const rows = board.locator('.players li');
       await expect(rows).toHaveCount(2);
       await expect(rows.nth(0)).toContainText('Anna');
       await expect(rows.nth(1)).toContainText('Gus');
