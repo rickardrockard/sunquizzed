@@ -2,6 +2,7 @@ package sunquizzed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.slf4j.LoggerFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -21,6 +22,13 @@ class OpenApiTest extends PostgresTest {
 	@DynamicPropertySource
 	static void database(DynamicPropertyRegistry registry) {
 		databaseSettings(registry, postgres);
+	}
+
+	/** It would do so at every start. */
+	@Test
+	void thatTheDocumentIsServedIsNoWarning() {
+		assertThat(LoggerFactory.getLogger("org.springdoc.core.events.SpringDocAppInitializer").isWarnEnabled())
+				.isFalse();
 	}
 
 	@Test

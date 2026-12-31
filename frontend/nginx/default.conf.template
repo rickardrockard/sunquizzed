@@ -233,10 +233,10 @@ server {
     }
 
     # The WebSocket of the live game. Heartbeats keep it busy, but a quiet one must also outlast
-    # the longest question (120 s). The backend drops clients that stop answering.
+    # the longest question (600 s). The backend drops clients that stop answering.
     location = /api/live {
         proxy_pass $app_backend_scheme://app_backend;
-        proxy_read_timeout 5m;
+        proxy_read_timeout 15m;
         # Those of a whole school may be one address. Refused is a handshake, with no error code.
         limit_conn live_address 500;
         limit_conn live_total 1000;

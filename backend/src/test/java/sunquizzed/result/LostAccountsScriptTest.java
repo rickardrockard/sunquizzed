@@ -105,6 +105,24 @@ class LostAccountsScriptTest {
 	}
 
 	@Test
+	void aRunningGameThatALostAccountIsInIsRemoved() throws Exception {
+		sql("""
+				INSERT INTO saved_game VALUES
+					('00000000-0000-0000-0000-0000000000c1', now(), 1, '{}', '{"host":{"account":"%1$s"}}'),
+					('00000000-0000-0000-0000-0000000000c2', now(), 1, '{}',
+						'{"host":{"account":"%2$s"},"players":[{"account":"%1$s","nickname":"Anna"}]}'),
+					('00000000-0000-0000-0000-0000000000c3', now(), 1, '{}', '{"host":{"account":"%2$s"}}')
+				""".formatted(ANNA, BO));
+
+		run();
+		assertThat(rows("SELECT count(*) FROM saved_game")).containsExactly("3");
+		var removed = run("-v", "remove=yes");
+
+		assertThat(removed.getExitCode()).as(removed.getStderr()).isZero();
+		assertThat(rows("SELECT right(id::text, 2) FROM saved_game")).containsExactly("c3");
+	}
+
+	@Test
 	void doesNothingIfKeycloakHasNoUsers() throws Exception {
 		psql("keycloak", "DELETE FROM user_entity");
 

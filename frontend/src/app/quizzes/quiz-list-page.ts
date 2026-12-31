@@ -160,6 +160,13 @@ export class QuizListPage {
    * was fetched anew, and stays only if the new list has that quiz.
    */
   private readonly doubted = signal(false);
+  /**
+   * How many times the list may have turned out to be somebody else's: an answer to what was sent
+   * before is not for this list.
+   */
+  private owners = 0;
+  /** A new title and the quizzes that were listed when it was typed, until the new list is here. */
+  private held: { title: string; listed: string[] } | null = null;
   protected readonly missing = computed(() => {
     const quiz = this.action()?.quiz;
     return quiz &&
@@ -265,6 +272,14 @@ export class QuizListPage {
   protected fetchAnew(): void {
     this.forgetGames();
     this.notice.set(null);
+    this.owners++;
+    // Out of sight until the new list says whose this is.
+    this.held ??= {
+      title: this.newTitle(),
+      listed: this.quizzes.hasValue() ? this.quizzes.value().map((quiz) => quiz.id) : [],
+    };
+    this.newTitle.set('');
+    this.createProblem.set(null);
     if (!this.unsaved()) {
       this.action.set(null);
     }
@@ -283,6 +298,12 @@ export class QuizListPage {
       this.interrupted.set(null);
     }
     this.doubted.set(false);
+    // A quiz in both lists: the same user, who gets back what was typed.
+    const { title, listed } = this.held ?? { title: '', listed: [] };
+    this.held = null;
+    if (!this.newTitle() && quizzes.some((quiz) => listed.includes(quiz.id))) {
+      this.newTitle.set(title);
+    }
   }
 
   private forgetGames(): void {
@@ -301,12 +322,17 @@ export class QuizListPage {
     this.creating.set(true);
     this.createProblem.set(null);
     this.notice.set(null);
+    const owners = this.owners;
     this.api
       .create(title)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (quiz) => {
           this.creating.set(false);
+          if (owners !== this.owners) {
+            this.refetch();
+            return;
+          }
           // Not what the host has typed while waiting.
           if (this.newTitle() === title) {
             this.newTitle.set('');
@@ -317,6 +343,10 @@ export class QuizListPage {
         },
         error: (error: unknown) => {
           this.creating.set(false);
+          if (owners !== this.owners) {
+            this.refetch();
+            return;
+          }
           const problem = toProblem(error);
           const rejected = titleFault(problem);
           if (rejected) {
@@ -560,9 +590,21 @@ export class QuizListPage {
     this.actionProblem.set(null);
     this.notice.set(null);
     const oldCreateProblem = this.createProblem();
+    const owners = this.owners;
+    const outdated = () => {
+      if (owners === this.owners) {
+        return false;
+      }
+      this.action.set(null);
+      this.refetch();
+      return true;
+    };
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         this.pending.set(null);
+        if (outdated()) {
+          return;
+        }
         // Outdated by this success, unless it appeared while waiting and is still news.
         if (!reads && this.createProblem() === oldCreateProblem) {
           this.createProblem.set(null);
@@ -571,6 +613,9 @@ export class QuizListPage {
       },
       error: (error: unknown) => {
         this.pending.set(null);
+        if (outdated()) {
+          return;
+        }
         const problem = toProblem(error);
         const rejected = titleFault(problem);
         if (title !== undefined && rejected) {

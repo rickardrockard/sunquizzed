@@ -16,6 +16,8 @@ updates:
     ignore:
       - {dependency-name: "*", update-types: ["version-update:semver-major"]}
       - {dependency-name: "@playwright/test"}
+      # Its minor versions change the language, and Angular says which one it takes.
+      - {dependency-name: typescript, update-types: ["version-update:semver-minor"]}
     groups:
       all: {patterns: ["*"]}
   - package-ecosystem: docker
@@ -24,6 +26,8 @@ updates:
     ignore:
       - {dependency-name: "*", update-types: ["version-update:semver-major"]}
       - {dependency-name: playwright}
+      # An even minor version is the stable branch, an odd one the mainline: patches only.
+      - {dependency-name: nginx, update-types: ["version-update:semver-minor"]}
     groups:
       all: {patterns: ["*"]}
   - package-ecosystem: docker-compose

@@ -31,7 +31,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * {@code state}, and its own cookie, which proves that this browser started it.
  * <p>
  * For a short while it also knows how those that did come back ended, for a browser with two tabs
- * that logged in at the same moment (ADR 0012).
+ * that logged in at the same moment (ADR 0013).
  */
 class LoginRequests implements AuthorizationRequestRepository<OAuth2AuthorizationRequest> {
 

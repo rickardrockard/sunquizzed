@@ -1,8 +1,10 @@
 package sunquizzed.account;
 
+import javax.sql.DataSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static sunquizzed.error.ProblemAssertions.assertProblem;
 
+import java.util.concurrent.TimeUnit;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -34,6 +36,9 @@ class UserInviteTest extends InviteTestBase {
 	private final ExecutorService threads = Executors.newFixedThreadPool(20);
 
 	/** A logged-in user and their browser. */
+	@Autowired
+	private DataSource database;
+
 	private record Member(Browser browser, String subject) {
 	}
 
@@ -345,6 +350,32 @@ class UserInviteTest extends InviteTestBase {
 				.allSatisfy(answer -> assertThat(answer.body()).contains("no_invites_left"));
 		assertThat(rows()).isEqualTo(5);
 		assertThat(left(anna)).isZero();
+	}
+
+	@Test
+	void twoLinksAskedForWhileTheAccountIsDeletedAreAnswered() throws Exception {
+		// Of its own: a deleted user never comes back.
+		var anna = member("leaving-with-links");
+		give(anna, 5);
+		CompletableFuture<HttpResponse<String>> first;
+		CompletableFuture<HttpResponse<String>> deletion;
+		CompletableFuture<HttpResponse<String>> second;
+		try (var connection = database.getConnection(); var statement = connection.createStatement()) {
+			connection.setAutoCommit(false);
+			// Holds the first request where it has the account and is about to add its invite.
+			statement.execute("LOCK TABLE invite IN SHARE MODE");
+			first = later(() -> tryMake(anna));
+			awaitWaiting(1);
+			deletion = later(() -> anna.browser().change("DELETE", "/api/account", null));
+			awaitWaiting(2);
+			second = later(() -> tryMake(anna));
+			awaitWaiting(3);
+			connection.commit();
+		}
+		assertThat(first.get(10, TimeUnit.SECONDS).statusCode()).isEqualTo(201);
+		assertThat(deletion.get(10, TimeUnit.SECONDS).statusCode()).isEqualTo(204);
+		assertThat(second.get(10, TimeUnit.SECONDS).statusCode()).isEqualTo(401);
+		assertThat(rows()).isZero();
 	}
 
 	@Test

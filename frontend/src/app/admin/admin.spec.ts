@@ -181,6 +181,16 @@ describe('The administrator’s login', () => {
     expect(alerts()).toContain(en.errors.csrf_failed);
   });
 
+  it('gives the button back when the browser does not keep the login', async () => {
+    await tried();
+
+    await answer('POST', '/api/admin/login', null, 204);
+    await refused('GET', '/api/admin/overview', 401, 'admin_login_required');
+
+    expect(button(t.login.submit).getAttribute('aria-disabled')).toBe('false');
+    expect(alerts()).toContain(en.errors.csrf_failed);
+  });
+
   it('asks for both before it sends anything', async () => {
     await open('/admin');
     await refused('GET', '/api/admin/overview', 401, 'admin_login_required');
@@ -219,6 +229,40 @@ describe('The administrator’s login', () => {
     expect(loginForm()).not.toBeNull();
     expect(text()).toContain(t.loggedOut);
     expect(text()).not.toContain('anna');
+  });
+
+  it('says that it logged out when only the answer was lost', async () => {
+    await loggedIn();
+
+    await press(t.logOut);
+    await loseConnection('POST', '/api/admin/logout');
+    await refused('GET', '/api/admin/overview', 401, 'admin_login_required');
+
+    expect(loginForm()).not.toBeNull();
+    expect(text()).toContain(t.loggedOut);
+    expect(text()).not.toContain(t.errors.logOut);
+  });
+
+  it('says that the login remains when the server says so after a lost answer', async () => {
+    await loggedIn();
+
+    await press(t.logOut);
+    await loseConnection('POST', '/api/admin/logout');
+    expect(text()).not.toContain(t.errors.logOut);
+    await overviewAnswer();
+
+    expect(alerts()).toContain(t.errors.logOut);
+  });
+
+  it('does not say either when the server cannot be asked after a lost answer', async () => {
+    await loggedIn();
+
+    await press(t.logOut);
+    await loseConnection('POST', '/api/admin/logout');
+    await loseConnection('GET', '/api/admin/overview');
+
+    expect(alerts()).toContain(t.errors.unknownOutcome);
+    expect(alerts()).not.toContain(t.errors.logOut);
   });
 
   it('says that the login has ended, and leaves the user’s own login alone', async () => {
@@ -499,6 +543,54 @@ describe('Requests for an invite', () => {
     expect(inviteIds()).toEqual(['i1']);
     expect(text()).toContain(t.requests.none);
     expect(ids()).toEqual(['3']);
+  });
+});
+
+describe('A list asked for anew while something is being done', () => {
+  it('is asked for again, so that an approved request is not offered again', async () => {
+    await loggedIn();
+    await press(t.refresh);
+    await overviewAnswer();
+    const before = request('GET', '/api/admin/invites');
+
+    await press(approve('bo@example.com'));
+    await answer('POST', '/api/admin/invites/r2/link', { token: TOKEN, expiresAt: LATER });
+
+    expect(before.cancelled).toBe(true);
+    await answer('GET', '/api/admin/invites', { invites: [] });
+    await answer('GET', '/api/admin/users', { users: USERS });
+    await typesAnswer();
+    await overviewAnswer();
+  });
+
+  it('leaves an open question able to say that what it is about is gone', async () => {
+    await loggedIn();
+    await press(t.refresh);
+    await overviewAnswer();
+    await press(cancelInvite('cleo@example.com'));
+
+    await answer('GET', '/api/admin/invites', { invites: [] });
+    await press(t.invites.removeYes);
+
+    const sent = request('POST', '/api/admin/invites/remove');
+    expect(sent.request.body).toEqual({ ids: ['i1'] });
+    sent.flush(null, { status: 204, statusText: 'No Content' });
+    await render();
+    await answer('GET', '/api/admin/users', { users: USERS });
+    await typesAnswer();
+    await overviewAnswer();
+  });
+});
+
+describe('An email address', () => {
+  it('can be broken before the @ and the dots, and reads as it is', async () => {
+    await loggedIn();
+
+    const address = invite('i1').querySelector('app-address')!;
+    expect(address.textContent).toBe('cleo@example.com');
+    expect(address.innerHTML.replace(/<!--.*?-->| _ng[\w-]+=""/g, '')).toBe(
+      'cleo<wbr>@example<wbr>.com',
+    );
   });
 });
 

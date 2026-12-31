@@ -112,6 +112,40 @@ class QuestionTypeTest extends AccountTest {
 	}
 
 	@Test
+	void theLayoutsOfOthersAreListedOnlyUpToASizeTheSmallestFirst() {
+		var anna = browser();
+		anna.logIn("anna");
+		var bo = browser();
+		bo.logIn("bo");
+		int builtIn = json(anna.get("/api/question-types"), 200).path("questionTypes").size();
+		// 40 of 200 kB each, and one small one, all another's; and a large one of Anna's own.
+		for (int i = 0; i < 40; i++) {
+			layout("bo", "Large " + i, 200_000);
+		}
+		layout("bo", "Small", 10);
+		layout("anna", "Own", 300_000);
+
+		var listed = json(anna.get("/api/question-types"), 200).path("questionTypes").valueStream()
+				.map(type -> type.path("name").asString())
+				.toList();
+
+		assertThat(listed).contains("Own", "Small");
+		assertThat(listed.stream().filter(name -> name.startsWith("Large"))).hasSize(20);
+		assertThat(listed).hasSize(builtIn + 22);
+	}
+
+	/** A stored layout of about this many bytes. */
+	private void layout(String owner, String name, int bytes) {
+		jdbc.sql("""
+				INSERT INTO question_type (id, name, design, design_key, format, created_at, owner_id)
+				SELECT gen_random_uuid(), ?, jsonb_build_object('rows', jsonb_build_array(), 'more', repeat('x', ?)),
+						gen_random_uuid()::text, 2, now(), id
+				FROM account WHERE subject LIKE '%' || ?""")
+				.params(name, bytes, owner)
+				.update();
+	}
+
+	@Test
 	void aMadeTypeIsListedLastForEveryHost() {
 		var anna = loggedIn("anna");
 		var bo = loggedIn("bo");
