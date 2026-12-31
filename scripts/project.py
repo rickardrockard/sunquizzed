@@ -122,12 +122,27 @@ def task_state(task, tasks, branches):
     return f"waits for {', '.join(open_deps)}" if open_deps else "ready"
 
 
+def unpinned_actions(text):
+    """The actions that a workflow uses by a name that can move: not by a commit or a digest."""
+    used = re.findall(r"^[ \t-]*uses:[ \t]*[\"']?([^\s\"'#]+)", text, re.M)
+    return [name for name in used
+            if not name.startswith("./")
+            and not re.search(r"@([0-9a-f]{40}|sha256:[0-9a-f]{64})$", name)]
+
+
+def check_actions(files):
+    return [f"{path}: pin {name} to a commit"
+            for path in files if fnmatch(path, ".github/workflows/*.y*ml")
+            for name in unpinned_actions(read(path))]
+
+
 def check():
     files = repo_files()
     limits = json.loads(read("scripts/limits.json"))
     errors, total = check_limits(files, limits)
     tasks, task_errors = load_tasks(files)
     errors += task_errors + check_tasks(tasks, files)
+    errors += check_actions(files)
     return errors, total, limits["instructions_total"], tasks
 
 

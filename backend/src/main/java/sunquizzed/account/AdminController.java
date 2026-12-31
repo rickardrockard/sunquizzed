@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import sunquizzed.error.ApiException;
 import sunquizzed.error.FieldError;
 import sunquizzed.error.TextChecks;
 import sunquizzed.error.ValidationFailedException;
@@ -45,16 +44,7 @@ class AdminController {
 			errors.add(FieldError.required("/password"));
 		}
 		ValidationFailedException.throwIfAny(errors);
-		String session;
-		try {
-			session = administrator.logIn(login.username(), login.password(), request.getRemoteAddr());
-		}
-		catch (ApiException refused) {
-			// Not the name that was given: it may be a password in the wrong field.
-			log.warn("An administrator login from {} failed: {}",
-					SecurityConfiguration.forLog(request.getRemoteAddr()), refused.code().code());
-			throw refused;
-		}
+		String session = administrator.logIn(login.username(), login.password(), request.getRemoteAddr());
 		// A session that the browser had before is over.
 		administrator.logOut(Cookies.get(request, COOKIE));
 		setCookie(request, response, session, Duration.ofSeconds(-1));

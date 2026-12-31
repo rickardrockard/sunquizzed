@@ -23,10 +23,14 @@ import java.util.stream.IntStream;
 
 import javax.sql.DataSource;
 
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /** Deleting an account: everything or nothing, here and in Keycloak. */
+@ExtendWith(OutputCaptureExtension.class)
 class AccountDeletionTest extends AccountTest {
 
 	@Autowired
@@ -125,7 +129,7 @@ class AccountDeletionTest extends AccountTest {
 
 	/** The mark is kept until Keycloak has done its part, whatever it answers meanwhile. */
 	@Test
-	void theDeletionIsFinishedLaterIfKeycloakRefuses() {
+	void theDeletionIsFinishedLaterIfKeycloakRefuses(CapturedOutput output) {
 		var anna = unique("anna");
 		var browser = loggedIn(anna);
 		var elsewhere = loggedIn(anna);
@@ -147,6 +151,10 @@ class AccountDeletionTest extends AccountTest {
 		// Keycloak still has the user, and lets it in; the app does not.
 		assertRefused(browser(), anna);
 		assertThat(count("account")).isZero();
+
+		// Each try says why in one line, without the trace of where it was.
+		assertThat(output.getAll()).contains("Keycloak did not delete users: ")
+				.doesNotContain("at sunquizzed.account.Keycloak");
 
 		keycloak.deleteStatus = 204;
 		deletions.finishAll();

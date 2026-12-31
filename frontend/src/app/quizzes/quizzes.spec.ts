@@ -13,6 +13,7 @@ import {
   press,
   render,
   request,
+  signedIn,
   type,
   until,
 } from '../testing/harness';
@@ -629,6 +630,63 @@ describe('Quiz list', () => {
 
       expect(titles()).toEqual([rivers.title]);
     });
+  });
+});
+
+describe('When who is here was not said at first', () => {
+  const anna = { username: 'anna' };
+  const field = (id: string) => page.querySelector<HTMLInputElement>(id);
+
+  /** The tab comes back into view, and the server now says who this is. */
+  async function comeBack(account: object) {
+    signedIn(account);
+    window.dispatchEvent(new Event('focus'));
+    await render();
+  }
+
+  async function opened() {
+    signedIn(undefined);
+    await open('/quizzes');
+    await answer('GET', '/api/account', {}, 503);
+    await listed(capitals);
+  }
+
+  afterEach(() => signedIn(null));
+
+  it('shows a typed title to nobody else', async () => {
+    await opened();
+    await type('#new-title', 'Secret');
+
+    await comeBack({ username: 'bo' });
+    expect(field('#new-title')!.value).toBe('');
+    await listed(rivers);
+
+    expect(field('#new-title')!.value).toBe('');
+  });
+
+  it('gives the typed title back to the one whose list it is', async () => {
+    await opened();
+    await type('#new-title', 'Djur');
+
+    await comeBack(anna);
+    await listed(capitals, rivers);
+
+    expect(field('#new-title')!.value).toBe('Djur');
+  });
+
+  it('says nothing of a rename that is answered for somebody else', async () => {
+    await opened();
+    await press(filled(en.quizzes.renameNamed, capitals));
+    await type('#title-q1', 'Secret');
+    await press(en.quizzes.save);
+
+    await comeBack({ username: 'bo' });
+    await listed(rivers);
+    await answer('PATCH', '/api/quizzes/q1?version=7', quiz(capitals, { title: 'Secret' }));
+    await listed(rivers);
+
+    expect(titles()).toEqual([rivers.title]);
+    expect(page.textContent).not.toContain('Secret');
   });
 });
 

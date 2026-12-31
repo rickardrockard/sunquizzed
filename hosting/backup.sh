@@ -60,6 +60,18 @@ user=$(docker inspect --format '{{.Config.User}}' "$app")
 [ -n "$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "'"$media"'"}}x{{end}}{{end}}' "$app")" ] ||
     die "nothing is mounted at $media in '$app': its files would not be in the backup"
 
+# restore.sh has a database of this name while it replaces the data, and leaves it if it fails.
+marker=sunquizzed_restoring_$app_database
+whole() {
+    local found
+    found=$(docker exec -i "$postgres" psql -w -X -q -tA -v ON_ERROR_STOP=1 -v name="$marker" -U "$app_role" \
+        -d postgres <<< "SELECT 1 FROM pg_database WHERE datname = (:'name')::name")
+    [ -z "$found" ] ||
+        die "a restore is running, or one failed half way: run restore.sh again. If you have given up" \
+            "on it, drop the database '$marker'."
+}
+whole
+
 mkdir -p "$1"
 target=$(cd "$1" && pwd)
 backup=$target/sunquizzed-$(date +%Y-%m-%d-%H%M%S)
@@ -86,6 +98,8 @@ pack() {
 }
 # Again if a file was deleted between being listed and being read.
 pack > "$work/media.tar" || pack > "$work/media.tar"
+# One that started while this was saved.
+whole
 
 # How the two containers are set up, passwords included. restore.sh does not read it.
 for container in "$app" "$keycloak"; do

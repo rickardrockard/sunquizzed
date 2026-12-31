@@ -1,4 +1,13 @@
-import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormField, FormRoot, form, required } from '@angular/forms/signals';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Icon } from '../ui/icon';
@@ -66,6 +75,22 @@ export class AdminLogin {
   /** Translation key. */
   protected readonly error = signal<string | null>(null);
 
+  /** The server took the login, and has not yet said who is here. */
+  private taken = false;
+
+  constructor() {
+    effect(() => {
+      // Still here although the login was taken: the browser did not keep it.
+      if (this.panel.view().kind === 'login' && this.taken) {
+        this.taken = false;
+        untracked(() => {
+          this.pending.set(false);
+          this.error.set('errors.csrf_failed');
+        });
+      }
+    });
+  }
+
   private readonly model = signal({ username: '', password: '' });
   protected readonly form = form(
     this.model,
@@ -98,7 +123,10 @@ export class AdminLogin {
     const { username, password } = this.model();
     this.api.logIn(username, password).subscribe({
       // Who is here is what the server says next.
-      next: () => this.panel.load(),
+      next: () => {
+        this.taken = true;
+        this.panel.load();
+      },
       error: (error: unknown) => {
         this.pending.set(false);
         if (this.panel.left(error)) {

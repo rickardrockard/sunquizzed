@@ -311,6 +311,10 @@ until [ "$(sessions)" = "0 0 " ]; do
 done
 
 stage=data
+# For backup.sh, which saves nothing while this database is there: it goes when all is restored.
+marker=sunquizzed_restoring_$app_database
+[ -n "$(query "$marker" <<< "SELECT 1 FROM pg_database WHERE datname = (:'name')::name")" ] ||
+    docker exec "$postgres" createdb -w -U "$admin" "$marker"
 replace() {
     echo "Restoring the database $1..."
     docker exec "$postgres" dropdb -w -U "$admin" --force --if-exists "$1"
@@ -338,6 +342,7 @@ else
 fi
 echo "Restoring the media files..."
 in_media "$media_files -delete && tar -xpf - --no-overwrite-dir" < "$backup/media.tar"
+docker exec "$postgres" dropdb -w -U "$admin" "$marker"
 
 stage=up
 echo "Starting the app..."

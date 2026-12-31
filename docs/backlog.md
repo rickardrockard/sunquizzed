@@ -4,7 +4,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 
 ## Notes for later milestones
 
-- From the review of M10-15 (rare): two requests for an invite at the moment their account is deleted could deadlock; PostgreSQL ends one, and it can be sent again (`Invites.createOwn`).
 - From going online (M9), not planned:
   - the upload speed at home: a 300 kB image to 200 players takes about 5 s at 100 Mbit/s and 24 s at 20 Mbit/s. A smaller copy for phones can be made from the stored image
   - worth a review of their own: attacks from very many addresses; keeping system packages in the images up to date; unusual sound and video files; privacy law, which matters if a school uses the app
@@ -13,12 +12,9 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 - Two rules work but have no test: a held Enter does not confirm a removal (`player-list.ts`, `once`), and no message about a failed removal for a player who is gone after all (`host-game.ts`, `failure`).
 - Cosmetic, from the check of M3: at 1280x720, two messages on a host's screen that has lost its connection hide part of the fifth row of the leaderboard; and a double-click on a cross just after the list of players opens selects a name as text.
 - The bar before the answers is 93-97 % full, not quite full, when they appear, and moving it costs a slow phone more than needed (`timeline.ts`).
-- Let `scripts/project.py check` fail when a workflow uses an action that is not pinned to a commit.
 - A guest who logs in during a game does not get that game in their history, and nothing says so. The user accepted this for now on 2026-12-29.
-- If the first account request fails, the title typed for a new quiz can be seen by the next user of the same browser (rare). So can a rename that is still being saved when the user changes (`quiz-list-page.ts`, `rename()` and `send()`).
 - Logging in (all rare or small):
   - Registration tells when a name is taken, and a locked name is answered faster.
-  - `LoginRequests.java:32` and `SecurityConfiguration.java:307` should point to ADR 0013, not 0012.
   - No test notices if the limit of 50 waiting requests or the call to `requests.failed` is removed.
   - A second tab can still be told that login failed if the first takes over 10 s, arrives over 3 s later, or 50 requests already wait.
   - Keycloak stays "healthy" if its extension for the language fails while in use; the login page then answers 500.
@@ -46,7 +42,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - With the keyboard of a tablet up, the empty bar of a question with a picture takes 88 px of the little height left.
   - With six options, a two-line question and 768 px of height, the content is 10 px higher than its area; all is still in view.
   - The result page has much empty space on a computer: only its column became wider.
-- One host who saves two questions with the same file at the same moment can get `internal_error` for one of them, a deadlock; trying again works. To fix it, `QuizService.withFiles` must lock files in name order and `MediaRepository.lockForUse` take `FOR NO KEY UPDATE`.
 - Two texts in a pairing list that differ only by an invisible character pass as different (`PairingBlock.checkList`, not tried).
 - Question types in the browser: on `/question-types`, Escape or leaving the page drops a half-filled form without asking; and no test covers that a dialog steps aside at login and comes back (`app-dialog`, tried by hand).
 - Pairing for the host:
@@ -60,21 +55,15 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - If the first sound fails to load and the connection returns while another plays, the first starts by itself and pauses the other.
 - Pairing for the player (`pairing-answer.ts`): a screen reader hears "Swapped" also when the swap was refused as too early, and a cancelled second finger on another item ends the first finger's drag.
 - From the final test of M6 (2026-12-29): a type can be renamed to the name of a built-in one; fixed options that differ only in upper and lower case make a second type; and the question before an account is deleted does not say that its question types stay.
-- While Keycloak is down, each try to finish a deletion logs a full stack trace beside its one-line warning, every 30 seconds per user (`Keycloak.delete`).
 - Logs: the frontend's health check writes a line every 10 s (`access_log off` for it), each request that fails while the database is down logs a full stack trace, and nginx's error log holds the login code while the backend is down (not usable without the browser's cookie).
 - Rare: after scrolling down in a wide window, zooming in, scrolling to the top and zooming out, the page jumps to the old place (`ui/shell.ts`).
 - The limit of 20 characters in nicknames counts one family emoji as many.
 - Restore: a port that is taken shows only after the data is restored, with a hint about Keycloak's password; and files uploaded while a backup runs come back without a row in the database, so nothing removes them.
 - The first download is about 433 kB, and the build fails above 475. What a player does not need before the lobby goes in a lazy chunk.
-- Saved games: `lost-accounts.sql` does not clean `saved_game` (name and answers stay 24 hours at most); `ResultSaver.stop` still logs that results "are lost"; and after a kill within half a second of a game's end, a ruling changed at the last question does not reach the history.
+- Saved games: `ResultSaver.stop` still logs that results "are lost"; and after a kill within half a second of a game's end, a ruling changed at the last question does not reach the history.
 - Limits: count request bodies on all `/api` paths, not only uploads; and the README could advise a large group to register beforehand, as 60 can at the same moment from one address and then one a minute.
 - One account can take all 10 places for uploads, so others cannot upload while it keeps at it. The rest of the app goes on.
 - A tab refused with `too_many_connections` always needs a press; one try of its own when the phone wakes would spare it.
-- The administrator's page (`frontend/src/app/admin/`, all rare):
-  - A list read before an approval, but arriving after it, shows "Approve" again; pressing it makes a new link without asking, so one already sent stops working (`load` in `admin-invites.ts`). Fix this one first.
-  - A question that is open when its row disappears in a refresh does nothing on "Yes", without a word (`namesOf` in `admin-invites.ts`).
-  - The login button stays at "Logging in…" if the browser refuses the cookie (`admin-login.ts`).
-  - A logout whose answer is lost says "You are still logged in", though it may have worked.
 - Hidden question types: a host who makes a type equal to one that the administrator has hidden shows it again for everyone.
 - From a review, both unlikely: the registration form stays blank until a reload if the connection is lost just as it asks whether one may register (`footer.ftl`, no `catch`); and on a very slow server, where the hook of `settings-check` starts more than 5 s after its container, a safe `docker compose up` stops with Docker's own error, and works when tried again.
 - From writing the guide: `docker compose down` can give the app's network a new address, so that `TRUSTED_PROXY` is wrong and logging in fails until it is set again; a fixed subnet in `compose.yaml` would prevent it, but may collide with one that the server has. And SWAG's fail2ban can block a visitor who opens pages that need a login five times in 10 minutes, as the app answers 401; another answer to a guest would prevent it.
@@ -86,18 +75,17 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - It is published for others to host, under the MIT license. The official guide says what the app needs of any reverse proxy and assumes no product; pages about one product are examples.
   - It runs from finished images without Docker Compose. An own PostgreSQL and Keycloak, named by environment variables, are the default. Compose stays as the quick way to get everything.
   - Still to do, after M11 (user, 2026-12-30): login with Google, and a Keycloak with an address of its own. See ADR 0026.
-- `hosting/backup.sh` and `restore.sh` (all rare): neither compares `--postgres` with the app's `DB_HOST`, so a wrong name goes unnoticed if that server has the same databases; a nightly backup that runs during a restore can save a half restored database as a good one; and a restore drops a database before its dump is restored, so that after a failure only the backup is left.
+- `hosting/backup.sh` and `restore.sh` (all rare): neither compares `--postgres` with the app's `DB_HOST`, so a wrong name goes unnoticed if that server has the same databases; and a restore drops a database before its dump is restored, so that after a failure only the backup is left.
 - From a review: with Compose, a restarted backend can give about 3 s of extra 502, on hosts whose DNS is slow to say no to unknown names (the one image is not affected); and if a later Keycloak leaves `bruteForceProtected` out of its answer, the log would wrongly say that the lock is off (`KeycloakDiagnosis.checkClient`).
 - From M10-13, not tried: restoring only our realm with the project's own Keycloak image (`--optimized`) or a Keycloak on several networks, and mounting the two files into a Keycloak that has other apps.
 - Licenses and icon, before images are published:
   - `scripts/ci/image_licenses.py` passes a jar under the EPL if its header is written `EPL-2.0` in capitals or is missing, and an AGPL jar that also holds an MIT text. It does not look at the packages in the browser bundle.
   - `hosting/NOTICE` could name https://snapshot.debian.org, which keeps old versions of the packages. Whether pointing to others' servers for the source of the GPL parts is enough is not beyond doubt.
 - From the review of M10-13, on `restore.sh` beside other realms: after a failed import Keycloak stays stopped, and the message could say that it can be started by hand; after a power cut or `kill -9`, the temporary database, containers and folder stay, with password hashes; the client secret is for a moment a command's argument; the helper containers copy no `--add-host`, `--dns` or fixed address; and step 13 of the guide names the container `keycloak`, which a shared one may not be called.
-- From the final test of M10 (2026-12-30, passed on a stand-in for Unraid): at each start the log warns that SpringDoc's `/api/openapi` is enabled, though nginx answers 404 for it; and on a 320x568 phone, a question with a picture hides half of the second option until the player scrolls.
+- From the final test of M10 (2026-12-30, passed on a stand-in for Unraid): on a 320x568 phone, a question with a picture hides half of the second option until the player scrolls.
 - In the host's lobby at 960x540 with 200 % text, a long quiz title gets no width, and the number of questions is cut (`styles.css`, the lobby's header). The PIN, QR code and buttons stay whole.
-- From the final test of M9 (2026-12-30, passed), both small: when two people finish registering with one invite at the same moment, the one who is too late is told to open the link again, which then does not work, and is left as a user without an account; and on a 320 px phone a long email address on the administrator's page breaks inside a word.
+- From the final test of M9 (2026-12-30, passed), small: when two people finish registering with one invite at the same moment, the one who is too late is told to open the link again, which then does not work, and is left as a user without an account.
 - From the security review of M9 (2026-12-30), none needed before going online:
-  - Refused logins as administrator each write a warning, so a flood of them can push older lines out of the log. Log only the first of each lock.
   - One unused invite can make several names in Keycloak, though only one gets an account; the administrator sees the others and can delete them.
   - A few addresses together can fill the 100 requests for invites; the administrator can remove them all at once (accepted in ADR 0025).
 - From the final test of M7 (2026-12-30, passed):

@@ -14,7 +14,8 @@ while IFS= read -r path; do
         frontend/*.md) frontend=true ;;
         # Nothing that is built or tested. The job "check" always runs.
         docs/* | *.md | .claude/* | .githooks/* | .gitignore | start | scripts/project.py | scripts/limits.json | \
-            .github/dependabot.yml | .github/workflows/scan.yml | scripts/ci/versions.sh) ;;
+            .github/dependabot.yml | .github/workflows/scan.yml | scripts/ci/versions.sh | \
+            scripts/ci/actions-test.sh) ;;
         # The editor of quizzes and question types: no test behind the proxy or of login opens it.
         frontend/src/app/quizzes/editor/* | frontend/src/app/quizzes/types/* | \
             frontend/src/app/quizzes/quiz-page.ts) frontend=true images=true ;;

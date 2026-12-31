@@ -22,7 +22,7 @@ Clients choose new questions' `id` (random UUID). Changes name the quiz's `versi
 | `readingTimeSeconds` | 0-300 |
 | `maxPoints` | 0-2000 |
 
-**Too large** (`question_too_large`, `quiz_too_large`) old ones remain readable, deletable.
+**Too large** (`question_too_large`, `quiz_too_large`) old ones stay readable, deletable.
 
 **Timing** (ADR 0014) is `speed` (faster gives more), `limit` (only a time limit) or `none`; a new quiz has `speed`. A question's is null or missing while it follows the quiz.
 
@@ -34,7 +34,7 @@ Clients choose new questions' `id` (random UUID). Changes name the quiz's `versi
 
 ## Question types
 
-A type is a layout to start a question from, shared by all hosts (ADR 0018, 0027): [studio](studio.md#types).
+A type is a layout to start a question from, shared by all hosts (ADR 0018, 0027): [studio](studio.md#types). Others' layouts are listed up to 4 MiB, smallest first.
 
 ```
 GET   /api/question-types       200 {"questionTypes":[...]}, oldest first

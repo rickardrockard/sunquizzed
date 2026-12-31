@@ -82,6 +82,19 @@ public class MediaLibrary {
 	}
 
 	/**
+	 * Takes the locks for all of a question's files at once. Call it before {@link #find}, so that
+	 * the order in which a question names its files does not matter.
+	 *
+	 * @param names as a client sent them
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void lock(Collection<String> names, UUID owner) {
+		if (owner != null) {
+			repository.lockAll(names.stream().filter(MediaLibrary::isName).toList(), owner);
+		}
+	}
+
+	/**
 	 * The file of this name, if it is the owner's. It cannot be deleted before the transaction ends.
 	 *
 	 * @param owner the account that asks, or null for a guest, who has no files

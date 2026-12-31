@@ -66,6 +66,21 @@ class AdminLoginTest extends AdminTest {
 	}
 
 	@Test
+	void aLockedAddressIsLoggedOnceForEachLock(CapturedOutput output) {
+		var browser = browser();
+		for (int lock = 1; lock <= 2; lock++) {
+			for (int i = 0; i < 5; i++) {
+				tryAdmin(browser, "root", "wrong");
+			}
+			for (int i = 0; i < 3; i++) {
+				assertProblem(tryAdmin(browser, "root", "wrong"), 429, "Too Many Requests", "too_many_attempts");
+			}
+			assertThat(output.getAll().split("failed: too_many_attempts", -1)).hasSize(lock + 1);
+			pass(Duration.ofMinutes(15));
+		}
+	}
+
+	@Test
 	void aBodyWithoutNameOrPasswordIsRefused() {
 		var response = browser().change("POST", "/api/admin/login", "{}");
 		assertThat(response.statusCode()).isEqualTo(400);

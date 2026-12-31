@@ -254,6 +254,7 @@ class QuizService {
 	 * {@link #claim}, so that every change locks the quiz before the files.
 	 */
 	private NewQuestion withFiles(NewQuestion question, UUID owner, List<FieldError> errors) {
+		media.lock(question.named().values(), owner);
 		var sizes = new HashMap<String, int[]>();
 		question.named().forEach((pointer, name) -> media.find(name, owner).ifPresentOrElse(size -> {
 			if (size.width() != null) {

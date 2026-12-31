@@ -23,6 +23,7 @@ import { InviteLinkDialog } from '../invite/invite-link-dialog';
 import { AdminApi, Invite, MAX_REMOVED, adminProblem } from './admin-api';
 import { AdminInviteForm } from './admin-invite-form';
 import { AdminPanel } from './admin-panel';
+import { Address } from './address';
 import { Confirm } from './confirm';
 
 type Outcome = 'refused' | 'removed' | 'gone';
@@ -43,7 +44,8 @@ interface Row {
 /** What is asked before it is done. */
 interface Question {
   kind: 'refuse' | 'remove' | 'link';
-  ids: string[];
+  /** As they were when it was asked: a list asked for anew meanwhile may lack them. */
+  rows: Row[];
 }
 
 const QUESTIONS = {
@@ -71,6 +73,7 @@ const QUESTIONS = {
 @Component({
   selector: 'app-admin-invites',
   imports: [
+    Address,
     AdminInviteForm,
     Confirm,
     Dialog,
@@ -126,7 +129,7 @@ const QUESTIONS = {
                       [checked]="selected().has(row.invite.id) && isWaiting(row)"
                       (change)="select(row.invite.id, $any($event.target).checked)"
                     />
-                    <span class="address">{{ row.invite.email }}</span>
+                    <app-address class="address" [address]="row.invite.email!" />
                   </label>
                 </h3>
                 <!-- One line before and after, so that approving moves nothing. -->
@@ -177,7 +180,7 @@ const QUESTIONS = {
                           'admin.requests.approveNamed' | translate: { name: row.invite.email }
                         "
                         [attr.aria-disabled]="panel.busy()"
-                        (click)="makeLink(row.invite.id)"
+                        (click)="makeLink(row.invite)"
                       >
                         <app-icon name="check" />{{ 'admin.requests.approve' | translate }}
                       </button>
@@ -219,7 +222,11 @@ const QUESTIONS = {
                 @if (row.invite.from) {
                   {{ 'admin.invites.from' | translate: { name: makerOf(row.invite) } }}
                 } @else {
-                  {{ row.invite.email ?? ('admin.invites.noAddress' | translate) }}
+                  @if (row.invite.email; as email) {
+                    <app-address [address]="email" />
+                  } @else {
+                    {{ 'admin.invites.noAddress' | translate }}
+                  }
                 }
               </h3>
               <p class="soft small status" tabindex="-1">
@@ -280,14 +287,16 @@ const QUESTIONS = {
             {{ 'admin.invites.removeFromTitle' | translate: { name: maker } }}
           } @else {
             {{
-              (question.ids.length === 1 ? texts[question.kind].title : 'admin.requests.refuseMany')
-                | translate: { name: namesOf(question.ids)[0], count: question.ids.length }
+              (question.rows.length === 1
+                ? texts[question.kind].title
+                : 'admin.requests.refuseMany'
+              ) | translate: { name: namesOf(question.rows)[0], count: question.rows.length }
             }}
           }
         </h2>
-        @if (question.ids.length > 1) {
+        @if (question.rows.length > 1) {
           <ul class="names">
-            @for (name of namesOf(question.ids); track $index) {
+            @for (name of namesOf(question.rows); track $index) {
               <li class="address">{{ name }}</li>
             }
           </ul>
@@ -471,13 +480,12 @@ export class AdminInvites {
   }
 
   /** Who made the invite that is asked about, if a user did. */
-  protected fromOf({ ids }: Question): string | null {
-    const { invite } = this.row(ids[0]);
-    return ids.length === 1 && invite.from ? this.makerOf(invite) : null;
+  protected fromOf({ rows: [{ invite }, ...more] }: Question): string | null {
+    return !more.length && invite.from ? this.makerOf(invite) : null;
   }
 
-  protected namesOf(ids: string[]): string[] {
-    return ids.map((id) => this.nameOf(this.row(id).invite));
+  protected namesOf(rows: Row[]): string[] {
+    return rows.map((row) => this.nameOf(row.invite));
   }
 
   protected select(id: string, on: boolean): void {
@@ -498,24 +506,23 @@ export class AdminInvites {
 
   protected ask(kind: Question['kind'], ids: string[]): void {
     if (ids.length && !this.panel.busy()) {
-      this.question.set({ kind, ids });
+      this.question.set({ kind, rows: ids.map((id) => this.row(id)) });
     }
   }
 
-  protected confirmed({ kind, ids }: Question): void {
+  protected confirmed({ kind, rows }: Question): void {
     if (kind === 'link') {
-      this.makeLink(ids[0]);
+      this.makeLink(rows[0].invite);
     } else {
-      this.remove(ids, kind === 'refuse' ? 'refused' : 'removed');
+      this.remove(rows, kind === 'refuse' ? 'refused' : 'removed');
     }
   }
 
   /** Approves a request, or replaces an invite's link. */
-  protected makeLink(id: string): void {
+  protected makeLink({ id, email }: Invite): void {
     if (this.panel.busy()) {
       return;
     }
-    const { email } = this.row(id).invite;
     this.panel.begin();
     this.api
       .newLink(id)
@@ -573,12 +580,13 @@ export class AdminInvites {
     }
   }
 
-  private remove(ids: string[], outcome: 'refused' | 'removed'): void {
+  private remove(rows: Row[], outcome: 'refused' | 'removed'): void {
     if (this.panel.busy()) {
       return;
     }
-    const names = this.namesOf(ids);
-    const { invite } = this.row(ids[0]);
+    const ids = rows.map((row) => row.invite.id);
+    const names = this.namesOf(rows);
+    const { invite } = rows[0];
     const maker = invite.from ? this.makerOf(invite) : null;
     this.panel.begin();
     this.api
@@ -619,6 +627,11 @@ export class AdminInvites {
   /** After a change, however it went: how many requests wait is for the server to say. */
   private finish(): void {
     this.panel.busy.set(false);
+    // A list asked for before the change may not know of it: an approved request would offer
+    // approval again, and a second link stops the first.
+    if (this.asked && !this.asked.closed) {
+      this.load();
+    }
     // The answer may have been that the login has ended.
     if (this.panel.view().kind === 'in') {
       this.panel.load();
