@@ -1,6 +1,6 @@
 import { Component, computed, input, model, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { stepPointsOf, turnOn } from './clues';
+import { chooseStays, stepPointsOf, turnOn } from './clues';
 import { Model } from './model';
 import { Help } from '../../help/help';
 
@@ -18,6 +18,17 @@ import { Help } from '../../help/help';
     </div>
     @if (design().clues) {
       <p class="small soft">{{ 'studio.clues.say' | translate }}</p>
+      <div class="field" role="group" aria-labelledby="clue-comes">
+        <span class="strong" id="clue-comes">{{ 'studio.clues.comes' | translate }}</span>
+        <span class="seg">
+          <button type="button" [attr.aria-pressed]="!design().replace" (click)="keep(true)">
+            {{ 'studio.clues.keep' | translate }}
+          </button>
+          <button type="button" [attr.aria-pressed]="!!design().replace" (click)="keep(false)">
+            {{ 'studio.clues.replace' | translate }}
+          </button>
+        </span>
+      </div>
       @if (count() > 1) {
         <div class="steps">
           @for (value of values(); track $index) {
@@ -38,7 +49,7 @@ import { Help } from '../../help/help';
       }
     }
   `,
-  styleUrl: './switch.css',
+  styleUrls: ['./seg.css', './switch.css'],
   styles: `
     .titled {
       display: flex;
@@ -60,6 +71,15 @@ import { Help } from '../../help/help';
     .input {
       width: 100%;
     }
+    /* Too long to stand beside each other on a phone: then one under the other, each as wide. */
+    .field .seg {
+      align-self: start;
+      max-width: 100%;
+      border-radius: var(--radius-medium);
+    }
+    .field .seg button {
+      flex: 1 0 auto;
+    }
   `,
   host: { class: 'card stack tight' },
 })
@@ -80,6 +100,15 @@ export class StudioClues {
   protected toggle(): void {
     const next = structuredClone(this.design());
     turnOn(next);
+    this.design.set(next);
+  }
+
+  protected keep(all: boolean): void {
+    const next = structuredClone(this.design());
+    next.replace = !all;
+    if (!all) {
+      chooseStays(next);
+    }
     this.design.set(next);
   }
 

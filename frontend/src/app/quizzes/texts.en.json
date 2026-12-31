@@ -496,6 +496,10 @@
       "tooManyGroups": "There can be at most three groups: remove pairs to change."
     },
     "clues": {
+      "always": "all the time",
+      "comes": "When a new clue comes",
+      "keep": "Keep the earlier ones",
+      "replace": "Replace the one before",
       "switch": "Clues that come one after another",
       "say": "Choose at each text and picture when the players get it. Press something that is drawn on a map several times, and it comes later. All players get the clues at the same time, and the first answer is final.",
       "points": "Points at clue {{number}}",

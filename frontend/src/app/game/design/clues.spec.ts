@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideTranslations } from '../../i18n/provide-translations';
+import { DesignView } from './design-view';
 import { vi } from 'vitest';
 import hostTexts from '../../host/texts.en.json';
 import { close, open, page, press, render, request } from '../../testing/harness';
@@ -109,5 +111,53 @@ describe('Clues', () => {
     const last = request('POST', ADVANCE);
     expect(last.request.body.step).toBe(3);
     last.flush(null, { status: 204, statusText: 'No Content' });
+  });
+});
+
+describe('Clues that replace the one before', () => {
+  /** The texts that are seen, in a design at a step. */
+  async function seen(blocks: Design['rows'][number][number]['blocks']): Promise<string[]> {
+    const fixture = TestBed.createComponent(DesignView);
+    fixture.componentRef.setInput('screen', 'phone');
+    fixture.componentRef.setInput('design', {
+      rows: [
+        [{ id: 'a0', blocks: [{ id: 'h', block: 'text', text: 'Elsewhere' }] }],
+        [{ id: 'a1', blocks }],
+        [{ id: 'a2', blocks: [{ id: 'f', block: 'field' }] }],
+      ],
+      asks: [{ id: 'k1', do: 'type', blocks: ['f'] }],
+      replaceClues: true,
+    } satisfies Design);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    return [...element.querySelectorAll('.di:not(.d-off) .d-words')].map((words) =>
+      words.textContent!.trim(),
+    );
+  }
+  const question = { id: 'q', block: 'text', text: 'Guess the country', stays: true };
+  const first = { id: 'c1', block: 'text', text: 'Is it an island?' };
+
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideTranslations()] }));
+
+  it('takes the place of what its area showed, and leaves what stays and other areas', async () => {
+    const coming = { id: 'c2', block: 'text', step: 2, hidden: true };
+    expect(await seen([question, first, coming])).toEqual([
+      'Elsewhere',
+      'Guess the country',
+      'Is it an island?',
+    ]);
+    const second = { id: 'c2', block: 'text', text: 'Sheep', step: 2 };
+    expect(await seen([question, first, second])).toEqual([
+      'Elsewhere',
+      'Guess the country',
+      'Sheep',
+    ]);
+    // Once closed all is sent: the last one stays.
+    const third = { id: 'c3', block: 'text', text: 'Wellington', step: 3 };
+    expect(await seen([question, first, second, third])).toEqual([
+      'Elsewhere',
+      'Guess the country',
+      'Wellington',
+    ]);
   });
 });
