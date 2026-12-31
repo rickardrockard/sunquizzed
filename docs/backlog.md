@@ -113,6 +113,8 @@ Not planned: an OpenAPI file in the repository, written by a test that fails whe
 From a tester. Ask the user after they have played.
 
 - Long options are small on the host's screen at 1280x720.
+- Practice on a phone, 360 wide: the second line of a long wrong answer under "Fel:" is cut off ("Sveriges län").
+- The browser test "a whole room registers at once" failed once in CI (2026-12-31), as a slow machine gave no database connection in time. If it comes back, find out whether the app should wait longer.
 
 ## Admin page
 
