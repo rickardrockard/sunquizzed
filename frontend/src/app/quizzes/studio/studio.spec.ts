@@ -498,11 +498,7 @@ describe('The studio', () => {
     await write(1, 'Secret two');
     await markRight('A');
 
-    // Off until the host turns it on.
-    expect(share().checked).toBe(false);
-    expect(page.querySelector('.share fieldset')).toBeNull();
-    share().click();
-    await render();
+    expect(share().checked).toBe(true);
     expect(typeName().value).toBe('2 answers');
     const ticks = [...page.querySelectorAll<HTMLInputElement>('.share fieldset input')];
     expect(ticks.map((tick) => tick.checked)).toEqual([false, false]);
@@ -900,8 +896,6 @@ describe('A map in the studio', () => {
     await press(studio.addAnswer);
     await write(2, 'Mali');
     await markRight('A');
-    share().click();
-    await render();
 
     const sent = await sentQuestion();
     const { rows, asks } = sent.request.body.design;
@@ -1039,6 +1033,8 @@ describe('A map in the studio', () => {
     );
     expect(page.querySelector<HTMLInputElement>('#points')!.value).toBe('500');
     await input('#minusWrong', '50');
+    share().click();
+    await render();
 
     const sent = await sentQuestion();
     const { asks, minus } = sent.request.body.design;
@@ -1091,6 +1087,8 @@ describe('Typing and naming in the studio', () => {
     expect(page.textContent).toContain(filled(studio.map.marks, { count: 3 }));
     expect(page.querySelector<HTMLInputElement>('#points')!.value).toBe('300');
     expect(todo()).toContain(studio.ready);
+    share().click();
+    await render();
 
     const sent = await sentQuestion();
     const { rows, asks } = sent.request.body.design;
@@ -1125,6 +1123,8 @@ describe('Typing and naming in the studio', () => {
     await new Promise((resolve) => setTimeout(resolve, CLOSES_AFTER + 50));
     await render();
     expect(page.querySelector('.mob .banner')!.textContent).toContain(studio.preview.near);
+    share().click();
+    await render();
 
     const sent = await sentQuestion();
     const { rows, asks } = sent.request.body.design;
@@ -1146,6 +1146,8 @@ describe('Typing and naming in the studio', () => {
     await input('.find', 'mal');
     await choose('Mali');
     expect(todo()).toContain(studio.ready);
+    share().click();
+    await render();
 
     const sent = await sentQuestion();
     expect(sent.request.body.design.asks[0].right).toEqual({ items: ['ML'] });

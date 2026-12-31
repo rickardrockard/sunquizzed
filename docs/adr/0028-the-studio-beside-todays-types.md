@@ -12,7 +12,7 @@ M11 only has clicking, so free text and pairs cannot become designs yet. Quizzes
 
 **Stored:** `question` gets `design`, with `format` 2, and then neither type nor values. A type has `design` or `blocks`.
 
-**New layouts are shared** (user): when a question with a new layout is saved, a switch, off until the host turns it on, also makes a type, with a name the host can change. It holds the layout, and only the texts that the host ticks: never pictures or what is right, as players who host could read them beforehand. The server refuses those two; the studio leaves out the texts.
+**New layouts are shared** (user): when a question with a new layout is saved, a switch, on by default, also makes a type, with a name the host can change. It holds the layout, and only the texts that the host ticks: never pictures or what is right, as players who host could read them beforehand. The server refuses those two; the studio leaves out the texts.
 
 **Equal layouts** are stored once. The number of answers does not count: otherwise each number would be a type. A hidden type counts as existing, so that saving never shows it again by itself.
 
