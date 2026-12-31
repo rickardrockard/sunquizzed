@@ -26,19 +26,20 @@ Current: M13
 
 | Id | Milestone | Done when | State |
 |---|---|---|---|
-| M1 | Walking skeleton | `docker compose up` serves a page with data from the database | done 2026-12-27 |
+| M1 | Walking skeleton | `docker compose up` serves a page | done 2026-12-27 |
 | M2 | Quiz authoring | A host writes a quiz in the browser | done 2026-12-27 |
 | M3 | Live game | Host and players on separate devices play a full quiz, in Swedish or English | done 2026-12-28 |
-| M4 | Accounts | Users log in through Keycloak; one account hosts and plays, with a history; guests still join | done 2026-12-29 |
-| M5 | Free text and media | Optional timing, free text questions that the host judges, and uploaded image, video or audio work in a live game | done 2026-12-29 |
+| M4 | Accounts | Users log in through Keycloak, host and play, with a history | done 2026-12-29 |
+| M5 | Free text and media | Optional timing, free text that the host judges, and uploaded media | done 2026-12-29 |
 | M6 | Host-defined questions | A host combines blocks into a question type that any host can reuse | done 2026-12-29 |
-| M7 | Production readiness | Metrics, logs, backup, rate limits, a security review and a load test | done 2026-12-30 |
+| M7 | Production readiness | Metrics, logs, backup, limits, a security review and a load test | done 2026-12-30 |
 | M9 | Online at home | Works behind any HTTPS proxy; an administrator manages invites, users and quizzes | done 2026-12-30 |
-| M10 | Easy to host | On a home server, from finished images, with an own PostgreSQL and Keycloak, friends play over the internet | built 2026-12-30, waits for a game with friends |
+| M10 | Easy to host | From finished images on a home server, friends play over the internet | built 2026-12-30, waits for a game with friends |
 | M11 | Question studio | A host designs a question type from areas with text and images, tries it, and plays it by clicking | done 2026-12-30 |
 | M12 | More building blocks | Maps with pins, scales, dragging, typing, and clues for fewer points work in any design | done 2026-12-30 |
 | M13 | One kind of question | Sound and video, whole or in parts, uploaded or by link, work in any design; older questions are designs too | current |
 | M14 | Play on your own | A user practises a quiz alone, then shares one by a link with a scoreboard | after M13 |
+| M15 | Help, and Google | The app and a manual explain hard choices; login with Google can be turned on | after M14 |
 
 Later milestones and ideas (also M8): `docs/backlog.md`. Delete what is done.
 
