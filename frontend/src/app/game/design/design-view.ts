@@ -20,8 +20,8 @@ import { MapView } from '../../map/map-view';
 import { ListItem } from '../../map/suggest';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
-import { mediaKind } from '../blocks/media';
-import { MediaImage } from '../blocks/media-image';
+import { mediaKind } from '../media/media';
+import { MediaImage } from '../media/media-image';
 import type { Places } from '../../scale/scale';
 import { ScaleBoard } from '../../scale/scale-board';
 import { ScaleLine } from '../../scale/scale-line';
@@ -142,6 +142,7 @@ export { Drafts } from './drafts';
                     [class.d-map]="item.kind === 'map'"
                     [class.d-scale]="item.kind === 'scale'"
                     [class.d-video]="item.kind === 'video'"
+                    [class.d-shot]="item.kind === 'picture' && !item.ask"
                     [class.d-listed]="item.map?.naming && solution()"
                     [class.d-ghost]="item.empty"
                     [class.d-hidden]="block.hidden && item.kind !== 'soon'"
@@ -262,6 +263,7 @@ export { Drafts } from './drafts';
                         [texts]="context().texts"
                         [pictures]="context().pictures"
                         (typed)="type(field.ask, $event)"
+                        (entered)="enter($event)"
                       />
                     } @else if (item.scale; as scale) {
                       @if (big) {
@@ -329,7 +331,7 @@ export { Drafts } from './drafts';
       }
     </div>
   `,
-  styleUrls: ['./design-view.css', './design-card.css', './design-stage.css'],
+  styleUrls: ['./design-view.css', './design-card.css', './design-stage.css', './design-large.css'],
 })
 export class DesignView {
   readonly design = input.required<Design>();
@@ -363,6 +365,8 @@ export class DesignView {
 
   /** The whole answer as it is after a press; without a button, send it at once. */
   readonly choose = output<DesignAnswer>();
+  /** Enter asks to send: the question is one written part, and nothing else. */
+  readonly entered = output<void>();
   /** What the button to send says; null when a press on an answer sends it. */
   readonly button = output<DesignButton | null>();
 
@@ -576,7 +580,6 @@ export class DesignView {
   private boardRow(board: ReturnType<DesignView['boardOf']>, big: boolean) {
     const { id } = board.ask;
     const solution = this.solution()?.[id] as Placing | undefined;
-    const result = this.result();
     return {
       at: board.at,
       board: {
@@ -585,14 +588,27 @@ export class DesignView {
         // While the question is read, the things are not there yet.
         locked: this.locked() || this.sent() || board.things.some((block) => block.hidden),
         solution,
-        // What was missed is left out by the server, and with it all of an ask.
-        shares: result && this.maxPoints() !== undefined ? (result.shares?.[id] ?? {}) : undefined,
+        shares: this.maxPoints() !== undefined ? this.thingShares(board.ask) : undefined,
       },
       areas: [],
       pictured: false,
       lines: 0,
       grow: big ? 4 + Math.ceil(board.goals.length / 4) * 2 : null,
     };
+  }
+
+  /** How right each thing of a board is, where the result says. */
+  private thingShares({ id, blocks }: Ask): Record<string, number> | undefined {
+    const result = this.result();
+    if (result?.shares) {
+      // What was missed is left out by the server, and with it all of an ask.
+      return (result.shares[id] ?? {}) as Record<string, number>;
+    }
+    // One thing is one part, whose share is the answer's. An answer to several from before each
+    // was counted alone says nothing of them.
+    return partsOf(this.design(), null).count === 1 && result?.share !== undefined
+      ? { [blocks[0]]: result.share }
+      : undefined;
   }
 
   protected drag(ask: Ask, placing: Placing): void {
@@ -781,6 +797,24 @@ export class DesignView {
 
   protected named(ask: Ask): Record<string, string> {
     return (this.answer()?.[ask.id] as Record<string, string> | undefined) ?? {};
+  }
+
+  /** Sends a question of one written part; in one of several, goes on to the next field. */
+  protected enter(input: HTMLInputElement): void {
+    if (partsOf(this.design(), null).count === 1) {
+      input.blur();
+      this.entered.emit();
+      return;
+    }
+    const fields = [
+      ...this.view().nativeElement.querySelectorAll<HTMLInputElement>('app-design-field input'),
+    ];
+    const next = fields[fields.indexOf(input) + 1];
+    if (next) {
+      next.focus();
+    } else {
+      input.blur();
+    }
   }
 
   private buttonNow(): DesignButton | null {

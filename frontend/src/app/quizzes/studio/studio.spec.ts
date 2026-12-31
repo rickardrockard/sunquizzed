@@ -52,23 +52,6 @@ const trueFalse = {
     asks: [{ id: 'k1', do: 'click', blocks: ['b3', 'b4'], pick: 'one' }],
   },
 };
-const freeText = {
-  id: 'free',
-  name: 'Free text',
-  own: false,
-  hidden: false,
-  content: [{ block: 'text' }],
-  input: { block: 'free-text' },
-  scoring: { block: 'text-match' },
-};
-const MULTIPLE = {
-  ...freeText,
-  id: '0d7835a3-52f2-4291-9a76-09498e903d3f',
-  name: 'Multiple choice',
-  input: { block: 'choice', multiple: true },
-  scoring: { block: 'choice-match' },
-};
-
 const stored = {
   id: 'one',
   timeLimitSeconds: 30,
@@ -179,13 +162,88 @@ afterEach(() => {
 });
 
 describe('The studio', () => {
-  it('offers the types with a design, an empty question, and the old kinds still in use', async () => {
-    await start('new', [trueFalse, freeText, MULTIPLE]);
-
-    const names = [...page.querySelectorAll('app-studio-starts button')].map((b) =>
-      (b.querySelector('.name') ?? b).textContent!.trim(),
+  const cards = () =>
+    [...page.querySelectorAll('app-studio-starts .card-button')].map((b) =>
+      b.querySelector('.name')!.textContent!.trim(),
     );
-    expect(names).toEqual([en.questionType[TRUE_FALSE].name, studio.empty, 'Free text']);
+  const mine = { ...trueFalse, id: 'mine', name: 'Flags of the north', own: true };
+  const theirs = { ...trueFalse, id: 'theirs', name: 'Rivers', own: false };
+
+  it('offers the types and an empty question, one’s own first and no hidden ones of others', async () => {
+    await start('new', [trueFalse, theirs, mine, { ...theirs, id: 'gone', hidden: true }]);
+
+    expect(cards()).toEqual([
+      'Flags of the north',
+      en.questionType[TRUE_FALSE].name,
+      studio.empty,
+      'Rivers',
+    ]);
+    // Only one's own can be renamed and hidden.
+    expect(page.querySelectorAll('app-own-type')).toHaveLength(1);
+  });
+
+  it('renames a type of one’s own, and says so', async () => {
+    await start('new', [trueFalse, mine]);
+    await press(filled(texts.types.renameNamed, { name: 'Flags of the north' }));
+    const field = page.querySelector<HTMLInputElement>('#name-mine')!;
+    expect(document.activeElement).toBe(field);
+    field.value = 'Flags';
+    field.dispatchEvent(new Event('input'));
+    await render();
+    await press(en.quizzes.save);
+    const sent = request('PATCH', '/api/question-types/mine');
+    expect(sent.request.body).toEqual({ name: 'Flags' });
+    sent.flush({ ...mine, name: 'Flags' });
+    await render();
+
+    expect(cards()[0]).toBe('Flags');
+    expect(page.querySelector('app-own-type [role=status]')!.textContent!.trim()).toBe(
+      filled(texts.types.renamed, { name: 'Flags' }),
+    );
+    expect(document.activeElement).toBe(button(filled(texts.types.renameNamed, { name: 'Flags' })));
+  });
+
+  it('shows a name the server refuses at the field', async () => {
+    await start('new', [mine]);
+    await press(filled(texts.types.renameNamed, { name: 'Flags of the north' }));
+    await press(en.quizzes.save);
+    await answer(
+      'PATCH',
+      '/api/question-types/mine',
+      { code: 'validation_failed', errors: [{ pointer: '/name', code: 'invalid' }] },
+      400,
+    );
+
+    expect(page.querySelector('app-own-type [role=alert]')!.textContent).toContain(
+      en.errors.field.invalid,
+    );
+  });
+
+  it('hides a type of one’s own, which stays to be shown again', async () => {
+    await start('new', [mine]);
+    const card = () => page.querySelector<HTMLButtonElement>('.card-button')!;
+    await press(filled(texts.types.hideNamed, { name: mine.name }));
+    await answer('PATCH', '/api/question-types/mine', { ...mine, hidden: true });
+
+    expect(card().textContent).toContain(texts.types.hidden);
+    expect(card().getAttribute('aria-disabled')).toBe('true');
+    card().click();
+    await render();
+    expect(page.querySelector('textarea')).toBeNull();
+
+    await press(filled(texts.types.showNamed, { name: mine.name }));
+    await answer('PATCH', '/api/question-types/mine', mine);
+    expect(card().getAttribute('aria-disabled')).toBe('false');
+  });
+
+  it('says why a type could not be hidden', async () => {
+    await start('new', [mine]);
+    await press(filled(texts.types.hideNamed, { name: mine.name }));
+    await loseConnection('PATCH', '/api/question-types/mine');
+
+    expect(page.querySelector('app-own-type [role=alert]')!.textContent).toContain(
+      en.errors.noAnswer,
+    );
   });
 
   it('makes a true or false question with a picture in five presses and one sentence', async () => {
@@ -315,6 +373,25 @@ describe('The studio', () => {
     // Nothing is sent: `close` checks that no request is left.
     await press(filled(studio.pictureRemove, { number: 2 }));
     expect(todo()).toContain(studio.ready);
+  });
+
+  it.each([
+    [409, 'storage_full', 'a[href="/files"][target=_blank]'],
+    [401, 'login_required', 'a[href^="/api/login"][target=_blank]'],
+  ])('offers the way on when an upload fails with %i %s', async (status, code, link) => {
+    await start();
+    await begin(en.questionType[TRUE_FALSE].name);
+    page.querySelector<HTMLButtonElement>('.pic')!.click();
+    await render();
+    await answer('GET', '/api/media', listed());
+    await chooseFile(
+      page.querySelector<HTMLInputElement>('app-file-picker input[type=file]')!,
+      new File(['x'], 'b.png', { type: 'image/png' }),
+    );
+    uploadOf('b.png').flush({ code }, { status, statusText: 'Refused' });
+    await render();
+
+    expect(page.querySelector(link)).not.toBeNull();
   });
 
   it('asks before another question drops what was typed during a save', async () => {
@@ -504,7 +581,6 @@ describe('The studio', () => {
     await write(1, 'Again');
     await router.navigateByUrl('/quizzes/q1');
     await until(() => request('GET', QUIZ).flush(quiz(8, stored)));
-    await answer('GET', '/api/question-types', { questionTypes: [] });
     expect(router.url).toBe('/quizzes/q1');
   });
 
@@ -890,7 +966,6 @@ describe('A map in the studio', () => {
     design.asks[0].right = { area: 'BF' };
     await open('/quizzes/q1');
     await until(() => request('GET', QUIZ).flush(quiz(7, { ...stored, design })));
-    await answer('GET', '/api/question-types', { questionTypes: [] });
 
     const listed = page.querySelector('.questions app-question-summary li')!;
     expect(listed.textContent).toContain('Burkina Faso');

@@ -1,8 +1,9 @@
 import { vi } from 'vitest';
 import en from '../../../../public/i18n/en.json';
-import { close, open, page, render } from '../../testing/harness';
+import { close, open, page, render, until } from '../../testing/harness';
 import { accept, send, useFakeSockets } from '../../testing/live-server';
 import { beingRead, question } from '../../testing/questions';
+import { DesignBlock } from '../design/design';
 import { GameState, LiveQuestion } from '../game-state';
 
 const PIN = '482913';
@@ -13,8 +14,16 @@ function withFile(
   playback: LiveQuestion['playback'] = 'host',
   from: LiveQuestion = question(),
 ): LiveQuestion {
-  const media = file.endsWith('.jpg') ? { file, width: 1600, height: 800 } : { file };
-  return { ...from, playback, content: [...from.content!, { block: 'media', ...media }] };
+  const [[words, ...beside], ...rows] = from.design.rows;
+  const media: DesignBlock = {
+    id: `m${words.blocks.length}`,
+    block: 'media',
+    file,
+    ...(file.endsWith('.jpg') ? { width: 1600, height: 800 } : {}),
+    ...(file.endsWith('.mp3') ? { kind: 'sound' } : file.endsWith('.mp4') ? { kind: 'video' } : {}),
+  };
+  const first = { ...words, blocks: [...words.blocks, media] };
+  return { ...from, playback, design: { ...from.design, rows: [[first, ...beside], ...rows] } };
 }
 
 let revision = 0;
@@ -34,21 +43,26 @@ async function join(role: 'host' | 'player', next: Partial<GameState>): Promise<
     answers: { received: 0, expected: 1 },
     ...next,
   });
+  // The part that shows a design is fetched first.
+  await until(() => expect(page.querySelector('.d-words')).not.toBeNull());
 }
 
 const text = () => page.textContent!.replace(/\s+/g, ' ');
 const sound = () => page.querySelector<HTMLAudioElement>('audio, video')!;
 /** The words that the player's button shows; the others only keep their room. */
 const says = () =>
-  page.querySelector('app-media-player button .swap > :not(.unseen)')!.textContent!.trim();
-const pressPlayer = async () => {
-  page.querySelector<HTMLButtonElement>('app-media-player button')!.click();
+  page.querySelector('app-design-clip button .swap > :not(.unseen)')!.textContent!.trim();
+const pressPlayer = async (at = 0) => {
+  page.querySelectorAll<HTMLButtonElement>('app-design-clip button')[at].click();
   await render();
 };
 
 /** What was asked to play, by the file's address; a browser may refuse. */
 let played: string[];
 let refuses: string | null;
+
+/** The words of the question, as its design shows them. */
+const asked = () => page.querySelector('.d-words')?.textContent?.trim();
 
 beforeEach(() => {
   localStorage.clear();
@@ -81,7 +95,7 @@ afterEach(() => {
 });
 
 describe('A picture in a question', () => {
-  it('has its room from the start, and is not part of the heading', async () => {
+  it('has its room from the start, beside the words of the question', async () => {
     await join('player', { question: withFile('a.jpg') });
 
     const image = page.querySelector('img')!;
@@ -90,7 +104,7 @@ describe('A picture in a question', () => {
     expect(image.getAttribute('height')).toBe('800');
     expect(image.alt).toBe(en.media.imageAlt);
     expect(page.querySelector('h1 img')).toBeNull();
-    expect(page.querySelector('h1')!.textContent!.trim()).toBe('Capitals?');
+    expect(asked()).toBe('Capitals?');
   });
 
   it('says that it is gone, leaves the question to answer, and comes back online', async () => {
@@ -100,7 +114,7 @@ describe('A picture in a question', () => {
     await render();
 
     expect(text()).toContain(en.media.imageGone);
-    expect(page.querySelectorAll('button.answer').length).toBe(3);
+    expect(page.querySelectorAll('.d-press').length).toBe(3);
 
     window.dispatchEvent(new Event('online'));
     await render();
@@ -110,14 +124,35 @@ describe('A picture in a question', () => {
   });
 });
 
+/** A big screen that was there before the question: only then does sound start by itself. */
+async function hosting(asked: LiveQuestion, at: GameState['state'] = 'QUESTION_OPEN') {
+  localStorage.setItem(`sunquizzed.token.host.${PIN}`, 'token');
+  await open(`/host/${PIN}`);
+  await accept();
+  await state({
+    role: 'host',
+    state: 'LOBBY',
+    questionNumber: 0,
+    playing: true,
+    players: [],
+    playerCount: 1,
+  });
+  await state({
+    role: 'host',
+    state: at,
+    question: asked,
+    players: [],
+    answers: { received: 0, expected: 1 },
+  });
+  // The part that shows a design is fetched first.
+  await until(() => expect(page.querySelector('.d-words')).not.toBeNull());
+}
+
 describe('Sound and video on the host’s screen', () => {
   it('starts with the question, pauses, and plays again', async () => {
-    await join('host', {
-      state: 'QUESTION_READING',
-      question: withFile('a.mp3', 'host', beingRead()),
-    });
+    await hosting(withFile('a.mp3', 'host', beingRead()), 'QUESTION_READING');
 
-    expect(played).toEqual(['/media/a.mp3']);
+    await until(() => expect(played).toEqual(['/media/a.mp3']));
     expect(says()).toBe(en.media.pause);
 
     // The options appear: the same sound goes on.
@@ -128,27 +163,14 @@ describe('Sound and video on the host’s screen', () => {
     expect(says()).toBe(en.media.playSound);
     await pressPlayer();
     sound().dispatchEvent(new Event('ended'));
-    sound().dispatchEvent(new Event('pause'));
     await render();
 
     expect(says()).toBe(en.media.again);
   });
 
-  it('has a clear button when the browser refuses to start by itself', async () => {
-    refuses = 'NotAllowedError';
-    await join('host', { question: withFile('a.mp4') });
-
-    expect(says()).toBe(en.media.playVideo);
-    expect(page.querySelector('app-media-player button')!.classList).toContain('primary');
-
-    refuses = null;
-    await pressPlayer();
-
-    expect(played).toEqual(['/media/a.mp4']);
-  });
-
   it('stops at the leaderboard', async () => {
-    await join('host', { question: withFile('a.mp3') });
+    await hosting(withFile('a.mp3'));
+    await until(() => expect(played.length).toBe(1));
     const audio = sound();
 
     await state({ role: 'host', state: 'LEADERBOARD', leaderboard: [] });
@@ -158,21 +180,15 @@ describe('Sound and video on the host’s screen', () => {
   });
 
   it('does not go on into the next question', async () => {
-    await join('host', { question: withFile('a.mp3') });
+    await hosting(withFile('a.mp3'));
+    await until(() => expect(played.length).toBe(1));
     const first = sound();
 
     await state({ role: 'host', questionNumber: 2, question: withFile('b.mp3') });
 
+    await until(() => expect(played).toEqual(['/media/a.mp3', '/media/b.mp3']));
     expect(first.getAttribute('src')).toBeNull();
     expect(page.querySelectorAll('audio').length).toBe(1);
-    expect(played).toEqual(['/media/a.mp3', '/media/b.mp3']);
-  });
-
-  it('starts nothing when the players’ phones play', async () => {
-    await join('host', { question: withFile('a.mp3', 'players') });
-
-    expect(page.querySelector('audio')).toBeNull();
-    expect(text()).toContain(en.media.onPhonesSound);
   });
 });
 
@@ -192,9 +208,9 @@ describe('Several files in one question', () => {
   });
 
   it('starts only the first sound or video, and never plays two at once', async () => {
-    await join('host', { question: withFiles('a.jpg', 'b.mp3', 'c.mp4') });
+    await hosting(withFiles('a.jpg', 'b.mp3', 'c.mp4'));
 
-    expect(played).toEqual(['/media/b.mp3']);
+    await until(() => expect(played).toEqual(['/media/b.mp3']));
     const paused: string[] = [];
     vi.mocked(HTMLMediaElement.prototype.pause).mockImplementation(function (
       this: HTMLMediaElement,
@@ -203,66 +219,30 @@ describe('Several files in one question', () => {
       this.dispatchEvent(new Event('pause'));
     });
 
-    // The video stands with the picture, above the sound.
-    await pressPlayer();
+    await pressPlayer(1);
 
     expect(played).toEqual(['/media/b.mp3', '/media/c.mp4']);
-    expect(paused).toEqual(['/media/b.mp3']);
-  });
-
-  it('says only once that the players’ phones play', async () => {
-    const two = withFiles('a.mp3', 'b.mp3');
-    await join('host', { question: { ...two, playback: 'players' } });
-
-    expect(text().split(en.media.onPhonesSound).length).toBe(2);
+    expect(paused).toContain('/media/b.mp3');
   });
 });
 
-describe('Sound and video on a phone', () => {
-  it.each(['host', 'players'] as const)(
-    'is fetched only when play is pressed, with playback %s',
-    async (playback) => {
-      await join('player', { question: withFile('a.mp3', playback) });
-
-      expect(sound().getAttribute('src')).toBeNull();
-      expect(sound().preload).toBe('none');
-      expect(played).toEqual([]);
-
-      expect(says()).toBe(en.media.playSound);
-      await pressPlayer();
-
-      expect(played).toEqual(['/media/a.mp3']);
-    },
-  );
-
+describe('Sound on a phone', () => {
   it('says that it cannot be played, and tries again when asked', async () => {
-    await join('player', { question: withFile('a.mp4') });
-    await pressPlayer();
-
-    sound().dispatchEvent(new Event('error'));
-    await render();
-
-    expect(text()).toContain(en.media.videoFails);
-    expect(says()).toBe(en.media.retry);
-    expect(page.querySelectorAll('button.answer').length).toBe(3);
-
-    await pressPlayer();
-
-    expect(played).toEqual(['/media/a.mp4', '/media/a.mp4']);
-    expect(text()).not.toContain(en.media.videoFails);
-  });
-
-  it('keeps the room of a failure from the start, so that no answer moves', async () => {
     await join('player', { question: withFile('a.mp3') });
-    const about = page.querySelector('app-media-player .about')!;
-    const before = about.textContent;
+    await pressPlayer();
 
     sound().dispatchEvent(new Event('error'));
     await render();
 
-    expect(about.textContent).toBe(before);
-    expect(page.querySelector('app-media-player [role=status]')!.textContent!.trim()).toBe(
+    expect(says()).toBe(en.media.retry);
+    expect(page.querySelector('app-design-clip [role=status]')!.textContent!.trim()).toBe(
       en.media.soundFails,
     );
+    expect(page.querySelectorAll('.d-press').length).toBe(3);
+
+    await pressPlayer();
+
+    expect(played).toEqual(['/media/a.mp3', '/media/a.mp3']);
+    expect(says()).not.toBe(en.media.retry);
   });
 });

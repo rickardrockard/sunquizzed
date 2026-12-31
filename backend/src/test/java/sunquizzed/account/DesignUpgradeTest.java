@@ -20,7 +20,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import sunquizzed.PostgresTest;
-import sunquizzed.game.LiveClient;
 import sunquizzed.game.MutableClock;
 
 /**
@@ -140,22 +139,35 @@ class DesignUpgradeTest extends PostgresTest {
 		assertThat(types)
 				.hasSize(jdbc.sql("SELECT count(*) FROM question_type").query(Integer.class).single());
 		var quiz = json(anna.get("/api/quizzes/" + QUIZ), 200);
-		assertThat(quiz.at("/questions/0/content/0/text").asString()).isEqualTo("Capitals?");
-		assertThat(quiz.at("/questions/0").has("design")).isFalse();
+		assertThat(quiz.at("/questions/0/design/rows/0/0/blocks/0/text").asString()).isEqualTo("Capitals?");
+		assertThat(quiz.at("/questions/0").has("content")).isFalse();
+		// The host's type is found again as a layout, and keeps its id.
+		var mine = types.valueStream().filter(type -> type.path("id").asString().equals(TYPE)).findFirst().orElseThrow();
+		var again = json(anna.change("POST", "/api/question-types",
+				"{\"name\":\"Again\",\"design\":%s}".formatted(mine.path("design"))), 200);
+		assertThat(again.path("id").asString()).isEqualTo(TYPE);
 
-		try (var live = LiveClient.subscribed(port(), TOKEN)) {
-			assertThat(live.state().path("quizTitle").asString()).isEqualTo("Before");
-		}
+		// A running game of before is dropped (ADR 0030).
+		assertThat(jdbc.sql("SELECT count(*) FROM saved_game WHERE id = ?::uuid").param(GAME).query(Integer.class).single())
+				.isZero();
 		var game = Player.host(anna, QUIZ);
 		var guest = new Browser(port(), keycloak, clock);
 		String token = Player.join(guest, game, "Bo");
 		game.advance("LOBBY", 0);
-		Player.answer(guest, game, token, 1, "a");
+		// The first option, which is the right one, by its new id.
+		String right = quiz.at("/questions/0/design/asks/0/right/0").asString();
+		Player.answer(guest, game, token, 1, right);
 
-		var played = json(anna.get("/api/results/played"), 200).at("/games/0/gameId").asString();
-		var question = json(anna.get("/api/results/played/" + played), 200).at("/questions/0");
-		assertThat(question.at("/solution/correct/0").asString()).isEqualTo("a");
-		assertThat(question.at("/content/0/text").asString()).isEqualTo("Capitals?");
-		assertThat(question.has("design")).isFalse();
+		// The game of before and the one just played: the same question, with the first option right.
+		var games = json(anna.get("/api/results/played"), 200).path("games");
+		assertThat(games).isNotEmpty();
+		for (var played : games) {
+			var question = json(anna.get("/api/results/played/" + played.path("gameId").asString()), 200)
+					.at("/questions/0");
+			assertThat(question.at("/design/rows/0/0/blocks/0/text").asString()).isEqualTo("Capitals?");
+			assertThat(question.at("/design/rows/1/0/blocks/0/text").asString()).isEqualTo("Oslo");
+			assertThat(question.at("/solution/k1/0")).isEqualTo(question.at("/design/rows/1/0/blocks/0/id"));
+			assertThat(question.has("content")).isFalse();
+		}
 	}
 }

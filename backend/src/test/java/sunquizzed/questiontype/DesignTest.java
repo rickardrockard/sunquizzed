@@ -170,7 +170,7 @@ class DesignTest {
 			"one;{\"k1\":[\"b3\"]};1", "one;{\"k1\":[\"b5\"]};1", "one;{\"k1\":[\"b4\"]};0",
 			"many;{\"k1\":[\"b5\",\"b3\"]};1", "many;{\"k1\":[\"b3\"]};0", "many;{\"k1\":[\"b3\",\"b4\",\"b5\"]};0" })
 	void anyRightOneOrExactlyThem(String pick, String answer, double share) {
-		var value = new Answer(answer(pick, answer), Duration.ZERO, 0, null);
+		var value = new Answer(answer(pick, answer), Duration.ZERO, 0);
 
 		assertThat(asks.judge(design(pick), List.of(value))).containsExactly(new Verdict(share));
 	}

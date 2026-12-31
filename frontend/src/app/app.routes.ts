@@ -49,11 +49,6 @@ export const routes: Routes = [
     data: { title: 'titles.files' },
   },
   {
-    path: 'question-types',
-    loadComponent: () => import('./quizzes/types/types-page').then((m) => m.TypesPage),
-    data: { title: 'titles.questionTypes' },
-  },
-  {
     path: 'account',
     loadComponent: () => import('./account/account-page').then((m) => m.AccountPage),
     data: { title: 'titles.account' },

@@ -49,7 +49,7 @@ class DragTest {
 		JsonNode answer = asks.checkAnswer(design, json("{\"k1\":{\"b2\":\"a3\",\"b1\":\"a3\"}}"), errors);
 		assertThat(errors).isEmpty();
 
-		assertThat(asks.judge(design, List.of(new Answer(answer, Duration.ZERO, 0, null))))
+		assertThat(asks.judge(design, List.of(new Answer(answer, Duration.ZERO, 0))))
 				.containsExactly(new Verdict(1 / 3.0, new Tally(1, 1, 1, 1)));
 		assertThat(asks.counts(design, List.of(answer)))
 				.isEqualTo(Map.of("k1", Map.of("b2", 1, "b1", 0, "b3", 0)));

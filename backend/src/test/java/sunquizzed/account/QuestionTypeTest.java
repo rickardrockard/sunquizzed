@@ -54,16 +54,19 @@ class QuestionTypeTest extends AccountTest {
 
 	private static final int MAX_TYPES = 50;
 
-	private static final String PICK_ONE = "5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25";
+	private static final String PICK_ONE = "d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62";
 
+	/** Two pictures to choose between two fixed texts. */
 	private static final String FIXED = """
-			{"name":"%s","content":[{"block":"text"},{"block":"media"},{"block":"media"}],
-			 "input":{"block":"choice","multiple":false,
-			  "options":[{"id":"a","text":"Left"},{"id":"b","text":"Right"}]}}""";
+			{"name":"%s","design":{"rows":[[{"id":"a1","blocks":[{"id":"q","block":"text"}]}],
+			  [{"id":"a2","blocks":[{"id":"p1","block":"media"},{"id":"p2","block":"media"}]}],
+			  [{"id":"a3","blocks":[{"id":"a","block":"text","text":"Left"},{"id":"b","block":"text","text":"Right"}]}]],
+			 "asks":[{"id":"k1","do":"click","blocks":["a","b"],"pick":"one"}]}}""";
 
 	private static final String PLAIN = """
-			{"name":"%s","content":[{"block":"text"}],"input":{"block":"choice","multiple":true,
-			  "options":[{"id":"a","text":"Yes"},{"id":"b","text":"No"}]}}""";
+			{"name":"%s","design":{"rows":[[{"id":"a1","blocks":[{"id":"q","block":"text"}]}],
+			  [{"id":"a2","blocks":[{"id":"a","block":"text","text":"Yes"},{"id":"b","block":"text","text":"No"}]}]],
+			 "asks":[{"id":"k1","do":"click","blocks":["a","b"],"pick":"many"}]}}""";
 
 	@Autowired
 	private DataSource database;
@@ -152,7 +155,7 @@ class QuestionTypeTest extends AccountTest {
 
 		assertThat(made.path("own").asBoolean()).isTrue();
 		assertThat(made.path("hidden").asBoolean()).isFalse();
-		assertThat(made.path("scoring").path("block").asString()).isEqualTo("choice-match");
+		assertThat(made.at("/design/asks/0/do").asString()).isEqualTo("click");
 		assertThat(types(anna)).hasSize(builtIn + 1).last().isEqualTo(made);
 		var seen = type(bo, made.path("id").asString());
 		assertThat(seen.path("name").asString()).isEqualTo("Yes or no");
@@ -167,17 +170,23 @@ class QuestionTypeTest extends AccountTest {
 		String id = json(make(anna, PLAIN.formatted("Yes or no")), 201).path("id").asString();
 		long count = count();
 
+		// Other ids and another order of the fields, the same layout.
 		var again = json(make(bo, """
-				{"input":{"options":[{"text":"Yes","id":"a"},{"text":"No","id":"b"}],"multiple":true,"block":"choice"},
-				 "content":[{"block":"text"}],"name":"Another name"}"""), 200);
+				{"design":{"asks":[{"pick":"many","blocks":["n","o"],"do":"click","id":"x"}],
+				  "rows":[[{"blocks":[{"block":"text","id":"t"}],"id":"r"}],
+				   [{"id":"s","blocks":[{"text":"Yes","block":"text","id":"n"},{"text":"No","block":"text","id":"o"}]}]]},
+				 "name":"Another name"}"""), 200);
 
 		assertThat(again.path("id").asString()).isEqualTo(id);
 		assertThat(again.path("name").asString()).isEqualTo("Yes or no");
 		assertThat(again.path("own").asBoolean()).isFalse();
 		var builtIn = json(make(bo, """
-				{"name":"Mine","content":[{"block":"text"}],"input":{"block":"choice","multiple":false}}"""), 200);
+				{"name":"Mine","design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],
+				  [{"id":"a2","blocks":[{"id":"b2","block":"text"},{"id":"b3","block":"text"},{"id":"b4","block":"text"},
+				    {"id":"b5","block":"text"}]}]],
+				 "asks":[{"id":"k1","do":"click","blocks":["b2","b3","b4","b5"],"pick":"one"}]}}"""), 200);
 		assertThat(builtIn.path("id").asString()).isEqualTo(PICK_ONE);
-		assertThat(builtIn.path("name").asString()).isEqualTo("Pick one");
+		assertThat(builtIn.path("name").asString()).isEqualTo("Pick the right answer");
 		assertThat(count()).isEqualTo(count);
 	}
 
@@ -185,14 +194,19 @@ class QuestionTypeTest extends AccountTest {
 	void twoHostsWhoMakeTheSameTypeAtOnceGetOne() throws Exception {
 		var anna = loggedIn("anna");
 		var bo = loggedIn("bo");
+		// The layout and its key as the server stores them.
+		String id = json(make(anna, PLAIN.formatted("First")), 201).path("id").asString();
+		var stored = jdbc.sql("SELECT design::text AS design, design_key FROM question_type WHERE id = ?::uuid")
+				.param(id)
+				.query((row, number) -> List.of(row.getString("design"), row.getString("design_key")))
+				.single();
+		jdbc.sql("DELETE FROM question_type WHERE id = ?::uuid").param(id).update();
 		long count = count();
 
 		// Another transaction is making the type, and then gives up: both requests wait for it.
 		var answers = atOnce("""
-				INSERT INTO question_type (id, name, blocks, format, created_at)
-				VALUES (gen_random_uuid(), 'x', '{"content":[{"block":"text"}],
-				 "input":{"block":"choice","multiple":true,"options":[{"id":"a","text":"Yes"},{"id":"b","text":"No"}]},
-				 "scoring":{"block":"choice-match"}}', 1, now())""",
+				INSERT INTO question_type (id, name, format, created_at, design, design_key)
+				VALUES (gen_random_uuid(), 'x', 2, now(), '%s', '%s')""".formatted(stored.get(0), stored.get(1)),
 				() -> make(anna, PLAIN.formatted("Anna's")), () -> make(bo, PLAIN.formatted("Bo's")));
 
 		assertThat(answers).extracting(HttpResponse::statusCode).containsExactlyInAnyOrder(201, 200);
@@ -336,7 +350,7 @@ class QuestionTypeTest extends AccountTest {
 		String id = json(make(anna, PLAIN.formatted("n".repeat(60))), 201).path("id").asString();
 		long count = count();
 
-		assertFaults(make(anna, "{}"), "/name required", "/content required", "/input required");
+		assertFaults(make(anna, "{}"), "/name required", "/design required");
 		assertFaults(make(anna, PLAIN.formatted("n".repeat(61))), "/name too_long");
 		assertFaults(make(anna, PLAIN.formatted("  ")), "/name required");
 		assertFaults(change(anna, id, "{}"), "/name required");
@@ -347,6 +361,10 @@ class QuestionTypeTest extends AccountTest {
 		assertProblem(browser().get("/api/question-types"), 401, "Unauthorized", "login_required");
 		assertThat(count()).isEqualTo(count);
 		assertThat(type(anna, id).path("hidden").asBoolean()).isFalse();
+	}
+
+	private static JsonNode parsed(String text) {
+		return tools.jackson.databind.json.JsonMapper.builder().build().readTree(text);
 	}
 
 	private static void assertFaults(HttpResponse<String> response, String... faults) {
@@ -376,25 +394,21 @@ class QuestionTypeTest extends AccountTest {
 		String right = upload(bo);
 		String quiz = json(bo.change("POST", "/api/quizzes", "{\"title\":\"Pictures\"}"), 201).path("id").asString();
 		String question = """
-				{"id":"%s","typeId":"%s","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":1000,
-				 "content":[{"text":"Older?"},{"file":"%s"},{"file":"%s"}],
-				 "input":{},"scoring":{"correct":["b"]}}""".formatted(UUID.randomUUID(), type, left, right);
+				{"id":"%%s","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":1000,"design":%s}"""
+				.formatted(parsed(FIXED.formatted("x")).path("design").toString()
+						.replace("\"block\":\"text\"}", "\"block\":\"text\",\"text\":\"Older?\"}")
+						.replace("\"id\":\"p1\",", "\"id\":\"p1\",\"file\":\"" + left + "\",")
+						.replace("\"id\":\"p2\",", "\"id\":\"p2\",\"file\":\"" + right + "\",")
+						.replace("\"pick\":\"one\"", "\"pick\":\"one\",\"right\":[\"b\"]"))
+				.formatted(UUID.randomUUID());
 
 		// The files are checked one by one: these are Bo's, not Anna's.
 		String annas = json(anna.change("POST", "/api/quizzes", "{\"title\":\"Other\"}"), 201).path("id").asString();
 		assertFaults(anna.change("POST", "/api/quizzes/" + annas + "/questions?version=1", question),
-				"/content/1/file unknown", "/content/2/file unknown");
+				"/design/rows/1/0/blocks/0/file unknown",
+				"/design/rows/1/0/blocks/1/file unknown");
 
-		var saved = json(bo.change("POST", "/api/quizzes/" + quiz + "/questions?version=1", question), 201)
-				.at("/questions/0");
 		assertThat(change(anna, type, "{\"hidden\":true}").statusCode()).isEqualTo(200);
-		// Hidden, it is no longer to be chosen by others, but a question that has it keeps it.
-		assertFaults(bo.change("POST", "/api/quizzes/" + quiz + "/questions?version=2",
-				question.replaceFirst("\"id\":\"[^\"]+\"", "\"id\":\"" + UUID.randomUUID() + "\"")),
-				"/typeId unknown");
-		assertThat(bo.change("PUT",
-				"/api/quizzes/" + quiz + "/questions/" + saved.path("id").asString() + "?version=2", question)
-				.statusCode()).isEqualTo(200);
 		assertThat(anna.change("DELETE", "/api/account", null).statusCode()).isEqualTo(204);
 		var left1 = type(bo, type);
 		assertThat(left1.path("own").asBoolean()).isFalse();
@@ -406,10 +420,12 @@ class QuestionTypeTest extends AccountTest {
 				.single()).isEqualTo("null");
 		assertProblem(change(bo, type, "{\"hidden\":false}"), 404, "Not Found", "question_type_not_found");
 
-		assertThat(saved.at("/content/1/file").asString()).isEqualTo(left);
-		assertThat(saved.at("/content/1/width").asInt()).isEqualTo(40);
-		assertThat(saved.at("/content/2/file").asString()).isEqualTo(right);
-		assertThat(saved.at("/content/2/height").asInt()).isEqualTo(30);
+		var saved = json(bo.change("POST", "/api/quizzes/" + quiz + "/questions?version=1", question), 201)
+				.at("/questions/0");
+		assertThat(saved.at("/design/rows/1/0/blocks/0/file").asString()).isEqualTo(left);
+		assertThat(saved.at("/design/rows/1/0/blocks/0/width").asInt()).isEqualTo(40);
+		assertThat(saved.at("/design/rows/1/0/blocks/1/file").asString()).isEqualTo(right);
+		assertThat(saved.at("/design/rows/1/0/blocks/1/height").asInt()).isEqualTo(30);
 		for (String file : List.of(left, right)) {
 			assertProblem(bo.change("DELETE", "/api/media/" + file, null), 409, "Conflict", "media_in_use");
 		}
@@ -420,9 +436,9 @@ class QuestionTypeTest extends AccountTest {
 		game.advance("LOBBY", 0);
 		try (var live = LiveClient.subscribed(port(), token)) {
 			var shown = live.state().path("question");
-			assertThat(shown.at("/content/1/file").asString()).isEqualTo(left);
-			assertThat(shown.at("/content/2/file").asString()).isEqualTo(right);
-			assertThat(shown.at("/input/options/1/text").asString()).isEqualTo("Right");
+			assertThat(shown.at("/design/rows/1/0/blocks/0/file").asString()).isEqualTo(left);
+			assertThat(shown.at("/design/rows/1/0/blocks/1/file").asString()).isEqualTo(right);
+			assertThat(shown.at("/design/rows/2/0/blocks/1/text").asString()).isEqualTo("Right");
 		}
 		pass(Duration.ofSeconds(1));
 		Player.answer(cleo, game, token, 1, "b");
@@ -430,9 +446,9 @@ class QuestionTypeTest extends AccountTest {
 
 		var played = awaitPlayed(cleo);
 		var detail = json(cleo.get("/api/results/played/" + played.path("gameId").asString()), 200);
-		assertThat(detail.at("/questions/0/input/options/1/text").asString()).isEqualTo("Right");
-		assertThat(detail.at("/questions/0/content/1/file").asString()).isEqualTo(left);
-		assertThat(detail.at("/questions/0/content/2/file").asString()).isEqualTo(right);
+		assertThat(detail.at("/questions/0/design/rows/2/0/blocks/1/text").asString()).isEqualTo("Right");
+		assertThat(detail.at("/questions/0/design/rows/1/0/blocks/0/file").asString()).isEqualTo(left);
+		assertThat(detail.at("/questions/0/design/rows/1/0/blocks/1/file").asString()).isEqualTo(right);
 		assertThat(played.path("points").asInt()).isPositive();
 	}
 

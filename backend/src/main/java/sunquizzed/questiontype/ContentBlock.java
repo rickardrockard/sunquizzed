@@ -10,23 +10,8 @@ import tools.jackson.databind.node.ObjectNode;
 /** A block that a question shows. */
 interface ContentBlock {
 
-	/** The {@code block} name in a type. */
+	/** The {@code block} name in a design. */
 	String name();
-
-	/**
-	 * @param value null if the client sent none
-	 * @param pointer where the value is in the request
-	 */
-	BlockValue read(JsonNode value, String pointer, ValueReader reader);
-
-	/**
-	 * The uploaded file that a value names, or null. Who may use it is not for a block to say.
-	 *
-	 * @param value as the client sent it, of the right JSON types
-	 */
-	default String file(JsonNode value) {
-		return null;
-	}
 
 	/** The fields of such a block in a design, besides {@code id} and {@code block}. */
 	Set<String> fields();

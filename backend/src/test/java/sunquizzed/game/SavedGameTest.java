@@ -35,9 +35,7 @@ import sunquizzed.account.Accounts;
 import sunquizzed.error.ApiException;
 import sunquizzed.error.ErrorCode;
 import sunquizzed.game.GameState.Phase;
-import sunquizzed.questiontype.QuestionType;
 import sunquizzed.questiontype.QuestionTypes;
-import sunquizzed.questiontype.QuestionValues;
 import sunquizzed.questiontype.Timing;
 import sunquizzed.quiz.QuizCopy;
 import sunquizzed.result.FinishedGame;
@@ -126,7 +124,7 @@ class SavedGameTest extends PostgresTest {
 
 	/** Questions with a time limit, where a right answer gives 1000 points however fast. */
 	private static QuizCopy quiz() {
-		var question = Games.question(Timing.LIMIT, (int) READING.toSeconds(), "{\"correct\":[\"a\"]}");
+		var question = Games.question(Timing.LIMIT, (int) READING.toSeconds(), "[\"a\"]");
 		return new QuizCopy(UUID.randomUUID(), 1, "Huvudstäder", QuizCopy.Playback.HOST, List.of(question, question));
 	}
 
@@ -164,8 +162,8 @@ class SavedGameTest extends PostgresTest {
 				instance.games.tick();
 			}
 			case QUESTION_OPEN -> {
-				instance.games.answer(table.pin(), table.anna(), number, Games.json("{\"selected\":[\"a\"]}"));
-				instance.games.answer(table.pin(), table.bo(), number, Games.json("{\"selected\":[\"b\"]}"));
+				instance.games.answer(table.pin(), table.anna(), number, Games.json("{\"k1\":[\"a\"]}"));
+				instance.games.answer(table.pin(), table.bo(), number, Games.json("{\"k1\":[\"b\"]}"));
 			}
 			case FINISHED -> throw new IllegalStateException("Already over");
 		}
@@ -183,7 +181,7 @@ class SavedGameTest extends PostgresTest {
 				    {"id":"b3","block":"text","text":"Kanske"}]}]],
 				 "asks":[{"id":"k1","do":"click","blocks":["b1","b2","b3"],"pick":"%s","right":%s}]}"""
 				.formatted(pick, right));
-		var question = new QuizCopy.Question(null, Timing.LIMIT, 20, (int) READING.toSeconds(), 1000, null, design);
+		var question = new QuizCopy.Question(Timing.LIMIT, 20, (int) READING.toSeconds(), 1000, design);
 		var results = new Kept();
 		var first = new Instance(results);
 		Game game = first.games.create(new QuizCopy(UUID.randomUUID(), 1, "Designed", QuizCopy.Playback.HOST,
@@ -234,7 +232,7 @@ class SavedGameTest extends PostgresTest {
 				  "marks":[{"area":"SE"},{"lat":59.33,"lon":18.07,"name":"Stockholm"}]}]}]],
 				 "asks":[{"id":"k1","do":"pin","blocks":["m"],
 				  "right":{"lat":42.7,"lon":23.32,"name":"Sofia","full":50,"none":1000}}]}""");
-		var question = new QuizCopy.Question(null, Timing.LIMIT, 20, 0, 1000, null, design);
+		var question = new QuizCopy.Question(Timing.LIMIT, 20, 0, 1000, design);
 		var results = new Kept();
 		var first = new Instance(results);
 		Game game = first.games.create(new QuizCopy(UUID.randomUUID(), 1, "Mapped", QuizCopy.Playback.HOST,
@@ -263,7 +261,7 @@ class SavedGameTest extends PostgresTest {
 	@Test
 	void partsMinusAndTheResultAreSavedAndReachTheHistory() {
 		var design = Games.json(PartsGameTest.DESIGN);
-		var question = new QuizCopy.Question(null, Timing.LIMIT, 600, 0, 100, null, design);
+		var question = new QuizCopy.Question(Timing.LIMIT, 600, 0, 100, design);
 		var results = new Kept();
 		var first = new Instance(results);
 		Game game = first.games.create(new QuizCopy(UUID.randomUUID(), 1, "Parts", QuizCopy.Playback.HOST,
@@ -298,7 +296,7 @@ class SavedGameTest extends PostgresTest {
 				  {"id":"f","block":"field"}]}]],
 				 "stepPoints":[60],
 				 "asks":[{"id":"k1","do":"type","blocks":["f"],"right":{"texts":["Oslo"]}}]}""");
-		var question = new QuizCopy.Question(null, Timing.LIMIT, 10, 0, 100, null, design);
+		var question = new QuizCopy.Question(Timing.LIMIT, 10, 0, 100, design);
 		var results = new Kept();
 		var first = new Instance(results);
 		Game game = first.games.create(new QuizCopy(UUID.randomUUID(), 1, "Clues", QuizCopy.Playback.HOST,
@@ -369,7 +367,7 @@ class SavedGameTest extends PostgresTest {
 			step(first, table);
 		}
 		if (step.at == Phase.QUESTION_OPEN) {
-			first.games.answer(table.pin(), table.anna(), step.question, Games.json("{\"selected\":[\"a\"]}"));
+			first.games.answer(table.pin(), table.anna(), step.question, Games.json("{\"k1\":[\"a\"]}"));
 		}
 		long revision = first.game(table.pin()).revision;
 		first.saver.save();
@@ -431,8 +429,8 @@ class SavedGameTest extends PostgresTest {
 		assertThat(view(after, after.host)).isEqualTo(view(before, before.host));
 	}
 
-	private String view(Game game, Participant participant) {
-		return json.valueToTree(new GameViews(game, types, clock.instant()).of(participant)).toString();
+	private tools.jackson.databind.JsonNode view(Game game, Participant participant) {
+		return json.valueToTree(new GameViews(game, types, clock.instant()).of(participant));
 	}
 
 	@Test
@@ -474,12 +472,7 @@ class SavedGameTest extends PostgresTest {
 	/** An open question is asked again, and the rulings on the one before still count. */
 	@Test
 	void theHostsRulingsSurvive() {
-		var type = new QuestionType(UUID.randomUUID(), "Free text",
-				List.of(Games.json("{\"block\":\"text\"}")), Games.json("{\"block\":\"free-text\"}"),
-				Games.json("{\"block\":\"text-match\"}"));
-		var question = new QuizCopy.Question(type, Timing.LIMIT, 20, 0, 1000,
-				new QuestionValues(List.of(Games.json("{\"text\":\"Capital?\"}")), Games.json("{}"),
-						Games.json("{\"accepted\":[\"Oslo\"]}")));
+		var question = Games.typed(Timing.LIMIT);
 		var first = new Instance(new Kept());
 		Game game = first.games.create(new QuizCopy(UUID.randomUUID(), 1, "t", QuizCopy.Playback.HOST,
 				List.of(question, question)));
@@ -487,36 +480,31 @@ class SavedGameTest extends PostgresTest {
 		String anna = first.games.join(game.pin, UUID.randomUUID(), "Anna", "a");
 		String bo = first.games.join(game.pin, UUID.randomUUID(), "Bo", "a");
 		first.games.advance(game.pin, host, Phase.LOBBY, 0);
-		first.games.answer(game.pin, anna, 1, Games.json("{\"text\":\"Christiania\"}"));
-		first.games.answer(game.pin, bo, 1, Games.json("{\"text\":\"Bergen\"}"));
-		first.games.rule(game.pin, host, 1, List.of(new GameService.Ruling("christiania", true),
-				new GameService.Ruling("bergen", false)));
+		first.games.answer(game.pin, anna, 1, Games.json("{\"k1\":\"Christiania\"}"));
+		first.games.answer(game.pin, bo, 1, Games.json("{\"k1\":\"Bergen\"}"));
+		first.games.rule(game.pin, host, 1, List.of(new GameService.Ruling("k1", "christiania", true),
+				new GameService.Ruling("k1", "bergen", false)));
 		first.games.advance(game.pin, host, Phase.QUESTION_CLOSED, 1);
 		first.games.advance(game.pin, host, Phase.LEADERBOARD, 1);
-		first.games.answer(game.pin, anna, 2, Games.json("{\"text\":\"Oslo\"}"));
+		first.games.answer(game.pin, anna, 2, Games.json("{\"k1\":\"Oslo\"}"));
 		first.saver.save();
 
 		var second = first.restarted(new Kept());
 		Game back = second.game(game.pin);
-		assertThat(back.distinctAnswers).containsOnlyKeys("christiania", "bergen");
+		assertThat(back.distinctAnswers).containsOnlyKeys("k1:christiania", "k1:bergen");
 		// A changed ruling leaves the others.
-		second.games.rule(game.pin, host, 1, List.of(new GameService.Ruling("bergen", true)));
+		second.games.rule(game.pin, host, 1, List.of(new GameService.Ruling("k1", "bergen", true)));
 		assertThat(back.players.values()).extracting(player -> player.points).containsExactly(1000, 1000);
 		second.games.advance(game.pin, host, Phase.LEADERBOARD, 1);
-		second.games.answer(game.pin, anna, 2, Games.json("{\"text\":\"Bergen\"}"));
-		second.games.answer(game.pin, bo, 2, Games.json("{\"text\":\"Oslo\"}"));
+		second.games.answer(game.pin, anna, 2, Games.json("{\"k1\":\"Bergen\"}"));
+		second.games.answer(game.pin, bo, 2, Games.json("{\"k1\":\"Oslo\"}"));
 		assertThat(back.players.values()).extracting(player -> player.points).containsExactly(1000, 2000);
 	}
 
 	/** A player whose account was deleted keeps the points, also if the host rules again. */
 	@Test
 	void whatAPlayerWasGivenStaysWhenTheAccountIsGone() {
-		var type = new QuestionType(UUID.randomUUID(), "Free text",
-				List.of(Games.json("{\"block\":\"text\"}")), Games.json("{\"block\":\"free-text\"}"),
-				Games.json("{\"block\":\"text-match\"}"));
-		var question = new QuizCopy.Question(type, Timing.LIMIT, 20, 0, 1000,
-				new QuestionValues(List.of(Games.json("{\"text\":\"Capital?\"}")), Games.json("{}"),
-						Games.json("{\"accepted\":[\"Oslo\"]}")));
+		var question = Games.typed(Timing.LIMIT);
 		var first = new Instance(new Kept());
 		Game game = first.games.create(
 				new QuizCopy(UUID.randomUUID(), 1, "t", QuizCopy.Playback.HOST, List.of(question, question)));
@@ -526,9 +514,9 @@ class SavedGameTest extends PostgresTest {
 		Player waiting = first.games.join(game.pin, UUID.randomUUID(), "Waits", "a", gone = account());
 		String bo = first.games.join(game.pin, UUID.randomUUID(), "Bo", "a");
 		first.games.advance(game.pin, host, Phase.LOBBY, 0);
-		first.games.answer(game.pin, anna.token, 1, Games.json("{\"text\":\"Oslo\"}"));
-		first.games.answer(game.pin, waiting.token, 1, Games.json("{\"text\":\"Olso\"}"));
-		first.games.answer(game.pin, bo, 1, Games.json("{\"text\":\"Bergen\"}"));
+		first.games.answer(game.pin, anna.token, 1, Games.json("{\"k1\":\"Oslo\"}"));
+		first.games.answer(game.pin, waiting.token, 1, Games.json("{\"k1\":\"Olso\"}"));
+		first.games.answer(game.pin, bo, 1, Games.json("{\"k1\":\"Bergen\"}"));
 		jdbc.sql("DELETE FROM account WHERE id IN (?, ?)").params(anna.accountId, gone).update();
 		first.saver.save();
 
@@ -536,7 +524,7 @@ class SavedGameTest extends PostgresTest {
 		assertThat(row).doesNotContain(anna.accountId.toString(), gone.toString(), "Anna", "Waits", "Oslo", "Olso",
 				"olso");
 		var second = first.restarted(new Kept());
-		second.games.rule(game.pin, host, 1, List.of(new GameService.Ruling("bergen", true)));
+		second.games.rule(game.pin, host, 1, List.of(new GameService.Ruling("k1", "bergen", true)));
 		Game back = second.game(game.pin);
 		assertThat(back.players.values()).extracting(player -> player.points).containsExactly(1000, 0, 1000);
 		assertThat(back.players.values()).extracting(player -> player.nickname)
@@ -757,7 +745,7 @@ class SavedGameTest extends PostgresTest {
 			clock.advance(READING);
 			instance.games.tick();
 			threads.invokeAll(tokens.stream().<java.util.concurrent.Callable<Void>>map(token -> () -> {
-				instance.games.answer(game.pin, token, 1, Games.json("{\"selected\":[\"a\"]}"));
+				instance.games.answer(game.pin, token, 1, Games.json("{\"k1\":[\"a\"]}"));
 				return null;
 			}).toList()).forEach(java.util.concurrent.Future::resultNow);
 		}

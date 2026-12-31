@@ -59,10 +59,12 @@ class AdminUsersTest extends AdminTest {
 				.path("id")
 				.asString();
 		Quizzes.json(browser.change("POST", "/api/quizzes/" + quiz + "/questions?version=1", """
-				{"id":"%s","typeId":"9d4b2e07-6c1a-43f8-a5e2-8b7c0d1f6a35","timeLimitSeconds":20,"readingTimeSeconds":0,
-				 "maxPoints":1000,"content":[{"text":"?"},{"file":"%s"}],
-				 "input":{"options":[{"id":"a","text":"A"},{"id":"b","text":"B"}]},
-				 "scoring":{"correct":["a"]}}""".formatted(UUID.randomUUID(), file)), 201);
+				{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":0,
+				 "maxPoints":1000,"design":{"rows":[[{"id":"x1","blocks":[{"id":"q","block":"text","text":"?"}]}],
+				  [{"id":"m1","blocks":[{"id":"p1","block":"media","file":"%s"}]}],
+				  [{"id":"x2","blocks":[{"id":"a","block":"text","text":"A"},
+				    {"id":"b","block":"text","text":"B"}]}]],
+				  "asks":[{"id":"k1","do":"click","blocks":["a","b"],"pick":"one","right":["a"]}]}}""".formatted(UUID.randomUUID(), file)), 201);
 		return quiz;
 	}
 
@@ -284,8 +286,10 @@ class AdminUsersTest extends AdminTest {
 		var anna = browser();
 		var user = anna.logIn("maker10");
 		var made = Quizzes.json(anna.change("POST", "/api/question-types", """
-				{"name":"Capital","content":[{"block":"text"},{"block":"media"},{"block":"media"}],
-				 "input":{"block":"choice","multiple":true}}"""), 201);
+				{"name":"Capital","design":{"rows":[[{"id":"a1","blocks":[{"id":"q","block":"text"},
+				   {"id":"p1","block":"media"},{"id":"p2","block":"media"}]}],
+				  [{"id":"a2","blocks":[{"id":"a","block":"text"},{"id":"b","block":"text"}]}]],
+				 "asks":[{"id":"k1","do":"click","blocks":["a","b"],"pick":"many"}]}}"""), 201);
 		String id = made.path("id").asString();
 		var admin = administrator();
 
@@ -312,7 +316,7 @@ class AdminUsersTest extends AdminTest {
 	/** Its name is translated by the app, and making an equal type only shows it again. */
 	@Test
 	void aBuiltInTypeIsHiddenButNeverRenamed() {
-		String pickOne = "5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25";
+		String pickOne = "d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62";
 		var admin = administrator();
 		var anna = browser();
 		anna.logIn("maker11");
@@ -324,10 +328,13 @@ class AdminUsersTest extends AdminTest {
 					.path("hidden").asBoolean()).isTrue();
 
 			var again = Quizzes.json(anna.change("POST", "/api/question-types", """
-					{"name":"Mine","content":[{"block":"text"}],"input":{"block":"choice","multiple":false}}"""), 200);
+					{"name":"Mine","design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],
+					  [{"id":"a2","blocks":[{"id":"b2","block":"text"},{"id":"b3","block":"text"},
+					    {"id":"b4","block":"text"},{"id":"b5","block":"text"}]}]],
+					 "asks":[{"id":"k1","do":"click","blocks":["b2","b3","b4","b5"],"pick":"one"}]}}"""), 200);
 
 			assertThat(again.path("id").asString()).isEqualTo(pickOne);
-			assertThat(again.path("name").asString()).isEqualTo("Pick one");
+			assertThat(again.path("name").asString()).isEqualTo("Pick the right answer");
 			assertThat(again.path("own").asBoolean()).isFalse();
 			assertThat(again.path("hidden").asBoolean()).isFalse();
 		}

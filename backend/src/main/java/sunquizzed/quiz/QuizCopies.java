@@ -2,7 +2,6 @@ package sunquizzed.quiz;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 
@@ -12,9 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import sunquizzed.error.ApiException;
 import sunquizzed.error.ErrorCode;
-import sunquizzed.questiontype.QuestionType;
 import sunquizzed.questiontype.QuestionTypes;
-import sunquizzed.questiontype.QuestionValues;
 import sunquizzed.questiontype.Timing;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -45,8 +42,8 @@ public class QuizCopies {
 		var quiz = ready.get(readyId, language, smallIslands);
 		var questions = quiz.questions()
 				.stream()
-				.map(question -> new QuizCopy.Question(null, quiz.timing(), question.timeLimitSeconds(),
-						question.readingTimeSeconds(), question.maxPoints(), null,
+				.map(question -> new QuizCopy.Question(quiz.timing(), question.timeLimitSeconds(),
+						question.readingTimeSeconds(), question.maxPoints(),
 						types.asks().expanded(question.design())))
 				.toList();
 		UUID id = UUID.nameUUIDFromBytes(("ready:" + readyId + ":" + language).getBytes(StandardCharsets.UTF_8));
@@ -74,32 +71,20 @@ public class QuizCopies {
 		if (quiz.questions().isEmpty()) {
 			throw new ApiException(ErrorCode.QUIZ_NOT_PLAYABLE);
 		}
-		var known = new HashMap<UUID, QuestionType>();
 		var questions = new ArrayList<QuizCopy.Question>();
 		for (Question question : quiz.questions()) {
 			Timing timing = question.timing() == null ? quiz.timing() : question.timing();
-			if (question.design() != null) {
-				// Checked again, as a newer version may have stored what this one does not know.
-				if (types.asks().check(question.design(), new ArrayList<>()) == null) {
-					throw new ApiException(ErrorCode.QUIZ_NOT_PLAYABLE);
-				}
-				// With several parts, or with clues, speed gives nothing (ADR 0029).
-				if (timing == Timing.SPEED && (types.asks().parts(question.design()) > 1
-						|| types.asks().steps(question.design()) > 1)) {
-					timing = Timing.LIMIT;
-				}
-				questions.add(new QuizCopy.Question(null, timing, question.timeLimitSeconds(),
-						question.readingTimeSeconds(), question.maxPoints(), null,
-						types.asks().expanded(question.design())));
-				continue;
-			}
-			QuestionType type = known.computeIfAbsent(question.typeId(), id -> types.findUsable(id).orElse(null));
-			if (type == null) {
+			// Checked again, as a newer version may have stored what this one does not know.
+			if (types.asks().check(question.design(), new ArrayList<>()) == null) {
 				throw new ApiException(ErrorCode.QUIZ_NOT_PLAYABLE);
 			}
-			questions.add(new QuizCopy.Question(type, timing, question.timeLimitSeconds(),
-					question.readingTimeSeconds(), question.maxPoints(),
-					new QuestionValues(question.content(), question.input(), question.scoring())));
+			// With several parts, or with clues, speed gives nothing (ADR 0029).
+			if (timing == Timing.SPEED
+					&& (types.asks().parts(question.design()) > 1 || types.asks().steps(question.design()) > 1)) {
+				timing = Timing.LIMIT;
+			}
+			questions.add(new QuizCopy.Question(timing, question.timeLimitSeconds(), question.readingTimeSeconds(),
+					question.maxPoints(), types.asks().expanded(question.design())));
 		}
 		return new QuizCopy(quiz.id(), quiz.version(), quiz.title(), quiz.playback(), questions);
 	}

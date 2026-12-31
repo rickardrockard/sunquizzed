@@ -39,7 +39,7 @@ class CluesGameTest {
 	private Game game;
 
 	private Player started(Timing timing, String design, String... others) {
-		var question = new QuizCopy.Question(null, timing, 10, 0, 1000, null, Games.json(design));
+		var question = new QuizCopy.Question(timing, 10, 0, 1000, Games.json(design));
 		game = games.create(new QuizCopy(UUID.randomUUID(), 1, "Clues", QuizCopy.Playback.HOST, List.of(question)));
 		// Connected, so that they are waited for however long it takes.
 		games.connect("host", game.host.token);
@@ -135,7 +135,7 @@ class CluesGameTest {
 
 	@Test
 	void aTrialHasTheSameStepsAndTellsAsLittle() {
-		var question = new QuizCopy.Question(null, Timing.LIMIT, 10, 0, 1000, null, Games.json(DESIGN));
+		var question = new QuizCopy.Question(Timing.LIMIT, 10, 0, 1000, Games.json(DESIGN));
 		var trial = games.createTrial(new QuizCopy(UUID.randomUUID(), 1, "Clues", QuizCopy.Playback.HOST,
 				List.of(question)), UUID.randomUUID(), "Anna");
 		game = trial.game();

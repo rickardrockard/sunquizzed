@@ -9,7 +9,7 @@ import { REQUEST_TIMEOUT } from '../api/problem';
 import { GameState } from '../game/game-state';
 import { close, open, page, press, render, request } from '../testing/harness';
 import { accept, send, useFakeSockets } from '../testing/live-server';
-import { question, trueOrFalse } from '../testing/questions';
+import { question } from '../testing/questions';
 import { preferredLanguage } from './languages';
 import { FIRST_WAIT, provideTranslations } from './provide-translations';
 
@@ -39,6 +39,9 @@ async function playing(next: Partial<GameState> = {}): Promise<void> {
     ...next,
   });
 }
+
+/** The words of the question, as its design shows them. */
+const asked = () => page.querySelector('.d-words')?.textContent?.trim();
 
 describe('The first language', () => {
   beforeEach(() => localStorage.clear());
@@ -203,7 +206,7 @@ describe('The language of a page', () => {
 
   it('changes during a question without losing what was picked', async () => {
     await playing();
-    const options = () => [...page.querySelectorAll<HTMLButtonElement>('button.answer')];
+    const options = () => [...page.querySelectorAll<HTMLButtonElement>('.d-press')];
     // Options that have just appeared take no press.
     await new Promise((resolve) => setTimeout(resolve, GLANCE + 50));
     options()[0].click();
@@ -214,22 +217,12 @@ describe('The language of a page', () => {
 
     expect(page.textContent).toContain(sv.answer.selectAll);
     // Quiz content is as the host wrote it.
-    expect(heading()).toBe('Capitals?');
+    expect(asked()).toBe('Capitals?');
     expect(options()[0].textContent).toContain('Oslo');
     expect(options()[0].getAttribute('aria-pressed')).toBe('true');
     expect(page.querySelector('.bar button')!.textContent!.trim()).toBe(sv.answer.sendOne);
     // And numbers as Swedish writes them, with a space.
     expect(page.textContent).toMatch(/3\s010 poäng/);
-  });
-
-  it('translates the options True and False', async () => {
-    browserSpeaks('sv');
-    await playing({ question: trueOrFalse });
-    await fetched();
-
-    const texts = sv.questionType['aa69e2f4-b35f-41c8-ab8b-4b4d17367812'].options;
-    expect(page.textContent).toContain(texts.true);
-    expect(page.textContent).toContain(texts.false);
   });
 
   it.each([

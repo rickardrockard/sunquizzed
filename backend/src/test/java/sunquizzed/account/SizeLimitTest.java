@@ -63,7 +63,7 @@ class SizeLimitTest extends AccountTest {
 
 	private long storedSize(String quiz) {
 		return jdbc.sql("""
-				SELECT coalesce(sum(octet_length(coalesce(design, block_values)::text)), 0) FROM question
+				SELECT coalesce(sum(octet_length(design::text)), 0) FROM question
 				WHERE quiz_id = ?::uuid""").param(quiz).query(Long.class).single();
 	}
 
@@ -131,7 +131,7 @@ class SizeLimitTest extends AccountTest {
 		}
 		// Far over the limit of a quiz, and of a question.
 		jdbc.sql("""
-				UPDATE question SET block_values = jsonb_set(block_values, '{content,0,text}', to_jsonb(repeat('x', ?)))
+				UPDATE question SET design = jsonb_set(design, '{rows,0,0,blocks,0,text}', to_jsonb(repeat('x', ?)))
 				WHERE quiz_id = ?::uuid""").params(QUIZ, quiz).update();
 
 		assertThat(json(anna.get("/api/quizzes/" + quiz), 200).path("questions")).hasSize(2);

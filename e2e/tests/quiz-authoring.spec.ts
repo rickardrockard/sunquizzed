@@ -1,10 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from '../host';
-
-const MULTIPLE_CHOICE = '0d7835a3-52f2-4291-9a76-09498e903d3f';
-const TRUE_OR_FALSE = 'aa69e2f4-b35f-41c8-ab8b-4b4d17367812';
-const PICK_ONE = '5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25';
+import { choice } from '../questions';
 
 /** Names this run's quiz, so that tests running at the same time do not meet. */
 let title: string;
@@ -38,11 +35,6 @@ function question(page: Page, number: number): Locator {
   return page.getByRole('listitem').filter({ has: about });
 }
 
-async function save(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Save question' }).click();
-  await expect(page.getByRole('status')).toHaveText('The question is saved.');
-}
-
 test('a host creates, edits, reorders and deletes a quiz', async ({ page, request }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Your quizzes' }).click();
@@ -50,52 +42,35 @@ test('a host creates, edits, reorders and deletes a quiz', async ({ page, reques
   await page.getByRole('button', { name: 'Create quiz' }).click();
   await page.getByRole('link', { name: title, exact: true }).click();
 
-  const text = page.getByLabel('Question', { exact: true });
-  const answer = (number: number) => page.getByLabel(`Answer ${number}`, { exact: true });
-  const correct = (number: number) => page.getByLabel(`Answer ${number} is correct`);
+  const sentence = page.getByRole('textbox', { name: 'Write your question or a text' });
+  const saveAndBack = async () => {
+    await page.getByRole('button', { name: 'Save question' }).click();
+    await page.getByRole('dialog').getByRole('link', { name: 'Back to the quiz' }).click();
+  };
 
-  // Choices without media are made in the studio now (studio.spec.ts). Those made before are
-  // edited where they were, so three are put in the quiz as they were stored.
-  await test.step('have three questions of the old kind', async () => {
-    const choices = (...texts: string[]) => ({
-      options: texts.map((text, i) => ({ id: 'abc'[i], text })),
-    });
-    const questions = [
-      {
-        typeId: MULTIPLE_CHOICE,
-        content: [{ text: 'Vilka städer ligger i Sverige?' }],
-        input: choices('Göteborg', 'Oslo', 'Åre'),
-        scoring: { correct: ['a'] },
-      },
-      {
-        typeId: TRUE_OR_FALSE,
-        content: [{ text: 'Östersjön är ett hav.' }],
-        input: {},
-        scoring: { correct: ['true'] },
-      },
-      {
-        typeId: PICK_ONE,
-        content: [{ text: 'Vad heter Sveriges huvudstad?' }],
-        input: choices('Stockholm', 'Uppsala'),
-        scoring: { correct: ['a'] },
-      },
+  // Questions are made in the studio (studio.spec.ts), so three are put in as they are stored.
+  await test.step('have three questions', async () => {
+    const designs = [
+      choice('Vilka städer ligger i Sverige?', ['Göteborg', 'Oslo', 'Åre'], ['a', 'c']),
+      choice('Östersjön är ett hav.', ['Sant', 'Falskt']),
+      choice('Vad heter Sveriges huvudstad?', ['Stockholm', 'Uppsala']),
     ];
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     const id = page.url().split('/').pop()!;
-    for (const [i, stored] of questions.entries()) {
+    for (const [i, design] of designs.entries()) {
       const added = await request.post(`/api/quizzes/${id}/questions?version=${i + 1}`, {
         data: {
           id: randomUUID(),
           timeLimitSeconds: 20,
           readingTimeSeconds: 3,
           maxPoints: 1000,
-          ...stored,
+          design,
         },
       });
       expect(added.status()).toBe(201);
     }
     await page.reload();
-    await expect(question(page, 3)).toContainText('Pick one · 20 seconds · 1,000 points');
+    await expect(question(page, 3)).toContainText('20 seconds · 1,000 points');
     await expect(question(page, 3).getByRole('listitem')).toHaveText([
       'AStockholm Correct',
       'BUppsala',
@@ -104,19 +79,16 @@ test('a host creates, edits, reorders and deletes a quiz', async ({ page, reques
 
   await test.step('edit two questions', async () => {
     await page.getByRole('button', { name: 'Edit question 1' }).click();
-    await text.fill('Vilka <b>städer</b> ligger i Sverige? Välj alla.');
-    await answer(2).fill('Örebro');
-    await correct(1).check();
-    await correct(2).check();
+    await sentence.fill('Vilka <b>städer</b> ligger i Sverige? Välj alla.');
+    await page.getByText('Time and points').click();
     await page.getByLabel('Time limit in seconds').fill('45');
     await page.getByLabel('Delay in seconds').fill('10');
     await page.getByLabel('Points', { exact: true }).fill('1500');
-    await save(page);
+    await saveAndBack();
 
     await page.getByRole('button', { name: 'Edit question 2' }).click();
-    await text.fill('Vänern är ett hav.');
-    await page.getByLabel('False', { exact: true }).check();
-    await save(page);
+    await sentence.fill('Vänern är ett hav.');
+    await saveAndBack();
   });
 
   await test.step('move the second question first', async () => {
@@ -143,25 +115,24 @@ test('a host creates, edits, reorders and deletes a quiz', async ({ page, reques
 
     const first = question(page, 1);
     await expect(first.getByText('Vänern är ett hav.', { exact: true })).toBeVisible();
-    await expect(first).toContainText('True or false · 20 seconds · 1,000 points');
-    await expect(first.getByRole('listitem')).toHaveText(['ATrue', 'BFalse Correct']);
+    await expect(first).toContainText('20 seconds · 1,000 points');
+    await expect(first.getByRole('listitem')).toHaveText(['ASant Correct', 'BFalskt']);
 
     const second = question(page, 2);
     // Markup is shown as the text it is.
     await expect(
-      second.getByText('Vilka <b>städer</b> ligger i Sverige? Välj alla.', {
-        exact: true,
-      }),
+      second.getByText('Vilka <b>städer</b> ligger i Sverige? Välj alla.', { exact: true }),
     ).toBeVisible();
-    await expect(second).toContainText('Multiple choice · 45 seconds · 1,500 points');
+    await expect(second).toContainText('45 seconds · 1,500 points');
     await expect(second.getByRole('listitem')).toHaveText([
       'AGöteborg Correct',
-      'BÖrebro Correct',
-      'CÅre',
+      'BOslo',
+      'CÅre Correct',
     ]);
     await page.getByRole('button', { name: 'Edit question 2' }).click();
+    await page.getByText('Time and points').click();
     await expect(page.getByLabel('Delay in seconds')).toHaveValue('10');
-    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('link', { name: 'Back to the quiz' }).click();
   });
 
   await test.step('delete the quiz', async () => {

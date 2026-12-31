@@ -5,11 +5,10 @@
       <app-icon name="alert" />
       <div class="stack tight">
         <p>{{ problem.key | translate }}</p>
-        @for (fault of otherFaults(); track $index) {
+        @for (fault of problem.fields; track $index) {
           <p>{{ faultKey(fault) | translate: fault.params }}</p>
         }
-        <!-- Without faults of its own, all that was refused matches no field. -->
-        @if (asksForReload(problem, otherFaults().length ? otherFaults() : problem.fields)) {
+        @if (asksForReload(problem)) {
           <p>{{ 'errors.reload' | translate }}</p>
         }
         @if (problem.outcomeUnknown) {
@@ -27,7 +26,6 @@
       <app-icon name="alert" /><span>{{ 'errors.quiz_not_found' | translate }}</span>
     </p>
   } @else if (stale()) {
-    <!-- Stays when the question that was being saved is closed. -->
     <p class="banner" role="alert">
       <app-icon name="alert" /><span>{{ 'editor.outdated' | translate }}</span>
     </p>
@@ -46,49 +44,11 @@
   }
 </ng-template>
 
-<ng-template #draftPanel let-number="number">
-  <div
-    class="card stack editing draft"
-    role="group"
-    aria-labelledby="draft-heading"
-    (keydown.escape)="cancel()"
-  >
-    <h2 id="draft-heading" tabindex="-1">
-      {{ (number ? 'editor.question' : 'editor.newQuestion') | translate: { number } }}
-    </h2>
-    <app-question-form
-      [draft]="draft()!"
-      [types]="selectable()"
-      [busy]="pending() !== null"
-      [quizTiming]="quizTiming()"
-      (typeChosen)="changeType($event)"
-      (newType)="making.set(true)"
-      (cancelled)="cancel()"
-    >
-      @if (theirs(); as other) {
-        <div class="banner" role="alert">
-          <app-icon name="alert" />
-          <div class="stack tight grow">
-            <p>{{ 'editor.theirs' | translate }}</p>
-            <app-question-summary
-              [question]="other"
-              [definition]="definitionOf(other)"
-              [quizTiming]="quizTiming()"
-            />
-          </div>
-        </div>
-      }
-      <ng-container *ngTemplateOutlet="trouble" />
-    </app-question-form>
-  </div>
-</ng-template>
-
 <!-- Shown in the top bar, or in the bottom one on a narrow screen; CSS hides the other. -->
 <ng-template #addButton let-place="place">
   @if (quiz.hasValue() && !quiz.error() && !gone()) {
     <button
       type="button"
-      data-add
       [class]="'button ' + place"
       [attr.aria-describedby]="addReason()"
       [attr.aria-disabled]="addBlocked()"
@@ -362,24 +322,16 @@
     } @else if (quiz.error(); as error) {
       <app-load-error role="alert" [quizById]="true" [error]="error" (retry)="retry()" />
     } @else if (quiz.hasValue()) {
-      @if (!draft() && !deletion() && !changing() && !inBar()) {
+      @if (!deletion() && !changing() && !inBar()) {
         <ng-container *ngTemplateOutlet="trouble" />
       }
       <!-- What the disabled buttons point at. -->
-      @if (stale() && !gone() && !draft()) {
+      @if (stale() && !gone()) {
         <p id="load-first">{{ 'editor.loadFirst' | translate }}</p>
       }
       @if (changing()) {
         <p class="banner" id="one-at-a-time">
           <app-icon name="alert" /><span>{{ changingFirst() | translate }}</span>
-        </p>
-      } @else if (draft(); as open) {
-        <p class="banner" id="one-at-a-time">
-          <app-icon name="alert" />
-          <span>{{
-            (open.target === null ? 'editor.oneAtATimeNew' : 'editor.oneAtATime')
-              | translate: { number: numberOf(open.target) }
-          }}</span>
         </p>
       } @else if (deletion(); as asked) {
         <p class="banner" id="one-at-a-time">
@@ -389,16 +341,10 @@
           }}</span>
         </p>
       }
-      @if (!draft() && !changing() && !gone()) {
-        @if (types.error()) {
-          <app-load-error role="alert" id="cannot-add" [error]="types.error()" (retry)="retry()" />
-        } @else if (types.isLoading()) {
-          <p id="cannot-add">{{ 'editor.loadingTypes' | translate }}</p>
-        } @else if (full()) {
-          <p class="banner" id="cannot-add">
-            <app-icon name="alert" /><span>{{ 'editor.full' | translate: { max: 100 } }}</span>
-          </p>
-        }
+      @if (!changing() && !gone() && full()) {
+        <p class="banner" id="cannot-add">
+          <app-icon name="alert" /><span>{{ 'editor.full' | translate: { max: 100 } }}</span>
+        </p>
       }
 
       @if (!quiz.value().questions.length) {
@@ -426,157 +372,126 @@
           let i = $index, first = $first, last = $last
         ) {
           <li [attr.data-question]="question.id">
-            @if (draft()?.target === question.id) {
-              <ng-container *ngTemplateOutlet="draftPanel; context: { number: i + 1 }" />
-            } @else {
-              <div class="card stack question">
-                <app-question-summary
-                  [question]="question"
-                  [definition]="definitionOf(question)"
-                  [quizTiming]="quizTiming()"
-                  [number]="i + 1"
-                  [textId]="'text-' + question.id"
-                />
-                @if (types.hasValue() && !editable(question)) {
-                  <p>{{ 'editor.cannotEdit' | translate }}</p>
-                }
-
-                @if (deletion()?.question?.id === question.id) {
-                  <div
-                    class="stack tight confirm"
-                    role="group"
-                    [attr.aria-labelledby]="'deleting-' + question.id"
-                    (keydown.escape)="keep()"
+            <div class="card stack question">
+              <app-question-summary
+                [question]="question"
+                [quizTiming]="quizTiming()"
+                [number]="i + 1"
+                [textId]="'text-' + question.id"
+              />
+              @if (deletion()?.question?.id === question.id) {
+                <div
+                  class="stack tight confirm"
+                  role="group"
+                  [attr.aria-labelledby]="'deleting-' + question.id"
+                  (keydown.escape)="keep()"
+                >
+                  <p class="strong" [id]="'deleting-' + question.id">
+                    {{ 'editor.deleteQuestion' | translate: { number: i + 1 } }}
+                  </p>
+                  @if (hasFile(question)) {
+                    <p>{{ 'editor.filesGoToo' | translate }}</p>
+                  }
+                  @if (!inBar()) {
+                    <ng-container *ngTemplateOutlet="trouble" />
+                  }
+                  <div class="row">
+                    <button
+                      type="button"
+                      class="button"
+                      [id]="'keep-' + question.id"
+                      [attr.aria-disabled]="pending() !== null"
+                      (click)="keep()"
+                    >
+                      {{ 'editor.cancel' | translate }}
+                    </button>
+                    <button
+                      type="button"
+                      class="button"
+                      [attr.aria-disabled]="pending() !== null"
+                      (click)="confirmDelete()"
+                    >
+                      <app-icon name="trash" />{{ 'editor.confirmDelete' | translate }}
+                    </button>
+                  </div>
+                </div>
+              } @else if (!gone()) {
+                @let open = changing() !== null;
+                @let held = open || deletion() !== null;
+                <div class="tools">
+                  <button
+                    type="button"
+                    class="button quiet"
+                    [id]="'up-' + question.id"
+                    [attr.aria-label]="'editor.moveUpNamed' | translate: { number: i + 1 }"
+                    [attr.aria-describedby]="
+                      'text-' +
+                      question.id +
+                      (held ? ' one-at-a-time' : first ? ' first-' + question.id : '')
+                    "
+                    [attr.aria-disabled]="first || held || pending() !== null"
+                    (click)="move(question, -1)"
                   >
-                    <p class="strong" [id]="'deleting-' + question.id">
-                      {{ 'editor.deleteQuestion' | translate: { number: i + 1 } }}
-                    </p>
-                    @if (hasFile(question)) {
-                      <p>{{ 'editor.filesGoToo' | translate }}</p>
-                    }
-                    @if (!inBar()) {
-                      <ng-container *ngTemplateOutlet="trouble" />
-                    }
-                    <div class="row">
-                      <button
-                        type="button"
-                        class="button"
-                        [id]="'keep-' + question.id"
-                        [attr.aria-disabled]="pending() !== null"
-                        (click)="keep()"
-                      >
-                        {{ 'editor.cancel' | translate }}
-                      </button>
-                      <button
-                        type="button"
-                        class="button"
-                        [attr.aria-disabled]="pending() !== null"
-                        (click)="confirmDelete()"
-                      >
-                        <app-icon name="trash" />{{ 'editor.confirmDelete' | translate }}
-                      </button>
-                    </div>
-                  </div>
-                } @else if (!gone()) {
-                  @let open = draft() !== null || changing() !== null;
-                  @let held = open || deletion() !== null;
-                  <div class="tools">
-                    <button
-                      type="button"
-                      class="button quiet"
-                      [id]="'up-' + question.id"
-                      [attr.aria-label]="'editor.moveUpNamed' | translate: { number: i + 1 }"
-                      [attr.aria-describedby]="
-                        'text-' +
-                        question.id +
-                        (held ? ' one-at-a-time' : first ? ' first-' + question.id : '')
-                      "
-                      [attr.aria-disabled]="first || held || pending() !== null"
-                      (click)="move(question, -1)"
-                    >
-                      <app-icon name="up" /><span>{{ 'editor.moveUp' | translate }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="button quiet"
-                      [id]="'down-' + question.id"
-                      [attr.aria-label]="'editor.moveDownNamed' | translate: { number: i + 1 }"
-                      [attr.aria-describedby]="
-                        'text-' +
-                        question.id +
-                        (held ? ' one-at-a-time' : last ? ' last-' + question.id : '')
-                      "
-                      [attr.aria-disabled]="last || held || pending() !== null"
-                      (click)="move(question, 1)"
-                    >
-                      <app-icon name="down" /><span>{{ 'editor.moveDown' | translate }}</span>
-                    </button>
-                    @if (editable(question)) {
-                      <button
-                        type="button"
-                        class="button quiet"
-                        [id]="'edit-' + question.id"
-                        [attr.aria-label]="'editor.editNamed' | translate: { number: i + 1 }"
-                        [attr.aria-describedby]="
-                          'text-' +
-                          question.id +
-                          (open ? ' one-at-a-time' : stale() ? ' load-first' : '')
-                        "
-                        [attr.aria-disabled]="open || pending() !== null || stale()"
-                        (click)="edit(question)"
-                      >
-                        <app-icon name="edit" /><span>{{ 'editor.edit' | translate }}</span>
-                      </button>
-                    }
-                    @if (seen(question)) {
-                      <button
-                        type="button"
-                        class="button quiet"
-                        [id]="'delete-' + question.id"
-                        [attr.aria-label]="'editor.deleteNamed' | translate: { number: i + 1 }"
-                        [attr.aria-describedby]="
-                          'text-' + question.id + (open ? ' one-at-a-time' : '')
-                        "
-                        [attr.aria-disabled]="open || pending() !== null"
-                        (click)="askDelete(question)"
-                      >
-                        <app-icon name="trash" /><span>{{ 'editor.delete' | translate }}</span>
-                      </button>
-                    }
-                  </div>
-                  <!-- Read with the button they explain; the button's look says the same. -->
-                  @if (first) {
-                    <p class="visually-hidden" [id]="'first-' + question.id">
-                      {{ 'editor.isFirst' | translate }}
-                    </p>
-                  }
-                  @if (last) {
-                    <p class="visually-hidden" [id]="'last-' + question.id">
-                      {{ 'editor.isLast' | translate }}
-                    </p>
-                  }
+                    <app-icon name="up" /><span>{{ 'editor.moveUp' | translate }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="button quiet"
+                    [id]="'down-' + question.id"
+                    [attr.aria-label]="'editor.moveDownNamed' | translate: { number: i + 1 }"
+                    [attr.aria-describedby]="
+                      'text-' +
+                      question.id +
+                      (held ? ' one-at-a-time' : last ? ' last-' + question.id : '')
+                    "
+                    [attr.aria-disabled]="last || held || pending() !== null"
+                    (click)="move(question, 1)"
+                  >
+                    <app-icon name="down" /><span>{{ 'editor.moveDown' | translate }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="button quiet"
+                    [id]="'edit-' + question.id"
+                    [attr.aria-label]="'editor.editNamed' | translate: { number: i + 1 }"
+                    [attr.aria-describedby]="
+                      'text-' +
+                      question.id +
+                      (open ? ' one-at-a-time' : stale() ? ' load-first' : '')
+                    "
+                    [attr.aria-disabled]="open || pending() !== null || stale()"
+                    (click)="edit(question)"
+                  >
+                    <app-icon name="edit" /><span>{{ 'editor.edit' | translate }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="button quiet"
+                    [id]="'delete-' + question.id"
+                    [attr.aria-label]="'editor.deleteNamed' | translate: { number: i + 1 }"
+                    [attr.aria-describedby]="'text-' + question.id + (open ? ' one-at-a-time' : '')"
+                    [attr.aria-disabled]="open || pending() !== null"
+                    (click)="askDelete(question)"
+                  >
+                    <app-icon name="trash" /><span>{{ 'editor.delete' | translate }}</span>
+                  </button>
+                </div>
+                <!-- Read with the button they explain; the button's look says the same. -->
+                @if (first) {
+                  <p class="visually-hidden" [id]="'first-' + question.id">
+                    {{ 'editor.isFirst' | translate }}
+                  </p>
                 }
-              </div>
-            }
+                @if (last) {
+                  <p class="visually-hidden" [id]="'last-' + question.id">
+                    {{ 'editor.isLast' | translate }}
+                  </p>
+                }
+              }
+            </div>
           </li>
         }
       </ol>
-
-      @if (draft()?.target === null) {
-        <ng-container *ngTemplateOutlet="draftPanel" />
-      }
-
-      <!-- Outside the question's panel, whose Escape would cancel the question. -->
-      @if (making() && draft()) {
-        <app-dialog
-          #dialog
-          labelledBy="type-form-heading"
-          [top]="true"
-          (closed)="making.set(false)"
-        >
-          <app-type-form (made)="typeMade($event)" (cancelled)="dialog.close()" />
-        </app-dialog>
-      }
     }
   </app-shell>
 </app-account-guard>

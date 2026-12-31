@@ -57,16 +57,16 @@ class SavedGameDeletionTest extends AccountTest {
 		UUID playerId = id(player);
 		UUID ownerId = id(owner);
 		await(() -> saved(game.pin()).contains("\"QUESTION_CLOSED\""));
-		assertThat(saved(game.pin())).contains(playerId.toString(), ownerId.toString(), "Smeknamnet", "selected");
+		assertThat(saved(game.pin())).contains(playerId.toString(), ownerId.toString(), "Smeknamnet", "\"k1\": [");
 
 		assertThat(playerBrowser.change("DELETE", "/api/account", null).statusCode()).isEqualTo(204);
 
 		assertThat(saved(game.pin())).contains(ownerId.toString(), "Bo")
-				.doesNotContain(playerId.toString(), "Smeknamnet", "selected");
+				.doesNotContain(playerId.toString(), "Smeknamnet", "\"k1\": [");
 		// The running game still has the account, and leaves it out when it is saved again.
 		game.advance("QUESTION_CLOSED", 1);
 		await(() -> saved(game.pin()).contains("\"FINISHED\""));
-		assertThat(saved(game.pin())).doesNotContain(playerId.toString(), "Smeknamnet", "selected");
+		assertThat(saved(game.pin())).doesNotContain(playerId.toString(), "Smeknamnet", "\"k1\": [");
 
 		assertThat(ownerBrowser.change("DELETE", "/api/account", null).statusCode()).isEqualTo(204);
 

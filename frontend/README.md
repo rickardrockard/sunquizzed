@@ -102,27 +102,17 @@ Free text answers are ruled on in `JudgingList` (`src/app/host/judging-list.ts`)
 
 While a question is read (`QUESTION_READING`) there is nothing to answer or to go on with, and what comes with the options has its room kept, unseen. A bar that fills (`app-timeline` with `filling`) shows how long is left. Options that have just appeared take no press, without looking any different (`GLANCE` in `game/settle.ts`): a browser test waits that long before it answers.
 
-On the host's screen the options grow into the free height, and give it up again step by step where the screen would scroll (`fit()` in `choice-board.ts`). What closing adds, the "Correct answer" line and the counts, has its room from the start, so that no box moves. Check changes there at 1280x720 and 1366x625, with long questions and six long options, in both languages.
+On the host's screen a design takes the height that is there, and sets itself smaller where the screen would scroll (`fit()` in `game/design/design-view.ts`). What closing adds has its room from the start, so that no box moves. Check changes there at 1280x720 and 1366x625, with long questions and six long options, in both languages.
 
 On play screens, what appears by itself must not move what is about to be pressed: a phone's messages are in the bar below the question, and the host's button keeps its place and takes no press for a moment on a new screen. Nor do a phone's options when one question replaces another (`game/settle.ts`), and a press answers the question it was made on. A touch gives no warning, so on a touch screen the host's player list never moves by itself; in the dialog during a game no row moves or goes while it is open.
 
-How a question is shown and answered is chosen by the block names in it, in `src/app/game/blocks/registry.ts`, which says what a new block needs.
+A question is a `design`, shown by `app-design-view` (`src/app/game/design/`) on every screen; `registry.ts` there lists each `block` and `do`. It takes its size from its box: give the big screen's one a height. Its pictures, sound and video are played by the parts in `src/app/game/media/`: nothing of a sound or video is fetched before it is played, and only one is heard at a time.
 
-A file of a question is not in its heading: `app-question-media` shows them under it. For a single file there are `app-media-image` (`file`, `width`, `height`) and `app-media-player` (sound or video by the extension; nothing is fetched before it is played), both as high as `--media-height` at most, a picture also no larger than its own pixels where `--media-enlarge` is `0px`, in `game/blocks/`. Several files share that height side by side, sounds below; the page that fills the free height also sets `--media-fill: 1`, and `--media-floor`, the least they get. Of sound and video only the first starts by itself.
+## Making questions
 
-A question with a `design` is shown by `app-design-view` (`src/app/game/design/`) on every screen; `registry.ts` there lists each `block` and `do`. It takes its size from its box: give the big screen's one a height.
+Questions are made and changed in the studio, `src/app/quizzes/studio/`, and only there. The quiz's page lists each one in words (`editor/question-summary.ts`). An uploaded file is a `media` block, picked and uploaded in `media/`; pictures become JPEG in the browser first (`media/pictures.ts`). `/files` lists the user's files. `ng serve` has no `/media/`: use the Compose stack.
 
-## Question editors
-
-Editors and summaries are chosen by the block names in the question's type, in `src/app/quizzes/blocks/registry.ts`, never by the type's id or name; `block.ts` there says what a new block needs. A question has one editor for each content block and one for its input, which also edits the scoring values. One with a block the registry does not know can be moved and deleted, not edited.
-
-An uploaded file is a content block like the others (`blocks/media-content.ts`), shown by `media/media-preview.ts`. The uploads under way, one for each file of the question, belong to the editor (`media/upload.ts`), so that a change of type does not stop them, and a save waits for them. Pictures become JPEG in the browser first (`media/pictures.ts`). `/files` lists the user's files. `ng serve` has no `/media/`: use the Compose stack.
-
-A question with a design has none of this: it is made and changed in the studio, `src/app/quizzes/studio/`.
-
-Hosts make types in `src/app/quizzes/types/`. A type with a `questionType.<id>.name` text counts as built in.
-
-A type's name and its fixed options are shown from the `questionType.<id>.name` and `questionType.<id>.options.<option id>` texts, and otherwise as the server stores them.
+A question starts from a type (`studio/starts.ts`), a design without what is right. Hosts share their own as they save a question, and rename, hide and show them there (`studio/own-type.ts`). A built-in type's name is shown from the `questionType.<id>.name` text.
 
 ## Texts
 

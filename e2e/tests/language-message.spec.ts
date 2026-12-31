@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { test } from '../host';
+import { choice } from '../questions';
 
 /** The message about a language that could not be fetched, on a screen where a game is played. */
 
@@ -15,17 +16,17 @@ async function createQuiz(request: APIRequestContext): Promise<string> {
   });
   expect(created.status()).toBe(201);
   const { id, version } = await created.json();
-  const options = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, text: `Answer ${id}` }));
   const added = await request.post(`/api/quizzes/${id}/questions?version=${version}`, {
     data: {
       id: randomUUID(),
-      typeId: '0d7835a3-52f2-4291-9a76-09498e903d3f',
       timeLimitSeconds: 60,
       readingTimeSeconds: 3,
       maxPoints: 1000,
-      content: [{ text: 'E2E? '.repeat(30) }],
-      input: { options },
-      scoring: { correct: ['a', 'b'] },
+      design: choice(
+        'E2E? '.repeat(30),
+        ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => `Answer ${id}`),
+        ['a', 'b'],
+      ),
     },
   });
   expect(added.status()).toBe(201);

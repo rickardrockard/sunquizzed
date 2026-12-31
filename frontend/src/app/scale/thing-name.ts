@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { MediaImage } from '../game/blocks/media-image';
+import { MediaImage } from '../game/media/media-image';
 import { ScaleThing } from './scale';
 
 /** What a thing is: its text, or its picture with a name for those who do not see it. */

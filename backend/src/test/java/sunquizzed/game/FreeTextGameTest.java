@@ -19,8 +19,6 @@ import org.junit.jupiter.api.Test;
 import sunquizzed.error.ApiException;
 import sunquizzed.error.ErrorCode;
 import sunquizzed.game.GameService.Ruling;
-import sunquizzed.questiontype.QuestionType;
-import sunquizzed.questiontype.QuestionValues;
 import sunquizzed.questiontype.TestQuestionTypes;
 import sunquizzed.questiontype.Timing;
 import sunquizzed.quiz.QuizCopy;
@@ -28,10 +26,6 @@ import sunquizzed.result.FinishedGame;
 
 /** Typed answers, and the host's rulings on them (ADR 0015). */
 class FreeTextGameTest {
-
-	private static final QuestionType FREE_TEXT = new QuestionType(UUID.randomUUID(), "Free text",
-			List.of(Games.json("{\"block\":\"text\"}")), Games.json("{\"block\":\"free-text\"}"),
-			Games.json("{\"block\":\"text-match\"}"));
 
 	private final MutableClock clock = new MutableClock();
 	private final InMemoryGameStore store = new InMemoryGameStore();
@@ -47,9 +41,7 @@ class FreeTextGameTest {
 	private static QuizCopy quiz(Timing... timings) {
 		return new QuizCopy(UUID.randomUUID(), 1, "Huvudstäder", QuizCopy.Playback.HOST,
 				Stream.of(timings)
-						.map(timing -> new QuizCopy.Question(FREE_TEXT, timing, 20, 0, 1000,
-								new QuestionValues(List.of(Games.json("{\"text\":\"Capital?\"}")), Games.json("{}"),
-										Games.json("{\"accepted\":[\"Oslo\"]}"))))
+						.map(Games::typed)
 						.toList());
 	}
 
@@ -72,11 +64,11 @@ class FreeTextGameTest {
 
 	private void answer(int player, String text) {
 		games.answer(game.pin, players.get(player).token, game.questionNumber,
-				Games.JSON.valueToTree(java.util.Map.of("text", text)));
+				Games.JSON.valueToTree(java.util.Map.of("k1", text)));
 	}
 
 	private void rule(String key, boolean correct) {
-		games.rule(game.pin, game.host.token, game.questionNumber, List.of(new Ruling(key, correct)));
+		games.rule(game.pin, game.host.token, game.questionNumber, List.of(new Ruling("k1", key, correct)));
 	}
 
 	private GameState host() {
@@ -103,17 +95,17 @@ class FreeTextGameTest {
 		answer(1, "Ny  York");
 		answer(2, "ny york\u00A0");
 
-		assertThat(host().answers().groups()).containsExactly(new GameState.Group("oslo", "OSLO", 1, true),
-				new GameState.Group("ny york", "Ny York", 2, null));
+		assertThat(host().answers().groups()).containsExactly(new GameState.Group("k1", "oslo", "OSLO", 1, true),
+				new GameState.Group("k1", "ny york", "Ny York", 2, null));
 		assertThat(host().solution()).isNull();
-		assertThat(view(1).answer()).isEqualTo(Games.json("{\"text\":\"Ny York\"}"));
+		assertThat(view(1).answer()).isEqualTo(Games.json("{\"k1\":\"Ny York\"}"));
 
 		answer(3, "Bergen");
 		assertThat(game.phase).isEqualTo(GameState.Phase.QUESTION_CLOSED);
 		assertThat(view(0).result()).isEqualTo(new GameState.Result(1, 1000, 1000));
 		assertThat(view(1).result()).isNull();
 		assertThat(view(1).me().points()).isZero();
-		assertThat(view(1).solution().path("accepted")).isEqualTo(Games.json("[\"Oslo\"]"));
+		assertThat(view(1).solution().path("k1").path("texts")).isEqualTo(Games.json("[\"Oslo\"]"));
 		assertRefused(this::advance, ErrorCode.ANSWERS_WAITING);
 
 		rule("ny york", true);
@@ -159,10 +151,10 @@ class FreeTextGameTest {
 		rule("christiania", true);
 		rule("christiania", true);
 		assertThat(points()).containsExactly(1000, 1000, 0);
-		assertThat(view(2).solution().path("accepted")).isEqualTo(Games.json("[\"Oslo\",\"Christiania\"]"));
+		assertThat(view(2).solution().path("k1").path("texts")).isEqualTo(Games.json("[\"Oslo\",\"Christiania\"]"));
 		rule("oslo", false);
 		assertThat(points()).containsExactly(0, 1000, 0);
-		assertThat(view(2).solution().path("accepted")).isEqualTo(Games.json("[\"Christiania\"]"));
+		assertThat(view(2).solution().path("k1").path("texts")).isEqualTo(Games.json("[\"Christiania\"]"));
 
 		advance();
 		rule("oslo", true);
@@ -174,13 +166,13 @@ class FreeTextGameTest {
 		assertThat(leaderboard.state()).isEqualTo(GameState.Phase.LEADERBOARD);
 		assertThat(leaderboard.leaderboard()).extracting(GameState.Standing::nickname, GameState.Standing::points,
 				GameState.Standing::gained).startsWith(tuple("p0", 1000, 1000));
-		assertThat(leaderboard.solution().path("accepted")).isEqualTo(Games.json("[\"Oslo\"]"));
+		assertThat(leaderboard.solution().path("k1").path("texts")).isEqualTo(Games.json("[\"Oslo\"]"));
 
 		// The next question starts afresh.
 		advance();
 		answer(0, "Christiania");
 		advance();
-		assertThat(host().answers().groups()).containsExactly(new GameState.Group("christiania", "Christiania", 1, null));
+		assertThat(host().answers().groups()).containsExactly(new GameState.Group("k1", "christiania", "Christiania", 1, null));
 		rule("christiania", true);
 		assertThat(points()).containsExactly(2000, 0, 0);
 	}
@@ -195,8 +187,8 @@ class FreeTextGameTest {
 		// Accents count.
 		answer(2, "Strom");
 
-		assertThat(host().answers().groups()).containsExactly(new GameState.Group("ström", "Ström", 2, true),
-				new GameState.Group("strom", "Strom", 1, null));
+		assertThat(host().answers().groups()).containsExactly(new GameState.Group("k1", "ström", "Ström", 2, true),
+				new GameState.Group("k1", "strom", "Strom", 1, null));
 		assertThat(points()).containsExactly(1000, 500, 0);
 	}
 
@@ -212,7 +204,7 @@ class FreeTextGameTest {
 		assertThat(publisher.to(players.get(0)).size() + publisher.to(players.get(1)).size()).isEqualTo(toPlayers);
 		assertThat(publisher.to(game.host)).hasSize(toHost + 1);
 		assertThat(publisher.to(game.host).getLast().answers().groups())
-				.containsExactly(new GameState.Group("bergen", "Bergen", 1, true));
+				.containsExactly(new GameState.Group("k1", "bergen", "Bergen", 1, true));
 		assertThat(publisher.to(players.get(0))).allSatisfy(state -> {
 			assertThat(state.result()).isNull();
 			assertThat(state.solution()).isNull();
@@ -222,24 +214,24 @@ class FreeTextGameTest {
 		// A key that no answer has, such as a listed one, changes nothing and is not kept.
 		rule("oslo", false);
 		assertThat(publisher.to(game.host)).hasSize(toHost + 1);
-		assertThat(game.rulings).containsOnlyKeys("bergen");
+		assertThat(game.rulings).containsOnlyKeys("k1:bergen");
 	}
 
 	@Test
 	void rulingsAreOnlyTakenFromTheOpeningThroughTheLeaderboardAndOnlyFromTheHost() {
 		game = games.create(quiz(Timing.LIMIT, Timing.LIMIT));
 		String token = games.join(game.pin, UUID.randomUUID(), "Bo", "a");
-		var rulings = List.of(new Ruling("x", true));
+		var rulings = List.of(new Ruling("k1", "x", true));
 		assertRefused(() -> games.rule(game.pin, game.host.token, 0, rulings), ErrorCode.GAME_MOVED_ON);
 
 		advance();
 		assertRefused(() -> games.rule(game.pin, token, 1, rulings), ErrorCode.NOT_ALLOWED);
 		assertRefused(() -> games.rule(game.pin, "no such token", 1, rulings), ErrorCode.GAME_NOT_FOUND);
 		assertRefused(() -> games.rule(game.pin, game.host.token, 2, rulings), ErrorCode.GAME_MOVED_ON);
-		games.answer(game.pin, token, 1, Games.json("{\"text\":\"Bergen\"}"));
-		games.rule(game.pin, game.host.token, 1, List.of(new Ruling("bergen", false)));
+		games.answer(game.pin, token, 1, Games.json("{\"k1\":\"Bergen\"}"));
+		games.rule(game.pin, game.host.token, 1, List.of(new Ruling("k1", "bergen", false)));
 		advance();
-		games.rule(game.pin, game.host.token, 1, List.of(new Ruling("bergen", true)));
+		games.rule(game.pin, game.host.token, 1, List.of(new Ruling("k1", "bergen", true)));
 		advance();
 		assertRefused(() -> games.rule(game.pin, game.host.token, 1, rulings), ErrorCode.GAME_MOVED_ON);
 		advance();
@@ -270,12 +262,12 @@ class FreeTextGameTest {
 
 		games.removePlayer(game.pin, game.host.token, players.get(0).id);
 		// The text stays the first that arrived.
-		assertThat(host().answers().groups()).containsExactly(new GameState.Group("bergen", "Bergen", 1, null),
-				new GameState.Group("moss", "Moss", 1, null));
+		assertThat(host().answers().groups()).containsExactly(new GameState.Group("k1", "bergen", "Bergen", 1, null),
+				new GameState.Group("k1", "moss", "Moss", 1, null));
 		rule("bergen", true);
 		assertRefused(this::advance, ErrorCode.ANSWERS_WAITING);
 		games.removePlayer(game.pin, game.host.token, players.get(2).id);
-		assertThat(host().answers().groups()).containsExactly(new GameState.Group("bergen", "Bergen", 1, true));
+		assertThat(host().answers().groups()).containsExactly(new GameState.Group("k1", "bergen", "Bergen", 1, true));
 		assertThat(players.get(1).points).isEqualTo(1000);
 		advance();
 		assertThat(game.phase).isEqualTo(GameState.Phase.LEADERBOARD);
@@ -290,7 +282,7 @@ class FreeTextGameTest {
 		advance();
 		answer(0, "ny york");
 		assertRefused(() -> answer(1, "ny york"), ErrorCode.QUESTION_CLOSED);
-		assertThat(players.get(0).answers.get(1).value()).isEqualTo(Games.json("{\"text\":\"Ny York\"}"));
+		assertThat(players.get(0).answers.get(1).value()).isEqualTo(Games.json("{\"k1\":\"Ny York\"}"));
 	}
 
 	@Test
@@ -311,19 +303,19 @@ class FreeTextGameTest {
 		String bo = games.join(game.pin, UUID.randomUUID(), "Bo", "a");
 		String cy = games.join(game.pin, UUID.randomUUID(), "Cy", "a");
 		advance();
-		games.answer(game.pin, bo, 1, Games.json("{\"text\":\"Bergen\"}"));
-		games.answer(game.pin, cy, 1, Games.json("{\"text\":\"oslo\"}"));
-		games.rule(game.pin, game.host.token, 1, List.of(new Ruling("oslo", false)));
+		games.answer(game.pin, bo, 1, Games.json("{\"k1\":\"Bergen\"}"));
+		games.answer(game.pin, cy, 1, Games.json("{\"k1\":\"oslo\"}"));
+		games.rule(game.pin, game.host.token, 1, List.of(new Ruling("k1", "oslo", false)));
 
 		games.finish(game.pin, game.host.token);
 
 		assertThat(saved).singleElement().satisfies(result -> {
 			assertThat(result.players().get(0).answers())
-					.containsExactly(new FinishedGame.Answered(1, Games.json("{\"text\":\"Bergen\"}"), null, null, null, null, 1000));
+					.containsExactly(new FinishedGame.Answered(1, Games.json("{\"k1\":\"Bergen\"}"), null, null, null, null, 1000));
 			assertThat(result.players().get(1).answers())
-					.containsExactly(new FinishedGame.Answered(1, Games.json("{\"text\":\"oslo\"}"), 0.0, 0, null, null, 1000));
+					.containsExactly(new FinishedGame.Answered(1, Games.json("{\"k1\":\"oslo\"}"), 0.0, 0, null, null, 1000));
 			// The quiz's list, not the rulings of this game.
-			assertThat(result.questions().get(0).scoring().path("accepted")).isEqualTo(Games.json("[\"Oslo\"]"));
+			assertThat(result.questions().get(0).design().at("/asks/0/right/texts")).isEqualTo(Games.json("[\"Oslo\"]"));
 		});
 	}
 
@@ -351,7 +343,7 @@ class FreeTextGameTest {
 					tasks.add(executor.submit(() -> {
 						start.await();
 						games.rule(game.pin, game.host.token, 1,
-								List.of(new Ruling(texts.get(press % 5).toLowerCase(), press % 3 == 0)));
+								List.of(new Ruling("k1", texts.get(press % 5).toLowerCase(), press % 3 == 0)));
 						return null;
 					}));
 				}
@@ -374,11 +366,11 @@ class FreeTextGameTest {
 			}
 			// What the last rulings say is what counts, whatever came before.
 			games.rule(game.pin, game.host.token, 1,
-					texts.stream().map(text -> new Ruling(text.toLowerCase(), text.length() == 4)).toList());
+					texts.stream().map(text -> new Ruling("k1", text.toLowerCase(), text.length() == 4)).toList());
 
 			assertThat(players).allSatisfy(player -> {
 				var sent = player.answers.get(1);
-				int expected = sent != null && sent.value().path("text").asString().length() == 4 ? 1000 : 0;
+				int expected = sent != null && sent.value().path("k1").asString().length() == 4 ? 1000 : 0;
 				assertThat(player.points).isEqualTo(expected);
 				assertThat(player.result.points()).isEqualTo(expected);
 			});

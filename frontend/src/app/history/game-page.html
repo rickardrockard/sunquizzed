@@ -61,44 +61,24 @@
                     | translate: { number: question.number, count: game.questionCount }
                 }}
               </p>
-              @if (question.design; as design) {
-                <!-- The design shows the text: this is for finding the question. -->
-                <h2 class="visually-hidden">
-                  {{
-                    firstText(design) ??
-                      ('game.questionOf'
-                        | translate: { number: question.number, count: game.questionCount })
-                  }}
-                </h2>
-                <app-design-view
-                  screen="phone"
-                  [design]="design"
-                  [answer]="answered(question)"
-                  [result]="question"
-                  [maxPoints]="question.maxPoints"
-                  [solution]="solution(question)"
-                  [locked]="true"
-                  [sent]="true"
-                />
-              } @else {
-                <h2>
-                  @for (part of content(question); track $index) {
-                    @if (part.component) {
-                      <ng-container
-                        *ngComponentOutlet="part.component; inputs: { value: part.block }"
-                      />
-                    } @else {
-                      <span class="soft">{{ 'game.partMissing' | translate }}</span>
-                    }
-                  }
-                </h2>
-                <app-question-media [content]="question.content!" />
-                @if (review(question); as component) {
-                  <ng-container *ngComponentOutlet="component; inputs: inputs(question)" />
-                } @else {
-                  <p class="soft">{{ 'game.partMissing' | translate }}</p>
-                }
-              }
+              <!-- The design shows the text: this is for finding the question. -->
+              <h2 class="visually-hidden">
+                {{
+                  firstText(question.design) ??
+                    ('game.questionOf'
+                      | translate: { number: question.number, count: game.questionCount })
+                }}
+              </h2>
+              <app-design-view
+                screen="phone"
+                [design]="question.design"
+                [answer]="answered(question)"
+                [result]="question"
+                [maxPoints]="question.maxPoints"
+                [solution]="question.solution"
+                [locked]="true"
+                [sent]="true"
+              />
               <p class="outcome strong">
                 @if (question.share === undefined && question.answer !== undefined) {
                   <app-icon name="clock" />

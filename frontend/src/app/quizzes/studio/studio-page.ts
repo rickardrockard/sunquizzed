@@ -32,18 +32,16 @@ import { LanguageChoice } from '../../ui/language-choice';
 import { stepsOf } from './clues';
 import { StudioClues } from './clues-card';
 import { randomUuid } from '../../uuid';
-import { FieldErrors } from '../blocks/field-errors';
-import { numberFaults, wholeNumber } from '../blocks/validators';
+import { FieldErrors } from '../field-errors';
+import { numberFaults, wholeNumber } from '../validators';
 import { TimingChoice, defaultPoints } from '../editor/timing-choice';
-import { mediaKind } from '../../game/blocks/media';
-import { playingSeconds } from '../../game/blocks/parts-player';
+import { mediaKind } from '../../game/media/media';
+import { playingSeconds } from '../../game/media/parts-player';
 import { FilePicker } from '../media/file-picker';
 import { Limits, MediaFile } from '../media/media-api';
 import { Upload } from '../media/upload';
-import { NewQuestion } from '../new-question';
-import { DesignQuestionBody, Question, QuestionType, Quiz, QuizApi } from '../quiz-api';
+import { MAX_TYPE_NAME, Question, QuestionBody, QuestionType, Quiz, QuizApi } from '../quiz-api';
 import { useQuizTexts } from '../texts';
-import { MAX_TYPE_NAME } from '../types/type-form';
 import { StudioAreas } from './areas';
 import {
   Expand,
@@ -134,8 +132,8 @@ export function settingsOf(question: Question): Settings {
     timeLimitSeconds: String(question.timeLimitSeconds),
     readingTimeSeconds: String(question.readingTimeSeconds),
     maxPoints: String(question.maxPoints),
-    minusWrong: String(question.design?.minus?.wrong ?? 0),
-    minusMissed: String(question.design?.minus?.missed ?? 0),
+    minusWrong: String(question.design.minus?.wrong ?? 0),
+    minusMissed: String(question.design.minus?.missed ?? 0),
   };
 }
 
@@ -145,7 +143,7 @@ export function bodyOf(
   settings: Settings,
   expand: Expand,
   language: string,
-): DesignQuestionBody {
+): QuestionBody {
   const number = (text: string, { min, max, suggested }: typeof TIME) =>
     // Without a limit a time is hidden, and what is wrong in it must not stop the save.
     numberFaults(text, min, max) && settings.timing === 'none' ? suggested : wholeNumber(text);
@@ -202,7 +200,6 @@ export class StudioPage {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly translate = inject(TranslateService);
-  private readonly newQuestion = inject(NewQuestion);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
@@ -363,7 +360,7 @@ export class StudioPage {
   /** A type that has the layout already, also a hidden one. */
   protected readonly existing = computed(() => {
     const types = this.types.hasValue() ? this.types.value() : [];
-    return types.find((type) => type.design && shape(type.design) === this.layout());
+    return types.find((type) => shape(type.design) === this.layout());
   });
   private readonly isNew = computed(() => this.layout() !== this.openedShape() && !this.existing());
   protected readonly share = computed(() => this.shareChoice() ?? this.isNew());
@@ -473,7 +470,7 @@ export class StudioPage {
 
   private openStored(quiz: Quiz): void {
     const question = quiz.questions.find((other) => other.id === this.questionId());
-    if (!question?.design || !canOpen(question.design)) {
+    if (!question || !canOpen(question.design)) {
       this.view.set('missing');
       return;
     }
@@ -511,7 +508,7 @@ export class StudioPage {
     }
     const key = (block: DesignBlock) => `questionType.${type.id}.texts.${block.id}`;
     this.open(
-      fromDesign(type.design!, {
+      fromDesign(type.design, {
         copy: true,
         text: (block) => {
           const translated: string = this.translate.instant(key(block));
@@ -521,28 +518,28 @@ export class StudioPage {
     );
   }
 
+  protected typeChanged(type: QuestionType): void {
+    this.types.update((types) =>
+      (types ?? []).map((other) => (other.id === type.id ? type : other)),
+    );
+  }
+
   /** A question of a ready-made quiz, as it is, to change or to save at once. */
   protected beginReady(question: Question): void {
     this.open(
-      fromDesign(question.design!, { copy: true, language: this.read() }),
+      fromDesign(question.design, { copy: true, language: this.read() }),
       settingsOf(question),
     );
   }
 
   /** A stored question as the studio would send it, so that the two can be compared. */
   private canonical(question: Question): string {
-    const model = fromDesign(question.design!, { language: this.read() });
+    const model = fromDesign(question.design, { language: this.read() });
     return JSON.stringify(bodyOf(model, settingsOf(question), this.expand, this.read()));
   }
 
-  private body(): DesignQuestionBody {
+  private body(): QuestionBody {
     return bodyOf(this.design(), this.settings(), this.expand, this.read());
-  }
-
-  /** An old kind of question: the quiz's page has its editor. */
-  protected beginOld(typeId: string): void {
-    this.newQuestion.type.set(typeId);
-    void this.router.navigate(['/quizzes', this.quizId()]);
   }
 
   private dirty(): boolean {
@@ -813,7 +810,7 @@ export class StudioPage {
       this.detach();
       return 'editor.deletedElsewhere';
     }
-    if (!current.design || !canOpen(current.design)) {
+    if (!canOpen(current.design)) {
       this.detach();
       return 'editor.changedToUneditable';
     }

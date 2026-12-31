@@ -12,9 +12,10 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AnswerMark } from '../../ui/answer-mark';
+import { LoginLink } from '../../account/login-link';
 import { Icon } from '../../ui/icon';
 import { Limits, MediaFile, mediaUrl } from '../media/media-api';
-import { Upload } from '../media/upload';
+import { Upload, UploadFault, faultParams } from '../media/upload';
 import { randomUuid } from '../../uuid';
 import { Added, BlockMenu } from './menu';
 import { StudioPlayable } from './playable-panel';
@@ -62,6 +63,7 @@ type What = 'answer' | 'text' | 'picture' | 'playable' | 'map' | 'field' | 'scal
     AnswerMark,
     BlockMenu,
     Icon,
+    LoginLink,
     NgTemplateOutlet,
     StudioField,
     StudioMap,
@@ -116,6 +118,10 @@ export class StudioAreas {
   ] as const;
   private readonly translate = inject(TranslateService);
   private readonly language = this.translate.currentLang;
+
+  protected faultParams(fault: UploadFault) {
+    return faultParams(fault, this.language() ?? 'en');
+  }
   /** What names a place in the list of where a thing belongs. */
   protected placeName(place: Place, index: number): string {
     this.language();

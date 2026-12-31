@@ -28,7 +28,7 @@ class PinLoadTest {
 				{"rows":[[{"id":"a1","blocks":[{"id":"m","block":"map",
 				  "view":{"west":-180,"south":-60,"east":180,"north":80},"layers":["borders"]}]}]],
 				 "asks":[{"id":"k1","do":"pin","blocks":["m"],"right":{"area":"RU"}}]}""");
-		var question = new QuizCopy.Question(null, Timing.SPEED, 20, 0, 1000, null, design);
+		var question = new QuizCopy.Question(Timing.SPEED, 20, 0, 1000, design);
 		Game game = games.create(new QuizCopy(UUID.randomUUID(), 1, "Pins", QuizCopy.Playback.HOST, List.of(question)));
 		List<String> players = IntStream.range(0, 200)
 				.mapToObj(i -> games.join(game.pin, UUID.randomUUID(), "p" + i, "a" + i))

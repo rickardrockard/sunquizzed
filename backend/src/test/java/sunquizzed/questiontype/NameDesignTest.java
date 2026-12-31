@@ -125,7 +125,7 @@ class NameDesignTest {
 		var answer = asks.checkAnswer(design, json("{\"k1\":{\"BF\":\"BF\",\"ML\":\"NE\"}}"), errors);
 
 		assertThat(errors).isEmpty();
-		var verdict = asks.judge(design, List.of(new Answer(answer, Duration.ZERO, 1, null))).getFirst();
+		var verdict = asks.judge(design, List.of(new Answer(answer, Duration.ZERO, 1))).getFirst();
 		assertThat(verdict.tally()).isEqualTo(new Tally(1, 1, 1, 1));
 		assertThat(asks.solution(design)).isEqualTo(json("{\"k1\":[\"BF\",\"ML\",\"p1159151573\"]}"));
 		assertThat(asks.counts(design, List.of(answer, json("{\"k1\":{\"ML\":\"ML\"}}"))))

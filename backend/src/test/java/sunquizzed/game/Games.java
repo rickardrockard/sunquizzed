@@ -5,8 +5,6 @@ import java.util.UUID;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import sunquizzed.questiontype.QuestionType;
-import sunquizzed.questiontype.QuestionValues;
 import sunquizzed.questiontype.Timing;
 import sunquizzed.quiz.QuizCopy;
 import tools.jackson.databind.JsonNode;
@@ -17,10 +15,6 @@ final class Games {
 
 	static final JsonMapper JSON = JsonMapper.builder().build();
 
-	private static final QuestionType MULTIPLE = new QuestionType(UUID.randomUUID(), "Multiple choice",
-			List.of(json("{\"block\":\"text\"}")), json("{\"block\":\"choice\",\"multiple\":true}"),
-			json("{\"block\":\"choice-match\"}"));
-
 	private Games() {
 	}
 
@@ -28,37 +22,49 @@ final class Games {
 		return JSON.readTree(text);
 	}
 
-	/** Questions of 20 seconds and 1000 points, where "a" of "a", "b" and "c" is correct. */
+	/**
+	 * Questions of 20 seconds and 1000 points, where "a" of "a", "b" and "c" is correct: several may be
+	 * picked, and the ask is "k1".
+	 */
 	static QuizCopy quiz(int questions) {
 		return quiz(questions, 0);
 	}
 
 	/** As {@link #quiz(int)}, with a time to read each question. */
 	static QuizCopy quiz(int questions, int readingTimeSeconds) {
-		var question = question(readingTimeSeconds, "{\"correct\":[\"a\"]}");
+		var question = question(readingTimeSeconds, "[\"a\"]");
 		return new QuizCopy(UUID.randomUUID(), 1, "Huvudstäder", QuizCopy.Playback.HOST, IntStream.range(0, questions).mapToObj(i -> question).toList());
 	}
 
 	/** Two questions, of which the second cannot be judged, as no API would store it. */
 	static QuizCopy quizThatBreaks() {
 		return new QuizCopy(UUID.randomUUID(), 1, "Huvudstäder", QuizCopy.Playback.HOST,
-				List.of(question(0, "{\"correct\":[\"a\"]}"), question(0, "{\"correct\":[]}")));
+				List.of(question(0, "[\"a\"]"), question(0, "[{}]")));
 	}
 
-	static QuizCopy.Question question(int readingTimeSeconds, String scoring) {
-		return question(Timing.SPEED, readingTimeSeconds, scoring);
+	static QuizCopy.Question question(int readingTimeSeconds, String right) {
+		return question(Timing.SPEED, readingTimeSeconds, right);
 	}
 
 	/** One question for each timing, in this order. */
 	static QuizCopy quiz(Timing... timings) {
 		return new QuizCopy(UUID.randomUUID(), 1, "Huvudstäder", QuizCopy.Playback.HOST,
-				Stream.of(timings).map(timing -> question(timing, 0, "{\"correct\":[\"a\"]}")).toList());
+				Stream.of(timings).map(timing -> question(timing, 0, "[\"a\"]")).toList());
 	}
 
-	static QuizCopy.Question question(Timing timing, int readingTimeSeconds, String scoring) {
-		return new QuizCopy.Question(MULTIPLE, timing, 20, readingTimeSeconds, 1000, new QuestionValues(
-				List.of(json("{\"text\":\"Capitals?\"}")), json("""
-						{"options":[{"id":"a","text":"Oslo"},{"id":"b","text":"Bergen"},{"id":"c","text":"Moss"}]}"""),
-				json(scoring)));
+	static QuizCopy.Question question(Timing timing, int readingTimeSeconds, String right) {
+		return new QuizCopy.Question(timing, 20, readingTimeSeconds, 1000, json("""
+				{"rows":[[{"id":"x1","blocks":[{"id":"q","block":"text","text":"Capitals?"}]}],
+				  [{"id":"x2","blocks":[{"id":"a","block":"text","text":"Oslo"},{"id":"b","block":"text","text":"Bergen"},
+				    {"id":"c","block":"text","text":"Moss"}]}]],
+				 "asks":[{"id":"k1","do":"click","blocks":["a","b","c"],"pick":"many","right":%s}]}""".formatted(right)));
+	}
+
+	/** A question of 20 seconds and 1000 points to type "Oslo" in, or what the host accepts: ask "k1". */
+	static QuizCopy.Question typed(Timing timing) {
+		return new QuizCopy.Question(timing, 20, 0, 1000, json("""
+				{"rows":[[{"id":"x1","blocks":[{"id":"q","block":"text","text":"Capital?"}]}],
+				  [{"id":"x2","blocks":[{"id":"f","block":"field"}]}]],
+				 "asks":[{"id":"k1","do":"type","blocks":["f"],"right":{"texts":["Oslo"]}}]}"""));
 	}
 }

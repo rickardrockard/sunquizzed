@@ -149,7 +149,7 @@ class MapDesignTest {
 		JsonNode answer = asks.checkAnswer(json(DESIGN), json("{\"k1\":{\"lat\":12.37,\"lon\":-1.52}}"), errors);
 
 		assertThat(errors).isEmpty();
-		assertThat(asks.judge(json(DESIGN), List.of(new Answer(answer, Duration.ZERO, 0, null))))
+		assertThat(asks.judge(json(DESIGN), List.of(new Answer(answer, Duration.ZERO, 0))))
 				.containsExactly(new Verdict(1.0));
 		assertThat(asks.solution(json(DESIGN))).isEqualTo(json("{\"k1\":{\"area\":\"BF\"}}"));
 		assertThat(asks.counts(json(DESIGN), List.of(answer))).isEmpty();

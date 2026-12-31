@@ -1,4 +1,3 @@
-import { NgComponentOutlet } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -12,23 +11,19 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Subscription, forkJoin, of, switchMap } from 'rxjs';
+import { Subscription, switchMap } from 'rxjs';
 import { AccountGuard } from '../account/account-guard';
 import { Accounts } from '../account/accounts';
 import { LoginPrompt } from '../account/login-prompt';
 import { useAccountTexts } from '../account/texts';
 import { LoadError } from '../api/load-error';
 import { toProblem } from '../api/problem';
-import { options } from '../game/blocks/choice';
-import { QuestionMedia } from '../game/blocks/question-media';
-import { Design, DesignAnswer, DesignSolution } from '../game/design/design';
+import { Design, DesignAnswer } from '../game/design/design';
 import { DesignView } from '../game/design/design-view';
-import { liveContent } from '../game/blocks/registry';
 import { Points } from '../game/format';
 import { Icon } from '../ui/icon';
 import { Shell } from '../ui/shell';
-import { FixedType, GameDetail, HistoryApi, Kind, PlayedQuestion } from './history-api';
-import { review } from './reviews';
+import { GameDetail, HistoryApi, Kind, PlayedQuestion } from './history-api';
 import { When } from './when';
 import { whoIsHere } from './who-is-here';
 
@@ -41,9 +36,7 @@ import { whoIsHere } from './who-is-here';
     Icon,
     LoadError,
     LoginPrompt,
-    NgComponentOutlet,
     Points,
-    QuestionMedia,
     RouterLink,
     Shell,
     TranslatePipe,
@@ -70,9 +63,6 @@ export class GamePage implements OnInit {
   /** There is no such game among the user's. */
   protected readonly missing = signal(false);
   private request: Subscription | null = null;
-  /** The history does not say which type a question is of: see `typeId`. */
-  private readonly fixed = signal<FixedType[]>([]);
-
   /** Whether a name in a hosted game is gone, which the page then explains. */
   protected readonly cleared = computed(
     () => !!this.game()?.players?.some((player) => player.nickname === undefined),
@@ -96,19 +86,12 @@ export class GamePage implements OnInit {
     // Who is here comes first, so that what is shown was not fetched for someone before them.
     this.request = whoIsHere(this.accounts, this.injector)
       .pipe(
-        switchMap(() =>
-          forkJoin({
-            game: this.api.game(this.kind(), this.gameId()),
-            // Before any option is shown: without them "True" would read as it is stored.
-            types: this.kind() === 'played' ? this.api.fixedTypes() : of([]),
-          }),
-        ),
+        switchMap(() => this.api.game(this.kind(), this.gameId())),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ game, types }) => {
+        next: (game) => {
           this.loading.set(false);
-          this.fixed.set(types);
           this.game.set(game);
         },
         error: (error: unknown) => {
@@ -132,10 +115,6 @@ export class GamePage implements OnInit {
     }
   }
 
-  protected solution(question: PlayedQuestion) {
-    return question.solution as DesignSolution | undefined;
-  }
-
   protected firstText(design: Design): string | undefined {
     return design.rows
       .flat()
@@ -145,34 +124,5 @@ export class GamePage implements OnInit {
 
   protected answered(question: PlayedQuestion) {
     return (question.answer ?? null) as DesignAnswer | null;
-  }
-
-  protected content(question: PlayedQuestion) {
-    // Files are shown under the heading, by `app-question-media`.
-    return (question.content ?? [])
-      .filter((block) => block.block !== 'media')
-      .map((block) => ({ block, component: liveContent(block.block) }));
-  }
-
-  protected review(question: PlayedQuestion) {
-    return review(question.input!.block);
-  }
-
-  protected inputs(question: PlayedQuestion) {
-    return {
-      definition: question.input!,
-      typeId: this.typeId(question),
-      solution: question.solution,
-      answer: question.answer,
-    };
-  }
-
-  /** The type that fixes exactly these options, so that "True" reads in the app's language. */
-  private typeId(question: PlayedQuestion): string {
-    const listed = JSON.stringify(options(question.input!).map(({ id, text }) => [id, text]));
-    const type = this.fixed().find(
-      (type) => JSON.stringify(type.options.map(({ id, text }) => [id, text])) === listed,
-    );
-    return type?.id ?? '';
   }
 }

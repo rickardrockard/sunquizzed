@@ -31,16 +31,4 @@ final class ValueReader {
 		}
 	}
 
-	/**
-	 * The settings of a block in a stored type. If they cannot be read, that is our fault and not
-	 * the client's: the request fails with {@code internal_error}, and is logged.
-	 */
-	<T> T settings(JsonNode settings, Class<T> type) {
-		try {
-			return json.treeToValue(settings, type);
-		}
-		catch (JacksonException exception) {
-			throw new IllegalStateException("Broken settings of a stored block: " + settings, exception);
-		}
-	}
 }

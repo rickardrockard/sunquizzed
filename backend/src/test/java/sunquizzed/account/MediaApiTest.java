@@ -54,7 +54,6 @@ import tools.jackson.databind.JsonNode;
 @Import(MediaControl.class)
 class MediaApiTest extends AccountTest {
 
-	private static final String PICK_ONE_WITH_FILE = "9d4b2e07-6c1a-43f8-a5e2-8b7c0d1f6a35";
 	private static final Path FOLDER;
 	static {
 		try {
@@ -145,10 +144,12 @@ class MediaApiTest extends AccountTest {
 
 	private static String question(String id, String file) {
 		return """
-				{"id":"%s","typeId":"%s","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":1000,
-				 "content":[{"text":"What is this?"},{"file":"%s","width":5,"height":"wide"}],
-				 "input":{"options":[{"id":"a","text":"A"},{"id":"b","text":"B"}]},
-				 "scoring":{"correct":["a"]}}""".formatted(id, PICK_ONE_WITH_FILE, file);
+				{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":1000,
+				 "design":{"rows":[[{"id":"x1","blocks":[{"id":"q","block":"text","text":"What is this?"}]}],
+				  [{"id":"m1","blocks":[{"id":"p1","block":"media","file":"%s","width":5,"height":"wide"}]}],
+				  [{"id":"x2","blocks":[{"id":"a","block":"text","text":"A"},
+				    {"id":"b","block":"text","text":"B"}]}]],
+				  "asks":[{"id":"k1","do":"click","blocks":["a","b"],"pick":"one","right":["a"]}]}}""".formatted(id, file);
 	}
 
 	/** A quiz with one question for each file. */
@@ -456,8 +457,8 @@ class MediaApiTest extends AccountTest {
 		String bos = uploaded(bo, Samples.photo());
 		var made = quiz(anna, "Pictures", image);
 
-		var stored = json(anna.get("/api/quizzes/" + made.id()), 200).at("/questions/0/content/1");
-		assertThat(stored.toString()).isEqualTo("{\"file\":\"%s\",\"width\":40,\"height\":30}".formatted(image));
+		var stored = json(anna.get("/api/quizzes/" + made.id()), 200).at("/questions/0/design/rows/1/0/blocks/0");
+		assertThat(stored).isEqualTo(tools.jackson.databind.json.JsonMapper.builder().build().readTree("{\"id\":\"p1\",\"block\":\"media\",\"file\":\"%s\",\"width\":40,\"height\":30}".formatted(image)));
 		var listed = files(anna).at("/files/0");
 		assertThat(listed.path("inUse").asBoolean()).isTrue();
 		assertThat(listed.path("quizzes").toString())
@@ -470,14 +471,14 @@ class MediaApiTest extends AccountTest {
 					anna.change("PUT", path + "/" + made.questions().getFirst() + "?version=2",
 							question(made.questions().getFirst(), file)))) {
 				assertThat(json(response, 400).path("errors").toString())
-						.isEqualTo("[{\"pointer\":\"/content/1/file\",\"code\":\"unknown\"}]");
+						.isEqualTo("[{\"pointer\":\"/design/rows/1/0/blocks/0/file\",\"code\":\"unknown\"}]");
 			}
 		}
 		assertThat(json(anna.change("POST", path + "?version=2", question(UUID.randomUUID().toString(), " ")), 400)
 				.at("/errors/0/code")
 				.asString()).isEqualTo("required");
 		assertThat(json(anna.get("/api/quizzes/" + made.id()), 200).path("version").asInt()).isEqualTo(2);
-		assertThat(json(anna.get("/api/quizzes/" + made.id()), 200).at("/questions/0/content/1/file").asString())
+		assertThat(json(anna.get("/api/quizzes/" + made.id()), 200).at("/questions/0/design/rows/1/0/blocks/0/file").asString())
 				.isEqualTo(image);
 
 		assertProblem(delete(anna, image), 409, "Conflict", "media_in_use");
@@ -684,8 +685,8 @@ class MediaApiTest extends AccountTest {
 			game.advance("LOBBY", 0);
 			JsonNode open = player.state();
 			assertThat(open.at("/question/playback").asString()).isEqualTo("players");
-			assertThat(open.at("/question/content/1").toString())
-					.isEqualTo("{\"block\":\"media\",\"file\":\"%s\",\"width\":40,\"height\":30}".formatted(first));
+			assertThat(open.at("/question/design/rows/1/0/blocks/0"))
+						.isEqualTo(tools.jackson.databind.json.JsonMapper.builder().build().readTree("{\"id\":\"p1\",\"block\":\"media\",\"file\":\"%s\",\"width\":40,\"height\":30}".formatted(first)));
 			assertThat(open.toString()).doesNotContain(second);
 
 			Player.answer(bo, game, token, 1, "a");
@@ -693,8 +694,8 @@ class MediaApiTest extends AccountTest {
 			game.advance("QUESTION_CLOSED", 1);
 			assertThat(player.state().toString()).doesNotContain(second);
 			game.advance("LEADERBOARD", 1);
-			assertThat(player.state().at("/question/content/1").toString())
-					.isEqualTo("{\"block\":\"media\",\"file\":\"%s\"}".formatted(second));
+			assertThat(player.state().at("/question/design/rows/1/0/blocks/0"))
+						.isEqualTo(tools.jackson.databind.json.JsonMapper.builder().build().readTree("{\"id\":\"p1\",\"block\":\"media\",\"file\":\"%s\",\"kind\":\"sound\"}".formatted(second)));
 		}
 		// The history of the closed question names its file, also when it is gone.
 		game.finish();

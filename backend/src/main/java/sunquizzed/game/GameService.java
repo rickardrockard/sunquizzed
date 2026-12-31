@@ -603,10 +603,6 @@ class GameService implements MediaHolders {
 
 	/** The host's verdict on every answer with this key. */
 	record Ruling(String ask, String key, boolean correct) {
-
-		Ruling(String key, boolean correct) {
-			this(null, key, correct);
-		}
 	}
 
 	/**
@@ -640,7 +636,7 @@ class GameService implements MediaHolders {
 			boolean changes = false;
 			for (Ruling ruling : rulings) {
 				// In a design, the same text in two fields is ruled on for each.
-				String key = ruling.ask() == null ? ruling.key() : ruling.ask() + ":" + ruling.key();
+				String key = ruling.ask() + ":" + ruling.key();
 				if (sent.contains(key)) {
 					changes |= !Boolean.valueOf(ruling.correct()).equals(game.rulings.put(key, ruling.correct()));
 				}
@@ -907,9 +903,7 @@ class GameService implements MediaHolders {
 				.toList();
 		List<Verdict> verdicts = question.judge(types, answered.stream().map(player -> {
 			Player.Submitted sent = player.answers.get(game.questionNumber);
-			// A design takes the rulings by their keys instead.
-			Boolean ruling = sent.key() == null || question.design() != null ? null : game.rulings.get(sent.key());
-			return new Answer(sent.value(), sent.elapsed(), 0, ruling == null ? null : ruling ? 1.0 : 0.0);
+			return new Answer(sent.value(), sent.elapsed(), 0);
 		}).toList(), game.rulings);
 		var judged = new HashMap<Player, Player.Result>();
 		int parts = question.several(types) ? types.asks().parts(question.design()) : 0;
@@ -983,8 +977,7 @@ class GameService implements MediaHolders {
 	private static FinishedGame snapshot(Game game, Instant finishedAt) {
 		var questions = game.questions.stream()
 				.map(question -> new FinishedGame.Question(question.maxPoints(), question.timing(),
-						Math.toIntExact(question.timeLimit().toSeconds()), question.content(), question.input(),
-						question.scoring(), question.design()))
+						Math.toIntExact(question.timeLimit().toSeconds()), question.design()))
 				.toList();
 		var players = game.players.values()
 				.stream()

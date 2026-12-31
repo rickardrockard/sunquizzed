@@ -6,7 +6,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -20,12 +19,9 @@ import sunquizzed.error.ErrorCode;
 import sunquizzed.error.FieldError;
 import sunquizzed.error.ValidationFailedException;
 import sunquizzed.media.MediaLibrary;
-import sunquizzed.questiontype.QuestionType;
 import sunquizzed.questiontype.QuestionTypes;
-import sunquizzed.questiontype.QuestionValues;
 import sunquizzed.questiontype.Timing;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Every change of a quiz starts by raising its version from the one that the client saw
@@ -120,8 +116,8 @@ class QuizService {
 			var errors = new ArrayList<FieldError>();
 			JsonNode design = types.asks().check(question.design(), errors);
 			ValidationFailedException.throwIfAny(errors);
-			repository.insertQuestion(id, UUID.randomUUID(), new NewQuestion(null, null, question.timeLimitSeconds(),
-					question.readingTimeSeconds(), question.maxPoints(), null, design, Map.of()));
+			repository.insertQuestion(id, UUID.randomUUID(), new NewQuestion(null, question.timeLimitSeconds(),
+					question.readingTimeSeconds(), question.maxPoints(), design, Map.of()));
 		}
 		SizeLimits.checkPlayable(repository.sizes(id));
 		return get(id, owner);
@@ -173,7 +169,7 @@ class QuizService {
 		if (id == null) {
 			errors.add(FieldError.required("/id"));
 		}
-		NewQuestion question = check(request, errors, owner, null);
+		NewQuestion question = check(request, errors);
 		claim(quizId, version, owner);
 		if (repository.questionCount(quizId) >= MAX_QUESTIONS) {
 			errors.add(FieldError.tooMany("", MAX_QUESTIONS));
@@ -199,8 +195,7 @@ class QuizService {
 	@Transactional
 	Quiz replaceQuestion(UUID quizId, UUID questionId, int version, QuestionRequest request,
 			UUID owner) {
-		NewQuestion question = check(request, new ArrayList<>(), owner,
-				repository.typeOf(quizId, questionId, owner).orElse(null));
+		NewQuestion question = check(request, new ArrayList<>());
 		claim(quizId, version, owner);
 		var errors = new ArrayList<FieldError>();
 		question = withFiles(question, owner, errors);
@@ -240,55 +235,18 @@ class QuizService {
 		return get(quizId, owner);
 	}
 
-	/**
-	 * Checks everything that needs no stored question, and throws if there is any fault.
-	 *
-	 * @param kept the type that the question has already, which it may keep, or null
-	 */
-	private NewQuestion check(QuestionRequest request, List<FieldError> errors, UUID owner, UUID kept) {
+	/** Checks everything that needs no stored question, and throws if there is any fault. */
+	private NewQuestion check(QuestionRequest request, List<FieldError> errors) {
 		// First: a value that is no timing at all makes the request malformed.
 		Timing timing = RequestChecks.timing(request.timing());
-		boolean designed = sent(request.design());
-		boolean typed = sent(request.typeId()) || request.content() != null || sent(request.input())
-				|| sent(request.scoring());
-		// One kind or the other: with both or neither, nothing else is told apart.
-		if (designed == typed) {
-			errors.add(FieldError.invalid("/design"));
-			RequestChecks.timeAndPoints(request, errors);
-			throw new ValidationFailedException(errors);
-		}
-		if (designed) {
-			RequestChecks.timeAndPoints(request, errors);
-			JsonNode design = types.asks().check(request.design(), errors);
-			if (design != null && request.maxPoints() != null) {
-				types.asks().checkPoints(design, request.maxPoints(), errors);
-			}
-			ValidationFailedException.throwIfAny(errors);
-			return new NewQuestion(null, timing, request.timeLimitSeconds(), request.readingTimeSeconds(),
-					request.maxPoints(), null, design, types.asks().files(design));
-		}
-		UUID typeId = RequestChecks.id(request.typeId());
-		QuestionType type = typeId == null ? null
-				: (typeId.equals(kept) ? types.findUsable(typeId) : types.findUsable(typeId, owner)).orElse(null);
-		if (typeId == null) {
-			errors.add(FieldError.required("/typeId"));
-		}
-		else if (type == null) {
-			errors.add(FieldError.unknown("/typeId"));
-		}
 		RequestChecks.timeAndPoints(request, errors);
-		QuestionValues values = types.check(type,
-				new QuestionValues(request.content(), request.input(), request.scoring()), errors);
+		JsonNode design = types.asks().check(request.design(), errors);
+		if (design != null && request.maxPoints() != null) {
+			types.asks().checkPoints(design, request.maxPoints(), errors);
+		}
 		ValidationFailedException.throwIfAny(errors);
-		var files = new LinkedHashMap<String, String>();
-		types.files(type, request.content())
-				.forEach((index, name) -> files.put("/content/" + index + "/file", name));
-		return new NewQuestion(typeId, timing, request.timeLimitSeconds(), request.readingTimeSeconds(),
-				request.maxPoints(), values, null, files);
-	}
-
-	private static boolean sent(JsonNode value) {
-		return value != null && !value.isNull();
+		return new NewQuestion(timing, request.timeLimitSeconds(), request.readingTimeSeconds(), request.maxPoints(),
+				design, types.asks().files(design));
 	}
 
 	/**
@@ -297,28 +255,13 @@ class QuizService {
 	 */
 	private NewQuestion withFiles(NewQuestion question, UUID owner, List<FieldError> errors) {
 		media.lock(question.named().values(), owner);
-		var sizes = new LinkedHashMap<String, MediaLibrary.Size>();
-		question.named().forEach((pointer, name) -> media.find(name, owner)
-				.ifPresentOrElse(size -> sizes.put(pointer, size), () -> errors.add(FieldError.unknown(pointer))));
-		sizes.values().removeIf(size -> size.width() == null);
-		return sized(question, sizes);
-	}
-
-	/** With the width and height of each image, which only the server says. */
-	private NewQuestion sized(NewQuestion question, Map<String, MediaLibrary.Size> sizes) {
-		if (question.design() != null) {
-			var found = new HashMap<String, int[]>();
-			sizes.forEach((pointer, size) -> found.put(pointer, new int[] { size.width(), size.height() }));
-			return question.with(null, types.asks().sized(question.design(), found));
-		}
-		var content = new ArrayList<>(question.values().content());
-		sizes.forEach((pointer, size) -> {
-			int index = Integer.parseInt(pointer.split("/")[2]);
-			ObjectNode value = (ObjectNode) content.get(index).deepCopy();
-			content.set(index, value.put("width", size.width()).put("height", size.height()));
-		});
-		return question.with(new QuestionValues(content, question.values().input(), question.values().scoring()),
-				null);
+		var sizes = new HashMap<String, int[]>();
+		question.named().forEach((pointer, name) -> media.find(name, owner).ifPresentOrElse(size -> {
+			if (size.width() != null) {
+				sizes.put(pointer, new int[] { size.width(), size.height() });
+			}
+		}, () -> errors.add(FieldError.unknown(pointer))));
+		return question.with(types.asks().sized(question.design(), sizes));
 	}
 
 	private void claim(UUID quizId, int version, UUID owner) {
@@ -337,21 +280,19 @@ class QuizService {
 	}
 
 	/**
-	 * A checked question that is about to be stored: with {@code values} of a type, or with a
-	 * {@code design}.
+	 * A checked question that is about to be stored.
 	 *
 	 * @param named the names of the files that it uses, by where they are in the request
 	 */
-	record NewQuestion(UUID typeId, Timing timing, int timeLimitSeconds, int readingTimeSeconds, int maxPoints,
-			QuestionValues values, JsonNode design, Map<String, String> named) {
+	record NewQuestion(Timing timing, int timeLimitSeconds, int readingTimeSeconds, int maxPoints, JsonNode design,
+			Map<String, String> named) {
 
 		List<String> files() {
 			return List.copyOf(named.values());
 		}
 
-		NewQuestion with(QuestionValues otherValues, JsonNode otherDesign) {
-			return new NewQuestion(typeId, timing, timeLimitSeconds, readingTimeSeconds, maxPoints, otherValues,
-					otherDesign, named);
+		NewQuestion with(JsonNode otherDesign) {
+			return new NewQuestion(timing, timeLimitSeconds, readingTimeSeconds, maxPoints, otherDesign, named);
 		}
 	}
 }

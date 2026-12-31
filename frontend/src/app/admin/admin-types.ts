@@ -16,9 +16,9 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { LoadError } from '../api/load-error';
 import { toProblem } from '../api/problem';
-import { OrStored } from '../quizzes/blocks/or-stored';
+import { OrStored } from '../quizzes/or-stored';
 import { RejectedTitle, TitleForm } from '../quizzes/title-form';
-import { MAX_TYPE_NAME } from '../quizzes/types/type-form';
+import { MAX_TYPE_NAME } from '../quizzes/quiz-api';
 import { TypeParts } from '../quizzes/types/type-parts';
 import { Icon } from '../ui/icon';
 import { AdminApi, AdminType } from './admin-api';
@@ -54,7 +54,7 @@ import { AdminPanel } from './admin-panel';
                 @if (type.maker && panel.names().get(type.maker); as maker) {
                   <p class="soft small">{{ 'admin.types.maker' | translate: { name: maker } }}</p>
                 }
-                <app-type-parts class="soft small" [type]="$any(type)" />
+                <app-type-parts class="soft small" [type]="type" />
 
                 @if (renaming() === type.id) {
                   <app-title-form

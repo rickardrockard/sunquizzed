@@ -94,14 +94,6 @@ const composed = [
     ),
   ],
   ['`errors.field.${', each('errors.field.', set('FIELD_CODES'))],
-  [
-    '`errors.field.${kind}_correct`',
-    each(
-      'errors.field.',
-      quoted(part('quizzes/blocks/field-errors.ts', /about === 'correct' && \(([^)]*)\)/)),
-      ['_correct'],
-    ),
-  ],
   ["'trial.' + side", each('trial.', ['phone', 'screen'])],
   ["'host.' + view() + '.title'", each('host.', hostAlone, ['.title', '.text'])],
   [
