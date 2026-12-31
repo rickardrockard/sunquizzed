@@ -87,14 +87,21 @@ import { SuggestField } from './suggest-field';
           </div>
         } @else {
           <div class="d-row">
-            <p class="soft">
-              {{ (left() ? 'parts.press' : 'parts.allNamed') | translate }}
-              @if (fixed().length) {
-                <span class="d-fixed"
-                  >✓ {{ 'parts.fixed' | translate: { count: fixed().length } }}</span
-                >
+            <!-- Told at once: what was wrong, the latest first, takes the prompt's place. -->
+            <div [class.d-told]="instant()">
+              @if (instant() && toldWrong().length) {
+                <ng-container *ngTemplateOutlet="list; context: { $implicit: toldWrong() }" />
+              } @else {
+                <p class="soft">
+                  {{ (left() ? 'parts.press' : 'parts.allNamed') | translate }}
+                  @if (fixed().length) {
+                    <span class="d-fixed"
+                      >✓ {{ 'parts.fixed' | translate: { count: fixed().length } }}</span
+                    >
+                  }
+                </p>
               }
-            </p>
+            </div>
             @if (left()) {
               <button type="button" class="button d-next" (click)="next.emit()">
                 {{ 'parts.next' | translate }}
@@ -110,12 +117,6 @@ import { SuggestField } from './suggest-field';
       } @else {
         <p class="soft" role="status">{{ 'start.loading' | translate }}</p>
       }
-    }
-    @if (instant() && screen() !== 'stage' && !closed() && !chosen()) {
-      <!-- Of one height, so that nothing moves as a verdict comes; the latest first. -->
-      <div class="d-told">
-        <ng-container *ngTemplateOutlet="list; context: { $implicit: toldWrong() }" />
-      </div>
     }
   `,
   styles: `
@@ -145,8 +146,12 @@ import { SuggestField } from './suggest-field';
       display: none;
     }
     .d-told {
-      height: 2lh;
+      flex: 1;
+      min-width: 0;
+      height: var(--size-target);
       overflow-y: auto;
+      font-size: var(--text-small);
+      line-height: 1.4;
     }
     .d-fixed {
       display: block;

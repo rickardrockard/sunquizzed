@@ -33,6 +33,15 @@ p {
   flex-wrap: nowrap;
 }
 
+/* What the switch takes, the question has less: its map above all. */
+.scroll:has(app-design-view) {
+  gap: var(--space-3);
+  padding-bottom: var(--space-1);
+}
+.position {
+  column-gap: var(--space-2);
+  row-gap: 0;
+}
 .instant {
   display: flex;
   align-items: center;
