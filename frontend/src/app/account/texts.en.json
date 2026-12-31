@@ -45,7 +45,10 @@
     "you": "you",
     "loginTitle": "Log in to see your games",
     "loginText": "Games that you play or host while you are logged in are saved here.",
-    "notJudged": "The host never judged this answer"
+    "notJudged": "The host never judged this answer",
+    "questions": "Questions",
+    "hadRight": "{{right}} of {{count}} had it right",
+    "averageRight": "{{percent}}% right on average"
   },
   "myGames": {
     "back": "Back to your game",

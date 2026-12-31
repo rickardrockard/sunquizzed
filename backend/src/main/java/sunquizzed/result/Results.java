@@ -2,6 +2,7 @@ package sunquizzed.result;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -40,7 +41,20 @@ final class Results {
 	}
 
 	record HostedDetail(UUID gameId, Instant finishedAt, String quizTitle, int playerCount, int questionsPlayed,
-			int questionCount, List<HostedPlayer> players) {
+			int questionCount, List<HostedPlayer> players, List<HostedQuestion> questions) {
+	}
+
+	/**
+	 * A closed question of a hosted game. What is not known is left out.
+	 *
+	 * @param counts by ask, how many answered in each way, where answers can be counted
+	 * @param players how many were in the question and have a judged answer, or none
+	 * @param right how many of them had a full share, of a question with one part
+	 * @param share their average share, of a question with several
+	 */
+	@JsonInclude(JsonInclude.Include.NON_NULL)
+	record HostedQuestion(int number, JsonNode design, JsonNode solution, Map<String, Map<String, Integer>> counts,
+			Integer players, Integer right, Double share) {
 	}
 
 	/** @param nickname none once it has been cleared */

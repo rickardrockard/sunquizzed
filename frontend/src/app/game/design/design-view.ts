@@ -383,10 +383,13 @@ export { Drafts } from './drafts';
     </div>
   `,
   styleUrls: ['./design-view.css', './design-card.css', './design-stage.css', './design-large.css'],
+  host: { '[class.tall]': 'tall()' },
 })
 export class DesignView {
   readonly design = input.required<Design>();
   readonly screen = input.required<'stage' | 'phone'>();
+  /** The big screen's look, in a page that scrolls: as high as its content, not as a box. */
+  readonly tall = input(false);
   /** What is chosen or sent. */
   readonly answer = input<DesignAnswer | null>(null);
   /** Nothing more can be chosen. */
@@ -1115,6 +1118,9 @@ export class DesignView {
     view.classList.remove('d-loose');
     view.style.removeProperty('--k');
     view.style.removeProperty('--a');
+    if (this.tall()) {
+      return;
+    }
     if (this.screen() !== 'stage') {
       this.fitMap(view);
       return;

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { REQUEST_TIMEOUT } from '../api/problem';
-import { DesignSolution, Design } from '../game/design/design';
+import { Design, DesignCounts, DesignSolution } from '../game/design/design';
 
 /** The history as the server gives it, see "History" in docs/contracts/accounts.md. */
 export type Kind = 'played' | 'hosted';
@@ -35,6 +35,19 @@ export interface PlayedQuestion {
   points?: number;
 }
 
+/** A question of a hosted game, see docs/contracts/history.md. What is not known is missing. */
+export interface HostedQuestion {
+  number: number;
+  design: Design;
+  solution?: DesignSolution;
+  counts?: DesignCounts;
+  /** Who were in the question and have a judged answer. */
+  players?: number;
+  /** How many of them had it right; of a question with several parts `share` instead. */
+  right?: number;
+  share?: number;
+}
+
 export interface HostedPlayer {
   place: number;
   /** Missing once the player has deleted their account. */
@@ -44,7 +57,8 @@ export interface HostedPlayer {
 }
 
 export interface GameDetail extends ListedGame {
-  questions?: PlayedQuestion[];
+  /** Of a played game; a hosted one has `HostedQuestion`s under the same name. */
+  questions?: PlayedQuestion[] | HostedQuestion[];
   players?: HostedPlayer[];
 }
 
