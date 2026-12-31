@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.TreeSet;
 
 import org.apache.tomcat.util.http.InvalidParameterException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.core.Authentication;
@@ -25,6 +27,8 @@ import sunquizzed.error.ErrorCode;
  * path is closed until someone decides who may call it.
  */
 class AccessRulesFilter extends OncePerRequestFilter {
+
+	private static final Logger log = LoggerFactory.getLogger(AccessRulesFilter.class);
 
 	private record Rule(HttpMethod method, PathPatternRequestMatcher path, AccessRule.Access access) {
 
@@ -61,9 +65,11 @@ class AccessRulesFilter extends OncePerRequestFilter {
 			refuse(request, response, ErrorCode.METHOD_NOT_ALLOWED);
 		}
 		else if (rule.access() == AccessRule.Access.LOGIN && !loggedIn()) {
+			logLostLogin(request);
 			refuse(request, response, ErrorCode.LOGIN_REQUIRED);
 		}
 		else if (rule.access() == AccessRule.Access.ADMIN && !Administrator.loggedIn()) {
+			logLostLogin(request);
 			refuse(request, response, ErrorCode.ADMIN_LOGIN_REQUIRED);
 		}
 		else if ((request.getMethod().equals("GET") || request.getMethod().equals("HEAD"))
@@ -72,6 +78,26 @@ class AccessRulesFilter extends OncePerRequestFilter {
 		}
 		else {
 			chain.doFilter(request, response);
+		}
+	}
+
+	/**
+	 * Why a browser that has been logged in is taken for one that is not: it brought no session cookie,
+	 * or one of a session that the server does not have. Never the cookie's value.
+	 */
+	private static void logLostLogin(HttpServletRequest request) {
+		String found = null;
+		if (request.getRequestedSessionId() == null) {
+			if (LoginCookie.get(request) != null) {
+				found = "it brought no session cookie";
+			}
+		}
+		else if (!request.isRequestedSessionIdValid()) {
+			found = "its session cookie is of no session here";
+		}
+		if (found != null) {
+			log.info("Refused {} {} as not logged in: {}", request.getMethod(),
+					SecurityConfiguration.forLog(request.getRequestURI()), found);
 		}
 	}
 

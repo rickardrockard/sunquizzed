@@ -1,4 +1,4 @@
-import { Component, inject, linkedSignal } from '@angular/core';
+import { Component, effect, inject, linkedSignal, untracked } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LoadError } from '../api/load-error';
 import { Icon } from '../ui/icon';
@@ -69,6 +69,16 @@ export class AdminMetube {
     source: () => (this.metube.hasValue() ? this.metube.value() : undefined),
     computation: (heard, previous) => heard ?? previous?.value,
   });
+
+  constructor() {
+    // As the other lists: a refusal that changes what the page is says so, not this box.
+    effect(() => {
+      const error = this.metube.error();
+      if (error) {
+        untracked(() => this.panel.left(error));
+      }
+    });
+  }
 
   protected turn(event: Event, on: boolean): void {
     // The switch moves when the server has said so.
