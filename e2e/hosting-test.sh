@@ -3,8 +3,20 @@
 # Keycloak, started with "docker run" and no Compose, behind an HTTPS proxy. All that it makes is
 # named after the project, and removed afterwards. With --no-build, the images <project>-app, -e2e and
 # -https-proxy must exist already.
+#   hosting-test.sh [--no-build] [install | restore]
+# Both parts by default; ci.yml runs them at the same time. Each sets up an installation of its own.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+build=true
+[ "${1:-}" != --no-build ] || { build='' && shift; }
+part=${1:-}
+case $part in
+    "" | install | restore) ;;
+    *) echo "usage: hosting-test.sh [--no-build] [install | restore]" >&2 && exit 2 ;;
+esac
+# Whether the part $1 runs.
+runs() { [ -z "$part" ] || [ "$part" = "$1" ]; }
 
 name=${COMPOSE_PROJECT_NAME:-sunquizzed}-hosting-test
 app=$name-app
@@ -43,7 +55,7 @@ fail() {
     exit 1
 }
 
-if [ "${1:-}" != --no-build ]; then
+if [ -n "$build" ]; then
     docker build -f hosting/Dockerfile -t "$app" .
     docker build -t "$e2e" e2e
     docker build -t "$proxy" e2e/https-proxy
@@ -72,6 +84,7 @@ files() {
     docker run --rm --name "$name-once" --user 0 -v "$state/keycloak:/out" \
         -e KEYCLOAK_CLIENT_SECRET="$1" "$app" keycloak-files "${@:2}"
 }
+if runs install; then
 for weak in "" short123 sunquizzed-dev-only "$(printf 'a%.0s' {1..48})"; do
     refuses 'ERROR: KEYCLOAK_CLIENT_SECRET' --user 0 -v "$state/keycloak:/out" \
         -e KEYCLOAK_CLIENT_SECRET="$weak" "$app" keycloak-files
@@ -79,7 +92,9 @@ done
 refuses 'ERROR: mount the folder' --user 0 -e KEYCLOAK_CLIENT_SECRET="$secret" "$app" keycloak-files
 refuses 'ERROR: run this as root' -v "$state/keycloak:/out" -e KEYCLOAK_CLIENT_SECRET="$secret" \
     "$app" keycloak-files
+fi
 files "$secret"
+if runs install; then
 refuses 'is there already. Nothing was changed' --user 0 -v "$state/keycloak:/out" \
     -e KEYCLOAK_CLIENT_SECRET="$secret" "$app" keycloak-files
 files "$secret" --overwrite
@@ -91,6 +106,7 @@ seen() {
     fail "the realm is not only Keycloak's to read"
 if seen 10001:0 'cat /out/import/sunquizzed.json' > /dev/null 2>&1; then
     fail "another user can read the realm"
+fi
 fi
 
 echo "== PostgreSQL and Keycloak, unchanged"
@@ -111,6 +127,7 @@ docker run --detach --name "$name-keycloak" --network "$name" --network-alias ke
     -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=hosting-test-keycloak \
     "$keycloak_image" start --import-realm > /dev/null
 
+if runs install; then
 echo "== The app says when it cannot write its media folder"
 refuses 'ERROR: the app cannot write to its media folder' --user 12345:12345 "$app"
 
@@ -125,6 +142,7 @@ refuses 'The app does not start: ' -e DB_HOST=127.0.0.1 -e DB_PASSWORD="$databas
 tail -n 3 <<< "$output" | grep -qF 'The app does not start: ' || fail "the reason is not at the end of the log"
 if grep -qF '[notice]' <<< "$output"; then
     fail "nginx tells of its processes"
+fi
 fi
 
 # Under a user id that the image does not know, without its group 0, and with a volume that is that
@@ -156,6 +174,7 @@ log=$(docker logs "$name-app" 2>&1)
 grep -q '^Sunquizzed ' <<< "$log" || fail "no version in the log"
 grep -q '^Java heap: -XX:MaxRAMPercentage=25$' <<< "$log" || fail "the heap ignores the memory limit"
 
+if runs install; then
 echo "== The backend cannot be reached from outside the container"
 docker run --rm --name "$name-once" --network "$name" --entrypoint bash "$app" -c '
     curl -fsS -o /dev/null -H "Host: first-door" http://first-door:8080/api/info || exit 1
@@ -166,6 +185,7 @@ echo "== Keycloak has our look"
 page=$(docker exec "$name-app" curl -fsSL -c /tmp/jar -b /tmp/jar -H 'X-Forwarded-Proto: https' \
     -H 'Host: first-door:8443' http://127.0.0.1:8080/api/login/keycloak --connect-to first-door:8443:127.0.0.1:8443 -k)
 grep -q 'theme/calm.css?v=' <<< "$page" || fail "the login page is not ours"
+fi
 
 # With an https PUBLIC_URL registration is closed until the administrator opens it, and the tests
 # register users.
@@ -193,6 +213,7 @@ tests() {
         -v "$state:/state" "$e2e" npx playwright test "$@"
 }
 
+if runs install; then
 echo "== Invites, login, the administrator, an upload and a full game, over HTTPS"
 tests -c hosting.config.ts --grep-invert @saved-game
 
@@ -221,6 +242,8 @@ log=$(docker logs "$name-app" 2>&1)
 grep -q '"GET /api/logged-in HTTP' <<< "$log" && grep -q 'Started SunquizzedApplication' <<< "$log" ||
     fail "the log of nginx or the backend is not the container's"
 
+fi # install
+
 # The databases of PostgreSQL, as its administrator.
 database() {
     docker exec -i "$name-postgres" psql -U postgres -qtA -v ON_ERROR_STOP=1 "$@"
@@ -246,6 +269,7 @@ kept_to_itself() {
 }
 kept_to_itself
 
+if runs install; then
 echo "== \"keycloak-update\" brings a realm from before up to date"
 realm_settings() {
     kc get realms/sunquizzed --fields passwordPolicy,ssoSessionMaxLifespan &&
@@ -359,6 +383,9 @@ ready
 docker rm --force --volumes "$second" > /dev/null
 kc delete realms/second
 database -c 'DROP DATABASE second WITH (FORCE)' -c 'DROP ROLE second'
+fi # install
+
+if runs restore; then
 
 echo "== Back up and restore without Compose, and no other database is touched"
 # Someone else's database on the same server.
@@ -397,6 +424,14 @@ saved=$(hosting/backup.sh "${containers[@]}" "$state/backups" < /dev/null) && sa
 [ "$(stat -c %a "$saved")" = 700 ] || fail "others can read the backup"
 [ "$(stat -c %a "$saved/settings.txt")" = 600 ] || fail "others can read the settings"
 grep -qF "DB_PASSWORD=$database_password" "$saved/settings.txt" || fail "the settings are not saved"
+# While a restore runs, or after one that failed half way, there is nothing whole to save.
+database -c 'CREATE DATABASE sunquizzed_restoring_sunquizzed'
+if hosting/backup.sh "${containers[@]}" "$state/during" < /dev/null > "$state/refused" 2>&1; then
+    fail "backed up while a restore was under way"
+fi
+grep -qF 'a restore is running, or one failed half way' "$state/refused" || fail "$(cat "$state/refused")"
+[ -z "$(ls -A "$state/during" 2> /dev/null)" ] || fail "a part of a backup is left"
+database -c 'DROP DATABASE sunquizzed_restoring_sunquizzed'
 
 not_restored 'no terminal to ask on' "$saved"
 cp -r "$saved" "$state/cut"
@@ -435,6 +470,8 @@ database -c 'DROP DATABASE keycloak WITH (FORCE)'
 PATH="$state/short:$PATH" restore --yes "$saved" || fail "not restored"
 ready
 kept_to_itself
+[ -z "$(database -c "SELECT datname FROM pg_database WHERE datname LIKE 'sunquizzed_restoring%'")" ] ||
+    fail "a backup would still be refused"
 step backup restored
 [ "$(database -d otherapp -c 'SELECT kept FROM precious')" = 1 ] || fail "the other database was touched"
 
@@ -525,3 +562,4 @@ log=$(docker logs "$name-once" 2>&1)
 docker rm --force "$name-once" > /dev/null
 grep -q '^Java heap: -Xmx512m$' <<< "$log" || fail "no fixed heap: $log"
 docker run --rm --name "$name-once" "$app" version
+fi # restore
