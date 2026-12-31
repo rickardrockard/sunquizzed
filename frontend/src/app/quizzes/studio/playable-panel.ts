@@ -231,18 +231,43 @@ export class StudioPlayable {
 
   protected moveUp(index: number): void {
     if (index > 0) {
-      this.changeParts((parts) => parts.splice(index - 1, 0, ...parts.splice(index, 1)));
+      this.move(index, index - 1);
     }
   }
 
   protected moveDown(index: number): void {
     if (index < this.parts().length - 1) {
-      this.changeParts((parts) => parts.splice(index + 1, 0, ...parts.splice(index, 1)));
+      this.move(index, index + 1);
     }
   }
 
+  /** If no other part comes with its clue, the later ones come a clue earlier. */
   protected removePart(index: number): void {
-    this.changeParts((parts) => parts.splice(index, 1));
+    const first = this.firstStep();
+    this.changeParts((parts) => {
+      const [gone] = parts.splice(index, 1);
+      const step = gone.step ?? first;
+      if (parts.every((part) => (part.step ?? first) !== step)) {
+        for (const part of parts.filter((part) => (part.step ?? first) > step)) {
+          part.step = part.step! - 1;
+        }
+      }
+    });
+  }
+
+  /** The clues stay in their order: the part takes the clue of the place that it comes to. */
+  private move(from: number, to: number): void {
+    this.changeParts((parts) => {
+      const steps = parts.map((part) => part.step);
+      parts.splice(to, 0, ...parts.splice(from, 1));
+      parts.forEach((part, at) => {
+        if (steps[at] === undefined) {
+          delete part.step;
+        } else {
+          part.step = steps[at];
+        }
+      });
+    });
   }
 
   private changeParts(edit: (parts: WrittenPart[]) => unknown): void {

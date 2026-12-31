@@ -6,6 +6,8 @@ import type { Given, Judged, Kept, PracticeQuiz, Which } from './practice-api';
 /** Where one question stands. */
 export interface Entry {
   step: number;
+  /** What a right answer gives at a later clue. */
+  points?: number;
   answer: DesignAnswer | null;
   rulings?: Record<string, boolean>;
   /** Filled in from the start, as it was right before. */

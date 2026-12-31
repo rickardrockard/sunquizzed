@@ -51,12 +51,16 @@ export class LinkFetches {
   readonly list = signal<LinkFetch[] | null>(null);
   /** Why it could not be asked the last time. */
   readonly lost = signal<unknown>(null);
+  /** A fetch was refused as links are turned off: no block offers one. */
+  readonly off = signal(false);
   /** The fetches that some part of the page shows as its own. */
   readonly claimed = signal<ReadonlySet<string>>(new Set());
 
   /** Keeps the list up to date for as long as the caller lives. */
   watch(caller: DestroyRef): void {
     if (this.watchers++ === 0) {
+      // Asked anew: they may be turned on again.
+      this.off.set(false);
       this.refresh();
     }
     caller.onDestroy(() => {

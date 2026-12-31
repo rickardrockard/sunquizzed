@@ -310,3 +310,12 @@ test('no template has a text of its own', () => {
     3,
   );
 });
+
+// Chosen after the final test of M13: the studio tells the host what to do, a gap in the clues is
+// said plainly, and the big screen, which many read, speaks to none of them.
+test('Swedish keeps the wording that was chosen', () => {
+  const sv = JSON.parse(readFileSync(new URL('../public/i18n/sv.json', import.meta.url), 'utf8'));
+  assert.match(sv.studio.field.textsSay, /Bedöm andra svar/);
+  assert.equal(sv.studio.todo.clueGap, 'Någon ledtråd före den sista visar inget nytt.');
+  assert.equal(sv.game.answersComing, 'Snart går det att svara…');
+});

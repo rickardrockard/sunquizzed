@@ -84,6 +84,13 @@ async function at(seconds: number, length?: number) {
   await render();
 }
 
+/** The clue that each part comes with; a sound that comes later itself would be silent first. */
+function clueOfEachPart(design: { rows: { blocks: { step?: number; parts?: object[] }[] }[][] }) {
+  const block = design.rows[1][0].blocks[0];
+  expect(block.step).toBeUndefined();
+  return block.parts!.map((part) => (part as { step?: number }).step ?? 1);
+}
+
 async function saved() {
   await press('button.save');
   return request('PUT', `${QUIZ}/questions/one?version=7`).request.body;
@@ -141,6 +148,61 @@ describe('sound and video in the studio', () => {
         { from: 62.5, to: 75 },
       ],
     });
+  });
+
+  // The owner's own idea: a hard part of a song, then an easier one, then the chorus.
+  it.each(['before', 'after'])(
+    'makes three parts three clues, with clues turned on %s them',
+    async (when) => {
+      await start('host', stored('song.m4a', 'sound'));
+      const clues = () => press('app-studio-clues input');
+      await at(20, 180);
+      if (when === 'before') {
+        await clues();
+      }
+      await press('.add-part');
+      await press('.add-part');
+      await press('.add-part');
+      if (when === 'after') {
+        await clues();
+      }
+
+      const { design } = await saved();
+      expect(clueOfEachPart(design)).toEqual([1, 2, 3]);
+      expect(design.stepPoints).toEqual([350, 150]);
+    },
+  );
+
+  it('makes clues of parts that are added after clues are turned on after the first', async () => {
+    await start('host', stored('song.m4a', 'sound'));
+    await at(20, 180);
+    await press('.add-part');
+    await press('app-studio-clues input');
+    await press('.add-part');
+    await press('.add-part');
+
+    expect(clueOfEachPart((await saved()).design)).toEqual([1, 2, 3]);
+  });
+
+  it('keeps the clues in a row when a part is moved or removed', async () => {
+    await start('host', stored('song.m4a', 'sound'));
+    await press('app-studio-clues input');
+    for (const from of [10, 20, 30]) {
+      await at(from, 180);
+      await press('.add-part');
+    }
+    // The last is to be heard first, and the one that was first is taken away from the middle.
+    await press('.part .up', 2);
+    await press('.part .up', 1);
+    expect(ends().filter((_, i) => i % 2 === 0)).toEqual(['0:30', '0:10', '0:20']);
+    await press('.part .remove', 0);
+
+    const { design } = await saved();
+    expect(design.rows[1][0].blocks[0].parts).toEqual([
+      { from: 10, to: 20 },
+      { from: 20, to: 30, step: 2 },
+    ]);
+    expect(design.stepPoints).toHaveLength(1);
   });
 
   it('keeps the parts as they were saved, and says what is wrong with a time', async () => {

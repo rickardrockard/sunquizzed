@@ -70,7 +70,7 @@
       [
         "Länken spelar quizet som det var när länken skapades. Ändras quizet behövs en ny länk, och den får en egen ställning.",
         "Alla som får länken kan spela, utan konto. Namnen i ställningen syns för alla som har den.",
-        "Fri text rättas mot de svar som står i frågan, eftersom ingen värd är med.",
+        "Fri text rättas mot de svar som står i frågan, eftersom ingen värd är med. Ett quiz med en fri text-fråga utan något svar i listan kan inte delas.",
         "En stängd länk släpper inte in nya spelare, men de som har börjat kan spela klart."
       ]
     ]
@@ -148,7 +148,7 @@
     "title": "Hur text rättas",
     "text": [
       [
-        "”fri text”: ett svar som står i listan är rätt direkt, oavsett stora och små bokstäver. Andra svar visas för värden, som avgör under spelet. Skriv därför gärna flera stavningar.",
+        "”fri text”: ett svar som står i listan är rätt direkt, oavsett stora och små bokstäver. Andra svar visas för värden, som avgör under spelet; är listan tom avgör värden alla. Skriv därför gärna flera stavningar.",
         "”ett tal”: rättas av sig själv, även nästan rätt om frågan tillåter det.",
         "”ur en lista”: spelarna får förslag medan de skriver, så stavningen spelar ingen roll. Inget behöver bedömas."
       ]
@@ -167,7 +167,7 @@
     "text": [
       "Utan delar spelas hela filen. En del är en bit av den, från en tid till en annan. Delarna spelas i den ordning de står, med en kort paus emellan.",
       "”Börja här” och ”Sluta här” tar tiden där uppspelningen är just nu.",
-      "Med ledtrådar kan delarna komma en i taget. Exempel: introt ger 5 poäng, versen 3 och refrängen 1."
+      "Med ledtrådar kommer delarna en i taget: den första från början, och var och en av de andra vid nästa ledtråd. Exempel: introt ger 5 poäng, versen 3 och refrängen 1."
     ]
   },
   "phone": {
