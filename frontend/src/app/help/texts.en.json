@@ -1,0 +1,10 @@
+{
+  "help": {
+    "contents": "Contents",
+    "plain": "Help",
+    "name": "Help: {{title}}",
+    "more": "More in the manual",
+    "loading": "Loading…",
+    "failed": "The help could not be fetched."
+  }
+}

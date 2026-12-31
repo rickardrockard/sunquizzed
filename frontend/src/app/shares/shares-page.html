@@ -11,7 +11,10 @@
       }
     </ng-container>
 
-    <h1 tabindex="-1">{{ (quizId() ? 'shares.titleOne' : 'shares.title') | translate }}</h1>
+    <div class="heading">
+      <h1 tabindex="-1">{{ (quizId() ? 'shares.titleOne' : 'shares.title') | translate }}</h1>
+      <app-help topic="share" />
+    </div>
 
     @if (needsLogin()) {
       <app-login-prompt />

@@ -1,6 +1,8 @@
 {
   "app": {
-    "title": "Sunquizzed"
+    "title": "Sunquizzed",
+    "close": "Close",
+    "manual": "Manual"
   },
   "titles": {
     "play": "Play",
@@ -267,10 +269,7 @@
     "latest": "latest question",
     "onePlayer": "1 player",
     "playerCount": "{{count}} players",
-    "noPlayers": "The game ended without players.",
-    "help": {
-      "close": "Close"
-    }
+    "noPlayers": "The game ended without players."
   },
   "answer": {
     "selectAll": "Select all that apply.",

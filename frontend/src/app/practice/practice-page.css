@@ -27,3 +27,8 @@ p {
 .pair > * {
   flex: 1 1 8rem;
 }
+
+.titled {
+  justify-content: center;
+  flex-wrap: nowrap;
+}
