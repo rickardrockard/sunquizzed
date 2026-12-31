@@ -198,15 +198,15 @@ GOOGLE_CLIENT_ID=keycloak-test.apps.example GOOGLE_CLIENT_SECRET=GOCSPX-keycloak
 for start in first second; do
     compose up --detach --wait --wait-timeout 180 --no-deps --force-recreate keycloak
     made=$(google)
-    grep -qF '"enabled" : true' <<< "$made" && grep -qF "\"$GOOGLE_CLIENT_ID\"" <<< "$made" ||
+    echo "$made" | grep -qF '"enabled" : true' && echo "$made" | grep -qF "\"$GOOGLE_CLIENT_ID\"" ||
         fail "not set up at the $start start: $made"
 done
-if grep -qF "$GOOGLE_CLIENT_SECRET" <<< "$(compose logs keycloak)"; then
+if compose logs keycloak | grep -qF "$GOOGLE_CLIENT_SECRET"; then
     fail "Google's secret is in Keycloak's log"
 fi
 GOOGLE_CLIENT_ID='' GOOGLE_CLIENT_SECRET=''
 compose up --detach --wait --wait-timeout 180 --no-deps keycloak
-grep -qF '"enabled" : false' <<< "$(google)" || fail "Google is still on: $(google)"
+google | grep -qF '"enabled" : false' || fail "Google is still on: $(google)"
 
 echo "== A client secret that Keycloak cannot store stops it"
 # Longer than the column that holds it.
