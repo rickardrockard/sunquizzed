@@ -129,3 +129,14 @@ describe('Google after a refused registration', () => {
     expect(said().includes(lazy.account.loginClosedGoogle)).toBe(told);
   });
 });
+
+describe('Google after a new password', () => {
+  it('says why a login was refused', async () => {
+    signedIn({ lapsed: true, google: true });
+    await open('/?login=relink');
+    await answer('GET', '/api/info', { message: 'Hi' });
+
+    expect(said()).toContain(lazy.account.loginRelink);
+    expect(said()).not.toContain(en.account.lapsed);
+  });
+});

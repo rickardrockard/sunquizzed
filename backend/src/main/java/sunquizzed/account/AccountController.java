@@ -34,9 +34,12 @@ class AccountController {
 
 	private final Administrator administrator;
 	private final Google google;
+	private final GoogleAfterReset afterReset;
 
 	AccountController(AccountRepository accounts, AccountService service, Keycloak keycloak,
-			Administrator administrator, Google google) {
+			Administrator administrator, Google google,
+			GoogleAfterReset afterReset) {
+		this.afterReset = afterReset;
 		this.google = google;
 		this.administrator = administrator;
 		this.accounts = accounts;
@@ -68,7 +71,7 @@ class AccountController {
 		if (user == null) {
 			throw new ApiException(ErrorCode.LOGIN_REQUIRED);
 		}
-		return new Link(keycloak.hasLink(user.getName(), Google.PROVIDER));
+		return new Link(afterReset.linked(user.getName()));
 	}
 
 	/** Deletes the account with all that it has, and logs out everywhere. */

@@ -54,10 +54,13 @@ public class Users {
 	private final DeletedAccounts deleted;
 	private final ResetUsers resets;
 	private final Invites invites;
+	private final GoogleAfterReset afterReset;
 	private final SecureRandom random = new SecureRandom();
 
 	Users(AccountRepository repository, Keycloak keycloak, AccountService accounts, 			DeletedAccounts deleted, ResetUsers resets,
-			Invites invites) {
+			Invites invites,
+			GoogleAfterReset afterReset) {
+		this.afterReset = afterReset;
 		this.invites = invites;
 		this.repository = repository;
 		this.keycloak = keycloak;
@@ -118,6 +121,8 @@ public class Users {
 		for (int i = 0; i < PASSWORD_LENGTH; i++) {
 			password.append(PASSWORD_CHARACTERS.charAt(random.nextInt(PASSWORD_CHARACTERS.length())));
 		}
+		// Before the password: no login comes between.
+		afterReset.passwordReset(id);
 		keycloak.setTemporaryPassword(id, password.toString());
 		try {
 			// Keycloak first: a login that is under way there then gets no tokens.
@@ -126,9 +131,8 @@ public class Users {
 		finally {
 			resets.reset(id);
 		}
-		// Whoever got into the account may have linked their own (ADR 0035). After the logout, so
-		// that no session of Keycloak is left to link it anew; also while Google is off, as a link
-		// outlives that.
+		// Whoever got into the account may have linked their own (ADR 0035), also while Google is
+		// off, as a link outlives that. One that is written later does not count: GoogleAfterReset.
 		keycloak.removeLink(id, Google.PROVIDER);
 		keycloak.unlock(id);
 		return password.toString();

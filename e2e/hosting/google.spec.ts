@@ -341,11 +341,20 @@ test('@google the app links Google by the password, and unlinks it at a new one'
   await after.waitForURL(closed);
 });
 
-test('@google a linking that is under way when the password is reset comes to nothing', async ({
-  browser,
-  page,
-}) => {
-  test.setTimeout(120_000);
+/** Sets a new password for the user, on the administrator's page, and returns it. */
+async function newPassword(page: Page, username: string) {
+  await page.reload();
+  await page.getByRole('button', { name: `Manage ${username}` }).click();
+  await page.getByRole('button', { name: 'Reset password' }).click();
+  // A press in the first moment of a question is not taken as meant for it.
+  await page.waitForTimeout(1000);
+  await page.getByRole('button', { name: 'Yes, reset' }).click();
+  await expect(page.locator('dialog .password')).toBeVisible();
+  return (await page.locator('dialog .password').textContent())!.trim();
+}
+
+/** A user with a password, while anyone may register, which is then closed again. */
+async function ownerAndAdmin(browser: Browser, page: Page) {
   const owner = newUser();
   await page.goto(`${base}/admin`);
   await page.getByLabel('User name').fill(process.env.ADMIN_USERNAME!);
@@ -355,8 +364,28 @@ test('@google a linking that is under way when the password is reset comes to no
   const own = await newPage(browser);
   await logIn(own, base, () => fillRegistration(own, owner.username, owner.password));
   await choose(page, 'closed');
+  return owner;
+}
 
-  // A browser that Keycloak knows nothing of, as far as the other provider's login.
+/** The user logs in with the password that was set, and chooses one. */
+async function takeBack(browser: Browser, username: string, temporary: string, password: string) {
+  const page = await newPage(browser);
+  await logIn(page, base, async () => {
+    await fillLogin(page, username, temporary);
+    await page.locator('#password-new').fill(password);
+    await page.locator('#password-confirm').fill(password);
+    await page.locator('[type=submit]').click();
+  });
+  return page;
+}
+
+test('@google a linking that is finished after a new password does not count', async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const owner = await ownerAndAdmin(browser, page);
+  // As far as the other provider's login, and there it waits.
   const waiting = await newPage(browser);
   const started = await waiting.request.get(loginUrl(base), { maxRedirects: 0 });
   await waiting.goto(`${started.headers()['location']}&kc_action=idp_link:google`);
@@ -364,16 +393,56 @@ test('@google a linking that is under way when the password is reset comes to no
   await waiting.locator('[name=continue]').click();
   await waiting.waitForURL(/\/realms\/standin\//);
 
-  await page.reload();
-  await page.getByRole('button', { name: `Manage ${owner.username}` }).click();
-  await page.getByRole('button', { name: 'Reset password' }).click();
-  // A press in the first moment of a question is not taken as meant for it.
-  await page.waitForTimeout(1000);
-  await page.getByRole('button', { name: 'Yes, reset' }).click();
-  await expect(page.locator('dialog .password')).toBeVisible();
+  const temporary = await newPassword(page, owner.username);
+  await takeBack(browser, owner.username, temporary, newUser().password);
 
   await atGoogle(waiting, 'six');
-  await expect(waiting.getByText(themeMessage('expiredActionMessage'))).toBeVisible();
+  await waiting.waitForURL(`${base}/?login=relink`);
+  await expect(waiting.getByText('The link to Google was removed')).toBeVisible();
   expect(await links(page, owner.username)).toEqual([]);
-  expect(await account(waiting.request, base)).toBeNull();
+  expect((await account(waiting.request, base))?.username).toBeUndefined();
+});
+
+test('@google a taken name confirmed before a new password gives no link', async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const owner = await ownerAndAdmin(browser, page);
+  const taker = await newPage(browser);
+  await taker.goto(await invite(page));
+  await expect(taker.getByRole('link', { name: 'Register', exact: true })).toBeVisible();
+  await withGoogle(taker, 'seven');
+  await taker.locator('#username').fill(owner.username);
+  await taker.locator('[type=submit]').click();
+  await taker.locator('#linkAccount').click();
+  // The password is taken, and the step that writes the link is held back.
+  const action = (await taker.locator('form').getAttribute('action'))!;
+  const taken = await taker.request.post(action, {
+    form: { password: owner.password },
+    maxRedirects: 0,
+  });
+  const next = new URL(taken.headers()['location'], base).href;
+  expect(next).toContain('after-first-broker-login');
+  expect(await links(page, owner.username)).toEqual([]);
+
+  const temporary = await newPassword(page, owner.username);
+  const password = newUser().password;
+  const back = await takeBack(browser, owner.username, temporary, password);
+
+  await taker.goto(next);
+  await taker.waitForURL(`${base}/?login=relink`);
+  expect(await links(page, owner.username)).toEqual([]);
+  expect((await account(taker.request, base))?.username).toBeUndefined();
+
+  // The user's own linking after the reset counts, and Google then logs in.
+  await back.goto(`${base}/account`);
+  await pressLink(back, password);
+  await back.locator('[name=continue]').click();
+  await atGoogle(back, 'eight');
+  await back.waitForURL(`${base}/account?google=success`);
+  const again = await newPage(browser);
+  await withGoogle(again, 'eight');
+  await again.waitForURL(`${base}/`);
+  expect((await account(again.request, base))?.username).toBe(owner.username);
 });

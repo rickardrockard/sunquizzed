@@ -552,7 +552,8 @@
     "loginBusy": "Det är många som loggar in just nu. Vänta lite och försök igen. Spelare kan gå med utan att logga in.",
     "loginUninvited": "Det finns inget konto för det här användarnamnet än, så du är inte inloggad. Öppna din inbjudningslänk igen och välj ”Jag har redan valt ett användarnamn”.",
     "loginClosed": "Det behövs en inbjudan för att registrera sig. Har du ett konto loggar du in som vanligt. Spelare behöver inget konto.",
-    "loginClosedGoogle": "Därefter kan du koppla Google under ”Mitt konto”."
+    "loginClosedGoogle": "Därefter kan du koppla Google under ”Mitt konto”.",
+    "loginRelink": "Kopplingen till Google togs bort, för lösenordet har återställts. Logga in med lösenordet och koppla Google igen under ”Mitt konto”."
   },
   "loginPrompt": {
     "title": "Logga in för att se dina quiz",

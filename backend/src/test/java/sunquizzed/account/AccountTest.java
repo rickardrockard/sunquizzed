@@ -85,6 +85,7 @@ abstract class AccountTest extends PostgresTest {
 	void reset() {
 		keycloak.reset();
 		jdbc.sql("DELETE FROM keycloak_deletion").update();
+		jdbc.sql("DELETE FROM password_reset").update();
 		jdbc.sql("DELETE FROM registration").update();
 		jdbc.sql("DELETE FROM invite").update();
 	}

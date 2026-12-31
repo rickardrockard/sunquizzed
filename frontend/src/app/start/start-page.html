@@ -92,6 +92,11 @@
       <app-icon name="alert" />
       <p>{{ 'account.loginUninvited' | translate }}</p>
     </div>
+  } @else if (login() === 'relink') {
+    <div class="banner" role="alert">
+      <app-icon name="alert" />
+      <p>{{ 'account.loginRelink' | translate }}</p>
+    </div>
   } @else if (login() === 'closed') {
     <!--
       Not said to one who is logged in, as a second tab can end here. Its room is kept, so that
@@ -167,7 +172,7 @@
       }
       @case ('lapsed') {
         <!-- Why is said above; that a login has ended would only puzzle. -->
-        @if (login() !== 'uninvited') {
+        @if (login() !== 'uninvited' && login() !== 'relink') {
           <p>{{ 'account.lapsed' | translate }}</p>
         }
         <div class="row">

@@ -1,5 +1,8 @@
 package sunquizzed.account;
 
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import java.time.Instant;
 import static org.springframework.http.HttpMethod.DELETE;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.PATCH;
@@ -100,6 +103,8 @@ class SecurityConfiguration {
 	private static final String FAILED = "/?login=failed";
 	private static final String UNINVITED = "/?login=uninvited";
 	private static final String UNINVITED_ERROR = "no_invite";
+	private static final String RELINK = "/?login=relink";
+	private static final String RELINK_ERROR = "google_unlinked";
 	/** Where the token response carries what {@link ResetUsers#seen} said. */
 	private static final String SEEN = "sunquizzed-seen";
 	private static final Set<String> LINKING = Set.of("success", "cancelled", "error");
@@ -269,7 +274,7 @@ class SecurityConfiguration {
 	@Bean
 	@Order(2)
 	SecurityFilterChain appChain(HttpSecurity http, List<List<AccessRule>> rules, Keycloak keycloak,
-			AccountService accounts, DeletedAccounts deleted, ResetUsers resets, Clock clock, Google google,
+			AccountService accounts, DeletedAccounts deleted, ResetUsers resets, Clock clock, Google google, GoogleAfterReset afterReset,
 			@Value("${sunquizzed.session-limit}") Duration sessionLimit,
 			@Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) throws Exception {
 		var registrations = registrations(keycloak);
@@ -299,7 +304,7 @@ class SecurityConfiguration {
 								.authorizationRequestResolver(new LoginResolver(registrations, keycloak.path(), google.on())))
 						.redirectionEndpoint(endpoint -> endpoint.baseUri(CALLBACK))
 						.tokenEndpoint(endpoint -> endpoint.accessTokenResponseClient(notingResets(tokenClient(), resets)))
-						.userInfoEndpoint(endpoint -> endpoint.oidcUserService(userService(accounts, clock)))
+						.userInfoEndpoint(endpoint -> endpoint.oidcUserService(userService(accounts, afterReset, clock)))
 						.successHandler((request, response, authentication) -> {
 							loggedIn(request, response, authentication);
 							// Sent before another tab that waits for this login is answered.
@@ -309,6 +314,9 @@ class SecurityConfiguration {
 						.failureHandler((request, response, failure) -> {
 							if (isUninvited(failure)) {
 								log.info("A login was refused: no account and no invite");
+							}
+							else if (is(failure, RELINK_ERROR)) {
+								log.info("A login was refused, and its link to Google removed, after a new password");
 							}
 							else {
 								log.warn("A login failed: {}", forLog(failure.getMessage()));
@@ -422,11 +430,23 @@ class SecurityConfiguration {
 
 	/** Writes the account, so that a login without one does not count as a login at all. */
 	private static OAuth2UserService<OidcUserRequest, OidcUser> userService(AccountService accounts,
-			Clock clock) {
+			GoogleAfterReset afterReset, Clock clock) {
 		return request -> {
 			var token = request.getIdToken();
 			if (token.getPreferredUsername() == null) {
 				throw new OAuth2AuthenticationException(new OAuth2Error("no_user_name"));
+			}
+			var browser = ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest();
+			boolean refused;
+			try {
+				refused = afterReset.refuses(token.getSubject(), (Instant) browser.getAttribute(LoginRequests.LINKED_AT));
+			}
+			catch (RuntimeException failure) {
+				// No login without knowing.
+				throw new OAuth2AuthenticationException(new OAuth2Error("link_not_checked"), failure);
+			}
+			if (refused) {
+				throw new OAuth2AuthenticationException(new OAuth2Error(RELINK_ERROR));
 			}
 			try {
 				return new AccountUser(token, accounts.logIn(token.getSubject(), InviteCookie.current()), clock.instant(),
@@ -474,13 +494,16 @@ class SecurityConfiguration {
 				Sessions.end(request);
 			}
 		}
-		redirect(response, isUninvited(failure) ? UNINVITED : FAILED);
+		redirect(response, isUninvited(failure) ? UNINVITED : is(failure, RELINK_ERROR) ? RELINK : FAILED);
 	}
 
 	/** Whether this is a login of a user who may not get an account (ADR 0025). */
 	private static boolean isUninvited(AuthenticationException failure) {
-		return failure instanceof OAuth2AuthenticationException oauth
-				&& oauth.getError().getErrorCode().equals(UNINVITED_ERROR);
+		return is(failure, UNINVITED_ERROR);
+	}
+
+	private static boolean is(AuthenticationException failure, String code) {
+		return failure instanceof OAuth2AuthenticationException oauth && oauth.getError().getErrorCode().equals(code);
 	}
 
 	/**

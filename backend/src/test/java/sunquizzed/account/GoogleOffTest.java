@@ -39,4 +39,17 @@ class GoogleOffTest extends AdminTest {
 
 		assertThat(keycloak.links).isEmpty();
 	}
+
+	@Test
+	void aLinkThatComesAfterAResetIsRemovedAndNobodyIsRefused() {
+		User user = browser().logIn("g-off-late");
+		body(administrator().change("POST", "/api/admin/users/" + user.subject() + "/password", null));
+		keycloak.links.put(user.subject(), Set.of("google"));
+		var browser = browser();
+
+		var response = browser.returnWith(browser.callback(browser.startLogin(), user));
+
+		assertThat(response.headers().firstValue("location")).hasValue("/");
+		assertThat(keycloak.links).isEmpty();
+	}
 }

@@ -46,7 +46,9 @@ class LoginResolver implements OAuth2AuthorizationRequestResolver {
 			return null;
 		}
 		String language = request.getParameter("language");
+		boolean connect = google && Google.PROVIDER.equals(request.getParameter("connect")) && isOwnPress(request);
 		return OAuth2AuthorizationRequest.from(login)
+				.attributes(attributes -> attributes.put(LoginRequests.CONNECT, connect))
 				.additionalParameters(parameters -> {
 					// Set.of does not take a question about null.
 					if (language != null && LANGUAGES.contains(language)) {
@@ -60,7 +62,7 @@ class LoginResolver implements OAuth2AuthorizationRequestResolver {
 						parameters.put("prompt", "create");
 					}
 					if (google) {
-						google(request, parameters);
+						google(request, connect, parameters);
 					}
 				})
 				// A path, so that the browser stays on the address that it is on.
@@ -72,8 +74,8 @@ class LoginResolver implements OAuth2AuthorizationRequestResolver {
 	}
 
 	/** {@code with=google} goes straight to Google, {@code connect=google} links it (ADR 0035). */
-	private static void google(HttpServletRequest request, Map<String, Object> parameters) {
-		if (Google.PROVIDER.equals(request.getParameter("connect")) && isOwnPress(request)) {
+	private static void google(HttpServletRequest request, boolean connect, Map<String, Object> parameters) {
+		if (connect) {
 			parameters.put("kc_action", "idp_link:" + Google.PROVIDER);
 			// The password, also from one whom Keycloak still knows.
 			parameters.put("prompt", "login");

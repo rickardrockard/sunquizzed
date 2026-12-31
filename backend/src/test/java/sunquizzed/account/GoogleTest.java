@@ -117,4 +117,97 @@ class GoogleTest extends AdminTest {
 		// Without a link, the same.
 		body(admin.change("POST", reset, null));
 	}
+
+	private static final String RELINK = "/?login=relink";
+
+	private static String returnOf(Browser browser, Started login, User user, String more) {
+		return browser.returnWith(browser.callback(login, user) + more).headers().firstValue("location").orElseThrow();
+	}
+
+	private void newPassword(User user) {
+		body(administrator().change("POST", "/api/admin/users/" + user.subject() + "/password", null));
+		pass(Duration.ofSeconds(1));
+	}
+
+	@Test
+	void aLinkThatComesAfterAResetIsRemovedAndItsLoginRefused() {
+		User user = browser().logIn("g-after");
+		newPassword(user);
+		keycloak.links.put(user.subject(), Set.of("google"));
+		keycloak.loggedOut.clear();
+		var browser = browser();
+
+		assertThat(returnOf(browser, browser.startLogin(), user, "")).isEqualTo(RELINK);
+
+		assertThat(keycloak.links).isEmpty();
+		assertThat(keycloak.loggedOut).containsExactly(user.subject());
+		assertProblem(browser.get("/api/quizzes"), 401, "Unauthorized", "login_required");
+		// Without the link the same user logs in, and a link that comes days later counts no more: what
+		// is remembered is in the database.
+		assertThat(returnOf(browser, browser.startLogin(), user, "")).isEqualTo("/");
+		pass(Duration.ofDays(3));
+		keycloak.links.put(user.subject(), Set.of("google"));
+		var later = browser();
+		assertThat(returnOf(later, later.startLogin(), user, "")).isEqualTo(RELINK);
+	}
+
+	/** Who only says that it was linked, or did not press the button after the reset, is not believed. */
+	@Test
+	void onlyTheAppsOwnLinkingAfterTheResetCounts() {
+		var early = browser();
+		User user = early.logIn("g-count");
+		Started before = early.startLogin(LOGIN + "?connect=google");
+		pass(Duration.ofSeconds(1));
+		newPassword(user);
+		keycloak.links.put(user.subject(), Set.of("google"));
+		assertThat(returnOf(early, before, user, "&kc_action_status=success")).isEqualTo(RELINK);
+
+		keycloak.links.put(user.subject(), Set.of("google"));
+		var browser = browser();
+		assertThat(returnOf(browser, browser.startLogin(), user, "&kc_action_status=success")).isEqualTo(RELINK);
+
+		// The real one: logged in with the new password, then the button.
+		assertThat(returnOf(browser, browser.startLogin(), user, "")).isEqualTo("/");
+		Started connect = browser.startLogin(LOGIN + "?connect=google");
+		keycloak.links.put(user.subject(), Set.of("google"));
+		assertThat(returnOf(browser, connect, user, "&kc_action_status=success")).isEqualTo("/account?google=success");
+		assertThat(browser.get("/api/account/google").body()).isEqualTo("{\"linked\":true}");
+		var later = browser();
+		assertThat(returnOf(later, later.startLogin(), user, "")).isEqualTo("/");
+		assertThat(keycloak.links).containsKey(user.subject());
+	}
+
+	@Test
+	void myAccountRemovesALinkThatDoesNotCount() {
+		var browser = browser();
+		User user = browser.logIn("g-read");
+		newPassword(user);
+		assertThat(returnOf(browser, browser.startLogin(), user, "")).isEqualTo("/");
+		keycloak.links.put(user.subject(), Set.of("google"));
+
+		assertThat(browser.get("/api/account/google").body()).isEqualTo("{\"linked\":false}");
+		assertThat(keycloak.links).isEmpty();
+	}
+
+	@Test
+	void afterAResetNoLoginWhileTheLinkCannotBeRead() {
+		User user = browser().logIn("g-away");
+		newPassword(user);
+		var browser = browser();
+		Started login = browser.startLogin();
+		keycloak.adminStatus = 500;
+
+		assertThat(returnOf(browser, login, user, "")).isEqualTo("/?login=failed");
+		assertProblem(browser.get("/api/quizzes"), 401, "Unauthorized", "login_required");
+	}
+
+	@Test
+	void aDeletionForgetsTheReset() {
+		User user = browser().logIn("g-gone");
+		newPassword(user);
+
+		done(administrator().change("DELETE", "/api/admin/users/" + user.subject(), null));
+
+		assertThat(jdbc.sql("SELECT count(*) FROM password_reset").query(Integer.class).single()).isZero();
+	}
 }

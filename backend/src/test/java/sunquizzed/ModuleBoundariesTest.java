@@ -72,6 +72,7 @@ class ModuleBoundariesTest {
 			Map.entry("app_info", "info"),
 			Map.entry("invite", "account"),
 			Map.entry("keycloak_deletion", "account"),
+			Map.entry("password_reset", "account"),
 			Map.entry("link_fetch", "link"),
 			Map.entry("metube", "link"),
 			Map.entry("media", "media"),
