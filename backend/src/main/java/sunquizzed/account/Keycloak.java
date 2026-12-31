@@ -193,6 +193,34 @@ class Keycloak {
 				.toBodilessEntity());
 	}
 
+	/** Whether the user is linked to the identity provider. */
+	boolean hasLink(String id, String provider) {
+		return admin("read the links of a user", token -> http.get()
+				.uri(address + adminPath() + "/users/{id}/federated-identity", id)
+				.headers(headers -> headers.setBearerAuth(token))
+				.retrieve()
+				.body(JsonNode.class)
+				.valueStream()
+				.anyMatch(link -> link.path("identityProvider").asString("").equals(provider)));
+	}
+
+	/** Removes the user's link to the identity provider; none counts as removed. */
+	void removeLink(String id, String provider) {
+		admin("remove a link of a user", token -> {
+			try {
+				http.delete()
+						.uri(address + adminPath() + "/users/{id}/federated-identity/{provider}", id, provider)
+						.headers(headers -> headers.setBearerAuth(token))
+						.retrieve()
+						.toBodilessEntity();
+			}
+			catch (HttpClientErrorException.NotFound none) {
+				log.debug("No link to remove", none);
+			}
+			return null;
+		});
+	}
+
 	/** Ends every session of the user. */
 	void logOut(String id) {
 		admin("end the sessions of a user", token -> http.post()

@@ -822,6 +822,18 @@ describe('One user', () => {
     expect(text()).not.toContain('kalle-anka-42');
   });
 
+  it.each([
+    [null, false],
+    [{ google: true }, true],
+  ])('says before a reset that the link to Google goes, while it is on: %o', async (who, told) => {
+    signedIn(who);
+    await managing();
+
+    await press(t.user.reset);
+
+    expect(text().includes(t.reset.google)).toBe(told);
+  });
+
   it('keeps no password after the dialog is closed', async () => {
     await managing();
     await press(t.user.reset);

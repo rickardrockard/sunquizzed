@@ -192,6 +192,14 @@
       "The next question waits until all are judged. The host can judge on a phone, so that the answers do not show on the big screen."
     ]
   },
+  "google": {
+    "title": "Log in with Google",
+    "text": [
+      "With a Google account linked, one can log in here without typing the password. “Link Google” asks first for the password and then for the Google account.",
+      "The password still works. A Google account can belong to only one account here.",
+      "The link is removed with the account, and when the administrator gives a new password."
+    ]
+  },
   "administrator": {
     "title": "What an administrator can do",
     "text": [
@@ -213,6 +221,9 @@
         "Backups made earlier still hold what there was then."
       ],
       "Whoever runs this installation is responsible for the data and can see it."
+    ],
+    "whenGoogle": [
+      "Whoever logs in with Google: Google learns that the person logs in here, and when. The app gets only a number that Google has for the person, no name or email address. The number is deleted with the account."
     ]
   }
 }

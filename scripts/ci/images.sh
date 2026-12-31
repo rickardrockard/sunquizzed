@@ -28,6 +28,7 @@ tests() { [ "$part" != checks ]; }
 
 # A port that the system picks, on this machine only, and nothing from an .env file.
 export FRONTEND_PORT=127.0.0.1:0 PUBLIC_URL= TRUSTED_PROXY=
+export GOOGLE_CLIENT_ID= GOOGLE_CLIENT_SECRET=
 export MEDIA_FOLDER=media MEDIA_IMAGE_MB= MEDIA_SOUND_MB= MEDIA_VIDEO_MB= MEDIA_TOTAL_GB= MEDIA_USER_GB=
 # No administrator: the stack starts without one.
 export ADMIN_USERNAME= ADMIN_PASSWORD=
@@ -126,6 +127,27 @@ accepted_settings() {
         exit 1
     }
 }
+echo "== Login with Google takes both variables and an https PUBLIC_URL"
+# The variables of Google, the address, and what the log must say.
+refused_google() {
+    if GOOGLE_CLIENT_ID=$1 GOOGLE_CLIENT_SECRET=$2 with_settings "$3" own own own own \
+        up --detach settings-check; then
+        echo "FAILED: started with id '$1', secret '$2' and PUBLIC_URL=$3" >&2
+        exit 1
+    fi
+    docker wait "$(compose ps --all --quiet settings-check)" > /dev/null
+    grep -qF "$4" <<< "$(compose logs --no-color settings-check 2>&1)" || {
+        echo "FAILED: the refusal does not say: $4" >&2
+        exit 1
+    }
+}
+refused_google id "" https://quiz.example.com "set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET"
+refused_google "" secret https://quiz.example.com "set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET"
+refused_google id secret http://tower:8090 "Login with Google needs an https PUBLIC_URL"
+refused_google id secret "" "Login with Google needs an https PUBLIC_URL"
+GOOGLE_CLIENT_ID=id GOOGLE_CLIENT_SECRET=secret accepted_settings https://quiz.example.com own own own own
+GOOGLE_CLIENT_ID= GOOGLE_CLIENT_SECRET=
+
 echo "== With a PUBLIC_URL on the internet and a development password, the app does not start"
 all="DB_PASSWORD KEYCLOAK_ADMIN_PASSWORD KEYCLOAK_CLIENT_SECRET"
 refused_settings "$all" https://quiz.example.com "" "" "" ""

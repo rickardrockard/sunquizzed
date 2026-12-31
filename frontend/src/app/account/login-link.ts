@@ -22,6 +22,8 @@ export class LoginLink {
   readonly newTab = input(false);
   /** Opens the form that registers instead of the login. */
   readonly register = input(false);
+  /** Goes straight to Google, or links Google to whoever is logged in. */
+  readonly google = input<'with' | 'connect'>();
   /** The link is being followed: the last chance to keep what the page holds. */
   readonly leaving = output();
 
@@ -29,6 +31,7 @@ export class LoginLink {
   protected readonly href = computed(() => {
     const returnTo = encodeURIComponent(this.newTab() ? DONE : this.returnTo());
     const register = this.register() ? 'register=true&' : '';
-    return `/api/login/keycloak?${register}returnTo=${returnTo}&language=${this.language()}`;
+    const google = this.google() ? `${this.google()}=google&` : '';
+    return `/api/login/keycloak?${register}${google}returnTo=${returnTo}&language=${this.language()}`;
   });
 }

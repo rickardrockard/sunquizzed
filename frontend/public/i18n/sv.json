@@ -558,7 +558,9 @@
     "loginFailed": "Det gick inte att logga in. Försök igen. Spelare kan gå med utan att logga in.",
     "loginBusy": "Det är många som loggar in just nu. Vänta lite och försök igen. Spelare kan gå med utan att logga in.",
     "loginUninvited": "Det finns inget konto för det här användarnamnet än, så du är inte inloggad. Öppna din inbjudningslänk igen och välj ”Jag har redan valt ett användarnamn”.",
-    "loginClosed": "Det behövs en inbjudan för att registrera sig. Har du ett konto loggar du in som vanligt. Spelare behöver inget konto."
+    "loginClosed": "Det behövs en inbjudan för att registrera sig. Har du ett konto loggar du in som vanligt. Spelare behöver inget konto.",
+    "loginClosedGoogle": "Därefter kan du koppla Google under ”Mitt konto”.",
+    "loginRelink": "Kopplingen till Google togs bort, för lösenordet har återställts. Logga in med lösenordet och koppla Google igen under ”Mitt konto”."
   },
   "loginPrompt": {
     "title": "Logga in för att se dina quiz",
@@ -597,7 +599,8 @@
     "loginEnded": "Din inloggning har gått ut, så ingenting togs bort. Logga in i en ny flik och försök sedan igen här.",
     "refused": "Kontot togs inte bort.",
     "loginTitle": "Logga in för att se ditt konto",
-    "loginText": "Spelare behöver inget konto. Med ett konto sparas dina quiz och spel."
+    "loginText": "Spelare behöver inget konto. Med ett konto sparas dina quiz och spel.",
+    "google": "Google har kvar appen bland dina anslutningar. Ta bort den på myaccount.google.com/connections."
   },
   "history": {
     "title": "Mina spel",
@@ -787,7 +790,8 @@
     "reset": {
       "question": "Återställa lösenordet?",
       "text": "Det gamla lösenordet slutar gälla och användaren loggas ut överallt. Du får ett tillfälligt lösenord att lämna över, och användaren väljer ett nytt vid nästa inloggning.",
-      "yes": "Ja, återställ"
+      "yes": "Ja, återställ",
+      "google": "En koppling till Google tas bort. Användaren kan koppla igen efter att ha loggat in."
     },
     "password": {
       "title": "Tillfälligt lösenord:",
@@ -919,7 +923,8 @@
     "loggedIn": "Du är inloggad som {{name}}. Logga ut först för att använda inbjudan till ett nytt konto.",
     "lapsed": "Har du redan valt ett användarnamn kan du fortsätta med det. Vill du registrera ett annat loggar du ut först.",
     "invalidTitle": "Länken fungerar inte",
-    "invalidText": "Den är använd, för gammal, ersatt eller inte hel. Har du registrerat dig med den loggar du in. Annars får du be om en ny."
+    "invalidText": "Den är använd, för gammal, ersatt eller inte hel. Har du registrerat dig med den loggar du in. Annars får du be om en ny.",
+    "google": "Logga in med Google"
   },
   "inviteLink": {
     "title": "Inbjudningslänk",
@@ -1573,5 +1578,14 @@
     "more": "Mer i handboken",
     "loading": "Hämtar…",
     "failed": "Hjälpen kunde inte hämtas."
+  },
+  "myGoogle": {
+    "title": "Google",
+    "on": "Logga in med Google: på",
+    "text": "Koppla ditt Google-konto för att logga in utan lösenord. Du anger ditt lösenord först.",
+    "connect": "Koppla Google",
+    "success": "Google är nu kopplat.",
+    "cancelled": "Google kopplades inte.",
+    "error": "Det gick inte att koppla Google. Google-kontot kan redan vara kopplat till ett annat konto."
   }
 }

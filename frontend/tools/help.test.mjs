@@ -43,7 +43,10 @@ function interfaceTexts(language) {
 }
 
 /** How many paragraphs a text has, and how many points in each of its lists. */
-const shape = ({ text }) => text.map((part) => (Array.isArray(part) ? part.length : 'paragraph'));
+const shape = ({ text, whenGoogle = [] }) => [
+  ...text.map((part) => (Array.isArray(part) ? part.length : 'paragraph')),
+  `google ${whenGoogle.length}`,
+];
 
 test('both languages have the same texts, with as many paragraphs and points', () => {
   assert.deepEqual(Object.keys(help.sv).sort(), Object.keys(help.en).sort());

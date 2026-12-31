@@ -192,6 +192,14 @@
       "Nästa fråga väntar tills allt är bedömt. Värden kan bedöma på sin telefon, så att svaren inte syns på storskärmen."
     ]
   },
+  "google": {
+    "title": "Logga in med Google",
+    "text": [
+      "Med ett kopplat Google-konto går det att logga in här utan att skriva sitt lösenord. ”Koppla Google” ber först om lösenordet och sedan om Google-kontot.",
+      "Lösenordet gäller fortfarande. Ett Google-konto kan bara höra till ett konto här.",
+      "Kopplingen tas bort med kontot, och när administratören ger ett nytt lösenord."
+    ]
+  },
   "administrator": {
     "title": "Vad en administratör kan göra",
     "text": [
@@ -213,6 +221,9 @@
         "Säkerhetskopior som gjorts tidigare har kvar det som fanns då."
       ],
       "Den som driver den här installationen ansvarar för uppgifterna och kan se dem."
+    ],
+    "whenGoogle": [
+      "Den som loggar in med Google: Google får veta att personen loggar in här och när. Appen får bara ett nummer som Google har för personen, inte namn eller e-postadress. Numret tas bort med kontot."
     ]
   }
 }

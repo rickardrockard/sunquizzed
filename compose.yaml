@@ -7,6 +7,9 @@ x-db-password: &db-password ${DB_PASSWORD:-sunquizzed-dev-only}
 x-keycloak-db-password: &keycloak-db-password ${KEYCLOAK_DB_PASSWORD:-${DB_PASSWORD:-sunquizzed-dev-only}}
 # Of the Keycloak client that the app logs in with. Keycloak sets it at every start.
 x-keycloak-client-secret: &keycloak-client-secret ${KEYCLOAK_CLIENT_SECRET:-sunquizzed-dev-only}
+# Login with Google: both or neither, with an https PUBLIC_URL. See README.md.
+x-google-client-id: &google-client-id ${GOOGLE_CLIENT_ID:-}
+x-google-client-secret: &google-client-secret ${GOOGLE_CLIENT_SECRET:-}
 x-keycloak-admin-password: &keycloak-admin-password ${KEYCLOAK_ADMIN_PASSWORD:-sunquizzed-dev-only}
 # The database, which keeps its first password, and what serves the app start only after the check.
 x-after-settings-check: &after-settings-check
@@ -41,6 +44,8 @@ services:
       KEYCLOAK_DB_PASSWORD: *keycloak-db-password
       KEYCLOAK_ADMIN_PASSWORD: *keycloak-admin-password
       KEYCLOAK_CLIENT_SECRET: *keycloak-client-secret
+      GOOGLE_CLIENT_ID: *google-client-id
+      GOOGLE_CLIENT_SECRET: *google-client-secret
     entrypoint: ["sh", "-c"]
     command:
       - |
@@ -88,6 +93,19 @@ services:
             echo "a new DB_PASSWORD in .env alone locks the app out of its database."
           } > /tmp/message
           cat /tmp/message >&2
+        fi
+        if [ -n "$$GOOGLE_CLIENT_ID$$GOOGLE_CLIENT_SECRET" ]; then
+          wrong=
+          [ -n "$$GOOGLE_CLIENT_ID" ] && [ -n "$$GOOGLE_CLIENT_SECRET" ] ||
+            wrong="set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither."
+          case $$url in
+            https:*) ;;
+            *) wrong="$$wrong Login with Google needs an https PUBLIC_URL." ;;
+          esac
+          if [ -n "$$wrong" ]; then
+            status=1
+            echo "ERROR: the app does not start: $$wrong" | tee -a /tmp/message >&2
+          fi
         fi
         echo "$$status" > /tmp/status.new && mv /tmp/status.new /tmp/status
         # Waits for a file, for at most this many tenths of a second.
@@ -194,6 +212,8 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: *keycloak-admin-password
       KEYCLOAK_OLD_ADMIN_PASSWORD: ${KEYCLOAK_OLD_ADMIN_PASSWORD:-sunquizzed-dev-only}
       KEYCLOAK_CLIENT_SECRET: *keycloak-client-secret
+      GOOGLE_CLIENT_ID: *google-client-id
+      GOOGLE_CLIENT_SECRET: *google-client-secret
     depends_on:
       settings-check: *after-settings-check
       db-setup:
@@ -234,6 +254,8 @@ services:
       MEDIA_VIDEO_MB: &media-video-mb ${MEDIA_VIDEO_MB:-50}
       MEDIA_TOTAL_GB: ${MEDIA_TOTAL_GB:-100}
       MEDIA_USER_GB: ${MEDIA_USER_GB:-10}
+      # Set, the app offers a login with Google.
+      GOOGLE_CLIENT_ID: *google-client-id
       # A MeTube of your own, to fetch sound and video from links. See "From a link" in README.md.
       METUBE_ADDRESS: ${METUBE_ADDRESS:-}
       # "ecs" for JSON lines. See "Logs and metrics" in README.md.
@@ -275,6 +297,8 @@ services:
       TRUSTED_PROXY: ${TRUSTED_PROXY:-}
       # nginx accepts the host name of this address. See README.md.
       PUBLIC_URL: ${PUBLIC_URL:-}
+      # Set, nginx lets the paths of a login with Google through.
+      GOOGLE_CLIENT_ID: *google-client-id
       # nginx accepts uploads as large as the largest of these.
       MEDIA_IMAGE_MB: *media-image-mb
       MEDIA_SOUND_MB: *media-sound-mb

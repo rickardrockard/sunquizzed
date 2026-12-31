@@ -77,6 +77,12 @@
     }
   ],
   "clientScopeMappings": {
+    "account": [
+      {
+        "client": "sunquizzed",
+        "roles": ["manage-account-links"]
+      }
+    ],
     "realm-management": [
       {
         "client": "sunquizzed",

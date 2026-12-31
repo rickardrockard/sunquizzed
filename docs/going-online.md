@@ -279,6 +279,48 @@ Choose [who may register](../README.md#who-may-register): **open** (anyone), **b
 
 **After a move or a restore, look through the users and invites here.** Invites that were used or cancelled after the backup come back, and test accounts come along.
 
+## Log in with Google
+
+Optional. A new account still needs an invite or open registration, and whoever has one links Google to it with its password, under "Your account". It needs an `https` `PUBLIC_URL`.
+
+### At Google
+
+In the [Google Cloud console](https://console.cloud.google.com/), under **Google Auth Platform**. The console changes often, so look for these:
+
+- **A project**, a new one or one of yours.
+- **Branding:** the app's name, an email address for users and one for Google to reach you. Home page `https://quiz.example.com`, privacy text `https://quiz.example.com/manual#privacy`, and your domain among the authorised domains.
+- **Audience:** user type **External**. Then **publish** the app, so that it is "In production": while "Testing", only the users that you list there can log in.
+- **No scopes to add:** the app asks for `openid` only, so Google [needs no verification](https://support.google.com/cloud/answer/13463073). It then shows your domain, not the app's name and logo, which take a [verification of the brand](https://support.google.com/cloud/answer/15549049).
+- **Clients:** a new client of the type **Web application**, with the authorised redirect URI `https://quiz.example.com/auth/realms/sunquizzed/broker/google/endpoint` (another `KEYCLOAK_REALM` in place of `sunquizzed`). Copy the client ID and the secret at once: Google shows the secret [only then](https://support.google.com/cloud/answer/15549257).
+
+A change there can take some hours to work. Google deletes a client that nobody has used for six months, and mails you first.
+
+### On the server
+
+Add the two to `app.env`, without quotes:
+
+```sh
+GOOGLE_CLIENT_ID=<the client ID>
+GOOGLE_CLIENT_SECRET=<the secret>
+```
+
+Then set up Keycloak and start the app again, as at an [upgrade](#13-upgrade):
+
+```sh
+cd /srv/sunquizzed
+docker run --rm --env-file app.env ghcr.io/rickardrockard/sunquizzed:latest keycloak-update | docker exec -i keycloak bash
+bash run-app.sh
+```
+
+**Never run `keycloak-update` without the pipe, or save what it prints: it holds the secret.** What comes out of the pipe names the redirect URI: compare it with Google's. Check with a Google account that the login page has the button, and that "Link Google" works.
+
+**With the project's Keycloak image,** put the two lines in `keycloak.env` too and run `bash run-keycloak.sh` instead of the `keycloak-update` line. **With Docker Compose,** put them in `.env` and run `docker compose up -d`.
+
+- **A Keycloak that serves other apps:** only the app's realm is changed, and the other apps do not get the button. Name your container in the line, and see [step 13](#13-upgrade) if it cannot log in. One client at Google can serve several realms, or a [test version](#15-try-unfinished-work-beside-it) too, with a redirect URI for each.
+- **A provider `google` that you made by hand** in the app's realm is taken over: its client ID, secret and settings are replaced by the app's. Remove mappers that you added to it, or the app's accounts get what they fetch. Without the two variables, `keycloak-update` switches it off.
+
+**To turn it off,** remove the two lines and run the same commands. The provider is switched off and the links are kept, so it works again if you put the lines back. Whoever has no password needs a new one from the administrator, which also removes the link.
+
 ## 11. After a restart of the server
 
 The three containers start again with Docker, in no particular order: the app and Keycloak are started again until the database answers. Your PostgreSQL container must start by itself too (`docker update --restart unless-stopped "$PG"`). One that you stopped yourself stays stopped. [Unraid](examples/unraid.md#when-the-array-stops-and-starts) differs.
@@ -447,6 +489,7 @@ Every setting of the app's image, as lines of `app.env`:
 | `MEDIA_IMAGE_MB`, `MEDIA_SOUND_MB`, `MEDIA_VIDEO_MB` | no | `5`, `5`, `50` | The largest file of each kind: see [media files](../README.md#media-files) |
 | `MEDIA_TOTAL_GB`, `MEDIA_USER_GB` | no | `100`, `10` | All files together, and of one account |
 | `METUBE_ADDRESS` | no | empty | Your own MeTube, never on the internet: see [from a link](../README.md#from-a-link) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | empty | [Log in with Google](#log-in-with-google): both or neither, and an https `PUBLIC_URL` |
 | `JAVA_HEAP` | no | a quarter of `--memory`, or `512m` | The Java heap, such as `1g` |
 | `LOG_FORMAT` | no | empty | `ecs` for the app's log as JSON lines |
 | `KEYCLOAK_USER` | no; **yes** with `--user` on Keycloak | `1000:0` | The user that Keycloak runs as. Read by `keycloak-files`, not by the app |
