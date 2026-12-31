@@ -553,7 +553,7 @@ public final class Asks {
 			errors.add(FieldError.required("/design"));
 			return;
 		}
-		refuseOthers(design, Set.of("rows", "asks", "minus", "stepPoints"), "/design", errors);
+		refuseOthers(design, Set.of("rows", "asks", "minus", "stepPoints", "replaceClues"), "/design", errors);
 		checkMinus(object(design.get("minus")), errors);
 		var ids = new LinkedHashSet<String>();
 		checkRows(array(design.get("rows")), type, ids, errors);
@@ -683,6 +683,11 @@ public final class Asks {
 				errors.add(FieldError.invalid(step.getValue()));
 			}
 			before = step.getKey();
+		}
+		// Only how the app shows them: a new clue in place of the one before.
+		JsonNode replace = design.get("replaceClues");
+		if (replace != null && (!replace.isBoolean() || type || before == 1)) {
+			errors.add(FieldError.invalid("/design/replaceClues"));
 		}
 		if (errors.isEmpty()) {
 			checkStepPoints(design, type, before, errors);
@@ -911,6 +916,12 @@ public final class Asks {
 			fields.add("step");
 			if (block.hasNonNull("step")) {
 				checkStep(block, "step", pointer + "/step", errors);
+			}
+			// Stays when a new clue takes the place of the one before: not one that comes itself.
+			fields.add("stays");
+			JsonNode stays = block.get("stays");
+			if (stays != null && (!stays.isBoolean() || !stays.asBoolean() || type || block.hasNonNull("step"))) {
+				errors.add(FieldError.invalid(pointer + "/stays"));
 			}
 		}
 		refuseOthers(block, fields, pointer, errors);

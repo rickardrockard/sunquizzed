@@ -229,7 +229,9 @@
               }
               @if (design().clues && later(area, block)) {
                 <app-step-select
-                  [value]="block.step ?? 1"
+                  [value]="when(block)"
+                  [replacing]="!!design().replace"
+                  [staying]="!!design().replace && laterParts(block)"
                   [count]="steps()"
                   (changed)="setStep(block.id, $event)"
                 />

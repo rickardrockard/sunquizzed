@@ -159,7 +159,8 @@
     "text": [
       "Frågan börjar svårt och blir lättare. Varje ledtråd visar något nytt och sänker poängen.",
       "Exempel: att landet har 21 öar ger 5 poäng, att huvudstaden börjar på B ger 3 och flaggan ger 1.",
-      "Alla spelare får ledtrådarna samtidigt. Den som svarar tidigt får poängen för ledtråden som visades då, och svaret går inte att ändra. Tiden gäller varje ledtråd för sig."
+      "Alla spelare får ledtrådarna samtidigt. Den som svarar tidigt får poängen för ledtråden som visades då, och svaret går inte att ändra. Tiden gäller varje ledtråd för sig.",
+      "Med ”Byt ut den förra” tar en ny ledtråd platsen för den förra i samma område. Välj ”hela tiden” för det som ska stå kvar, som själva frågan."
     ]
   },
   "clips": {

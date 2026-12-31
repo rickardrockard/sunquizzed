@@ -201,6 +201,19 @@ app-map {
   display: grid;
   height: 12rem;
 }
+/* Clues that take turns share their lines: the area is as large as the largest of them. */
+.da.d-turning.d-turning {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.d-turning > .di {
+  grid-column: 1;
+  min-height: 0;
+}
+.d-off {
+  visibility: hidden;
+}
 app-drag-board {
   flex: 1 1 auto;
   min-width: 0;

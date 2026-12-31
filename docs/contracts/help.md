@@ -235,12 +235,16 @@ Drafts: whoever builds may improve them, keeping what they say. "Värden" and "s
 > Exempel: ”Landet har 21 öar” ger 5 poäng, ”Huvudstaden börjar på B” ger 3 och flaggan ger 1.
 >
 > Alla spelare får ledtrådarna samtidigt. Den som svarar tidigt får poängen för ledtråden som visades då, och svaret går inte att ändra. Tiden gäller varje ledtråd för sig.
+>
+> Med ”Byt ut den förra” tar en ny ledtråd platsen för den förra i samma område. Välj ”hela tiden” för det som ska stå kvar, som själva frågan.
 
 > The question begins hard and becomes easier. Each clue shows something new and lowers the points.
 >
 > Example: “The country has 21 islands” gives 5 points, “Its capital begins with B” gives 3 and the flag gives 1.
 >
 > All players get the clues at the same time. Whoever answers early gets the points of the clue shown then, and the answer cannot be changed. The time is for each clue by itself.
+>
+> With “Replace the one before”, a new clue takes the place of the one before in the same area. Choose “all the time” for what should stay, such as the question itself.
 
 **`clips`** Delar av ett ljud eller en video / Parts of a sound or video. Opened at "Lägg till en del".
 
