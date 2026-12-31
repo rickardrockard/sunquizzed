@@ -8,3 +8,4 @@ scripts/favicon.py --check
 scripts/ci/affected-test.sh
 scripts/ci/release-tags-test.sh
 scripts/ci/publish-test.sh
+scripts/ci/versions.sh

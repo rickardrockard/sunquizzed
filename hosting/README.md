@@ -1,6 +1,6 @@
 # The app's one image
 
-nginx and the backend in one container (ADR 0026), beside a PostgreSQL 14-18 and a Keycloak 26.8. How to run it, and every setting, is in [Put it on the internet](../docs/going-online.md).
+nginx and the backend in one container (ADR 0026), beside a PostgreSQL 15 to 18 and a Keycloak 26.8.4 or newer. How to run it, and every setting, is in [Put it on the internet](../docs/going-online.md).
 
 | File | What it is |
 |---|---|

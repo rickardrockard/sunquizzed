@@ -50,6 +50,35 @@ keycloak_realm() {
     printf '%s\n' "${file/'{'/'{'$'\n'"  \"attributes\": { \"frontendUrl\": \"$url/auth\" },"}"
 }
 
+# "keycloak-update": prints a script that brings a realm that is there already up to date, to be run
+# in Keycloak's container, as in: ... keycloak-update | docker exec -i keycloak bash
+keycloak_update() {
+    [ $# = 0 ] || fail "usage: keycloak-update"
+    # In braces, so that bash has read all of it before a command reads from the same input.
+    echo '{'
+    echo 'set -euo pipefail'
+    cat /keycloak/kc-admin /keycloak/apply-realm-settings
+    cat <<'SCRIPT'
+: "${KC_BOOTSTRAP_ADMIN_USERNAME:=admin}"
+# Keycloak may just have been started.
+tries=0
+until (exec 3<> /dev/tcp/127.0.0.1/8080) 2> /dev/null || [ "$tries" -ge 180 ]; do
+    sleep 1
+    tries=$((tries + 1))
+done
+if ! login "${KC_BOOTSTRAP_ADMIN_PASSWORD-}" < /dev/null; then
+    echo "ERROR: cannot log in to Keycloak as $KC_BOOTSTRAP_ADMIN_USERNAME. Nothing was changed." >&2
+    exit 1
+fi
+SCRIPT
+    echo "apply_realm_settings $realm <<'SETTINGS'"
+    cat /keycloak/realm-settings
+    echo 'SETTINGS'
+    echo "echo 'The realm $realm is up to date.'"
+    echo 'exit'
+    echo '}'
+}
+
 # "keycloak-files": writes what an own, unchanged Keycloak needs to /out: the realm, for its import
 # folder, and our look and extension, for its folder "providers".
 keycloak_files() {
@@ -103,6 +132,12 @@ case "${1-}" in
         keycloak_realm "$@"
         exit
         ;;
+    keycloak-update)
+        shift
+        check_realm_name
+        keycloak_update "$@"
+        exit
+        ;;
     keycloak-files)
         shift
         check_realm_name
@@ -113,7 +148,7 @@ case "${1-}" in
         echo "$version"
         exit
         ;;
-    *) fail "unknown command '$1'. The commands are: keycloak-files, keycloak-realm, version; none starts the app." ;;
+    *) fail "unknown command '$1'. The commands are: keycloak-files, keycloak-realm, keycloak-update, version; none starts the app." ;;
 esac
 
 echo "Sunquizzed $version"

@@ -351,7 +351,16 @@ class QuestionTypeTest extends AccountTest {
 		assertFaults(anna.change("POST", "/api/quizzes/" + annas + "/questions?version=1", question),
 				"/content/1/file unknown", "/content/2/file unknown");
 
+		var saved = json(bo.change("POST", "/api/quizzes/" + quiz + "/questions?version=1", question), 201)
+				.at("/questions/0");
 		assertThat(change(anna, type, "{\"hidden\":true}").statusCode()).isEqualTo(200);
+		// Hidden, it is no longer to be chosen by others, but a question that has it keeps it.
+		assertFaults(bo.change("POST", "/api/quizzes/" + quiz + "/questions?version=2",
+				question.replaceFirst("\"id\":\"[^\"]+\"", "\"id\":\"" + UUID.randomUUID() + "\"")),
+				"/typeId unknown");
+		assertThat(bo.change("PUT",
+				"/api/quizzes/" + quiz + "/questions/" + saved.path("id").asString() + "?version=2", question)
+				.statusCode()).isEqualTo(200);
 		assertThat(anna.change("DELETE", "/api/account", null).statusCode()).isEqualTo(204);
 		var left1 = type(bo, type);
 		assertThat(left1.path("own").asBoolean()).isFalse();
@@ -363,8 +372,6 @@ class QuestionTypeTest extends AccountTest {
 				.single()).isEqualTo("null");
 		assertProblem(change(bo, type, "{\"hidden\":false}"), 404, "Not Found", "question_type_not_found");
 
-		var saved = json(bo.change("POST", "/api/quizzes/" + quiz + "/questions?version=1", question), 201)
-				.at("/questions/0");
 		assertThat(saved.at("/content/1/file").asString()).isEqualTo(left);
 		assertThat(saved.at("/content/1/width").asInt()).isEqualTo(40);
 		assertThat(saved.at("/content/2/file").asString()).isEqualTo(right);

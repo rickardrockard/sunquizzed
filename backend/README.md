@@ -43,7 +43,7 @@ Running games are played in memory and saved to the table `saved_game` as they g
 | `KEYCLOAK_CLIENT_SECRET` | empty: the secret of the client `sunquizzed`, needed to log in |
 | `MEDIA_PATH` | `/var/lib/sunquizzed/media`: where uploaded files are written. Set it to run outside the image |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | empty: no administrator ([ADR 0024](../docs/adr/0024-the-administrator.md)); the password needs 15 characters |
-| `MEDIA_IMAGE_MB`, `MEDIA_SOUND_MB`, `MEDIA_VIDEO_MB`, `MEDIA_TOTAL_GB`, `MEDIA_USER_GB` | 5, 5, 15, 100, 10: see [Media files](../README.md#media-files) |
+| `MEDIA_IMAGE_MB`, `MEDIA_SOUND_MB`, `MEDIA_VIDEO_MB`, `MEDIA_TOTAL_GB`, `MEDIA_USER_GB` | 5, 5, 50, 100, 10: see [Media files](../README.md#media-files) |
 
 `X-Forwarded-For`, `-Proto`, `-Port` and `-Host` are believed from any private address, so only the frontend's nginx or another proxy that sets or removes them may reach the backend. Compose does not publish its port.
 

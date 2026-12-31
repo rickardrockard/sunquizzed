@@ -243,6 +243,34 @@ for (const language of ['en', 'sv'] as const) {
   });
 }
 
+for (const language of ['en', 'sv'] as const) {
+  test(`a new password may not be the user name or a common one, ${language}`, async ({
+    page,
+    request,
+  }) => {
+    const user = newUser();
+    try {
+      await page.goto(`${loginUrl(base)}?language=${language}`);
+      await fillRegistration(page, user.username, user.username);
+      await expect(loginError(page)).toHaveText(
+        themeMessage('invalidPasswordNotUsernameMessage', language),
+      );
+      await page.locator('#password').fill('PassWord123');
+      await page.locator('#password-confirm').fill('PassWord123');
+      await page.locator('[type=submit]').click();
+      await expect(loginError(page)).toHaveText(
+        themeMessage('invalidPasswordRegexPatternMessage', language),
+      );
+      await page.locator('#password').fill(user.password);
+      await page.locator('#password-confirm').fill(user.password);
+      await page.locator('[type=submit]').click();
+      await page.waitForURL(`${base}/`);
+    } finally {
+      await deleteUsers(request, user.username);
+    }
+  });
+}
+
 /** How many connections Keycloak holds to PostgreSQL. Its pool keeps the ones that it opened. */
 async function keycloakConnections(): Promise<number> {
   // The connection settings come from the PG* environment variables.

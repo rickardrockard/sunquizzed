@@ -1,0 +1,53 @@
+# What has changed
+
+What someone who runs the app should know, and what to do at an upgrade. The upgrade itself is [step 13](docs/going-online.md#13-upgrade), on Unraid [this](docs/examples/unraid.md#upgrade), and with Docker Compose [this](README.md#run-the-game).
+
+## 1.5.1
+
+Safer defaults:
+
+- A new password may not be the user name or a very common one. Passwords that are set already stay.
+- A login of Keycloak ends after 12 hours, as the app's does.
+- Authenticator apps and security keys can no longer be added to an account.
+- A role of your PostgreSQL that has nothing to do with the app can no longer connect to its databases.
+- With Docker Compose, an `http` `PUBLIC_URL` that is not an address of this computer or a home network now needs passwords of your own too, as an `https` one does.
+
+Limits for size and connections:
+
+- A question has a largest size, 128 kB, and a quiz 2 MB, far above what quizzes usually need. A larger one that is stored already can be read, made smaller and deleted, but not played.
+- The games that run at the same time have a largest size together.
+- A player whose phone has not connected within 30 seconds gives the place back and can join again. One address can add 240 new players a minute, which a school class is well within.
+- Invisible characters are taken out of nicknames.
+
+Also:
+
+- A video may now be 50 MB. **If you have a proxy in front of the app, raise its limit for a request to 60 MB** (nginx: `client_max_body_size 60m;`). Until then it refuses larger files than its limit.
+- In the studio, what is dragged in the preview of the phone stays where it is dropped, and pairs and sorting are explained better.
+
+**Docker Compose:** upgrade as usual.
+
+**Without Compose, or on Unraid:** upgrade as usual, with its `keycloak-update` line. Then, once:
+
+1. Close the databases to other roles. Use the name of your PostgreSQL container and, after `-U`, its administrator:
+
+   ```sh
+   docker exec postgres psql -U postgres -d postgres \
+       -c 'REVOKE CONNECT ON DATABASE sunquizzed FROM PUBLIC' \
+       -c 'REVOKE CONNECT ON DATABASE keycloak FROM PUBLIC'
+   ```
+
+   A [test version](docs/going-online.md#15-try-unfinished-work-beside-it) has a database of its own, `sunquizzed_test`: the same for it.
+
+2. Keep the app's container from gaining rights. On Unraid, **Edit** `sunquizzed`, add `--security-opt no-new-privileges` to **Extra Parameters**, and **Apply**. Elsewhere:
+
+   ```sh
+   cd /srv/sunquizzed
+   sed -i 's/docker run -d --name sunquizzed /&--security-opt no-new-privileges /' run-app.sh
+   bash run-app.sh
+   ```
+
+3. If someone had added an authenticator app to an account, it is still asked for. Remove it in Keycloak's administration: the realm `sunquizzed`, **Users**, the user, **Credentials**.
+
+## 1.5.0 and earlier
+
+See the commits on GitHub.
