@@ -37,9 +37,9 @@ Current: M15
 | M10 | Easy to host | From finished images on a home server, friends play over the internet | built, waits for a game with friends |
 | M11 | Question studio | A host designs a question type from areas with text and images, tries it, and plays it by clicking | done 2026-12-30 |
 | M12 | More building blocks | Maps with pins, scales, dragging, typing, and clues for fewer points work in any design | done 2026-12-30 |
-| M13 | One kind of question | Sound and video, also by link, work in any design; older questions are designs | built 2026-12-31, the user tries 1.6.0 |
-| M14 | Play on your own | A user practises a quiz alone, or shares one by a link | built 2026-12-31, the user tries 1.6.0 |
-| M15 | Help, and Google | The app and a manual explain hard choices; login with Google can be turned on | current: help is built |
+| M13 | One kind of question | Sound and video, also by link, work in any design; older questions are designs | in 1.6.0, user tries it |
+| M14 | Play on your own | A user practises a quiz alone, or shares one by a link | in 1.6.0, user tries it |
+| M15 | Help, and Google | The app and a manual explain hard choices; login with Google can be turned on | current: user tries Google |
 
 Later milestones and ideas (also M8): `docs/backlog.md`. Delete what is done.
 
