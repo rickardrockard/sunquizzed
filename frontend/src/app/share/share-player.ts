@@ -200,18 +200,13 @@ type View = 'loading' | 'front' | 'answer' | 'result' | 'finished';
                 </p>
               }
               <section class="stack tight" aria-labelledby="board-heading">
-                <h2 id="board-heading">{{ 'share.board' | translate }}</h2>
+                <h2 id="board-heading">{{ 'game.board' | translate }}</h2>
                 <ol class="board">
                   @for (row of board.leaderboard; track row.number) {
                     <li>
                       <span class="number">{{ row.rank }}</span>
-                      <span class="name verbatim">{{
-                        row.nickname ?? ('share.noName' | translate)
-                      }}</span>
-                      <span class="number">{{
-                        (row.points === 1 ? 'share.rowOne' : 'share.row')
-                          | translate: { points: (row.points | points) }
-                      }}</span>
+                      <span class="name verbatim">{{ row.nickname ?? '#' + row.number }}</span>
+                      <span class="number">{{ row.points | points }}</span>
                     </li>
                   } @empty {
                     <li class="soft">{{ 'share.nobody' | translate }}</li>
