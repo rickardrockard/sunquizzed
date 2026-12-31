@@ -47,6 +47,14 @@
             });
         })();
     </script>
+    <#-- Shown by the stylesheet on the page where a name is chosen after Google. -->
+    <p class="name-seen">${msg("nameSeen")}</p>
+    <#-- Google refuses a login that is not made over https: no button for what cannot work. -->
+    <script>
+        if (location.protocol !== 'https:') {
+            document.querySelectorAll('#kc-social-providers, .kc-login-divider').forEach((part) => part.remove());
+        }
+    </script>
     <#-- Keycloak's button beside the name runs a script. Without scripts, this link does its work. -->
     <#if auth?has_content && auth.showUsername() && !auth.showResetCredentials()>
         <noscript><a class="quiet-link" href="${url.loginRestartFlowUrl}">${msg("restartLoginTooltip")}</a></noscript>

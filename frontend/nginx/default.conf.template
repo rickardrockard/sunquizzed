@@ -56,7 +56,7 @@ map $uri $login_page {
 }
 map "$request_method $uri" $registration {
     default "";
-    "~^POST /auth/realms/${KEYCLOAK_REALM}/login-actions/registration" $client_network;
+    "~^POST /auth/realms/${KEYCLOAK_REALM}/login-actions/(registration|first-broker-login)" $client_network;
 }
 limit_req_zone $login_page zone=login_pages:1m rate=1r/s;
 limit_req_zone $registration zone=registrations:1m rate=1r/m;
@@ -170,10 +170,11 @@ server {
     # rest, administration included, is not served.
     # Not ".", which stops at a line break, and an encoded one is in the path as a real one.
     location ~ "^/auth[^;]*;" { return 404; }
-    # Registration, the form and what it sends, only while one may register (ADR 0023). nginx matches
+    # Registration, the form and what it sends, only while one may register (ADR 0023), and so the
+    # first login with Google, which makes an account too (ADR 0035). nginx matches
     # the path decoded and normalised, and Keycloak gets it as matched, so that no other spelling of
     # it gets past. Before the next one: of two regular expressions, the first wins.
-    location ~ "^/auth/realms/${KEYCLOAK_REALM}/login-actions/registration" {
+    location ~ "^/auth/realms/${KEYCLOAK_REALM}/login-actions/(registration|first-broker-login)" {
         auth_request /registration-gate;
         # Refused; and any other answer of the backend, or none, which is a 500 here.
         error_page 403 = @registration_closed;
@@ -209,6 +210,8 @@ server {
     location @registration_closed {
         return 302 /?login=closed;
     }
+    # The login with Google, only when it is on (09-login-google.sh). Before the next two.
+    include /tmp/google.conf;
     location ~ "^/auth/(realms/${KEYCLOAK_REALM}/(protocol/openid-connect/auth\z|login-actions/)|resources/[^/]+/(common|login)/)" {
         # Keycloak gets the path as matched here, not as it was written, so that it cannot read
         # "..%2F" its own way.

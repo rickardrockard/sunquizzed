@@ -21,6 +21,7 @@
     "loggedIn": "You are logged in as {{name}}. To use the invite for a new account, log out first.",
     "lapsed": "If you have already chosen a user name, continue with it. To register another one, log out first.",
     "invalidTitle": "This link does not work",
-    "invalidText": "It is used, too old, replaced or not whole. If you have registered with it, log in. Otherwise ask for a new one."
+    "invalidText": "It is used, too old, replaced or not whole. If you have registered with it, log in. Otherwise ask for a new one.",
+    "google": "Log in with Google"
   }
 }

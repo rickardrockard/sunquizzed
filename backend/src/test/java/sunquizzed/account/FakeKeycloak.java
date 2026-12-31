@@ -12,6 +12,8 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -72,6 +74,8 @@ class FakeKeycloak {
 	final List<String> loggedOut = new CopyOnWriteArrayList<>();
 	/** What the admin API answers to all, or 0 to do as asked. */
 	volatile int adminStatus;
+	/** The identity providers that a user is linked to, by the user's id. */
+	final Map<String, Set<String>> links = new ConcurrentHashMap<>();
 	/** How often the users have been listed. */
 	final AtomicInteger listed = new AtomicInteger();
 	/** The users that the backend has deleted. */
@@ -135,6 +139,7 @@ class FakeKeycloak {
 		deleted.clear();
 		ended.clear();
 		users.clear();
+		links.clear();
 		loggedOut.clear();
 		listed.set(0);
 		adminStatus = 0;
@@ -233,6 +238,18 @@ class FakeKeycloak {
 		else if (path[0].equals("users") && users.containsKey(path[1])) {
 			if (path.length == 2) {
 				answer(exchange, 200, json(path[1]));
+			}
+			else if (path[2].equals("federated-identity")) {
+				Set<String> linked = links.getOrDefault(path[1], Set.of());
+				if (path.length == 4) {
+					answer(exchange, linked.contains(path[3]) ? 204 : 404, null);
+					links.remove(path[1]);
+				}
+				else {
+					answer(exchange, 200, linked.stream()
+							.map(provider -> "{\"identityProvider\":\"%s\"}".formatted(provider))
+							.collect(Collectors.joining(",", "[", "]")));
+				}
 			}
 			else if (path[2].equals("logout")) {
 				loggedOut.add(path[1]);

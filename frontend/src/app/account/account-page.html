@@ -116,6 +116,12 @@
           </a>
         }
 
+        @if (accounts.google()) {
+          @for (user of [name]; track user) {
+            <app-account-google />
+          }
+        }
+
         <div class="card stack">
           <button
             type="button"
@@ -134,6 +140,9 @@
                 <li>{{ 'myAccount.quizzes' | translate }}</li>
                 <li>{{ 'myAccount.played' | translate }}</li>
                 <li>{{ 'myAccount.hosted' | translate }}</li>
+                @if (accounts.google()) {
+                  <li class="address">{{ 'myAccount.google' | translate }}</li>
+                }
               </ul>
               <p class="strong">{{ 'myAccount.final' | translate }}</p>
               @if (mayHost()) {

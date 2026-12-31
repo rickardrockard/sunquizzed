@@ -21,7 +21,8 @@
     "loginEnded": "Your login has ended, so nothing was deleted. Log in in a new tab, and then try again here.",
     "refused": "Your account was not deleted.",
     "loginTitle": "Log in to see your account",
-    "loginText": "Players need no account. With one, your quizzes and games are saved."
+    "loginText": "Players need no account. With one, your quizzes and games are saved.",
+    "google": "Google keeps the app among your connections. Remove it at myaccount.google.com/connections."
   },
   "history": {
     "title": "Your games",
@@ -67,7 +68,9 @@
   "account": {
     "loginBusy": "Many people are logging in just now. Wait a little and try again. Players can join without logging in.",
     "loginUninvited": "This user name has no account yet, so you are not logged in. Open your invite link again, and choose “I have already chosen a user name”.",
-    "loginClosed": "An invite is needed to register. If you have an account, log in as usual. Players need no account."
+    "loginClosed": "An invite is needed to register. If you have an account, log in as usual. Players need no account.",
+    "loginClosedGoogle": "After that you can link Google under “Your account”.",
+    "loginRelink": "The link to Google was removed, as the password has been reset. Log in with your password and link Google again under “Your account”."
   },
   "start": {
     "registerOpen": "New here? Choose “Register” on the login page.",
@@ -94,5 +97,14 @@
     "ended": "No longer works",
     "gone": "This invite no longer works: it has been used, has run out or was cancelled.",
     "unknownOutcome": "It may still have been done. The list shows what works now."
+  },
+  "myGoogle": {
+    "title": "Google",
+    "on": "Log in with Google: on",
+    "text": "Link your Google account to log in without a password. You enter your password first.",
+    "connect": "Link Google",
+    "success": "Google is now linked.",
+    "cancelled": "Google was not linked.",
+    "error": "Google could not be linked. The Google account may already be linked to another account."
   }
 }

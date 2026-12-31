@@ -144,7 +144,8 @@ class AccessTest extends AdminTest {
 		mappings.getHandlerMethods().keySet().forEach(mapping -> {
 			for (String path : mapping.getPatternValues()) {
 				// The same document as YAML, which nothing uses: without a rule, so not found.
-				if (path.startsWith("/api") && !path.equals("/api/openapi.yaml")) {
+				// Nor has the link to Google one without Google: GoogleTest has it with.
+				if (path.startsWith("/api") && !path.equals("/api/openapi.yaml") && !path.equals("/api/account/google")) {
 					mapping.getMethodsCondition().getMethods().forEach(method -> endpoints.add(method + " " + path));
 				}
 			}

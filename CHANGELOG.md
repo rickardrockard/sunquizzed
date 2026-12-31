@@ -2,6 +2,15 @@
 
 What someone who runs the app should know, and what to do at an upgrade. The upgrade itself is [step 13](docs/going-online.md#13-upgrade), on Unraid [this](docs/examples/unraid.md#upgrade), and with Docker Compose [this](README.md#run-the-game).
 
+## 1.7.0
+
+Nothing new to do at the upgrade.
+
+New:
+
+- A question mark beside the choices explains them, and a manual gathers the texts, at `/manual`.
+- [Log in with Google](docs/going-online.md#log-in-with-google), off unless you set it up. Only then is there something of its own to do: a client at Google, two variables, and `keycloak-update`.
+
 ## 1.6.0
 
 **Make a backup first.** This version changes how every quiz and played game is stored, and the version before cannot read the database afterwards: the backup is the only way back. If the upgrade fails, the app does not start and nothing is changed.

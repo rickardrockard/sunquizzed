@@ -1,6 +1,6 @@
 # Login with Google
 
-ADR 0035. Not built yet: M15.
+ADR 0035. Built in M15. The guide: [Log in with Google](../going-online.md#log-in-with-google).
 
 ## For whoever hosts
 
@@ -19,6 +19,7 @@ What `keycloak-update` and `start-keycloak` make, each time, so that running the
 - The provider `google`: `defaultScope` `openid`, `prompt` `select_account` (after logging out, Google otherwise lets the next person at the computer in), `storeToken` and `trustEmail` false, `syncMode` `IMPORT`, `disableUserInfo` true. If the variables are gone: `enabled` false.
 - A mapper `oidc-username-idp-mapper` with the template `${CLAIM.none}`: the field for the name is then empty. Without it Google's number stands there.
 - In the flow `first broker login`, "Review Profile": `update.profile.on.first.login` `on`.
+- The required action `idp_link`: `max_auth_age` 0, so that linking always asks for the password.
 - The client `sunquizzed` gets the scope mapping `account` / `manage-account-links`, which linking needs.
 
 The last one also goes in `realm.json`: harmless without Google.
@@ -30,11 +31,12 @@ The last one also goes in `realm.json`: harmless without Google.
 
 ## The app
 
-- `GET /api/registration` and `GET /api/account` say `"google":true` when it is on.
+- `GET /api/registration` and `GET /api/account` say `"google":true` when it is on: a guest and a registration that may be made are then 200 with that, not 204. The app has `GOOGLE_CLIENT_ID` for this, not the secret.
 - `GET /api/login/keycloak?with=google` adds [`kc_idp_hint=google`](https://www.keycloak.org/docs/26.8.4/server_admin/index.html#_client_suggested_idp). The invite's page, which goes straight to the form for a password, has a second button for it.
-- `GET /api/login/keycloak?connect=google` adds `kc_action=idp_link:google` and `prompt=login`. Only with a login, otherwise as without it. On return `kc_action_status` is `success`, `cancelled` or `error`; the page goes to `/account`.
-- `GET /api/account/google`: `{"linked":true}`, or 503 `login_unavailable`. "Mitt konto" shows "Logga in med Google: på", or the button "Koppla Google".
-- `POST /api/admin/users/{id}/password` also removes the link: `DELETE .../users/{id}/federated-identity/google`, where 404 is fine. The question before it says so. Whoever had only Google then logs in with the new password, and can link again.
+- `GET /api/login/keycloak?connect=google` adds `kc_action=idp_link:google` and `prompt=login`. Only with a login, and only as a press on a page of the app (`Sec-Fetch-Site: same-origin`, or none sent): a link from elsewhere is an ordinary login. Otherwise as without it. On return `kc_action_status` is `success`, `cancelled` or `error`; the page goes to `/account?google=<status>`.
+- `GET /api/account/google`, not there while off: `{"linked":true}`, or 503 `login_unavailable`. "Mitt konto" shows "Logga in med Google: på", or the button "Koppla Google".
+- `POST /api/admin/users/{id}/password` also removes the link: `DELETE .../users/{id}/federated-identity/google`, where 404 is fine, also while off, as a link outlives that. The question before it says so while on. Whoever had only Google then logs in with the new password, and can link again.
+- **After a reset** the app remembers it (`password_reset`) until the user has linked Google anew by "Koppla Google", which they themselves pressed after the reset (the return must be their own). Keycloak can still write a link meanwhile by another way; the app removes it where it comes upon it, at a login (refused, every session ended, `/?login=relink`) and on `GET /api/account/google`. A login with the password that finds such a link is refused once too, as the app cannot tell the two apart. While off, the link is only removed.
 - **Deleting** the account deletes the Keycloak user with the link. A later login with Google begins anew, and needs an invite. Google still lists the app among the user's connections; the page says where to remove it.
 - **`/?login=closed`** also says: whoever has an account logs in with the password and links Google under "Mitt konto".
 

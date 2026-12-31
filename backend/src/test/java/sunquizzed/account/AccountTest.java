@@ -26,7 +26,9 @@ abstract class AccountTest extends PostgresTest {
 
 	static final FakeKeycloak keycloak = new FakeKeycloak();
 
-	static final PostgreSQLContainer postgres = new PostgreSQLContainer(IMAGE);
+	/** Each context that the tests keep has its own pool here, together more than the usual 100. */
+	static final PostgreSQLContainer postgres = new PostgreSQLContainer(IMAGE)
+			.withCommand("postgres", "-c", "fsync=off", "-c", "max_connections=300");
 
 	static {
 		// One for all the classes here, removed by Testcontainers at the end of the run.
@@ -85,6 +87,7 @@ abstract class AccountTest extends PostgresTest {
 	void reset() {
 		keycloak.reset();
 		jdbc.sql("DELETE FROM keycloak_deletion").update();
+		jdbc.sql("DELETE FROM password_reset").update();
 		jdbc.sql("DELETE FROM registration").update();
 		jdbc.sql("DELETE FROM invite").update();
 	}

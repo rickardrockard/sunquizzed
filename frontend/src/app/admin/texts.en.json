@@ -76,7 +76,8 @@
     "reset": {
       "question": "Reset the password?",
       "text": "The old password stops working and the user is logged out everywhere. You get a temporary password to give them, and they choose a new one at the next login.",
-      "yes": "Yes, reset"
+      "yes": "Yes, reset",
+      "google": "A link to Google is removed. The user can link it again after logging in."
     },
     "password": {
       "title": "Temporary password:",

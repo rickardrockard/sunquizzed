@@ -34,6 +34,18 @@ describe('the manual', () => {
     expect(page.querySelector('nav a')!.getAttribute('href')).toBe('/manual#getting-started');
   });
 
+  it.each([
+    ['on', { google: true }, true],
+    ['off', null, false],
+  ])('tells of Google in the privacy text while it is %s', async (_, account, told) => {
+    signedIn(account);
+    await open('/manual');
+    await until(() => expect(words()).toContain(en.privacy.title));
+    await render();
+
+    expect(words().includes(en.privacy.whenGoogle[0])).toBe(told);
+  });
+
   it('is linked from the pages, in a tab of its own', async () => {
     await open('/play');
 

@@ -50,10 +50,26 @@ keycloak_realm() {
     printf '%s\n' "${file/'{'/'{'$'\n'"  \"attributes\": { \"frontendUrl\": \"$url/auth\" },"}"
 }
 
+# The login with Google (docs/going-online.md): both variables or neither, and only at an https
+# address, which Google demands.
+check_google() {
+    local id=${GOOGLE_CLIENT_ID-} secret=${GOOGLE_CLIENT_SECRET-} url=${PUBLIC_URL-}
+    [ -n "$id$secret" ] || return 0
+    [ -n "$id" ] && [ -n "$secret" ] ||
+        fail "set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither."
+    [[ $id =~ ^[A-Za-z0-9._~+/=-]+$ && $secret =~ ^[A-Za-z0-9._~+/=-]+$ ]] ||
+        fail "GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET has characters that Google's have not:" \
+            "copy them as they are, without quotes or spaces."
+    [[ ${url,,} =~ ^https://[a-z0-9.-]+(:[0-9]{1,5})?/?$ ]] ||
+        fail "the login with Google needs PUBLIC_URL to be the https address that players use," \
+            "such as https://quiz.example.com; it is '$url'."
+}
+
 # "keycloak-update": prints a script that brings a realm that is there already up to date, to be run
 # in Keycloak's container, as in: ... keycloak-update | docker exec -i keycloak bash
 keycloak_update() {
     [ $# = 0 ] || fail "usage: keycloak-update"
+    check_google
     # In braces, so that bash has read all of it before a command reads from the same input.
     echo '{'
     echo 'set -euo pipefail'
@@ -74,6 +90,14 @@ SCRIPT
     echo "apply_realm_settings $realm <<'SETTINGS'"
     cat /keycloak/realm-settings
     echo 'SETTINGS'
+    # Checked above: nothing in them means anything to the shell between single quotes.
+    printf "GOOGLE_CLIENT_ID='%s'\nGOOGLE_CLIENT_SECRET='%s'\n" "${GOOGLE_CLIENT_ID-}" "${GOOGLE_CLIENT_SECRET-}"
+    echo "apply_google $realm"
+    if [ -n "${GOOGLE_CLIENT_ID-}" ]; then
+        local url=${PUBLIC_URL%/}
+        echo "echo 'Login with Google is on. Its redirect URI, for Google'\\''s console:'"
+        echo "echo '$url/auth/realms/$realm/broker/google/endpoint'"
+    fi
     echo "echo 'The realm $realm is up to date.'"
     echo 'exit'
     echo '}'
@@ -153,6 +177,7 @@ esac
 
 echo "Sunquizzed $version"
 check_realm_name
+check_google
 # A test version is unfinished: with the ordinary database or realm it could not be undone, and
 # deleting a user in it would delete the user of the ordinary installation.
 if [[ $version == "test version"* ]] &&

@@ -1,5 +1,7 @@
 package sunquizzed.account;
 
+import java.time.OffsetDateTime;
+import java.time.Instant;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -157,8 +159,34 @@ class AccountRepository {
 		jdbc.sql("DELETE FROM account WHERE id = ?").param(id).update();
 	}
 
+	/** Notes that the administrator has set the user's password. */
+	void noteReset(String subject, Instant at) {
+		jdbc.sql("""
+				INSERT INTO password_reset (subject, reset_at) VALUES (?, ?)
+				ON CONFLICT (subject) DO UPDATE SET reset_at = excluded.reset_at""")
+				.param(subject)
+				.param(at.atOffset(ZoneOffset.UTC))
+				.update();
+	}
+
+	Optional<Instant> resetAt(String subject) {
+		return jdbc.sql("SELECT reset_at FROM password_reset WHERE subject = ?")
+				.param(subject)
+				.query((row, number) -> row.getObject("reset_at", OffsetDateTime.class).toInstant())
+				.optional();
+	}
+
+	/** Unless the password has been set again since. */
+	void forgetReset(String subject, Instant at) {
+		jdbc.sql("DELETE FROM password_reset WHERE subject = ? AND reset_at = ?")
+				.param(subject)
+				.param(at.atOffset(ZoneOffset.UTC))
+				.update();
+	}
+
 	/** Notes that the user of this account is to be deleted in Keycloak. */
 	void mark(String subject) {
+		jdbc.sql("DELETE FROM password_reset WHERE subject = ?").param(subject).update();
 		jdbc.sql("INSERT INTO keycloak_deletion (subject) VALUES (?) ON CONFLICT DO NOTHING").param(subject).update();
 	}
 

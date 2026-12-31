@@ -137,6 +137,17 @@ grep '^ADMIN_PASSWORD=' /mnt/user/appdata/sunquizzed/passwords
 
 Then, for [step 11](../going-online.md#11-after-a-restart-of-the-server), turn on [Auto-Start](#when-the-array-stops-and-starts); for step 12, [the nightly backup](#back-up-every-night); and end with [step 14](../going-online.md#14-check-that-it-is-right).
 
+## Log in with Google
+
+Optional. Do [at Google](../going-online.md#at-google) as the guide says, and add the two lines to `/mnt/user/appdata/sunquizzed/app.env`. Then:
+
+```sh
+cd /mnt/user/appdata/sunquizzed
+docker run --rm --env-file app.env ghcr.io/rickardrockard/sunquizzed:latest keycloak-update | docker exec -i keycloak bash
+```
+
+**Never run it without the pipe: its output holds the secret.** Then **Edit** and **Apply** `sunquizzed`, which reads `app.env` again. With the project's Keycloak image, put the lines in `keycloak.env` and **Edit** and **Apply** `keycloak` instead of the command. The rest, also a shared Keycloak and turning it off, is in [the guide](../going-online.md#log-in-with-google).
+
 ## When the array stops and starts
 
 Unraid stops the containers made on its page, and starts again **only those with Auto-Start on**. In the Docker tab, turn Auto-Start on for your PostgreSQL, `keycloak` and `sunquizzed`, and keep PostgreSQL first. No wait times are needed: the app and Keycloak are started again until the database answers. Stop and start the array once to see that all three come back.

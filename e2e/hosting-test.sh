@@ -3,8 +3,8 @@
 # Keycloak, started with "docker run" and no Compose, behind an HTTPS proxy. All that it makes is
 # named after the project, and removed afterwards. With --no-build, the images <project>-app, -e2e and
 # -https-proxy must exist already.
-#   hosting-test.sh [--no-build] [install | restore]
-# Both parts by default; ci.yml runs them at the same time. Each sets up an installation of its own.
+#   hosting-test.sh [--no-build] [install | restore | google]
+# All parts by default; ci.yml runs them at the same time. Each sets up an installation of its own.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,8 +12,8 @@ build=true
 [ "${1:-}" != --no-build ] || { build='' && shift; }
 part=${1:-}
 case $part in
-    "" | install | restore) ;;
-    *) echo "usage: hosting-test.sh [--no-build] [install | restore]" >&2 && exit 2 ;;
+    "" | install | restore | google) ;;
+    *) echo "usage: hosting-test.sh [--no-build] [install | restore | google]" >&2 && exit 2 ;;
 esac
 # Whether the part $1 runs.
 runs() { [ -z "$part" ] || [ "$part" = "$1" ]; }
@@ -149,12 +149,16 @@ fi
 # user's. "nocopy": Docker would give an empty volume the owner that the image has, at each mount.
 docker volume create "$name-media" > /dev/null
 docker run --rm --name "$name-once" --user 0 -v "$name-media:$media" --entrypoint chown "$app" 12345:12345 "$media"
-docker run --detach --name "$name-app" --network "$name" --network-alias first-door --memory 2g \
-    --security-opt no-new-privileges \
-    --user 12345:12345 -v "$name-media:$media:nocopy" \
-    -e PUBLIC_URL=https://first-door:8443 -e TRUSTED_PROXY=127.0.0.1 \
-    -e DB_HOST=postgres -e DB_PASSWORD="$database_password" -e KEYCLOAK_CLIENT_SECRET="$secret" \
-    -e ADMIN_USERNAME="$admin_name" -e ADMIN_PASSWORD="$admin_password" "$app" > /dev/null
+# The app, with the arguments of "docker run" that are given here too.
+start_app() {
+    docker run --detach --name "$name-app" --network "$name" --network-alias first-door --memory 2g \
+        --security-opt no-new-privileges \
+        --user 12345:12345 -v "$name-media:$media:nocopy" \
+        -e PUBLIC_URL=https://first-door:8443 -e TRUSTED_PROXY=127.0.0.1 \
+        -e DB_HOST=postgres -e DB_PASSWORD="$database_password" -e KEYCLOAK_CLIENT_SECRET="$secret" \
+        -e ADMIN_USERNAME="$admin_name" -e ADMIN_PASSWORD="$admin_password" "$@" "$app" > /dev/null
+}
+start_app
 # In the app's network: it connects to the app from 127.0.0.1, the trusted proxy.
 docker run --detach --name "$name-proxy" --network "container:$name-app" "$proxy" > /dev/null
 
@@ -180,6 +184,10 @@ docker run --rm --name "$name-once" --network "$name" --entrypoint bash "$app" -
     curl -fsS -o /dev/null -H "Host: first-door" http://first-door:8080/api/info || exit 1
     ! curl -sS -m 5 -o /dev/null http://first-door:8081/api/info 2> /dev/null' ||
     fail "the backend answers on the network, or nginx does not"
+# Without the variables of Google, nginx lets nothing through below "broker/".
+status=$(docker exec "$name-app" curl -s -w '%{http_code}' -H 'Host: first-door' \
+    http://127.0.0.1:8080/auth/realms/sunquizzed/broker/google/login)
+[ "${status##*$'\n'}" = 404 ] && grep -q '<center>nginx' <<< "$status" || fail "broker/ is open: $status"
 
 echo "== Keycloak has our look"
 page=$(docker exec "$name-app" curl -fsSL -c /tmp/jar -b /tmp/jar -H 'X-Forwarded-Proto: https' \
@@ -215,7 +223,7 @@ tests() {
 
 if runs install; then
 echo "== Invites, login, the administrator, an upload and a full game, over HTTPS"
-tests -c hosting.config.ts --grep-invert @saved-game
+tests -c hosting.config.ts --grep-invert '@saved-game|@google'
 
 echo "== \"docker stop\" ends the app cleanly, and a running game goes on"
 tests -c hosting.config.ts --grep @saved-game &
@@ -566,3 +574,108 @@ docker rm --force "$name-once" > /dev/null
 grep -q '^Java heap: -Xmx512m$' <<< "$log" || fail "no fixed heap: $log"
 docker run --rm --name "$name-once" "$app" version
 fi # install
+
+if runs google; then
+echo "== Login with Google, with a realm of the same Keycloak as Google"
+client_id=hosting-test.apps.example
+google_secret=GOCSPX-hosting-test_secret
+google=(-e GOOGLE_CLIENT_ID="$client_id" -e GOOGLE_CLIENT_SECRET="$google_secret")
+public=https://first-door:8443
+
+refuses 'ERROR: set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET' -e GOOGLE_CLIENT_ID="$client_id" "$app"
+refuses 'ERROR: the login with Google needs PUBLIC_URL' "${google[@]}" -e PUBLIC_URL=http://tower:8090 "$app"
+refuses 'ERROR: the login with Google needs PUBLIC_URL' "${google[@]}" "$app" keycloak-update
+
+docker rm --force "$name-app" "$name-proxy" > /dev/null
+start_app "${google[@]}"
+docker run --detach --name "$name-proxy" --network "container:$name-app" "$proxy" > /dev/null
+ready
+# The part before this one, if it ran, left the realm a secret that is not the app's.
+client=$(kc get clients -r sunquizzed -q clientId=sunquizzed --fields id --format csv --noquotes)
+kc update "clients/$client" -r sunquizzed -s "secret=$secret"
+
+update() {
+    docker run --rm --name "$name-once" -e PUBLIC_URL="$public" "$@" "$app" keycloak-update |
+        docker exec -i "$name-keycloak" bash
+}
+# All that "keycloak-update" makes for Google.
+google_settings() {
+    local account id
+    account=$(kc get clients -r sunquizzed -q clientId=account --fields id --format csv --noquotes)
+    id=$(kc get clients -r sunquizzed -q clientId=sunquizzed --fields id --format csv --noquotes)
+    kc get identity-provider/instances -r sunquizzed
+    kc get identity-provider/instances/google/mappers -r sunquizzed
+    kc get authentication/flows/first%20broker%20login/executions -r sunquizzed
+    kc get "clients/$id/scope-mappings/clients/$account" -r sunquizzed --fields name
+    kc get authentication/required-actions/idp_link/config -r sunquizzed
+}
+kc create realms -s realm=standin -s enabled=true -s sslRequired=none > /dev/null 2>&1
+untouched_realm=$(kc get realms/standin)
+made=$(update "${google[@]}") || fail "keycloak-update with Google"
+grep -qxF "$public/auth/realms/sunquizzed/broker/google/endpoint" <<< "$made" || fail "no redirect URI: $made"
+first=$(google_settings)
+made+=$(update "${google[@]}") || fail "keycloak-update with Google, again"
+[ "$(google_settings)" = "$first" ] || fail "the second run changed something"
+for each in '"providerId" : "google"' '"defaultScope" : "openid"' '"prompt" : "select_account"' \
+    '"trustEmail" : false' '"storeToken" : false' '"disableUserInfo" : "true"' '"syncMode" : "IMPORT"' \
+    '"template" : "${CLAIM.none}"' '"name" : "manage-account-links"' \
+    '"max_auth_age" : "0"'; do
+    grep -qF "$each" <<< "$first" || fail "not set up: $each in $first"
+done
+[ "$(kc get realms/standin)" = "$untouched_realm" ] &&
+    [ "$(kc get identity-provider/instances -r standin)" = '[ ]' ] || fail "another realm was changed"
+
+# Where the app's own hint takes a login: to Google, asking for a number only.
+to() {
+    docker exec "$name-app" curl -ksS -b /tmp/google-jar -c /tmp/google-jar -o /dev/null -w '%{redirect_url}' "$1"
+}
+asked=$(to "$(to "$(to "$public/api/login/keycloak")&kc_idp_hint=google")")
+for each in https://accounts.google.com/ 'scope=openid&' prompt=select_account "client_id=$client_id"; do
+    grep -qF "$each" <<< "$asked&" || fail "Google is not asked for $each: $asked"
+done
+
+# The stand-in: a client and users with an address and a name, which the app must not get.
+# Like Google, it tells of an address and a name only one who asks for them.
+kc create clients -r standin -s 'defaultClientScopes=["basic"]' -s 'optionalClientScopes=["email","profile"]' \
+    -s clientId=app -s secret=standin-secret \
+    -s "redirectUris=[\"$public/auth/realms/sunquizzed/broker/google/endpoint\"]" > /dev/null 2>&1
+for each in one two three four five six seven eight; do
+    kc create users -r standin -s "username=$each" -s enabled=true -s "email=$each@example.com" \
+        -s emailVerified=true -s "firstName=$each" -s lastName=Person > /dev/null 2>&1
+    kc set-password -r standin --username "$each" --new-password Standin-password
+done
+# "google" becomes a provider of the kind "oidc" with the same settings and mapper.
+mapper=$(kc get identity-provider/instances/google/mappers -r sunquizzed | sed -e 1d -e '$d' -e '/"id" :/d')
+kc delete identity-provider/instances/google -r sunquizzed
+standin=http://keycloak:8080/auth/realms/standin/protocol/openid-connect
+kc create identity-provider/instances -r sunquizzed -s alias=google -s providerId=oidc -s displayName=Google \
+    -s trustEmail=false -s storeToken=false -s 'config.defaultScope=openid' -s 'config.prompt=select_account' \
+    -s config.syncMode=IMPORT -s config.disableUserInfo=true -s config.clientId=app \
+    -s config.clientSecret=standin-secret -s config.clientAuthMethod=client_secret_post \
+    -s "config.authorizationUrl=$standin/auth" -s "config.tokenUrl=$standin/token" > /dev/null 2>&1
+echo "{$mapper}" | docker exec -i "$name-keycloak" /opt/keycloak/bin/kcadm.sh create \
+    identity-provider/instances/google/mappers -r sunquizzed -f - --no-config \
+    --server http://127.0.0.1:8080/auth --realm master --user admin --password hosting-test-keycloak > /dev/null 2>&1
+
+tests -c hosting.config.ts --grep @google
+
+# Gone again: switched off, and the links are kept.
+links() {
+    local id
+    for id in $(kc get users -r sunquizzed --fields id --format csv --noquotes); do
+        kc get "users/$id/federated-identity" -r sunquizzed --fields identityProvider --format csv --noquotes
+    done | grep -cx google || true
+}
+linked=$(links)
+[ "$linked" -ge 2 ] || fail "no links after the tests: $linked"
+made+=$(update) || fail "keycloak-update without Google"
+off=$(kc get identity-provider/instances/google -r sunquizzed)
+grep -qF '"enabled" : false' <<< "$off" || fail "Google is still on: $off"
+[ "$(links)" = "$linked" ] || fail "the links are gone"
+
+for container in "$name-app" "$name-keycloak"; do
+    if grep -qF "$google_secret" <<< "$made$(docker logs "$container" 2>&1)"; then
+        fail "Google's secret is in a log ($container)"
+    fi
+done
+fi # google

@@ -56,6 +56,15 @@ class LoginRequests implements AuthorizationRequestRepository<OAuth2Authorizatio
 	/** Where the request attribute holds the page to return to. */
 	static final String RETURN_TO = LoginRequests.class.getName() + ".returnTo";
 
+	/** An attribute of a login: who pressed "Koppla Google" to start it. */
+	static final String CONNECT = LoginRequests.class.getName() + ".connect";
+	/** The request attribute that holds the {@link Linking}, if the return says that Google was linked. */
+	static final String LINKING = LoginRequests.class.getName() + ".linking";
+
+	/** Who pressed "Koppla Google", and when. */
+	record Linking(String subject, Instant at) {
+	}
+
 	/** How many requests may wait for another one at once, far below the server's threads. */
 	private static final int MAX_WAITERS = 50;
 	/** The states that this request took, in a request attribute. */
@@ -196,6 +205,10 @@ class LoginRequests implements AuthorizationRequestRepository<OAuth2Authorizatio
 			return null;
 		}
 		request.setAttribute(RETURN_TO, entry.returnTo());
+		if (entry.request().getAttribute(CONNECT) instanceof String subject
+				&& "success".equals(request.getParameter("kc_action_status"))) {
+			request.setAttribute(LINKING, new Linking(subject, entry.until().minus(AGE)));
+		}
 		return entry.request();
 	}
 
