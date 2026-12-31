@@ -1,0 +1,218 @@
+{
+  "start-make": {
+    "title": "Making a quiz",
+    "text": [
+      [
+        "Log in and open “Your quizzes”. Type a name and press “Create quiz”.",
+        "Press “Add question” and choose a suggestion. Everything in it can be changed.",
+        "The bottom of the studio says what is missing. Try answering on the phone in the preview, then press “Save question”.",
+        "“Try” plays the whole quiz without other players.",
+        "Under “Ready-made quizzes” are some that can be played at once. “Make a copy” gives one of your own to change."
+      ]
+    ]
+  },
+  "start-host": {
+    "title": "Hosting a game",
+    "text": [
+      [
+        "“Start game” opens the host’s screen with a PIN and a QR code. Show it on a TV or projector for everyone to see.",
+        "The players join on their phones. They need no account.",
+        "“Start the game” shows the first question. The host then goes on at any pace.",
+        "If the host’s page is reloaded, the game goes on where it was."
+      ]
+    ]
+  },
+  "start-play": {
+    "title": "Playing",
+    "text": [
+      [
+        "Scan the QR code on the host’s screen, or open the address and type the PIN. Choose a nickname and press “Join”.",
+        "The first answer counts. It cannot be changed once sent.",
+        "If the phone loses the connection it connects again by itself, and the points remain.",
+        "Whoever is logged in when joining finds the game afterwards under “Your games”."
+      ]
+    ]
+  },
+  "start-alone": {
+    "title": "Playing on your own",
+    "text": [
+      "There are two ways without a host:",
+      [
+        "“Practise” is for one’s own quizzes and the ready-made ones: without a clock, and as often as wanted.",
+        "“Share” gives a link to one’s own quiz. Everyone who has it plays when it suits them, and lands on the same leaderboard."
+      ]
+    ]
+  },
+  "timing": {
+    "title": "Time to answer",
+    "text": [
+      [
+        "“Time limit, faster answers score more”: a right answer at once gives all the points, and at the last moment half. Suits competitions.",
+        "“Time limit, speed gives no extra points”: every right answer in time gives the same. Suits questions that need thought.",
+        "“No time limit”: the question is open until everyone has answered, or until the host goes on."
+      ],
+      "The choice is for the whole quiz. A single question can have its own. Questions with clues or several parts never give extra points for speed."
+    ]
+  },
+  "playback": {
+    "title": "Where sound and video play",
+    "text": [
+      [
+        "“On the host’s screen”: the sound comes from the host’s computer or TV. Best when everyone is in the same room.",
+        "“On the players’ devices (suits small groups)”: each player presses a button and listens alone. Best when the players are in different places, such as in a video call."
+      ],
+      "For practice, and for a shared link, the own device always plays."
+    ]
+  },
+  "share": {
+    "title": "Sharing by a link",
+    "text": [
+      [
+        "The link plays the quiz as it was when the link was made. After a change a new link is needed, with a leaderboard of its own.",
+        "Everyone who gets the link can play, without an account. The names on the leaderboard are seen by all who have it.",
+        "Free text is judged by the answers in the question, as no host is there. A quiz with a free text question that lists no answer cannot be shared.",
+        "A closed link lets no new players in, but those who have begun can finish."
+      ]
+    ]
+  },
+  "practice": {
+    "title": "Practising",
+    "text": [
+      [
+        "The right answer is shown after each question. No clock runs.",
+        "“Practise what was wrong” asks only about what was missed, until all of it is right.",
+        "The best result is saved, and only from a round with all the questions. Nobody else sees it."
+      ]
+    ]
+  },
+  "areas": {
+    "title": "Areas",
+    "text": [
+      "A question is built from areas: boxes below or beside one another. An area holds texts, pictures, sound, a map or other things.",
+      "“Players answer here” is turned on in the area with the answers to choose from. Maps, scales and text fields have their own choices for how players answer. Everything else is only to look at.",
+      "Example: the question at the top, a picture to the left and four answers to the right are three areas."
+    ]
+  },
+  "answers": {
+    "title": "Pick, match pairs or sort",
+    "text": [
+      [
+        "“pick”: the players press what is right. Example: which is the capital of Sweden?",
+        "“match pairs”: each thing has a partner of its own. Example: Oslo belongs to Norway and Rome to Italy. As many things as partners.",
+        "“sort”: there are a few groups, and several things belong to the same. Example: horse and whale are mammals, eagle and owl are birds."
+      ],
+      "Pairs and sorting give points for each thing that is put right. The players get the things in a mixed order."
+    ]
+  },
+  "map": {
+    "title": "Right answer and marked",
+    "text": [
+      [
+        "“place a pin”: the players point something out on the map. “Right answer” is where the pin belongs, and shows only when the question is closed. “Show marked to the players” is something they see all the time, such as a country that the question is about.",
+        "“name what is marked”: the other way round. The players see what is marked and type its name. “Mark a whole group” takes, for example, all countries in Europe at once."
+      ],
+      "If the right answer is a country or a region, the pin must be inside its border."
+    ]
+  },
+  "near": {
+    "title": "Nearly right",
+    "text": [
+      "Two distances decide the points when players guess close:",
+      [
+        "Within the first, the answer gives all the points.",
+        "From the second, it gives none. In between they fall evenly."
+      ],
+      "Example: right within 50 km and no points from 250 km. A pin 150 km from the city then gives half.",
+      "With 1 point a question, everything that is not fully right is rounded down to 0. Raise the question’s points to make close guesses pay."
+    ]
+  },
+  "parts": {
+    "title": "Questions with several parts",
+    "text": [
+      "The question has several things to get right, such as 47 countries to name. “Points for each right” are given for every one of them.",
+      "“Minus for each wrong” and “Minus for each missed” begin at 0. With a minus for wrong answers, guessing does not pay. Missed means that the player gave no answer to that part.",
+      "Example: 10 points for right and minus 5 for wrong. Eight right and two wrong give 70. A question never gives less than 0."
+    ]
+  },
+  "scale": {
+    "title": "How a scale is judged",
+    "text": [
+      [
+        "“near the value”: each thing belongs near its number. Example: when the moon landing was, on a scale of years.",
+        "“the right order”: only the order counts, not where on the line. Example: the planets from smallest to largest."
+      ],
+      "“Each step is so many times larger” is for numbers that differ a lot, such as populations: 1 million, 10 million and 100 million then stand equally far apart. The distances are given in percent."
+    ]
+  },
+  "typing": {
+    "title": "How typed answers are judged",
+    "text": [
+      [
+        "“free text”: an answer on the list is right at once, whether in capitals or not. Other answers are shown to the host, who decides during the game; with an empty list, the host decides all of them. Several spellings on the list therefore help.",
+        "“a number”: judged by itself, also as nearly right if the question allows it.",
+        "“from a list”: the players get suggestions as they type, so spelling does not matter. Nothing needs judging."
+      ]
+    ]
+  },
+  "clues": {
+    "title": "Clues",
+    "text": [
+      "The question begins hard and becomes easier. Each clue shows something new and lowers the points.",
+      "Example: that the country has 21 islands gives 5 points, that its capital begins with B gives 3 and the flag gives 1.",
+      "All players get the clues at the same time. Whoever answers early gets the points of the clue shown then, and the answer cannot be changed. The time is for each clue by itself."
+    ]
+  },
+  "clips": {
+    "title": "Parts of a sound or video",
+    "text": [
+      "Without parts the whole file is played. A part is a piece of it, from one time to another. The parts play in the order they stand, with a short pause between them.",
+      "“Start here” and “End here” take the time where the playing is right now.",
+      "With clues, the parts come one at a time: the first from the start, and each of the others at the next clue. Example: the intro gives 5 points, the verse 3 and the chorus 1."
+    ]
+  },
+  "phone": {
+    "title": "Phone won’t connect?",
+    "text": [
+      "This applies when you play on the same network.",
+      [
+        "Check that the phone is on the same Wi-Fi as this computer, not on mobile data.",
+        "If the phone asks whether the page may reach devices on the local network, say yes.",
+        "If the browser says it cannot connect, try another one, for example Chrome."
+      ]
+    ]
+  },
+  "judging": {
+    "title": "Judging answers",
+    "text": [
+      "Here are free text answers that were not on the question’s list. Equal answers from several players are one row, and one press is for all of them.",
+      [
+        "The points are counted again as soon as the host presses “Right”.",
+        "“The rest are wrong” decides all that remain."
+      ],
+      "The next question waits until all are judged. The host can judge on a phone, so that the answers do not show on the big screen."
+    ]
+  },
+  "administrator": {
+    "title": "What an administrator can do",
+    "text": [
+      "An administrator sees all users and can open and delete their quizzes and files, give a new password, unlock an account that was locked after too many wrong passwords, delete a user and decide who may register. An administrator can also make others administrators.",
+      "A new password from an administrator takes the role away, to be safe."
+    ]
+  },
+  "privacy": {
+    "title": "What is stored",
+    "text": [
+      [
+        "About someone with an account: the user name, the password in a form that nobody can read, the email address if the invite had one, the latest nickname, their quizzes, files and shared links, results and best practice results.",
+        "About someone who plays without one: the nickname, answers and points. The host sees them, during the game and afterwards in the history. The nickname and answers are removed when the host deletes the account.",
+        "On the leaderboard of a shared link, everyone who has the link sees nicknames and points.",
+        "Whoever asks for an invite leaves an email address. It is kept until the invite has been used, removed or has run out.",
+        "Cookies and what is kept in the browser are used for logging in, the game, practising and the choice of language. Nothing is sent to advertisers.",
+        "The server logs each request with IP address, time, page and browser.",
+        "“Delete account” under “Your account” removes the account, quizzes, files and shared links at once. Results in the games of others remain, without a name.",
+        "Backups made earlier still hold what there was then."
+      ],
+      "Whoever runs this installation is responsible for the data and can see it."
+    ]
+  }
+}

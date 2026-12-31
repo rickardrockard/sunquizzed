@@ -624,7 +624,7 @@ class PracticeApiTest extends AccountTest {
 		return times[times.length / 2] / 1_000_000;
 	}
 
-	/** Prints the times of the outcome in docs/tasks/M14-01.md. */
+	/** Prints the times that ADR 0034 was built on. */
 	@Test
 	void theLargestQuizzesAreJudgedSoon() {
 		String which = "\"readyId\":\"world-countries\",\"language\":\"sv\"";

@@ -35,6 +35,7 @@ import {
 } from './model';
 import { nextLayerStep, stepsOfBlocks } from './clues';
 import { CONTINENTS, Sets } from './sets';
+import { Help } from '../../help/help';
 
 const box = (west: number, south: number, east: number, north: number): View => ({
   west,
@@ -103,7 +104,7 @@ const inside = (view: View, { west, south, east, north }: View) => {
 /** A map of the question: what it shows and draws, what is marked, and what is right. */
 @Component({
   selector: 'app-studio-map',
-  imports: [Icon, MapView, TranslatePipe],
+  imports: [Help, Icon, MapView, TranslatePipe],
   templateUrl: './map-panel.html',
   styleUrls: ['./map-panel.css', './seg.css', './switch.css'],
 })

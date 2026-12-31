@@ -1,6 +1,8 @@
 {
   "app": {
-    "title": "Sunquizzed"
+    "title": "Sunquizzed",
+    "close": "Stäng",
+    "manual": "Handbok"
   },
   "titles": {
     "play": "Spel",
@@ -171,6 +173,7 @@
     "correct": "Rätt",
     "timeLimit": "Tidsgräns i sekunder",
     "readingTime": "Fördröjning i sekunder",
+    "readingTimeHelp": "Tid som frågan visas ensam, innan spelarna kan svara. Med 0 kan de svara direkt.",
     "points": "Poäng",
     "seconds": "{{seconds}} sekunder",
     "pointsOf": "{{points}} poäng",
@@ -382,7 +385,7 @@
     "secondsLeft": "{{count}} sekunder kvar",
     "oneSecondLeft": "1 sekund kvar",
     "partMissing": "En del av frågan kan inte visas här.",
-    "answersComing": "Du kan snart svara…",
+    "answersComing": "Snart går det att svara…",
     "noTimeLimit": "Ingen tidsgräns",
     "noSpeedBonus": "Snabbhet ger inga extra poäng",
     "board": "Ställningen",
@@ -459,17 +462,6 @@
       "keep": "Fortsätt spela",
       "yes": "Ja, avsluta spelet"
     },
-    "help": {
-      "open": "Får du inte in telefonen?",
-      "title": "Får du inte in telefonen?",
-      "intro": "Gäller när ni spelar på samma nätverk.",
-      "sameNetwork": "Kolla att telefonen är på samma wifi som den här datorn, inte på mobilnätet.",
-      "permission": "Frågar telefonen om sidan får nå enheter i det lokala nätverket: svara ja.",
-      "otherBrowser": "Säger webbläsaren att den inte kan ansluta, prova en annan, till exempel Chrome.",
-      "address": "Skriv adressen precis som den står: {{url}}",
-      "close": "Stäng",
-      "addressLocal": "Öppna först sidan med datorns nätverksadress: en telefon kan inte använda adressen den har nu."
-    },
     "removed": "borttagen",
     "removeHint": "En borttagen spelare förlorar sina poäng, men kan gå med igen.",
     "removeAsk": "Ta bort?",
@@ -501,7 +493,10 @@
     },
     "waiting": "Frågan är öppen tills alla har svarat, eller tills du avslutar den.",
     "waitingShort": "Väntar på svar",
-    "nextClue": "Nästa ledtråd"
+    "nextClue": "Nästa ledtråd",
+    "phone": "Får du inte in telefonen?",
+    "phoneAddress": "Skriv adressen precis som den står: {{url}}",
+    "phoneAddressLocal": "Öppna först sidan med datorns nätverksadress: en telefon kan inte använda adressen den har nu."
   },
   "answer": {
     "selectAll": "Välj alla som stämmer.",
@@ -1019,7 +1014,6 @@
     "areaRemoved": "Området är borttaget.",
     "undo": "Ångra",
     "timeAndPoints": "Tid och poäng",
-    "later": "Senare i studion: ljud och video.",
     "leftToDo": "Kvar att göra:",
     "ready": "Frågan är klar.",
     "readyHint": "Prova att svara på mobilen, eller spara.",
@@ -1039,7 +1033,7 @@
       "markPlace": "En egen punkt har inget namn att skriva. Ta bort den och sök efter en stad.",
       "value": "Skriv rätt tal.",
       "numberDistances": "Kontrollera avstånden: inga poäng från får inte vara mindre än rätt inom.",
-      "texts": "Skriv 1–20 rätta svar, ett på varje rad.",
+      "texts": "Skriv högst 20 rätta svar, ett på varje rad.",
       "own": "Skriv 2–500 val i listan, var och en högst 100 tecken.",
       "items": "Välj ur listan vad som är rätt.",
       "parts": "Det är fler än 250 delar. Ta bort några.",
@@ -1055,7 +1049,7 @@
       "tooManyDragged": "Högst 12 saker kan dras.",
       "belongs": "Välj vart varje sak hör.",
       "clues": "Skriv minst två ledtrådar, och välj vilka som ska komma senare.",
-      "clueGap": "Varje nummer fram till den sista ledtråden måste visa något nytt.",
+      "clueGap": "Någon ledtråd före den sista visar inget nytt.",
       "cluePoints": "En senare ledtråd kan inte ge fler poäng än den före.",
       "playable": "En fråga rymmer högst 3 ljud och videor.",
       "partTimes": "Skriv början och slut för varje del, med minst en halv sekund emellan.",
@@ -1239,7 +1233,7 @@
       "full": "Rätt inom",
       "none": "Inga poäng från",
       "texts": "Svar som är rätt, ett på varje rad",
-      "textsSay": "Stora och små bokstäver spelar ingen roll. Andra svar bedömer värden under spelet.",
+      "textsSay": "Stora och små bokstäver spelar ingen roll. Bedöm andra svar under spelet, eller alla om rutan lämnas tom.",
       "listLabel": "Listan",
       "of": {
         "countries": "Världens länder",
@@ -1567,5 +1561,13 @@
     "openQuestion": "Öppna fråga {{number}}",
     "empty": "Inga länkar än.",
     "emptyHint": "En länk skapas från ett quiz, med knappen Dela."
+  },
+  "help": {
+    "contents": "Innehåll",
+    "plain": "Hjälp",
+    "name": "Hjälp: {{title}}",
+    "more": "Mer i handboken",
+    "loading": "Hämtar…",
+    "failed": "Hjälpen kunde inte hämtas."
   }
 }

@@ -1,6 +1,6 @@
 # Help and the manual
 
-Not built yet: M15. One text explains one choice. A small question mark beside the choice opens it in a dialog, and the manual shows the same texts by subject (user, 2026-12-30: "to not risk having dated texts scattered around"). No cursor with a question mark: a phone has none.
+Built in M15. The texts in `frontend/src/app/help/` are the source; those below were the drafts. `answers` is only in the manual, as each of its choices is explained where it is made. One text explains one choice. A small question mark beside the choice opens it in a dialog, and the manual shows the same texts by subject (user, 2026-12-30: "to not risk having dated texts scattered around"). No cursor with a question mark: a phone has none.
 
 ## The source
 

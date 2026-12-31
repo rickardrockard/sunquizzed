@@ -248,3 +248,11 @@ textarea.input {
   flex: 1;
   min-width: 0;
 }
+
+/* The question mark is beside what it explains, not at the far end. */
+.name:has(+ .of-areas) {
+  margin-inline-end: 0;
+}
+.of-areas {
+  margin-inline-end: auto;
+}

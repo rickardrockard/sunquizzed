@@ -871,8 +871,8 @@ function typedRight(field: Field, points: number, language: string): TypedRight 
       field.list === 'own' ? field.items.filter((item) => own.includes(item)) : field.items;
     return items.length ? { items } : null;
   }
-  const texts = lines(field.texts);
-  return texts.length ? { texts } : null;
+  // Without any, the host judges all.
+  return { texts: lines(field.texts) };
 }
 
 function fieldTodo(field: Field, points: number, language: string): string | null {
@@ -884,7 +884,7 @@ function fieldTodo(field: Field, points: number, language: string): string | nul
   }
   if (field.how === 'text') {
     const texts = lines(field.texts);
-    return texts.length && texts.length <= MAX_FIELD.right ? null : 'studio.todo.texts';
+    return texts.length <= MAX_FIELD.right ? null : 'studio.todo.texts';
   }
   if (field.list === 'own') {
     const own = lines(field.own);

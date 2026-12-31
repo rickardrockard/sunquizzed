@@ -135,3 +135,14 @@ ul.chips:empty {
 .mode .seg {
   flex-wrap: nowrap;
 }
+
+/* A label with its question mark is higher: the inputs beside it stay level. */
+.labelled {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.distances,
+.pair {
+  align-items: flex-end;
+}

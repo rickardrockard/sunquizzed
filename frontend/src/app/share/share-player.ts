@@ -76,7 +76,7 @@ type View = 'loading' | 'front' | 'answer' | 'result' | 'finished';
       @case ('result') {
         <main class="phone player with-bar">
           <div class="scroll">
-            <app-language-choice />
+            <app-language-choice [docs]="false" />
             @if (views(); as views) {
               <ng-container *ngComponentOutlet="views.PlayerResult" />
             }

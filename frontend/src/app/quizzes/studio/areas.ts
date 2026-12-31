@@ -52,6 +52,7 @@ import { canComeLater, stepsOfBlocks } from './clues';
 import { StepSelect } from './step-select';
 import { StudioField } from './field-panel';
 import { StudioScale } from './scale-panel';
+import { Help } from '../../help/help';
 
 /** What a block is called in the buttons that move and remove it. */
 type What = 'answer' | 'text' | 'picture' | 'playable' | 'map' | 'field' | 'scale' | 'thing';
@@ -60,6 +61,7 @@ type What = 'answer' | 'text' | 'picture' | 'playable' | 'map' | 'field' | 'scal
 @Component({
   selector: 'app-studio-areas',
   imports: [
+    Help,
     AnswerMark,
     BlockMenu,
     Icon,
@@ -337,7 +339,7 @@ export class StudioAreas {
       }
     });
     this.focus(
-      `[data-block="${block.id}"] :is(textarea, .pic, .upload, .find, .how button, input)`,
+      `[data-block="${block.id}"] :is(textarea, .pic, .upload, .find, .how .seg button, input)`,
     );
     if (added === 'media') {
       this.picture.emit(block.id);

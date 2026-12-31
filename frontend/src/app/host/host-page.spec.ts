@@ -264,23 +264,23 @@ describe('Host lobby', () => {
   it('does not tell anyone to type an address that only this computer has', async () => {
     await lobby([anna], null);
 
-    await press(hostTexts.host.help.open);
+    await press(hostTexts.host.phone);
 
     const dialog = page.querySelector('dialog')!;
-    expect(dialog.textContent).toContain(hostTexts.host.help.addressLocal);
+    expect(dialog.textContent).toContain(hostTexts.host.phoneAddressLocal);
     expect(dialog.textContent).not.toContain(location.origin);
-    await press(en.host.help.close);
+    await press(en.app.close);
   });
 
   it('shows the help for phones, with the whole address', async () => {
     await lobby();
 
-    await press(hostTexts.host.help.open);
+    await press(hostTexts.host.phone);
 
     const dialog = page.querySelector('dialog')!;
     expect(dialog.open).toBe(true);
-    expect(dialog.textContent).toContain(filled(hostTexts.host.help.address, { url: PUBLIC }));
-    await press(en.host.help.close);
+    expect(dialog.textContent).toContain(filled(hostTexts.host.phoneAddress, { url: PUBLIC }));
+    await press(en.app.close);
     expect(page.querySelector('dialog')).toBeNull();
   });
 
