@@ -123,6 +123,7 @@ class QuizService {
 			repository.insertQuestion(id, UUID.randomUUID(), new NewQuestion(null, null, question.timeLimitSeconds(),
 					question.readingTimeSeconds(), question.maxPoints(), null, design, Map.of()));
 		}
+		SizeLimits.checkPlayable(repository.sizes(id));
 		return get(id, owner);
 	}
 
@@ -172,7 +173,7 @@ class QuizService {
 		if (id == null) {
 			errors.add(FieldError.required("/id"));
 		}
-		NewQuestion question = check(request, errors);
+		NewQuestion question = check(request, errors, owner, null);
 		claim(quizId, version, owner);
 		if (repository.questionCount(quizId) >= MAX_QUESTIONS) {
 			errors.add(FieldError.tooMany("", MAX_QUESTIONS));
@@ -183,11 +184,14 @@ class QuizService {
 			// Before anything is stored: a name that is no file's may not even fit in the database.
 			throw new ValidationFailedException(errors);
 		}
+		long before = repository.sizes(quizId).total();
 		// The database decides whether the id is free: another quiz may be adding it right now.
 		if (!repository.insertQuestion(quizId, id, question)) {
 			errors.add(FieldError.duplicate("/id"));
 		}
 		ValidationFailedException.throwIfAny(errors);
+		// Measured as stored; a refusal takes the question back, with the rest of the change.
+		SizeLimits.checkStored(repository.size(id), before, repository.sizes(quizId).total());
 		media.setUses(id, question.files());
 		return get(quizId, owner);
 	}
@@ -195,14 +199,17 @@ class QuizService {
 	@Transactional
 	Quiz replaceQuestion(UUID quizId, UUID questionId, int version, QuestionRequest request,
 			UUID owner) {
-		NewQuestion question = check(request, new ArrayList<>());
+		NewQuestion question = check(request, new ArrayList<>(), owner,
+				repository.typeOf(quizId, questionId, owner).orElse(null));
 		claim(quizId, version, owner);
 		var errors = new ArrayList<FieldError>();
 		question = withFiles(question, owner, errors);
 		ValidationFailedException.throwIfAny(errors);
+		long before = repository.sizes(quizId).total();
 		if (!repository.updateQuestion(quizId, questionId, question)) {
 			throw new ApiException(ErrorCode.QUESTION_NOT_FOUND);
 		}
+		SizeLimits.checkStored(repository.size(questionId), before, repository.sizes(quizId).total());
 		media.setUses(questionId, question.files());
 		return get(quizId, owner);
 	}
@@ -233,8 +240,12 @@ class QuizService {
 		return get(quizId, owner);
 	}
 
-	/** Checks everything that needs no stored question, and throws if there is any fault. */
-	private NewQuestion check(QuestionRequest request, List<FieldError> errors) {
+	/**
+	 * Checks everything that needs no stored question, and throws if there is any fault.
+	 *
+	 * @param kept the type that the question has already, which it may keep, or null
+	 */
+	private NewQuestion check(QuestionRequest request, List<FieldError> errors, UUID owner, UUID kept) {
 		// First: a value that is no timing at all makes the request malformed.
 		Timing timing = RequestChecks.timing(request.timing());
 		boolean designed = sent(request.design());
@@ -257,7 +268,8 @@ class QuizService {
 					request.maxPoints(), null, design, types.asks().files(design));
 		}
 		UUID typeId = RequestChecks.id(request.typeId());
-		QuestionType type = typeId == null ? null : types.findUsable(typeId).orElse(null);
+		QuestionType type = typeId == null ? null
+				: (typeId.equals(kept) ? types.findUsable(typeId) : types.findUsable(typeId, owner)).orElse(null);
 		if (typeId == null) {
 			errors.add(FieldError.required("/typeId"));
 		}

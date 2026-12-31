@@ -9,6 +9,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -31,6 +33,7 @@ import jakarta.annotation.PreDestroy;
 import sunquizzed.account.AccountDeleted;
 import sunquizzed.account.Accounts;
 import sunquizzed.error.ApiException;
+import sunquizzed.questiontype.QuestionTypes;
 import sunquizzed.quiz.QuizCopy;
 import sunquizzed.result.GameResults;
 import tools.jackson.databind.json.JsonMapper;
@@ -48,6 +51,10 @@ class GameSaver implements SmartInitializingSingleton {
 	/** How often the changed games are saved: what a crash can lose. */
 	static final Duration INTERVAL = Duration.ofMillis(500);
 
+	/** The largest content of a row that is read, with room above what a game can come to. */
+	static final long MAX_SAVED_QUIZ_BYTES = 8L << 20;
+	static final long MAX_SAVED_PROGRESS_BYTES = 32L << 20;
+
 	private static final Logger log = LoggerFactory.getLogger(GameSaver.class);
 
 	private final GameStore store;
@@ -57,14 +64,24 @@ class GameSaver implements SmartInitializingSingleton {
 	private final Clock clock;
 	private final GameResults results;
 	private final Accounts accounts;
+	private final QuestionTypes types;
+	private final GameSizes.Bounds bounds;
 	/** The games that have a row. */
 	private final Set<UUID> rows = ConcurrentHashMap.newKeySet();
 	private volatile boolean failing;
 	private final ScheduledExecutorService worker = Executors
 			.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("game-saver").daemon().factory());
 
+	@Autowired
 	GameSaver(GameStore store, JdbcClient jdbc, TransactionTemplate transaction, JsonMapper json, Clock clock,
-			GameResults results, Accounts accounts) {
+			GameResults results, Accounts accounts, QuestionTypes types) {
+		this(store, jdbc, transaction, json, clock, results, accounts, types, GameSizes.Bounds.DEFAULT);
+	}
+
+	GameSaver(GameStore store, JdbcClient jdbc, TransactionTemplate transaction, JsonMapper json, Clock clock,
+			GameResults results, Accounts accounts, QuestionTypes types, GameSizes.Bounds bounds) {
+		this.types = types;
+		this.bounds = bounds;
 		this.store = store;
 		this.jdbc = jdbc;
 		this.transaction = transaction;
@@ -83,36 +100,74 @@ class GameSaver implements SmartInitializingSingleton {
 	}
 
 	/**
-	 * Adds the saved games to the store. A row that cannot be read is skipped, and deleted if it is
-	 * as old as a game can be. It fails if the database does: without the games, players would lose
-	 * their tokens.
+	 * Adds the saved games to the store, one at a time and the newest first. A row that cannot be
+	 * read, or is too large, is skipped, and deleted if it is as old as a game can be; so are those
+	 * that no longer fit within what all games may hold. It fails only if the database does: without
+	 * the games, players would lose their tokens.
 	 */
 	synchronized void load() {
 		Instant now = clock.instant();
-		// The newest first: of two with one PIN, the older one is over.
-		List<Row> found = jdbc
-				.sql("SELECT id, created_at, format, quiz, progress FROM saved_game ORDER BY created_at DESC")
-				.query((row, number) -> Row.of(row))
+		// The newest first: of two with one PIN, the older one is over. Only the sizes, so that no
+		// more than one row's content is held at a time.
+		List<Found> found = jdbc.sql("""
+				SELECT id, created_at, octet_length(quiz::text) AS quiz_size,
+						octet_length(progress::text) AS progress_size
+				FROM saved_game ORDER BY created_at DESC""")
+				.query((row, number) -> new Found(row.getObject("id", UUID.class),
+						row.getObject("created_at", OffsetDateTime.class).toInstant(), row.getLong("quiz_size"),
+						row.getLong("progress_size")))
 				.list();
 		int loaded = 0;
-		for (Row row : found) {
-			try {
-				restore(row, now);
-				loaded++;
+		long held = 0;
+		for (Found one : found) {
+			String refused = null;
+			String kind = "";
+			if (one.quizSize() > MAX_SAVED_QUIZ_BYTES || one.progressSize() > MAX_SAVED_PROGRESS_BYTES) {
+				refused = "is too large";
 			}
-			catch (RuntimeException failure) {
-				boolean old = !now.isBefore(row.createdAt().plus(GameService.MAX_AGE));
-				// The kind of failure only: its message can quote the row.
-				log.error("Saved game {} cannot be read and is {} ({})", row.id(), old ? "deleted" : "skipped",
-						failure.getClass().getName());
+			else {
+				Optional<Row> row = row(one.id());
+				if (row.isEmpty()) {
+					continue;
+				}
+				try {
+					held += restore(row.get(), now, bounds.inAll() - held);
+					loaded++;
+				}
+				catch (NoRoom full) {
+					refused = "does not fit beside the newer ones";
+				}
+				// A very deeply nested row overflows the stack.
+				catch (RuntimeException | StackOverflowError failure) {
+					// The kind of failure only: its message can quote the row.
+					refused = "cannot be read";
+					kind = " (" + failure.getClass().getName() + ")";
+				}
+			}
+			if (refused != null) {
+				boolean old = !now.isBefore(one.createdAt().plus(GameService.MAX_AGE));
+				log.error("Saved game {} {} and is {}{}", one.id(), refused, old ? "deleted" : "skipped", kind);
 				if (old) {
-					delete(row.id());
+					delete(one.id());
 				}
 			}
 		}
 		if (loaded > 0) {
 			log.info("Loaded {} saved games", loaded);
 		}
+	}
+
+	private record Found(UUID id, Instant createdAt, long quizSize, long progressSize) {
+	}
+
+	private static final class NoRoom extends RuntimeException {
+	}
+
+	private Optional<Row> row(UUID id) {
+		return jdbc.sql("SELECT id, created_at, format, quiz, progress FROM saved_game WHERE id = ?")
+				.param(id)
+				.query((row, number) -> Row.of(row))
+				.optional();
 	}
 
 	private record Row(UUID id, Instant createdAt, int format, String quiz, String progress) {
@@ -124,18 +179,24 @@ class GameSaver implements SmartInitializingSingleton {
 		}
 	}
 
-	private void restore(Row row, Instant now) {
+	/** Returns the size of the game, which is not to be more than {@code room}. */
+	private long restore(Row row, Instant now, long room) {
 		if (row.format() != SavedGame.FORMAT) {
 			throw new IllegalStateException("Unknown format");
 		}
 		var saved = new SavedGame(row.id(), row.createdAt(), json.readValue(row.quiz(), QuizCopy.class),
 				json.readValue(row.progress(), SavedGame.Progress.class));
 		Game game = saved.restore(now);
+		game.size = GameSizes.of(game.quiz, types, GameService.MAX_PLAYERS);
+		if (game.size > room) {
+			throw new NoRoom();
+		}
 		if (!store.add(game)) {
 			throw new IllegalStateException("The PIN is taken");
 		}
 		game.everyone.forEach(store::addToken);
 		rows.add(row.id());
+		return game.size;
 	}
 
 	/** Saves every game that has changed, and removes the rows of those that are gone. */
@@ -243,13 +304,19 @@ class GameSaver implements SmartInitializingSingleton {
 	@EventListener
 	void deleted(AccountDeleted deletion) {
 		UUID account = deletion.accountId();
-		List<Row> found = jdbc.sql("""
-				SELECT id, created_at, format, quiz, progress FROM saved_game
+		List<UUID> found = jdbc.sql("""
+				SELECT id FROM saved_game
 				WHERE strpos(progress::text, ?) > 0 ORDER BY id FOR UPDATE""")
 				.param(account.toString())
-				.query((row, number) -> Row.of(row))
+				.query(UUID.class)
 				.list();
-		for (Row row : found) {
+		for (UUID id : found) {
+			Row row = row(id).orElseThrow();
+			if (row.progress().length() > MAX_SAVED_PROGRESS_BYTES) {
+				log.error("Saved game {} is too large and is deleted", id);
+				delete(id);
+				continue;
+			}
 			String progress;
 			try {
 				if (row.format() != SavedGame.FORMAT) {

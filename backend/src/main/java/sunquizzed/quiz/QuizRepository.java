@@ -203,6 +203,37 @@ class QuizRepository {
 		return jdbc.sql("SELECT id FROM question WHERE quiz_id = ?").param(quizId).query(UUID.class).list();
 	}
 
+	/** The type of a question of the owner's quiz, if it has one. */
+	Optional<UUID> typeOf(UUID quizId, UUID questionId, UUID owner) {
+		return jdbc.sql("""
+				SELECT type_id FROM question JOIN quiz ON quiz.id = question.quiz_id
+				WHERE quiz.id = ? AND question.id = ? AND owner_id IS NOT DISTINCT FROM ?::uuid
+						AND type_id IS NOT NULL""")
+				.params(quizId, questionId, owner)
+				.query(UUID.class)
+				.optional();
+	}
+
+	/** How large the stored questions are, see {@link SizeLimits}. Reads none of them into the app. */
+	SizeLimits.Sizes sizes(UUID quizId) {
+		return jdbc.sql("""
+				SELECT coalesce(max(size), 0) AS largest, coalesce(sum(size), 0) AS total
+				FROM (SELECT octet_length(coalesce(design, block_values)::text) AS size
+						FROM question WHERE quiz_id = ?) AS sizes""")
+				.param(quizId)
+				.query((row, number) -> new SizeLimits.Sizes(row.getLong("largest"), row.getLong("total")))
+				.single();
+	}
+
+	/** As {@link #sizes}, of one question. */
+	long size(UUID questionId) {
+		return jdbc.sql("SELECT octet_length(coalesce(design, block_values)::text) FROM question WHERE id = ?")
+				.param(questionId)
+				.query(Long.class)
+				.optional()
+				.orElse(0L);
+	}
+
 	/** Adds the question last. Returns false, and stores nothing, if the id is taken. */
 	boolean insertQuestion(UUID quizId, UUID id, QuizService.NewQuestion question) {
 		return jdbc.sql("""

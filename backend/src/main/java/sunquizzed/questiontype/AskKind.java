@@ -109,4 +109,9 @@ interface AskKind {
 	default Set<String> telling(JsonNode ask, Map<String, JsonNode> blocks) {
 		return Set.of();
 	}
+
+	/** The answer to the ask as players see it while the question is open. */
+	default JsonNode shownAnswer(JsonNode ask, Map<String, JsonNode> blocks, JsonNode answer) {
+		return answer;
+	}
 }
