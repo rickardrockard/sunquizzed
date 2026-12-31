@@ -352,7 +352,11 @@ class ShareApiTest extends AccountTest {
 		assertThat(board(share).path("open").asBoolean()).isFalse();
 		assertThat(board(share).path("leaderboard")).hasSize(1);
 
-		done(anna.change("DELETE", "/api/quizzes/" + quiz + "?version=2", null));
+		assertThat(Quizzes.rename(anna, quiz, 2, "Renamed").statusCode()).isEqualTo(200);
+		var renamed = json(anna.get("/api/shares"), 200).at("/shares/0");
+		assertThat(renamed.path("changed").asBoolean()).isTrue();
+		assertThat(renamed.path("title").asString()).isEqualTo("Shared");
+		done(anna.change("DELETE", "/api/quizzes/" + quiz + "?version=3", null));
 		assertThat(json(anna.get("/api/shares"), 200).at("/shares/0/changed").asBoolean()).isTrue();
 
 		done(anna.change("DELETE", "/api/shares/" + share + "/runs/1", null));
