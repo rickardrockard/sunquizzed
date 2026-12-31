@@ -66,6 +66,7 @@
     },
     "removed": "removed",
     "removeHint": "A removed player loses their points, but can join again.",
+    "removeHintLocked": "A removed player loses their points and cannot rejoin until you unlock.",
     "removeAsk": "Remove?",
     "confirmRemove": "Confirm: remove {{name}}",
     "removeFailed": "{{name}} was not removed.",
