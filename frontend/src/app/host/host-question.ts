@@ -84,18 +84,22 @@ import { QrCode } from './qr-code';
         <div class="judge">
           <app-qr-code [text]="judgeUrl()" label="judging.qr" />
           <div class="how">
-            <p class="strong" role="status">
-              {{
-                (waiting() === 1
-                  ? 'judging.oneWaits'
-                  : waiting()
-                    ? 'judging.waits'
-                    : 'judging.noneWaits'
-                ) | translate: { count: waiting() }
-              }}
-            </p>
-            <p class="small soft">{{ 'judging.onPhone' | translate }}</p>
-            <p class="small">{{ shownJudgeAddress() }}</p>
+            <div class="words">
+              <p class="strong" role="status">
+                {{
+                  (waiting() === 1
+                    ? 'judging.oneWaits'
+                    : waiting()
+                      ? 'judging.waits'
+                      : 'judging.noneWaits'
+                  ) | translate: { count: waiting() }
+                }}
+              </p>
+              <p class="small soft">{{ 'judging.onPhone' | translate }}</p>
+            </div>
+            <!-- A long address breaks before a slash, not inside a word. -->
+            <!-- prettier-ignore -->
+            <p class="small address">@for (part of judgeParts(); track $index) {<wbr />{{ part }}}</p>
           </div>
         </div>
       }
@@ -122,6 +126,10 @@ import { QrCode } from './qr-code';
     /* Where something is typed, the code to judge with stands under the count, beside its text. */
     .typed {
       grid-template-columns: minmax(0, 1fr) min(24vw, 22rem);
+    }
+    /* A smaller clock, so that the code and the address stay above the language button. */
+    .typed app-timer {
+      --timer-size: clamp(6rem, min(16vw, 20vh), 20rem);
     }
     .asked {
       grid-area: asked;
@@ -168,8 +176,16 @@ import { QrCode } from './qr-code';
     .judge app-qr-code {
       width: 6rem;
     }
+    /* The words beside the code, and the address under both, where it has the whole width. */
     .how {
-      flex: 1 1 10rem;
+      display: contents;
+    }
+    .words {
+      flex: 1 1 9rem;
+      min-width: 0;
+    }
+    .address {
+      flex-basis: 100%;
       min-width: 0;
       overflow-wrap: anywhere;
     }
@@ -229,10 +245,12 @@ export class HostQuestion {
   protected readonly judgeUrl = computed(
     () => `${this.judgeAt().origin}/host/${this.pin()}/answers`,
   );
-  /** As typed on a phone. */
-  protected readonly shownJudgeAddress = computed(
-    () => `${this.judgeAt().host}/host/${this.pin()}/answers`,
-  );
+  /** The address as typed on a phone, in the pieces that stay whole. */
+  protected readonly judgeParts = computed(() => [
+    this.judgeAt().host,
+    `/host/${this.pin()}`,
+    '/answers',
+  ]);
   protected readonly waiting = computed(() => waitingAnswers(this.session.state()!));
 
   private readonly question = computed(() => this.session.state()!.question!);

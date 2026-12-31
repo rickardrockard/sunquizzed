@@ -1,0 +1,55 @@
+/*
+ * A player's page on a computer or a tablet: the question takes the height that there is, and its
+ * pictures and map what the words and the options leave. The same size as in styles.css.
+ */
+@media (min-width: 48rem) and (min-height: 32rem) {
+  :host-context(.player) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  :host-context(.player) .dp {
+    flex: 1 0 auto;
+  }
+  :host-context(.player) .dp .di:not(.dc) .d-words {
+    font-size: 1.75rem;
+    text-align: center;
+  }
+  :host-context(.player) .dp .dc {
+    min-height: 6rem;
+    font-size: var(--text-large);
+  }
+  /* Several options stand two by two, as on the big screen, and leave their height to the rest. */
+  :host-context(.player) .dp .da.d-cols-1:has(> .dc ~ .dc ~ .dc) {
+    --cols: 2;
+  }
+  :host-context(.player) .dp .dc .d-picture {
+    --media-height: 12rem;
+  }
+  :host-context(.player) .dp .dr:has(.d-shot, .d-map) {
+    flex: 1 1 0;
+    min-height: 14rem;
+  }
+  :host-context(.player) .dp .dr:has(.d-shot, .d-map) > .da {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  :host-context(.player) .dp .dr:has(.d-shot, .d-map) > .da:has(> .d-shot ~ .d-shot) {
+    flex-direction: row;
+  }
+  :host-context(.player) .dp .di:is(.d-shot, .d-map):not(.d-listed) {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+  }
+  :host-context(.player) .dp .d-shot > .d-picture {
+    container-type: size;
+    flex: 1 1 0;
+    min-height: 0;
+    --media-height: 100cqh;
+    --media-enlarge: 0px;
+  }
+}

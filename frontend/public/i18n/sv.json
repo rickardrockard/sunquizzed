@@ -229,6 +229,7 @@
       "wrongSound": "Ljudet går inte att använda. Använd MP3, eller M4A med AAC.",
       "wrongVideo": "Videon går inte att använda. Använd MP4 eller MOV med H.264, och AAC om den har ljud. På en iPhone: välj ”Mest kompatibelt” under Inställningar, Kamera, Format och spela in igen.",
       "unreadable": "Webbläsaren kan inte läsa bilden. Använd JPEG eller PNG. Ett foto från en iPhone kan laddas upp från telefonen.",
+      "openFiles": "Öppna dina filer i en ny flik",
       "spaceFull": "Serverns utrymme för filer är fullt. Ta bort filer som du inte längre använder, eller fråga den som sköter servern.",
       "cannotShow": "Filen kan inte visas eller spelas upp här.",
       "picture": "Frågans bild",

@@ -118,7 +118,7 @@ import { MAX_ANSWER, couldBeMisread, formatNumber, numberOf, shareOf } from './v
             [value]="written()"
             [readOnly]="locked()"
             (input)="type(plain.value)"
-            (keydown.enter)="plain.blur()"
+            (keydown.enter)="enter($event, plain)"
           />
           @if (block().unit) {
             <span class="d-unit">{{ block().unit }}</span>
@@ -237,6 +237,8 @@ export class DesignField {
   readonly pictures = input<DesignBlock[]>([]);
 
   /** The value, or null when there is none. */
+  /** Enter was pressed in the plain field. */
+  readonly entered = output<HTMLInputElement>();
   readonly typed = output<string | number | null>();
 
   protected readonly max = MAX_ANSWER;
@@ -382,5 +384,12 @@ export class DesignField {
     const page = this.host.nativeElement.closest<HTMLElement>('main.with-bar');
     page?.style.removeProperty('height');
     page?.style.removeProperty('transform');
+  }
+
+  protected enter(event: Event, input: HTMLInputElement): void {
+    // Enter that picks the word being composed means nothing else.
+    if (!(event as KeyboardEvent).isComposing) {
+      this.entered.emit(input);
+    }
   }
 }

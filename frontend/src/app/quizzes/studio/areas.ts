@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AnswerMark } from '../../ui/answer-mark';
+import { LoginLink } from '../../account/login-link';
 import { Icon } from '../../ui/icon';
 import { Limits, MediaFile, mediaUrl } from '../media/media-api';
 import { Upload, UploadFault, faultParams } from '../media/upload';
@@ -62,6 +63,7 @@ type What = 'answer' | 'text' | 'picture' | 'playable' | 'map' | 'field' | 'scal
     AnswerMark,
     BlockMenu,
     Icon,
+    LoginLink,
     NgTemplateOutlet,
     StudioField,
     StudioMap,

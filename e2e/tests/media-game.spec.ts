@@ -107,16 +107,18 @@ test('a question with a picture and one with a sound are played', async ({
     const shown = (await host
       .getByRole('img', { name: 'Picture for the question' })
       .boundingBox())!;
-    expect(shown.height).toBeGreaterThan(250);
+    expect(shown.height).toBeGreaterThan(280);
     await expect(phone.locator(phoneOptions).last()).toBeInViewport({ ratio: 1 });
     // A larger screen has room for more than the picture's own 800 by 500, which it stops at.
     await host.setViewportSize({ width: 1920, height: 1200 });
     const large = host.getByRole('img', { name: 'Picture for the question' });
-    await expect.poll(async () => (await large.boundingBox())!.height).toBeCloseTo(504, 0);
-    expect((await large.boundingBox())!.width).toBeLessThanOrEqual(810);
+    await expect.poll(async () => (await large.boundingBox())!.height).toBeCloseTo(500, 0);
+    expect((await large.boundingBox())!.width).toBeCloseTo(800, 0);
     await host.setViewportSize({ width: 1280, height: 720 });
-    // On a player's computer the question keeps a phone's column, with all of it in view.
+    // So on a player's computer, where the picture takes the height that is left, with no scrolling.
     await phone.setViewportSize({ width: 1920, height: 1200 });
+    const theirs = phone.getByRole('img', { name: 'Picture for the question' });
+    await expect.poll(async () => (await theirs.boundingBox())!.height).toBeCloseTo(500, 0);
     await expect(phone.locator(phoneOptions).last()).toBeInViewport({ ratio: 1 });
     await phone.setViewportSize({ width: 390, height: 750 });
 
@@ -173,7 +175,7 @@ test('a question with a picture and one with a sound are played', async ({
   }
 });
 
-test('a question with two pictures shows both above the answers', async ({
+test('a question with two pictures shows them side by side', async ({
   browser,
   asHost,
   request,
@@ -224,8 +226,7 @@ test('a question with two pictures shows both above the answers', async ({
     });
     expect(advanced.status(), await advanced.text()).toBe(204);
 
-    /** Both whole and above the first option; beside each other where there is room. */
-    const bothShown = async (page: Page, option: string, beside: boolean) => {
+    const sideBySide = async (page: Page, option: string) => {
       const pictures = page.getByRole('img', { name: 'Picture for the question' });
       await expect(pictures).toHaveCount(2);
       for (const picture of await pictures.all()) {
@@ -237,20 +238,22 @@ test('a question with two pictures shows both above the answers', async ({
           const answers = await page.locator(option).first().boundingBox();
           return (
             first!.height > 80 &&
-            (beside
-              ? Math.abs(first!.y - second!.y) < 2 && first!.x + first!.width <= second!.x
-              : first!.y + first!.height <= second!.y) &&
-            second!.y + second!.height <= answers!.y
+            Math.abs(first!.y - second!.y) < 2 &&
+            first!.x + first!.width <= second!.x &&
+            first!.y + first!.height <= answers!.y
           );
         })
         .toBe(true);
     };
-    await bothShown(host, 'app-design-view .dc', true);
+    await sideBySide(host, 'app-design-view .dc');
     expect(await hidden(host)).toBeLessThanOrEqual(0);
     await host.setViewportSize({ width: 1920, height: 1200 });
-    await bothShown(host, 'app-design-view .dc', true);
+    await sideBySide(host, 'app-design-view .dc');
     expect(await hidden(host)).toBeLessThanOrEqual(0);
-    await bothShown(phone, 'app-design-view .d-press', false);
+    await sideBySide(phone, 'app-design-view .d-press');
+    await expect(phone.locator('app-design-view .d-press').last()).toBeInViewport({ ratio: 1 });
+    await phone.setViewportSize({ width: 1920, height: 1200 });
+    await sideBySide(phone, 'app-design-view .d-press');
     await expect(phone.locator('app-design-view .d-press').last()).toBeInViewport({ ratio: 1 });
     await context.close();
     await phone.context().close();

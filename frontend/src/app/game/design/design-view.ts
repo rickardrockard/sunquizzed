@@ -142,6 +142,7 @@ export { Drafts } from './drafts';
                     [class.d-map]="item.kind === 'map'"
                     [class.d-scale]="item.kind === 'scale'"
                     [class.d-video]="item.kind === 'video'"
+                    [class.d-shot]="item.kind === 'picture' && !item.ask"
                     [class.d-listed]="item.map?.naming && solution()"
                     [class.d-ghost]="item.empty"
                     [class.d-hidden]="block.hidden && item.kind !== 'soon'"
@@ -262,6 +263,7 @@ export { Drafts } from './drafts';
                         [texts]="context().texts"
                         [pictures]="context().pictures"
                         (typed)="type(field.ask, $event)"
+                        (entered)="enter($event)"
                       />
                     } @else if (item.scale; as scale) {
                       @if (big) {
@@ -329,7 +331,7 @@ export { Drafts } from './drafts';
       }
     </div>
   `,
-  styleUrls: ['./design-view.css', './design-card.css', './design-stage.css'],
+  styleUrls: ['./design-view.css', './design-card.css', './design-stage.css', './design-large.css'],
 })
 export class DesignView {
   readonly design = input.required<Design>();
@@ -363,6 +365,8 @@ export class DesignView {
 
   /** The whole answer as it is after a press; without a button, send it at once. */
   readonly choose = output<DesignAnswer>();
+  /** Enter asks to send: the question is one written part, and nothing else. */
+  readonly entered = output<void>();
   /** What the button to send says; null when a press on an answer sends it. */
   readonly button = output<DesignButton | null>();
 
@@ -793,6 +797,24 @@ export class DesignView {
 
   protected named(ask: Ask): Record<string, string> {
     return (this.answer()?.[ask.id] as Record<string, string> | undefined) ?? {};
+  }
+
+  /** Sends a question of one written part; in one of several, goes on to the next field. */
+  protected enter(input: HTMLInputElement): void {
+    if (partsOf(this.design(), null).count === 1) {
+      input.blur();
+      this.entered.emit();
+      return;
+    }
+    const fields = [
+      ...this.view().nativeElement.querySelectorAll<HTMLInputElement>('app-design-field input'),
+    ];
+    const next = fields[fields.indexOf(input) + 1];
+    if (next) {
+      next.focus();
+    } else {
+      input.blur();
+    }
   }
 
   private buttonNow(): DesignButton | null {

@@ -82,6 +82,7 @@
       "wrongSound": "This sound cannot be used. Use MP3, or M4A with AAC.",
       "wrongVideo": "This video cannot be used. Use MP4 or MOV with H.264, and AAC if it has sound. On an iPhone, set Settings, Camera, Formats to “Most Compatible” and record again.",
       "unreadable": "This browser cannot read the picture. Use a JPEG or PNG. An iPhone photo can be uploaded from the iPhone.",
+      "openFiles": "Open your files in a new tab",
       "spaceFull": "The server’s space for files is full. Delete files that you no longer use, or ask whoever runs the server.",
       "cannotShow": "This file cannot be shown or played here.",
       "picture": "The question’s picture",

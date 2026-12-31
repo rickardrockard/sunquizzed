@@ -208,6 +208,21 @@
                     <app-icon name="image" />{{ 'studio.choosePicture' | translate }}
                   }
                 </button>
+                @if (state?.phase === 'failed') {
+                  @if (state!.fault!.login) {
+                    <a class="button" appLogin [newTab]="true">{{
+                      'account.logInNewTab' | translate
+                    }}</a>
+                  }
+                  @if (
+                    state!.fault!.key === 'editor.media.spaceFull' ||
+                    state!.fault!.key === 'errors.own_storage_full'
+                  ) {
+                    <a class="button" href="/files" target="_blank">{{
+                      'editor.media.openFiles' | translate
+                    }}</a>
+                  }
+                }
               }
               @if (design().clues && later(area, block)) {
                 <app-step-select

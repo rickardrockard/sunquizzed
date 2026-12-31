@@ -106,19 +106,23 @@ import { LanguageChoice } from '../ui/language-choice';
           [sent]="sender.sent()"
           (choose)="pick($event)"
           (button)="designButton.set($event)"
+          (entered)="send()"
           [playback]="question.playback"
           [step]="question.step"
         />
-        @if (reading) {
-          <app-answers-coming [time]="question.readingTimeMillis!" />
-        } @else if (!sender.sent()) {
-          <p class="center soft small" id="choice-final">
-            {{
-              (submit()?.ready === false && many() ? 'answer.pickFirst' : 'answer.final')
-                | translate
-            }}
-          </p>
-        }
+        <!-- Keeps its room on a large screen, whatever it holds. -->
+        <div class="under">
+          @if (reading) {
+            <app-answers-coming [time]="question.readingTimeMillis!" />
+          } @else if (!sender.sent()) {
+            <p class="center soft small" id="choice-final">
+              {{
+                (submit()?.ready === false && many() ? 'answer.pickFirst' : 'answer.final')
+                  | translate
+              }}
+            </p>
+          }
+        </div>
         <!--
           Last, under the options: it takes no room from them and moves nothing. Not before they are
           there: they would push it away.
@@ -175,6 +179,28 @@ import { LanguageChoice } from '../ui/language-choice';
     .bar .banner {
       gap: min(var(--space-3), 3vw);
       padding-inline: min(var(--space-4), 4vw);
+    }
+    /*
+     * A computer or a tablet: the question takes the height that is left (design-large.css). The
+     * language button stands beside what is above the question, and leaves its row to it.
+     */
+    @media (min-width: 48rem) and (min-height: 32rem) {
+      .top {
+        padding-inline-end: 9rem;
+      }
+      app-language-choice {
+        position: absolute;
+        top: var(--space-4);
+        right: var(--space-4);
+      }
+      /* Room for what comes and goes, so that the question keeps its size. */
+      .under {
+        min-height: 2rem;
+      }
+      .bar {
+        justify-content: flex-end;
+        min-height: 5.5rem;
+      }
     }
     /* A low, wide window, as a small phone held sideways: the options come into view. */
     @media (max-height: 30em) and (min-width: 30em) {

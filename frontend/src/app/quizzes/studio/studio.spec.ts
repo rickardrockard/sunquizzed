@@ -375,6 +375,25 @@ describe('The studio', () => {
     expect(todo()).toContain(studio.ready);
   });
 
+  it.each([
+    [409, 'storage_full', 'a[href="/files"][target=_blank]'],
+    [401, 'login_required', 'a[href^="/api/login"][target=_blank]'],
+  ])('offers the way on when an upload fails with %i %s', async (status, code, link) => {
+    await start();
+    await begin(en.questionType[TRUE_FALSE].name);
+    page.querySelector<HTMLButtonElement>('.pic')!.click();
+    await render();
+    await answer('GET', '/api/media', listed());
+    await chooseFile(
+      page.querySelector<HTMLInputElement>('app-file-picker input[type=file]')!,
+      new File(['x'], 'b.png', { type: 'image/png' }),
+    );
+    uploadOf('b.png').flush({ code }, { status, statusText: 'Refused' });
+    await render();
+
+    expect(page.querySelector(link)).not.toBeNull();
+  });
+
   it('asks before another question drops what was typed during a save', async () => {
     await start('new');
     await begin(en.questionType[TRUE_FALSE].name);

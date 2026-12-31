@@ -82,20 +82,42 @@ describe('Answering with free text', () => {
     expect(field().value).toContain('oslo');
   });
 
-  it('puts the keyboard away on Enter, and sends only with the button', async () => {
+  it('sends on Enter, but not while the keyboard is composing a word', async () => {
     await playing();
-    field().focus();
+    await write('Oslo');
+    await glance();
+    enter({ isComposing: true });
+    http.expectNone(ANSWERS);
+
+    enter();
+    await render();
+    await answer('POST', ANSWERS, null, 204);
+    expect(text()).toContain(en.answer.arrived);
+  });
+
+  it('goes to the next field on Enter when more is written, and sends nothing', async () => {
+    const { design: one, ...question } = freeText();
+    const [area] = one.rows[0];
+    await playing({
+      question: {
+        ...question,
+        design: {
+          rows: [[{ ...area, blocks: [...area.blocks, { id: 'g', block: 'field' }] }]],
+          asks: [...one.asks, { id: 'k2', do: 'type', blocks: ['g'] }],
+        },
+      },
+    });
+    const fields = [...page.querySelectorAll('input')];
+    fields[0].focus();
     await write('Oslo');
     await glance();
     enter();
     await render();
 
-    expect(document.activeElement).not.toBe(field());
+    expect(document.activeElement).toBe(fields[1]);
     http.expectNone(ANSWERS);
-
-    await press(en.answer.send);
-    await answer('POST', ANSWERS, null, 204);
-    expect(text()).toContain(en.answer.arrived);
+    // What is written is kept on the server until it is sent.
+    await answer('PUT', `/api/games/${PIN}/draft`, null, 204);
   });
 
   it('takes no more than 100 characters', async () => {

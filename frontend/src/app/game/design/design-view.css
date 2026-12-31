@@ -103,6 +103,20 @@ app-media-image {
 app-map {
   flex: 1 1 auto;
 }
+/* Pictures stand beside each other, also on a phone: in one area, or in areas side by side. */
+.dp .da:has(> .d-shot ~ .d-shot),
+.dp .dr:has(> .da ~ .da):not(:has(> .da > :not(.d-shot))) {
+  display: flex;
+  flex-flow: row wrap;
+}
+.dp .da:has(> .d-shot ~ .d-shot) > :not(.d-shot) {
+  flex-basis: 100%;
+}
+.dp .da > .d-shot,
+.dp .dr:has(> .da ~ .da):not(:has(> .da > :not(.d-shot))) > .da {
+  flex: 1 1 7rem;
+  min-width: 0;
+}
 /* As high as its things need: the page scrolls, and it is not squeezed. */
 .dp .d-scale {
   grid-column: 1 / -1;

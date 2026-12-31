@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PartsPlayer } from '../../game/media/parts-player';
+import { LoginLink } from '../../account/login-link';
 import { Icon } from '../../ui/icon';
 import { Limits, MediaApi, MediaFile, formatBytes } from '../media/media-api';
 import { Upload, UploadFault, faultParams } from '../media/upload';
@@ -35,7 +36,7 @@ export class StudioFiles {
 /** A sound or video of the question: its file, and the parts of it that are played. */
 @Component({
   selector: 'app-studio-playable',
-  imports: [Icon, PartsPlayer, StepSelect, StudioLink, TranslatePipe],
+  imports: [Icon, LoginLink, PartsPlayer, StepSelect, StudioLink, TranslatePipe],
   templateUrl: './playable-panel.html',
   styleUrl: './playable-panel.css',
 })

@@ -7,6 +7,17 @@
           state.fault!.key | translate: faultParams(state.fault!)
         }}</span>
       </p>
+      @if (state.fault!.login) {
+        <a class="button" appLogin [newTab]="true">{{ 'account.logInNewTab' | translate }}</a>
+      }
+      @if (
+        state.fault!.key === 'editor.media.spaceFull' ||
+        state.fault!.key === 'errors.own_storage_full'
+      ) {
+        <a class="button" href="/files" target="_blank">{{
+          'editor.media.openFiles' | translate
+        }}</a>
+      }
       <div class="row">
         <button type="button" class="button" (click)="upload()!.retry()">
           {{ 'errors.retry' | translate }}

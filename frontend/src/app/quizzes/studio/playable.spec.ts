@@ -209,6 +209,17 @@ describe('sound and video in the studio', () => {
     expect(words()).toContain(texts.editor.media.brokenOff);
   });
 
+  it('offers the way to the files when the space is full', async () => {
+    await start('host', stored('song.m4a', 'sound'));
+    await chooseFile(picked(), film(1, 'film.mp4', 'video/mp4'));
+    await until(() =>
+      uploadOf('film.mp4').flush({ code: 'storage_full' }, { status: 409, statusText: 'Conflict' }),
+    );
+    await render();
+
+    expect(page.querySelector('a[href="/files"][target=_blank]')).not.toBeNull();
+  });
+
   it('uploads another file, and forgets the parts of the one before', async () => {
     await start('host', stored('song.m4a', 'sound', { parts: [{ from: 0, to: 10 }] }));
 
