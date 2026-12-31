@@ -1,6 +1,6 @@
 # Login with Google
 
-ADR 0035. Not built yet: M15.
+ADR 0035. Built in M15, but for the privacy text, the guide and the help text.
 
 ## For whoever hosts
 
@@ -30,11 +30,11 @@ The last one also goes in `realm.json`: harmless without Google.
 
 ## The app
 
-- `GET /api/registration` and `GET /api/account` say `"google":true` when it is on.
+- `GET /api/registration` and `GET /api/account` say `"google":true` when it is on: a guest and a registration that may be made are then 200 with that, not 204. The app has `GOOGLE_CLIENT_ID` for this, not the secret.
 - `GET /api/login/keycloak?with=google` adds [`kc_idp_hint=google`](https://www.keycloak.org/docs/26.8.4/server_admin/index.html#_client_suggested_idp). The invite's page, which goes straight to the form for a password, has a second button for it.
-- `GET /api/login/keycloak?connect=google` adds `kc_action=idp_link:google` and `prompt=login`. Only with a login, otherwise as without it. On return `kc_action_status` is `success`, `cancelled` or `error`; the page goes to `/account`.
-- `GET /api/account/google`: `{"linked":true}`, or 503 `login_unavailable`. "Mitt konto" shows "Logga in med Google: på", or the button "Koppla Google".
-- `POST /api/admin/users/{id}/password` also removes the link: `DELETE .../users/{id}/federated-identity/google`, where 404 is fine. The question before it says so. Whoever had only Google then logs in with the new password, and can link again.
+- `GET /api/login/keycloak?connect=google` adds `kc_action=idp_link:google` and `prompt=login`. Only with a login, and only as a press on a page of the app (`Sec-Fetch-Site: same-origin`, or none sent): a link from elsewhere is an ordinary login. Otherwise as without it. On return `kc_action_status` is `success`, `cancelled` or `error`; the page goes to `/account?google=<status>`.
+- `GET /api/account/google`, not there while off: `{"linked":true}`, or 503 `login_unavailable`. "Mitt konto" shows "Logga in med Google: på", or the button "Koppla Google".
+- `POST /api/admin/users/{id}/password` also removes the link: `DELETE .../users/{id}/federated-identity/google`, where 404 is fine, also while off, as a link outlives that. The question before it says so while on. Whoever had only Google then logs in with the new password, and can link again.
 - **Deleting** the account deletes the Keycloak user with the link. A later login with Google begins anew, and needs an invite. Google still lists the app among the user's connections; the page says where to remove it.
 - **`/?login=closed`** also says: whoever has an account logs in with the password and links Google under "Mitt konto".
 

@@ -7,12 +7,15 @@ import java.time.Duration;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
 
 import sunquizzed.account.Browser.Started;
 import sunquizzed.account.Browser.User;
 
 /** Login with Google, turned on (ADR 0035). Keycloak's side of it is tested in the browser tests. */
+// Closed after the class: each context that is kept holds connections of the one database.
+@DirtiesContext
 @TestPropertySource(properties = "GOOGLE_CLIENT_ID=123.apps.googleusercontent.com")
 class GoogleTest extends AdminTest {
 

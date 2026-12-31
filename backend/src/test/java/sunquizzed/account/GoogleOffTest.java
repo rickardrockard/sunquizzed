@@ -6,10 +6,13 @@ import static sunquizzed.error.ProblemAssertions.assertProblem;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.annotation.DirtiesContext;
 
 import sunquizzed.account.Browser.User;
 
 /** Without the variable nothing about Google is said or served (ADR 0035). */
+// Closed after the class: each context that is kept holds connections of the one database.
+@DirtiesContext
 class GoogleOffTest extends AdminTest {
 
 	@Test

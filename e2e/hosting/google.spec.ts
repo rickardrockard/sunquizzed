@@ -1,5 +1,6 @@
 // The login with Google (ADR 0035), with a realm of the same Keycloak as Google: hosting-test.sh
-// sets it up and runs this. Keycloak's side only: the app's own buttons come later.
+// sets it up and runs this. Keycloak's side first, then the app's own buttons, which go on from
+// the registration that the first leaves closed.
 import { get } from 'node:https';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
@@ -171,7 +172,7 @@ test('@google an account with Google only by invite, and a taken name only by it
   await guest.locator('#username').fill(chosen.username);
   await guest.locator('[type=submit]').click();
   await guest.waitForURL(`${base}/`);
-  expect(await account(guest.request, base)).toEqual({ username: chosen.username });
+  expect(await account(guest.request, base)).toEqual({ username: chosen.username, google: true });
   expect((await users(page)).length).toBe(count + 1);
   const made = (await users(page)).find((user) => user.username === chosen.username)!;
   expect(made.email).toBeUndefined();
@@ -208,13 +209,13 @@ test('@google an account with Google only by invite, and a taken name only by it
   const again = await newPage(browser, false);
   await withGoogle(again, 'one');
   await again.waitForURL(`${base}/`);
-  expect(await account(again.request, base)).toEqual({ username: chosen.username });
+  expect(await account(again.request, base)).toEqual({ username: chosen.username, google: true });
   const hinted = await newPage(browser);
   const login = await hinted.request.get(loginUrl(base), { maxRedirects: 0 });
   await hinted.goto(`${login.headers()['location']}&kc_idp_hint=google`);
   await atGoogle(hinted, 'one');
   await hinted.waitForURL(`${base}/`);
-  expect(await account(hinted.request, base)).toEqual({ username: chosen.username });
+  expect(await account(hinted.request, base)).toEqual({ username: chosen.username, google: true });
 
   // A taken name is not handed over: its password links Google to it.
   const taker = await newPage(browser);
@@ -234,7 +235,96 @@ test('@google an account with Google only by invite, and a taken name only by it
   await taker.locator('#password').fill(owner.password);
   await taker.locator('[type=submit]').click();
   await taker.waitForURL(`${base}/`);
-  expect(await account(taker.request, base)).toEqual({ username: owner.username });
+  expect(await account(taker.request, base)).toEqual({ username: owner.username, google: true });
   expect(await links(page, owner.username)).toEqual(['google']);
   expect((await users(page)).length).toBe(count + 1);
+});
+
+/** Presses "Link Google" and gives the password, up to Keycloak's question whether to link. */
+async function pressLink(page: Page, password: string) {
+  await page.getByRole('link', { name: 'Link Google' }).click();
+  await page.locator('#password').fill(password);
+  await page.locator('[type=submit]').click();
+  await expect(page.getByRole('heading')).toHaveText('Link Google');
+}
+
+test('@google the app links Google by the password, and unlinks it at a new one', async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const owner = newUser();
+  const other = newUser();
+  const guestName = newUser().username;
+  await page.goto(`${base}/admin`);
+  await page.getByLabel('User name').fill(process.env.ADMIN_USERNAME!);
+  await page.getByLabel('Password').fill(process.env.ADMIN_PASSWORD!);
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await choose(page, 'open');
+  const first = await newPage(browser);
+  await logIn(first, base, () => fillRegistration(first, owner.username, owner.password));
+  const second = await newPage(browser);
+  await logIn(second, base, () => fillRegistration(second, other.username, other.password));
+  await choose(page, 'closed');
+
+  // A link that someone else sends asks nothing of one who is logged in.
+  await first.goto(`${base}/api/login/keycloak?connect=google`);
+  await first.waitForURL(`${base}/`);
+  expect(await links(page, owner.username)).toEqual([]);
+
+  // Cancelled, then done: the password first, although Keycloak knows who is here.
+  await first.goto(`${base}/account`);
+  await pressLink(first, owner.password);
+  await first.locator('[name=cancel-aia]').click();
+  await first.waitForURL(`${base}/account?google=cancelled`);
+  await expect(first.getByText('Google was not linked.')).toBeVisible();
+  expect(await links(page, owner.username)).toEqual([]);
+  await pressLink(first, owner.password);
+  await first.locator('[name=continue]').click();
+  await atGoogle(first, 'four');
+  await first.waitForURL(`${base}/account?google=success`);
+  await expect(first.getByText('Log in with Google: on')).toBeVisible();
+  expect(await links(page, owner.username)).toEqual(['google']);
+
+  // A Google account that another has: not linked, and the user is told.
+  await second.goto(`${base}/account`);
+  await pressLink(second, other.password);
+  await second.locator('[name=continue]').click();
+  await atGoogle(second, 'four');
+  await expect(second.getByText(/already linked/)).toBeVisible();
+  expect(await links(page, other.username)).toEqual([]);
+  expect(await links(page, owner.username)).toEqual(['google']);
+
+  // A new password from the administrator takes the link: Google is then a stranger.
+  await page.reload();
+  await page.getByRole('button', { name: `Manage ${owner.username}` }).click();
+  await page.getByRole('button', { name: 'Reset password' }).click();
+  await expect(page.getByText('A link to Google is removed.')).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, reset' }).click();
+  await expect(page.locator('dialog .password')).toBeVisible();
+  expect(await links(page, owner.username)).toEqual([]);
+  const old = await newPage(browser);
+  await withGoogle(old, 'four');
+  await old.waitForURL(closed);
+  await expect(old.getByText(/link Google under/)).toBeVisible();
+
+  // The invite's button. After a deletion, the same Google account is a new one.
+  await page.reload();
+  const guest = await newPage(browser);
+  await guest.goto(await invite(page));
+  await guest.getByRole('link', { name: 'Log in with Google' }).click();
+  await atGoogle(guest, 'five');
+  await guest.locator('#username').fill(guestName);
+  await guest.locator('[type=submit]').click();
+  await guest.waitForURL(`${base}/`);
+  expect(await links(page, guestName)).toEqual(['google']);
+  await guest.goto(`${base}/account`);
+  await expect(guest.getByText('Log in with Google: on')).toBeVisible();
+  await guest.getByRole('button', { name: 'Delete account' }).click();
+  await expect(guest.getByText('myaccount.google.com/connections')).toBeVisible();
+  await guest.getByRole('button', { name: 'Yes, delete my account' }).click();
+  await expect(guest.getByRole('heading', { name: 'Your account is deleted' })).toBeVisible();
+  const after = await newPage(browser);
+  await withGoogle(after, 'five');
+  await after.waitForURL(closed);
 });

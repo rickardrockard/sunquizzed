@@ -637,7 +637,7 @@ done
 kc create clients -r standin -s 'defaultClientScopes=["basic"]' -s 'optionalClientScopes=["email","profile"]' \
     -s clientId=app -s secret=standin-secret \
     -s "redirectUris=[\"$public/auth/realms/sunquizzed/broker/google/endpoint\"]" > /dev/null 2>&1
-for each in one two three; do
+for each in one two three four five; do
     kc create users -r standin -s "username=$each" -s enabled=true -s "email=$each@example.com" \
         -s emailVerified=true -s "firstName=$each" -s lastName=Person > /dev/null 2>&1
     kc set-password -r standin --username "$each" --new-password Standin-password
