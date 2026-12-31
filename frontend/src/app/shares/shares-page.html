@@ -37,11 +37,7 @@
               @if (faulty(); as faulty) {
                 <a
                   class="button"
-                  [routerLink]="
-                    faulty.question.design
-                      ? ['/quizzes', quizId(), 'studio', faulty.question.id]
-                      : ['/quizzes', quizId()]
-                  "
+                  [routerLink]="['/quizzes', quizId(), 'studio', faulty.question.id]"
                 >
                   {{ 'shares.openQuestion' | translate: { number: faulty.number } }}
                 </a>

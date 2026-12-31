@@ -20,7 +20,6 @@ import { Accounts } from '../account/accounts';
 import { LoginPrompt } from '../account/login-prompt';
 import { LoadError } from '../api/load-error';
 import { Problem, toProblem } from '../api/problem';
-import { choiceSubmit } from '../game/blocks/choice-answer';
 import { ClueStatus } from '../game/clue-status';
 import type { DesignButton } from '../game/design/button';
 import type { DesignAnswer, TypedRight } from '../game/design/design';
@@ -185,11 +184,9 @@ export class PracticePage {
       return null;
     }
     const id = this.question()!.design.asks[0].id;
-    const made = choiceSubmit(
-      { block: 'choice', multiple: true },
-      { selected: this.entry()?.answer?.[id] ?? [] },
-    )!;
-    return { key: made.key, ready: made.ready, params: { count: made.count } };
+    const count = (this.entry()?.answer?.[id] as string[] | undefined)?.length ?? 0;
+    const key = count === 0 ? 'answer.send' : count === 1 ? 'answer.sendOne' : 'answer.sendMany';
+    return { key, ready: count > 0, params: { count } };
   });
   /** A typed text that is not listed, which whoever practises rules on. */
   protected readonly unruled = computed(() => {

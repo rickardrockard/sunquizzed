@@ -112,6 +112,7 @@
               [step]="entry()!.step"
               (choose)="pick($event)"
               (button)="designButton.set($event)"
+              (entered)="send()"
             />
           }
         }

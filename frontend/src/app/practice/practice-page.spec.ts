@@ -128,6 +128,27 @@ describe('practising a quiz alone', () => {
     vi.restoreAllMocks();
   });
 
+  it('sends a question of one written part on Enter, as the live game does', async () => {
+    const one = {
+      ...quiz.questions[1],
+      design: {
+        rows: [[{ id: 'a2', blocks: [field('f1')] }]],
+        asks: [{ id: 'k2', do: 'type', blocks: ['f1'] }],
+      },
+    };
+    signedIn({ kind: 'user', username: 'asa' });
+    await open('/quizzes/q1/practice');
+    await until(() => request('GET', QUIZ).flush({ ...quiz, questions: [one] }));
+    await until(() => expect(inputs()).toHaveLength(1));
+    later();
+    await type('#field-f1', 'Rom');
+
+    inputs()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await render();
+
+    expect(request('POST', `${URL}/check`).request.body).toMatchObject({ answer: { k2: 'Rom' } });
+  });
+
   it('judges each answer, keeps the result, and takes only what was wrong again', async () => {
     await practising();
     expect(await pressAndCheck('Oslo', first)).toEqual({

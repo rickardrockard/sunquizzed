@@ -20,7 +20,7 @@ const quiz = {
   timing: { mode: 'none' },
   playback: 'host',
   questions: [
-    { id: 'a', content: [] },
+    { id: 'a', design: { rows: [], asks: [] } },
     { id: 'b', design: { rows: [], asks: [] } },
   ],
 };
