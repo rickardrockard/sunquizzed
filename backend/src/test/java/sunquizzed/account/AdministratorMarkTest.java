@@ -72,6 +72,49 @@ class AdministratorMarkTest extends AdminTest {
 		assertThat(anna.get("/api/quizzes").statusCode()).isEqualTo(200);
 	}
 
+	/** The page asks for its lists all at once, each request with the cookies that it had before. */
+	@Test
+	void requestsOfAnAdministratorLeaveTheSessionAndTheTokenAsTheyAre() {
+		var anna = browser();
+		var user = anna.logIn("mark-together");
+		var first = administrator();
+		mark(first, user, true);
+		anna.get("/api/admin/overview");
+		String session = anna.cookie("sunquizzed-session");
+		String token = anna.cookie("XSRF-TOKEN");
+		var together = anna.copy();
+
+		for (String list : new String[] { "overview", "invites", "users", "question-types" }) {
+			assertThat(anna.get("/api/admin/" + list).statusCode()).as(list).isEqualTo(200);
+			assertThat(together.copy().get("/api/admin/" + list).statusCode()).as(list).isEqualTo(200);
+		}
+
+		assertThat(anna.cookie("sunquizzed-session")).isEqualTo(session);
+		assertThat(anna.cookie("XSRF-TOKEN")).isEqualTo(token);
+		// The environment's administrator has a token too.
+		String other = first.cookie("XSRF-TOKEN");
+		first.get("/api/admin/overview");
+		assertThat(first.cookie("XSRF-TOKEN")).isEqualTo(other);
+	}
+
+	@Test
+	void theLogTellsALostSessionFromAMissingCookie(CapturedOutput output) {
+		var anna = browser();
+		anna.logIn("mark-lost");
+		var copy = anna.copy();
+		assertThat(anna.logOut().statusCode()).isEqualTo(204);
+
+		assertProblem(copy.get("/api/quizzes"), 401, "Unauthorized", "login_required");
+		closed(copy.copyWithout("sunquizzed-session"));
+		assertProblem(browser().get("/api/games"), 401, "Unauthorized", "login_required");
+
+		assertThat(output.getAll()).contains(
+				"Refused GET /api/quizzes as not logged in: its session cookie is of no session here",
+				"Refused GET /api/admin/overview as not logged in: it brought no session cookie")
+				// A guest is not one who has lost a login.
+				.doesNotContain("Refused GET /api/games", copy.cookie("sunquizzed-session"));
+	}
+
 	@Test
 	void aChangeByAMarkedUserNeedsTheHeader() {
 		var anna = browser();

@@ -317,6 +317,14 @@ describe('Links to YouTube', () => {
     expect(text()).toContain('DELETE_FILE_ON_TRASHCAN=ask');
   });
 
+  it('are not said to be broken when the login has ended', async () => {
+    await loggedIn(USERS, [], { metube: true });
+    await refused('GET', '/api/admin/metube', 401, 'admin_login_required');
+
+    expect(text()).toContain(t.login.ended);
+    expect(text()).not.toContain(en.errors.unexpected);
+  });
+
   it('can be asked for again when the connection is gone', async () => {
     await loggedIn(USERS, [], { metube: true });
     await loseConnection('GET', '/api/admin/metube');
