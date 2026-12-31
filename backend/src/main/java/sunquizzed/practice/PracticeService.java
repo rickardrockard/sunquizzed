@@ -205,10 +205,6 @@ class PracticeService {
 			version = which.language().equals("en") ? copy.version()
 					: quizzes.readyCopy(which.readyId(), "en", which.smallIslands()).version();
 		}
-		// Only designs are practised: the older questions are gone in the same release.
-		if (copy.questions().stream().anyMatch(question -> question.design() == null)) {
-			throw new ApiException(ErrorCode.QUIZ_NOT_PLAYABLE);
-		}
 		return new Loaded(version, copy);
 	}
 

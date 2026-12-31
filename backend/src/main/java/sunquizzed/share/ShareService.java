@@ -21,7 +21,6 @@ import sunquizzed.error.ValidationFailedException;
 import sunquizzed.media.MediaLibrary;
 import sunquizzed.questiontype.Judging;
 import sunquizzed.questiontype.QuestionTypes;
-import sunquizzed.questiontype.Timing;
 import sunquizzed.quiz.QuizCopies;
 import sunquizzed.quiz.QuizCopy;
 import sunquizzed.quiz.Which;
@@ -87,20 +86,10 @@ class ShareService {
 		var faults = new ArrayList<FieldError>();
 		for (int i = 0; i < copy.questions().size(); i++) {
 			QuizCopy.Question question = copy.questions().get(i);
-			// Only designs are shared: the older questions are gone in the same release.
-			if (question.design() == null) {
-				throw new ApiException(ErrorCode.QUIZ_NOT_PLAYABLE);
-			}
 			if (!Judging.unjudgeable(question.design()).isEmpty()) {
 				faults.add(FieldError.invalid("/questions/" + i));
 			}
-			Timing timing = question.timing();
-			// With several parts, or with clues, speed gives nothing (ADR 0029).
-			if (timing == Timing.SPEED && (types.asks().parts(question.design()) > 1
-					|| types.asks().steps(question.design()) > 1)) {
-				timing = Timing.LIMIT;
-			}
-			questions.add(new Asked(timing, question.timeLimitSeconds(), question.readingTimeSeconds(),
+			questions.add(new Asked(question.timing(), question.timeLimitSeconds(), question.readingTimeSeconds(),
 					question.maxPoints(), question.design()));
 		}
 		if (!faults.isEmpty()) {

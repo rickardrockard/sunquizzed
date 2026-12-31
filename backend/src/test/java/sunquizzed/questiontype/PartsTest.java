@@ -68,7 +68,7 @@ class PartsTest {
 	}
 
 	private Verdict judged(String answer, Map<String, Boolean> rulings) {
-		return asks.judge(json(DESIGN), List.of(new Answer(answer(answer), Duration.ZERO, 0, null)), rulings)
+		return asks.judge(json(DESIGN), List.of(new Answer(answer(answer), Duration.ZERO, 0)), rulings)
 				.getFirst();
 	}
 

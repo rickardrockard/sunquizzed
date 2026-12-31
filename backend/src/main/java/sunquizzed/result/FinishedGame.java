@@ -21,25 +21,14 @@ public record FinishedGame(UUID id, UUID quizId, int version, String title, List
 		Instant finishedAt, int questionsClosed, List<Player> players) {
 
 	/**
-	 * A question as it was played: each block with its values, or else its design.
+	 * A question as it was played.
 	 *
 	 * @param timing as played. Questions saved before there was a choice lack it, and had
 	 * {@link Timing#SPEED}.
 	 */
-	public record Question(int maxPoints, Timing timing, int timeLimitSeconds, List<JsonNode> content,
-			JsonNode input, JsonNode scoring, JsonNode design) {
-
-		/** A question of a type. */
-		public Question(int maxPoints, Timing timing, int timeLimitSeconds, List<JsonNode> content, JsonNode input,
-				JsonNode scoring) {
-			this(maxPoints, timing, timeLimitSeconds, content, input, scoring, null);
-		}
+	public record Question(int maxPoints, Timing timing, int timeLimitSeconds, JsonNode design) {
 
 		public Question {
-			// What is read back without a design holds JSON's null.
-			if (design != null && design.isNull()) {
-				design = null;
-			}
 			if (timing == null) {
 				timing = Timing.SPEED;
 			}

@@ -21,27 +21,6 @@ class TextBlock implements ContentBlock {
 	}
 
 	@Override
-	public BlockValue read(JsonNode value, String pointer, ValueReader reader) {
-		Text text = reader.read(value, Text.class);
-		return new BlockValue() {
-			@Override
-			public void check(List<FieldError> errors) {
-				if (text == null) {
-					errors.add(FieldError.required(pointer));
-				}
-				else {
-					TextChecks.check(text.text(), pointer + "/text", MAX_LENGTH, errors);
-				}
-			}
-
-			@Override
-			public Object stored() {
-				return text;
-			}
-		};
-	}
-
-	@Override
 	public boolean canBeLater() {
 		return true;
 	}
@@ -56,7 +35,8 @@ class TextBlock implements ContentBlock {
 			List<FieldError> errors) {
 		// A layout may leave its texts for the host to fill in.
 		if (!TextChecks.isBlank(Json.string(block.get("text"))) || !type) {
-			read(block, pointer, reader).check(errors);
+			Text text = reader.read(block, Text.class);
+			TextChecks.check(text.text(), pointer + "/text", MAX_LENGTH, errors);
 		}
 	}
 

@@ -112,81 +112,25 @@ class DesignApiTest extends AccountTest {
 	}
 
 	@Test
-	void aQuestionHasADesignOrTheValuesOfATypeAndMayChangeBetweenThem() {
+	void aQuestionHasADesignAndNothingOfTheOldForm() {
 		String quiz = quiz(anna);
 		String id = UUID.randomUUID().toString();
-		assertFault(add(anna, quiz, 1, question(id, design(null)).replace("\"design\"",
-				"\"typeId\":\"" + TRUE_OR_FALSE + "\",\"design\"")), "/design", "invalid");
-		assertFault(add(anna, quiz, 1, question(id, "null")), "/design", "invalid");
+		assertFault(add(anna, quiz, 1, question(id, "null")), "/design", "required");
 		assertFault(add(anna, quiz, 1, question(id, design(null).replace("\"Yes\"", "\"\""))),
 				"/design/rows/1/0/blocks/0/text", "required");
 
-		var added = json(add(anna, quiz, 1, question(id, design(null))), 201).at("/questions/0");
+		// What an older client sends beside the design is not stored.
+		var added = json(add(anna, quiz, 1, question(id, design(null)).replace("\"design\"",
+				"\"typeId\":\"" + TRUE_OR_FALSE + "\",\"content\":[],\"design\"")), 201).at("/questions/0");
 		assertThat(added.has("typeId") || added.has("content") || added.has("input") || added.has("scoring"))
 				.isFalse();
 		assertThat(added.at("/design/asks/0/right/0").asString()).isEqualTo("b1");
-
-		String path = "/api/quizzes/" + quiz + "/questions/" + id;
-		var old = json(anna.change("PUT", path + "?version=2", Quizzes.question(id)), 200).at("/questions/0");
-		assertThat(old.has("design")).isFalse();
-		assertThat(old.has("typeId")).isTrue();
-		var again = json(anna.change("PUT", path + "?version=3", question(id, design(null))), 200);
-		assertThat(again.at("/questions/0").has("typeId")).isFalse();
-	}
-
-	@Test
-	void aFileInADesignIsAnOwnOneThatStaysAsLongAsTheQuiz() {
-		String picture = upload(anna, Samples.photo());
-		String bos = upload(loggedIn("bo"), Samples.photo());
-		String sound = upload(anna, resource("sound.mp3"));
-		String quiz = quiz(anna);
-		String pointer = "/design/rows/1/0/blocks/0/file";
-		assertFault(add(anna, quiz, 1, question(UUID.randomUUID().toString(), design(bos))), pointer, "unknown");
-		String parts = design(picture).replace("\"block\":\"media\",", "\"block\":\"media\",\"parts\":[],");
-		assertFault(add(anna, quiz, 1, question(UUID.randomUUID().toString(), parts)),
-				"/design/rows/1/0/blocks/0/parts", "invalid");
-
-		var added = json(add(anna, quiz, 1, question(UUID.randomUUID().toString(), design(picture))), 201);
-
-		assertThat(added.at("/questions/0" + "/design/rows/1/0/blocks/0/width").asInt()).isPositive();
-		var files = json(anna.get("/api/media"), 200).path("files");
-		var file = files.valueStream().filter(f -> f.path("file").asString().equals(picture)).findFirst().orElseThrow();
-		assertThat(file.path("inUse").asBoolean()).isTrue();
-		assertThat(file.at("/quizzes/0/id").asString()).isEqualTo(quiz);
-		assertProblem(anna.change("DELETE", "/api/media/" + picture, null), 409, "Conflict", "media_in_use");
-
-		assertThat(anna.change("DELETE", "/api/quizzes/" + quiz + "?version=2", null).statusCode()).isEqualTo(204);
-		assertThat(jdbc.sql("SELECT count(*) FROM media_use").query(Integer.class).single()).isZero();
-		assertThat(jdbc.sql("SELECT doomed FROM media WHERE name = ?").param(picture).query(Boolean.class)
-				.optional()).isNotEqualTo(java.util.Optional.of(false));
-	}
-
-	@Test
-	void aSoundIsStoredWithItsKindAndPartsAndMayBeReadForLong() {
-		String sound = upload(anna, resource("sound.mp3"));
-		String quiz = quiz(anna);
-		String design = design(sound).replace("\"block\":\"media\",",
-				"\"block\":\"media\",\"kind\":\"video\",\"parts\":[{\"from\":0,\"to\":1.5}],");
-		String body = question(UUID.randomUUID().toString(), design);
-		assertFault(add(anna, quiz, 1, body.replace("\"readingTimeSeconds\":3", "\"readingTimeSeconds\":301")),
-				"/readingTimeSeconds", "out_of_range");
-
-		var added = json(add(anna, quiz, 1,
-				body.replace("\"readingTimeSeconds\":3", "\"readingTimeSeconds\":300")), 201).at("/questions/0");
-
-		assertThat(added.path("readingTimeSeconds").asInt()).isEqualTo(300);
-		var block = added.at("/design/rows/1/0/blocks/0");
-		assertThat(block.path("kind").asString()).isEqualTo("sound");
-		assertThat(block.at("/parts/0/to").asDouble()).isEqualTo(1.5);
-		assertThat(block.has("width")).isFalse();
-		assertProblem(anna.change("DELETE", "/api/media/" + sound, null), 409, "Conflict", "media_in_use");
 	}
 
 	private static HttpResponse<String> make(Browser browser, String name, String design) {
 		return browser.change("POST", "/api/question-types", "{\"name\":\"%s\",\"design\":%s}".formatted(name, design));
 	}
 
-	/** A layout of one row of {@code count} texts to pick among, the first of them {@code text}. */
 	private static String layout(String text, int count) {
 		var blocks = IntStream.range(0, count)
 				.mapToObj(i -> i == 0 ? "{\"id\":\"c0\",\"block\":\"text\",\"text\":\"%s\"}".formatted(text)
@@ -226,17 +170,11 @@ class DesignApiTest extends AccountTest {
 		json(make(anna, "With a text", layout("None of them", 3)), 201);
 		assertFault(make(anna, "Right", layout("", 3).replace("\"pick\"", "\"right\":[\"c0\"],\"pick\"")),
 				"/design/asks/0/right", "invalid");
-		assertFault(anna.change("POST", "/api/question-types",
-				"{\"name\":\"Both\",\"content\":[],\"design\":" + layout("", 2) + "}"), "/design", "invalid");
-		// A design type is none for a question of values.
-		assertFault(add(anna, quiz(anna), 1, Quizzes.question(UUID.randomUUID().toString())
-				.replace("0d7835a3-52f2-4291-9a76-09498e903d3f", TRUE_OR_FALSE)), "/typeId", "unknown");
 	}
 
 	@Test
 	void theBuiltInLayoutsAreFoundAgainAndCanBeListedRenamedByNoHost() {
 		var types = json(anna.get("/api/question-types"), 200).path("questionTypes").valueStream()
-				.filter(type -> type.has("design"))
 				.toList();
 
 		assertThat(types).extracting(type -> type.path("name").asString()).containsExactly("True or false",

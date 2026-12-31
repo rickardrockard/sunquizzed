@@ -272,10 +272,11 @@ class AccessTest extends AdminTest {
 		host.logIn("game-host");
 		String quiz = json(host.change("POST", "/api/quizzes", "{\"title\":\"Q\"}"), 201).path("id").asString();
 		json(host.change("POST", "/api/quizzes/" + quiz + "/questions?version=1", """
-				{"id":"%s","typeId":"0d7835a3-52f2-4291-9a76-09498e903d3f","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":1000,
-				 "content":[{"text":"?"}],
-				 "input":{"options":[{"id":"a","text":"A"},{"id":"b","text":"B"}]},
-				 "scoring":{"correct":["a"]}}""".formatted(UUID.randomUUID())), 201);
+				{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":1000,
+				 "design":{"rows":[[{"id":"x1","blocks":[{"id":"q","block":"text","text":"?"}]}],
+				  [{"id":"x2","blocks":[{"id":"a","block":"text","text":"A"},
+				    {"id":"b","block":"text","text":"B"}]}]],
+				  "asks":[{"id":"k1","do":"click","blocks":["a","b"],"pick":"many","right":["a"]}]}}""".formatted(UUID.randomUUID())), 201);
 		var game = json(host.change("POST", "/api/games", "{\"quizId\":\"%s\"}".formatted(quiz)), 201);
 		String pin = game.path("pin").asString();
 		String hostToken = game.path("token").asString();
@@ -288,7 +289,7 @@ class AccessTest extends AdminTest {
 		assertThat(browser().send("POST", "/api/games/" + pin + "/advance",
 				"{\"state\":\"LOBBY\",\"questionNumber\":0}", "Game-Token", hostToken).statusCode()).isEqualTo(204);
 		assertThat(player.send("POST", "/api/games/" + pin + "/answers",
-				"{\"questionNumber\":1,\"answer\":{\"selected\":[\"a\"]}}", "Game-Token", token).statusCode())
+				"{\"questionNumber\":1,\"answer\":{\"k1\":[\"a\"]}}", "Game-Token", token).statusCode())
 				.isEqualTo(204);
 		assertThat(player.cookies).doesNotContainKey("sunquizzed-session");
 		try (var live = LiveClient.subscribed(port(), token)) {
@@ -303,10 +304,11 @@ class AccessTest extends AdminTest {
 		host.logIn("live-host");
 		String quiz = json(host.change("POST", "/api/quizzes", "{\"title\":\"Q\"}"), 201).path("id").asString();
 		json(host.change("POST", "/api/quizzes/" + quiz + "/questions?version=1", """
-				{"id":"%s","typeId":"0d7835a3-52f2-4291-9a76-09498e903d3f","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":1000,
-				 "content":[{"text":"?"}],
-				 "input":{"options":[{"id":"a","text":"A"},{"id":"b","text":"B"}]},
-				 "scoring":{"correct":["a"]}}""".formatted(UUID.randomUUID())), 201);
+				{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":1000,
+				 "design":{"rows":[[{"id":"x1","blocks":[{"id":"q","block":"text","text":"?"}]}],
+				  [{"id":"x2","blocks":[{"id":"a","block":"text","text":"A"},
+				    {"id":"b","block":"text","text":"B"}]}]],
+				  "asks":[{"id":"k1","do":"click","blocks":["a","b"],"pick":"many","right":["a"]}]}}""".formatted(UUID.randomUUID())), 201);
 		var game = json(host.change("POST", "/api/games", "{\"quizId\":\"%s\"}".formatted(quiz)), 201);
 		String pin = game.path("pin").asString();
 

@@ -25,10 +25,11 @@ final class Quizzes {
 
 	static String question(String id) {
 		return """
-				{"id":"%s","typeId":"0d7835a3-52f2-4291-9a76-09498e903d3f","timeLimitSeconds":20,
-				 "readingTimeSeconds":0,"maxPoints":1000,"content":[{"text":"?"}],
-				 "input":{"options":[{"id":"a","text":"A"},{"id":"b","text":"B"}]},
-				 "scoring":{"correct":["a"]}}""".formatted(id);
+				{"id":"%s","timeLimitSeconds":20,
+				 "readingTimeSeconds":0,"maxPoints":1000,"design":{"rows":[[{"id":"x1","blocks":[{"id":"q","block":"text","text":"?"}]}],
+				  [{"id":"x2","blocks":[{"id":"a","block":"text","text":"A"},
+				    {"id":"b","block":"text","text":"B"}]}]],
+				  "asks":[{"id":"k1","do":"click","blocks":["a","b"],"pick":"many","right":["a"]}]}}""".formatted(id);
 	}
 
 	static Made create(Browser browser, String title) {

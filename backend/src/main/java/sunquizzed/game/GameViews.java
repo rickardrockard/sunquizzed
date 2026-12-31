@@ -2,21 +2,17 @@ package sunquizzed.game;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
-import sunquizzed.questiontype.Answer;
 import sunquizzed.questiontype.QuestionTypes;
 import sunquizzed.questiontype.Tally;
 import sunquizzed.questiontype.Timing;
 import sunquizzed.quiz.QuizCopy;
-import sunquizzed.questiontype.Verdict;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -79,14 +75,13 @@ class GameViews {
 		// A game that was restored at rest has only been told that all were seen.
 		int step = reading ? 1 : Math.min(game.step, steps);
 		Duration limit = current.timeLimit(types, step);
-		return new GameState.Question(current.typeId(), current.timing(),
+		return new GameState.Question(current.timing(),
 				limited ? limit.toMillis() : null, left,
 				reading ? current.readingTime().toMillis() : null,
 				reading ? millisUntil(now, game.readingSince.plus(current.readingTime())) : null,
 				current.maxPoints(step), steps > 1 ? step : null,
 				steps > 1 ? steps : null,
-				game.quiz.playback(), current.content(), reading ? null : current.input(),
-				current.design() == null ? null : types.asks().shown(current.design(), reading, closed, step));
+				game.quiz.playback(), types.asks().shown(current.design(), reading, closed, step));
 	}
 
 	/**
@@ -94,7 +89,7 @@ class GameViews {
 	 * get it until the question is closed (ADR 0033).
 	 */
 	private GameState.Question forPlayers(QuestionTypes types) {
-		if (question == null || question.design() == null || closed || game.quiz.playback() != QuizCopy.Playback.HOST) {
+		if (question == null || closed || game.quiz.playback() != QuizCopy.Playback.HOST) {
 			return question;
 		}
 		return question.withDesign(types.asks().withoutFilesOfParts(question.design()));
@@ -115,7 +110,7 @@ class GameViews {
 		}
 		var keys = game.distinctAnswers.keySet().stream().filter(counts::containsKey).toList();
 		LiveQuestion current = game.question();
-		return current.design() == null ? groups(types, keys, counts) : keys.stream().map(key -> {
+		return keys.stream().map(key -> {
 			// The id of the ask holds no colon.
 			int colon = key.indexOf(':');
 			String ask = key.substring(0, colon);
@@ -126,47 +121,17 @@ class GameViews {
 		}).toList();
 	}
 
-	/** Those of a question of a type. */
-	private List<GameState.Group> groups(QuestionTypes types, List<String> keys, Map<String, Integer> counts) {
-		List<Verdict> verdicts = game.question().judge(types, keys.stream().map(key -> {
-			Boolean ruling = game.rulings.get(key);
-			return new Answer(game.distinctAnswers.get(key), Duration.ZERO, 0,
-					ruling == null ? null : ruling ? 1.0 : 0.0);
-		}).toList(), game.rulings);
-		var groups = new ArrayList<GameState.Group>();
-		for (int i = 0; i < keys.size(); i++) {
-			String key = keys.get(i);
-			Double share = verdicts.get(i).share();
-			groups.add(new GameState.Group(key, game.distinctAnswers.get(key).path("text").asString(), counts.get(key),
-					share == null ? null : share == 1));
-		}
-		return groups;
-	}
-
 	private JsonNode solution(QuestionTypes types, List<GameState.Group> groups) {
-		JsonNode design = game.question().design();
 		var correct = new LinkedHashMap<String, String>();
 		if (groups != null) {
 			groups.forEach(group -> {
-				String key = group.ask() == null ? group.key() : group.ask() + ":" + group.key();
+				String key = group.ask() + ":" + group.key();
 				if (Boolean.TRUE.equals(game.rulings.get(key))) {
 					correct.put(key, group.text());
 				}
 			});
 		}
-		if (design != null) {
-			return types.asks().solution(design, correct, game.rulings);
-		}
-		JsonNode scoring = game.question().scoring();
-		if (groups == null) {
-			return scoring;
-		}
-		var wrong = game.rulings.entrySet()
-				.stream()
-				.filter(ruling -> !ruling.getValue())
-				.map(Map.Entry::getKey)
-				.collect(Collectors.toSet());
-		return types.solution(scoring, correct, wrong);
+		return types.asks().solution(game.question().design(), correct, game.rulings);
 	}
 
 	private GameState.Answers answers(QuestionTypes types, List<GameState.Group> groups) {
@@ -189,9 +154,6 @@ class GameViews {
 	 */
 	private Map<String, List<GameState.Given>> given(QuestionTypes types, Map<String, ?> counts) {
 		JsonNode design = game.question().design();
-		if (design == null) {
-			return null;
-		}
 		var given = new LinkedHashMap<String, List<GameState.Given>>();
 		for (JsonNode ask : design.path("asks")) {
 			String id = ask.path("id").asString();

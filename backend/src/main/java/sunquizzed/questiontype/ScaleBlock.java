@@ -27,11 +27,6 @@ class ScaleBlock implements ContentBlock {
 	}
 
 	@Override
-	public BlockValue read(JsonNode value, String pointer, ValueReader reader) {
-		throw new IllegalStateException("A scale is only in a design");
-	}
-
-	@Override
 	public Set<String> fields() {
 		return Set.of("min", "max", "low", "high", "unit", "growing");
 	}

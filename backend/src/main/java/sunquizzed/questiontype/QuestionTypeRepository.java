@@ -17,10 +17,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Repository
 class QuestionTypeRepository {
 
-	/** The format of the stored blocks, see docs/adr/0006-question-types-by-id.md. */
-	private static final int FORMAT = 1;
 	/** The format of a stored design, see docs/adr/0028-the-studio-beside-todays-types.md. */
-	private static final int DESIGN_FORMAT = 2;
+	private static final int FORMAT = 2;
 
 	private final JdbcClient jdbc;
 	private final JsonMapper json;
@@ -32,7 +30,7 @@ class QuestionTypeRepository {
 
 	/** The start of a query for {@link ListedType}; its first parameter is who is asking. */
 	private static final String LISTED = """
-			SELECT id, name, blocks, design, hidden, coalesce(owner_id = ?, false) AS own FROM question_type
+			SELECT id, name, design, hidden, coalesce(owner_id = ?, false) AS own FROM question_type
 			""";
 
 	/** Every type, hidden ones too, oldest first. */
@@ -50,12 +48,9 @@ class QuestionTypeRepository {
 				.optional();
 	}
 
-	/** What makes a type: either blocks with their settings, or a layout with its key. */
-	record Content(String blocks, String design, String key) {
+	/** What makes a type: a layout, with what is the same for equal ones. */
+	record Content(String design, String key) {
 	}
-
-	/** True of the type with this content; each comparison with a null is not. */
-	private static final String EQUAL = "(md5(blocks::text) = md5(?::jsonb::text) OR design_key = ?::text)";
 
 	/** The type with this content, which must exist. */
 	ListedType findEqual(Content content, UUID account) {
@@ -63,8 +58,8 @@ class QuestionTypeRepository {
 	}
 
 	Optional<ListedType> findEqualIfAny(Content content, UUID account) {
-		return jdbc.sql(LISTED + "WHERE " + EQUAL)
-				.params(account, content.blocks(), content.key())
+		return jdbc.sql(LISTED + "WHERE design_key = ?")
+				.params(account, content.key())
 				.query((row, number) -> listed(row))
 				.optional();
 	}
@@ -87,11 +82,10 @@ class QuestionTypeRepository {
 	/** Returns false, and stores nothing, if there is an equal type. */
 	boolean insert(UUID id, String name, Content content, Instant now, UUID owner) {
 		return jdbc.sql("""
-				INSERT INTO question_type (id, name, blocks, design, design_key, format, created_at, owner_id)
-				VALUES (?, ?, ?::jsonb, ?::jsonb, ?, ?, ?, ?)
+				INSERT INTO question_type (id, name, design, design_key, format, created_at, owner_id)
+				VALUES (?, ?, ?::jsonb, ?, ?, ?, ?)
 				ON CONFLICT DO NOTHING""")
-				.params(id, name, content.blocks(), content.design(), content.key(),
-						content.design() == null ? FORMAT : DESIGN_FORMAT, now.atOffset(ZoneOffset.UTC), owner)
+				.params(id, name, content.design(), content.key(), FORMAT, now.atOffset(ZoneOffset.UTC), owner)
 				.update() == 1;
 	}
 
@@ -103,8 +97,8 @@ class QuestionTypeRepository {
 		jdbc.sql("""
 				UPDATE question_type SET hidden = false, name = CASE WHEN built_in THEN name ELSE ? END,
 						owner_id = CASE WHEN built_in THEN NULL ELSE ?::uuid END
-				WHERE """ + EQUAL + " AND hidden")
-				.params(name, owner, content.blocks(), content.key())
+				WHERE design_key = ? AND hidden""")
+				.params(name, owner, content.key())
 				.update();
 	}
 
@@ -112,7 +106,7 @@ class QuestionTypeRepository {
 	record Made(Stored type, boolean hidden, boolean builtIn, UUID owner) {
 	}
 
-	private static final String MADE = "SELECT id, name, blocks, design, hidden, built_in, owner_id FROM question_type ";
+	private static final String MADE = "SELECT id, name, design, hidden, built_in, owner_id FROM question_type ";
 
 	/** Every type, oldest first. */
 	List<Made> listAll() {
@@ -144,46 +138,16 @@ class QuestionTypeRepository {
 				.update() == 1;
 	}
 
-	/** Whether the account may choose the type: built in, not hidden, or its own. */
-	boolean isOffered(UUID id, UUID account) {
-		return jdbc.sql("""
-				SELECT EXISTS (SELECT FROM question_type
-						WHERE id = ? AND (built_in OR NOT hidden OR owner_id = ?::uuid))""")
-				.params(id, account)
-				.query(Boolean.class)
-				.single();
-	}
-
-	/** The type of blocks with this id; one with a design is none. */
-	Optional<QuestionType> find(UUID id) {
-		return jdbc.sql("SELECT id, name, blocks, design FROM question_type WHERE id = ? AND blocks IS NOT NULL")
-				.param(id)
-				.query((row, number) -> {
-					Stored type = stored(row);
-					return new QuestionType(type.id(), type.name(), type.content(), type.input(), type.scoring());
-				})
-				.optional();
-	}
-
 	private ListedType listed(ResultSet row) throws SQLException {
 		Stored type = stored(row);
-		return new ListedType(type.id(), type.name(), row.getBoolean("own"), row.getBoolean("hidden"), type.content(),
-				type.input(), type.scoring(), type.design());
+		return new ListedType(type.id(), type.name(), row.getBoolean("own"), row.getBoolean("hidden"), type.design());
 	}
 
-	/** A type of either kind: without the values of the other. */
-	record Stored(UUID id, String name, List<JsonNode> content, JsonNode input, JsonNode scoring, JsonNode design) {
+	record Stored(UUID id, String name, JsonNode design) {
 	}
 
 	private Stored stored(ResultSet row) throws SQLException {
-		UUID id = row.getObject("id", UUID.class);
-		String name = row.getString("name");
-		String design = row.getString("design");
-		if (design != null) {
-			return new Stored(id, name, null, null, null, json.readTree(design));
-		}
-		JsonNode blocks = json.readTree(row.getString("blocks"));
-		return new Stored(id, name, blocks.path("content").valueStream().toList(), blocks.path("input"),
-				blocks.path("scoring"), null);
+		return new Stored(row.getObject("id", UUID.class), row.getString("name"),
+				json.readTree(row.getString("design")));
 	}
 }

@@ -68,7 +68,7 @@ class TrialGameTest {
 		Game game = trial.game();
 
 		games.advance(game.pin, game.host.token, GameState.Phase.LOBBY, 0);
-		games.answer(game.pin, trial.player().token, 1, Games.json("{\"selected\":[\"a\"]}"));
+		games.answer(game.pin, trial.player().token, 1, Games.json("{\"k1\":[\"a\"]}"));
 		games.advance(game.pin, game.host.token, GameState.Phase.QUESTION_CLOSED, 1);
 
 		assertThat(game.phase).isEqualTo(GameState.Phase.FINISHED);

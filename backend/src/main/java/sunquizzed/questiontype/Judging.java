@@ -37,7 +37,7 @@ public final class Judging {
 	public static Judged judge(QuestionTypes types, JsonNode design, JsonNode value, Map<String, Boolean> rulings,
 			Timing timing, int maxPoints, Duration elapsed, Duration timeLimit) {
 		Verdict verdict = types.asks()
-				.judge(design, List.of(new Answer(value, elapsed, 0, null)), rulings)
+				.judge(design, List.of(new Answer(value, elapsed, 0)), rulings)
 				.getFirst();
 		Tally tally = verdict.tally();
 		if (tally == null) {

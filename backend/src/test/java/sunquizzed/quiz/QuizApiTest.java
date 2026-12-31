@@ -24,13 +24,10 @@ import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
@@ -49,12 +46,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @Testcontainers
-@ExtendWith(OutputCaptureExtension.class)
 @Import(QuizApiTest.Time.class)
 class QuizApiTest extends PostgresTest {
 
-	private static final String MULTIPLE = "0d7835a3-52f2-4291-9a76-09498e903d3f";
-	private static final String TRUE_OR_FALSE = "aa69e2f4-b35f-41c8-ab8b-4b4d17367812";
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	@Container
@@ -121,48 +115,6 @@ class QuizApiTest extends PostgresTest {
 		assertThat(response.statusCode()).isEqualTo(200);
 		assertThat(JSON.readTree(response.body())).isEqualTo(JSON.readTree("""
 				{"questionTypes":[
-				 {"id":"0d7835a3-52f2-4291-9a76-09498e903d3f","name":"Multiple choice","own":false,"hidden":false,
-				  "content":[{"block":"text"}],
-				  "input":{"block":"choice","multiple":true},
-				  "scoring":{"block":"choice-match"}},
-				 {"id":"aa69e2f4-b35f-41c8-ab8b-4b4d17367812","name":"True or false","own":false,"hidden":false,
-				  "content":[{"block":"text"}],
-				  "input":{"block":"choice","multiple":false,
-				   "options":[{"id":"true","text":"True"},{"id":"false","text":"False"}]},
-				  "scoring":{"block":"choice-match"}},
-				 {"id":"5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25","name":"Pick one","own":false,"hidden":false,
-				  "content":[{"block":"text"}],
-				  "input":{"block":"choice","multiple":false},
-				  "scoring":{"block":"choice-match"}},
-				 {"id":"c4f2a9d6-3b71-4e58-9a0c-7d15e8b2f634","name":"Free text","own":false,"hidden":false,
-				  "content":[{"block":"text"}],
-				  "input":{"block":"free-text"},
-				  "scoring":{"block":"text-match"}},
-				 {"id":"5b0e6a41-9d2c-4f6e-b1a7-3c8d2e9f4a10","name":"Multiple choice with a file","own":false,"hidden":false,
-				  "content":[{"block":"text"},{"block":"media"}],
-				  "input":{"block":"choice","multiple":true},
-				  "scoring":{"block":"choice-match"}},
-				 {"id":"7a3f1c58-2e94-4b07-9c6d-1f5a8b0d3e72","name":"True or false with a file","own":false,"hidden":false,
-				  "content":[{"block":"text"},{"block":"media"}],
-				  "input":{"block":"choice","multiple":false,
-				   "options":[{"id":"true","text":"True"},{"id":"false","text":"False"}]},
-				  "scoring":{"block":"choice-match"}},
-				 {"id":"9d4b2e07-6c1a-43f8-a5e2-8b7c0d1f6a35","name":"Pick one with a file","own":false,"hidden":false,
-				  "content":[{"block":"text"},{"block":"media"}],
-				  "input":{"block":"choice","multiple":false},
-				  "scoring":{"block":"choice-match"}},
-				 {"id":"e1c7a930-4f5b-4d26-8e1b-6a2f9c3d5b84","name":"Free text with a file","own":false,"hidden":false,
-				  "content":[{"block":"text"},{"block":"media"}],
-				  "input":{"block":"free-text"},
-				  "scoring":{"block":"text-match"}},
-				 {"id":"3e9a6b12-8d45-4c7f-9a21-5f0b7c3e8d64","name":"Pairing","own":false,"hidden":false,
-				  "content":[{"block":"text"}],
-				  "input":{"block":"pairing"},
-				  "scoring":{"block":"pair-match"}},
-				 {"id":"b84d1f07-2a6c-4e93-8c5a-91d7e0a4f23b","name":"Pairing with a file","own":false,"hidden":false,
-				  "content":[{"block":"text"},{"block":"media"}],
-				  "input":{"block":"pairing"},
-				  "scoring":{"block":"pair-match"}},
 				 {"id":"7c1e5a90-3b64-4d2f-9e18-a05d6f2b8c31","name":"True or false","own":false,"hidden":false,
 				  "design":{"rows":[[{"id":"a1","blocks":[{"id":"b1","block":"text"}]}],[{"id":"a2","blocks":[{"id":"b2","block":"media"}]}],[{"id":"a3","blocks":[{"id":"b3","block":"text","text":"True"},{"id":"b4","block":"text","text":"False"}]}]],"asks":[{"id":"k1","do":"click","blocks":["b3","b4"],"pick":"one"}]}},
 				 {"id":"d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62","name":"Pick the right answer","own":false,"hidden":false,
@@ -190,34 +142,30 @@ class QuizApiTest extends PostgresTest {
 	}
 
 	@Test
-	void aPickOneQuestionHasExactlyOneCorrectOption() throws Exception {
+	void aPickHasARightBlockThatIsThere() throws Exception {
 		String quiz = create("q");
-		String question = """
-				{"id":"%s","typeId":"5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25","timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1000,
-				 "content":[{"text":"Capital of Norway?"}],
-				 "input":{"options":[{"id":"a","text":"Oslo"},{"id":"b","text":"Bergen"}]},
-				 "scoring":{"correct":%%s}}""".formatted(UUID.randomUUID());
+		String question = question(UUID.randomUUID());
 
-		assertFaults(add(quiz, 1, question.formatted("[]")),
-				"{\"pointer\":\"/scoring/correct\",\"code\":\"too_few\",\"params\":{\"min\":1}}");
-		assertFaults(add(quiz, 1, question.formatted("[\"a\",\"b\"]")),
-				"{\"pointer\":\"/scoring/correct\",\"code\":\"too_many\",\"params\":{\"max\":1}}");
-		var added = add(quiz, 1, question.formatted("[\"a\"]"));
+		assertThat(add(quiz, 1, question.replace("\"right\":[\"a\"]", "\"right\":[]")).statusCode()).isEqualTo(400);
+		assertThat(add(quiz, 1, question.replace("\"right\":[\"a\"]", "\"right\":[\"z\"]")).statusCode())
+				.isEqualTo(400);
+		var added = add(quiz, 1, question);
 		assertThat(added.statusCode()).as(added.body()).isEqualTo(201);
 	}
 
 	@Test
-	void theDatabaseRefusesAnotherFormatAndTheDeletionOfAUsedType() throws Exception {
+	void theDatabaseRefusesTheOldFormat() throws Exception {
 		assertThatThrownBy(() -> jdbc.sql("""
-				INSERT INTO question_type VALUES (gen_random_uuid(), 'x', '{}', 2, now())""").update())
+				INSERT INTO question_type (id, name, format, created_at, design, design_key)
+				VALUES (gen_random_uuid(), 'x', 1, now(), '{}', 'x')""").update())
 				.isInstanceOf(DataIntegrityViolationException.class);
 
 		add(create("q"), 1, question(UUID.randomUUID()));
 
-		assertThatThrownBy(() -> jdbc.sql("UPDATE question SET format = 2").update())
-				.isInstanceOf(DataIntegrityViolationException.class);
-		assertThatThrownBy(() -> jdbc.sql("DELETE FROM question_type WHERE id = ?::uuid").param(MULTIPLE).update())
-				.isInstanceOf(DataIntegrityViolationException.class);
+		for (String sql : List.of("UPDATE question SET format = 1", "UPDATE question SET design = NULL")) {
+			assertThatThrownBy(() -> jdbc.sql(sql).update()).as(sql)
+					.isInstanceOf(DataIntegrityViolationException.class);
+		}
 	}
 
 	@Test
@@ -258,40 +206,35 @@ class QuizApiTest extends PostgresTest {
 		UUID first = UUID.randomUUID();
 		UUID second = UUID.randomUUID();
 
-		var added = add(quiz, 1, """
-				{"id":"%s","typeId":"%s","timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1000,"extra":1,
-				 "content":[{"text":"Which are capitals? \\ud83d\\ude00","extra":1}],
-				 "input":{"options":[{"id":"b","text":"Oslo"},{"id":"a","text":"Bergen"}]},
-				 "scoring":{"correct":["b"]}}""".formatted(first, MULTIPLE));
+		var added = add(quiz, 1, question(first).replaceFirst("\\{", "{\"extra\":1,")
+				.replace("\"Q\"", "\"Which are capitals? \\ud83d\\ude00\""));
 		assertThat(added.statusCode()).as(added.body()).isEqualTo(201);
-		var both = add(quiz, 2, """
-				{"id":"%s","typeId":"%s","timeLimitSeconds":5,"readingTimeSeconds":0,"maxPoints":0,
-				 "content":[{"text":"Oslo is in Norway"}],
-				 "input":{"options":[]},"scoring":{"correct":["true"]}}""".formatted(second, TRUE_OR_FALSE));
-		assertThat(json(both)).isEqualTo(JSON.readTree("""
-				{"id":"%s","title":"q","timing":"speed","playback":"host","version":3,"updatedAt":"2026-12-27T10:15:30Z","questions":[
-				 {"id":"%s","typeId":"%s","timing":null,"timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1000,
-				  "content":[{"text":"Which are capitals? \\ud83d\\ude00"}],
-				  "input":{"options":[{"id":"b","text":"Oslo"},{"id":"a","text":"Bergen"}]},
-				  "scoring":{"correct":["b"]}},
-				 {"id":"%s","typeId":"%s","timing":null,"timeLimitSeconds":5,"readingTimeSeconds":0,"maxPoints":0,
-				  "content":[{"text":"Oslo is in Norway"}],
-				  "input":{},"scoring":{"correct":["true"]}}]}"""
-				.formatted(quiz, first, MULTIPLE, second, TRUE_OR_FALSE)));
-		assertThat(json(get("/api/quizzes/" + quiz))).isEqualTo(json(both));
+		var both = add(quiz, 2, question(second).replace(":20,", ":5,").replace(":1000,", ":0,"));
+		var stored = json(both);
+		assertThat(stored.path("version").asInt()).isEqualTo(3);
+		assertThat(ids(stored)).containsExactly(first, second);
+		var one = stored.at("/questions/0");
+		assertThat(one.propertyNames()).containsExactlyInAnyOrder("id", "timing", "timeLimitSeconds",
+				"readingTimeSeconds", "maxPoints", "design");
+		assertThat(one.at("/design/rows/0/0/blocks/0/text").asString()).isEqualTo("Which are capitals? \ud83d\ude00");
+		assertThat(one.path("design").has("extra") || one.has("extra")).isFalse();
+		assertThat(stored.at("/questions/1/timeLimitSeconds").asInt()).isEqualTo(5);
+		assertThat(stored.at("/questions/1/maxPoints").asInt()).isZero();
+		assertThat(json(get("/api/quizzes/" + quiz))).isEqualTo(stored);
 		assertThat(json(get("/api/quizzes")).at("/quizzes/0/questionCount").asInt()).isEqualTo(2);
 
-		// Another type, and an id in the body that is ignored whatever it holds.
-		var replaced = call("PUT", "/api/quizzes/" + quiz + "/questions/" + first + "?version=3", """
-				{"id":7,"typeId":"%s","timeLimitSeconds":120,"readingTimeSeconds":60,"maxPoints":2000,
-				 "content":[{"text":"Changed"}],"input":{},"scoring":{"correct":["false"]}}"""
-				.formatted(TRUE_OR_FALSE));
+		// Another design, and an id in the body that is ignored whatever it holds.
+		var replaced = call("PUT", "/api/quizzes/" + quiz + "/questions/" + first + "?version=3",
+				question(first).replace("\"id\":\"" + first + "\"", "\"id\":7")
+						.replace("\"Q\"", "\"Changed\"")
+						.replace(":20,", ":600,")
+						.replace(":3,", ":300,")
+						.replace(":1000,", ":2000,"));
 		assertThat(replaced.statusCode()).as(replaced.body()).isEqualTo(200);
 		assertThat(json(replaced).path("version").asInt()).isEqualTo(4);
 		assertThat(ids(json(replaced))).containsExactly(first, second);
-		assertThat(json(replaced).at("/questions/0/typeId").asString()).isEqualTo(TRUE_OR_FALSE);
-		assertThat(json(replaced).at("/questions/0/content/0/text").asString()).isEqualTo("Changed");
-		assertThat(json(replaced).at("/questions/0/readingTimeSeconds").asInt()).isEqualTo(60);
+		assertThat(json(replaced).at("/questions/0/design/rows/0/0/blocks/0/text").asString()).isEqualTo("Changed");
+		assertThat(json(replaced).at("/questions/0/readingTimeSeconds").asInt()).isEqualTo(300);
 
 		var removed = call("DELETE", "/api/quizzes/" + quiz + "/questions/" + first + "?version=4", null);
 		assertThat(removed.statusCode()).isEqualTo(200);
@@ -539,29 +482,24 @@ class QuizApiTest extends PostgresTest {
 	void everyFaultOfAQuestionIsListed() throws Exception {
 		String quiz = create("q");
 
-		assertFaults(add(quiz, 1, """
-				{"typeId":"%s","timeLimitSeconds":4,"content":[{"text":" "}],
-				 "input":{"options":[{"id":"a","text":"A"}]},"scoring":{"correct":["z"]}}""".formatted(MULTIPLE)),
+		assertFaults(add(quiz, 1, question(UUID.randomUUID()).replaceFirst("\"id\":", "\"not\":")
+				.replace(":20,", ":4,")
+				.replace("\"readingTimeSeconds\":3,\"maxPoints\":1000,", "")
+				.replace("\"Q\"", "\" \"")),
 				"{\"pointer\":\"/id\",\"code\":\"required\"}",
-				"{\"pointer\":\"/timeLimitSeconds\",\"code\":\"out_of_range\",\"params\":{\"min\":5,\"max\":120}}",
+				"{\"pointer\":\"/timeLimitSeconds\",\"code\":\"out_of_range\",\"params\":{\"max\":600,\"min\":5}}",
 				"{\"pointer\":\"/readingTimeSeconds\",\"code\":\"required\"}",
 				"{\"pointer\":\"/maxPoints\",\"code\":\"required\"}",
-				"{\"pointer\":\"/content/0/text\",\"code\":\"required\"}",
-				"{\"pointer\":\"/input/options\",\"code\":\"too_few\",\"params\":{\"min\":2}}",
-				"{\"pointer\":\"/scoring/correct/0\",\"code\":\"unknown\"}");
-		assertFaults(add(quiz, 1, "{\"id\":\"\",\"typeId\":\"" + UUID.randomUUID()
-				+ "\",\"timeLimitSeconds\":20,\"readingTimeSeconds\":0,\"maxPoints\":1,\"content\":[null],\"input\":5}"),
-				"{\"pointer\":\"/id\",\"code\":\"required\"}",
-				"{\"pointer\":\"/typeId\",\"code\":\"unknown\"}",
-				"{\"pointer\":\"/content/0\",\"code\":\"required\"}",
-				"{\"pointer\":\"/scoring\",\"code\":\"required\"}");
-		// Neither a design nor a type.
-		assertFaults(add(quiz, 1, "{}"),
-				"{\"pointer\":\"/id\",\"code\":\"required\"}",
-				"{\"pointer\":\"/design\",\"code\":\"invalid\"}",
-				"{\"pointer\":\"/timeLimitSeconds\",\"code\":\"required\"}",
-				"{\"pointer\":\"/readingTimeSeconds\",\"code\":\"required\"}",
-				"{\"pointer\":\"/maxPoints\",\"code\":\"required\"}");
+				"{\"pointer\":\"/design/rows/0/0/blocks/0/text\",\"code\":\"required\"}");
+		// No design. What an older client sends in its place counts for nothing.
+		for (String body : List.of("{}", "{\"typeId\":\"x\",\"content\":[],\"input\":{},\"scoring\":{}}")) {
+			assertFaults(add(quiz, 1, body),
+					"{\"pointer\":\"/id\",\"code\":\"required\"}",
+					"{\"pointer\":\"/timeLimitSeconds\",\"code\":\"required\"}",
+					"{\"pointer\":\"/readingTimeSeconds\",\"code\":\"required\"}",
+					"{\"pointer\":\"/maxPoints\",\"code\":\"required\"}",
+					"{\"pointer\":\"/design\",\"code\":\"required\"}");
+		}
 		assertFaults(call("POST", "/api/quizzes", "{\"title\":\"a\\u0000\"}"),
 				"{\"pointer\":\"/title\",\"code\":\"invalid\"}");
 		assertThat(jdbc.sql("SELECT count(*) FROM question").query(Integer.class).single()).isZero();
@@ -569,19 +507,10 @@ class QuizApiTest extends PostgresTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = { "", "null", "[]", "5", "\"\"", "{", "{}x", "{\"id\":5}", "{\"id\":\"x\"}",
-			"{\"id\":\"1-1-1-1-1\"}", "{\"id\":{}}", "{\"typeId\":\"x\"}", "{\"typeId\":[]}",
+			"{\"id\":\"1-1-1-1-1\"}", "{\"id\":{}}",
 			"{\"timeLimitSeconds\":20.5}", "{\"timeLimitSeconds\":\"20\"}", "{\"timeLimitSeconds\":true}",
 			"{\"readingTimeSeconds\":1.5}", "{\"readingTimeSeconds\":\"3\"}",
-			"{\"maxPoints\":99999999999}", "{\"maxPoints\":1e400}", "{\"content\":{}}", "{\"content\":\"x\"}",
-			"{\"typeId\":\"0d7835a3-52f2-4291-9a76-09498e903d3f\",\"content\":[5]}",
-			"{\"typeId\":\"0d7835a3-52f2-4291-9a76-09498e903d3f\",\"content\":[{\"text\":5}]}",
-			"{\"typeId\":\"0d7835a3-52f2-4291-9a76-09498e903d3f\",\"content\":[\"\"]}",
-			"{\"typeId\":\"0d7835a3-52f2-4291-9a76-09498e903d3f\",\"input\":\"\"}",
-			"{\"typeId\":\"0d7835a3-52f2-4291-9a76-09498e903d3f\",\"input\":[]}",
-			"{\"typeId\":\"aa69e2f4-b35f-41c8-ab8b-4b4d17367812\",\"input\":[]}",
-			"{\"typeId\":\"aa69e2f4-b35f-41c8-ab8b-4b4d17367812\",\"input\":5}",
-			"{\"typeId\":\"0d7835a3-52f2-4291-9a76-09498e903d3f\",\"scoring\":{\"correct\":\"a\"}}",
-			"{\"typeId\":\"0d7835a3-52f2-4291-9a76-09498e903d3f\",\"scoring\":{\"correct\":[1]}}" })
+			"{\"maxPoints\":99999999999}", "{\"maxPoints\":1e400}" })
 	void aMalformedQuestionIsNeverAServerError(String body) throws Exception {
 		assertMalformed(add(create("q"), 1, body));
 	}
@@ -610,40 +539,15 @@ class QuizApiTest extends PostgresTest {
 		String quiz = create("q");
 		String nulls = "[" + "null,".repeat(100_000) + "null]";
 
-		assertFaults(add(quiz, 1, """
-				{"id":"%s","typeId":"%s","timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1,"content":%s,
-				 "input":{"options":%s},"scoring":{"correct":%s}}"""
-				.formatted(UUID.randomUUID(), MULTIPLE, nulls, nulls, nulls)),
-				"{\"pointer\":\"/content\",\"code\":\"too_many\",\"params\":{\"max\":1}}",
-				"{\"pointer\":\"/input/options\",\"code\":\"too_many\",\"params\":{\"max\":6}}",
-				"{\"pointer\":\"/scoring/correct\",\"code\":\"too_many\",\"params\":{\"max\":6}}");
-		assertFaults(add(quiz, 1, """
-				{"id":"%s","typeId":"%s","timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1,"content":%s,"input":{},"scoring":{}}"""
-				.formatted(UUID.randomUUID(), UUID.randomUUID(), nulls)),
-				"{\"pointer\":\"/typeId\",\"code\":\"unknown\"}",
-				"{\"pointer\":\"/content\",\"code\":\"too_many\",\"params\":{\"max\":10}}");
+		var response = add(quiz, 1, """
+				{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1,"design":{"rows":%s,"asks":[]}}"""
+				.formatted(UUID.randomUUID(), nulls));
+		assertThat(response.statusCode()).isEqualTo(400);
+		assertThat(json(response).path("errors").valueStream().map(e -> e.path("code").asString()))
+				.containsExactly("too_many", "too_few");
 		assertFaults(call("PUT", "/api/quizzes/" + quiz + "/question-order?version=1",
 				"{\"questionIds\":" + nulls + "}"),
 				"{\"pointer\":\"/questionIds\",\"code\":\"too_many\",\"params\":{\"max\":100}}");
-	}
-
-	@Test
-	void aBrokenStoredTypeIsOurErrorAndIsLogged(CapturedOutput output) throws Exception {
-		String quiz = create("q");
-		UUID type = UUID.randomUUID();
-		jdbc.sql("""
-				INSERT INTO question_type VALUES (?, 'broken',
-						'{"content":[{"block":"text"}],"input":{"block":"choice"},"scoring":{"block":"choice-match"}}',
-						1, now())""").param(type).update();
-		try {
-			var response = add(quiz, 1, question(UUID.randomUUID()).replace(MULTIPLE, type.toString()));
-
-			assertProblem(response, 500, "Internal Server Error", "internal_error");
-			assertThat(output).contains("Broken settings of a stored choice block");
-		}
-		finally {
-			jdbc.sql("DELETE FROM question_type WHERE id = ?").param(type).update();
-		}
 	}
 
 	@Test
@@ -852,9 +756,11 @@ class QuizApiTest extends PostgresTest {
 
 	private static String question(UUID id) {
 		return """
-				{"id":"%s","typeId":"%s","timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1000,"content":[{"text":"Q"}],
-				 "input":{"options":[{"id":"a","text":"A"},{"id":"b","text":"B"}]},"scoring":{"correct":["a"]}}"""
-				.formatted(id, MULTIPLE);
+				{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1000,
+				 "design":{"rows":[[{"id":"x1","blocks":[{"id":"q","block":"text","text":"Q"}]}],
+				   [{"id":"x2","blocks":[{"id":"a","block":"text","text":"A"},{"id":"b","block":"text","text":"B"}]}]],
+				  "asks":[{"id":"k1","do":"click","blocks":["a","b"],"pick":"many","right":["a"]}]}}"""
+				.formatted(id);
 	}
 
 	private static JsonNode json(HttpResponse<String> response) {

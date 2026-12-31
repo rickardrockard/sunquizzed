@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
@@ -138,7 +139,8 @@ class SecurityConfiguration {
 				login(GET, "/api/games"),
 				login(GET, "/api/media"),
 				login(POST, "/api/media"),
-				login(DELETE, "/api/media/{file}"),
+				// Not "links": without MeTube that path is not there.
+				login(DELETE, "/api/media/{file:(?!links$).+}"),
 				login(GET, "/api/question-types"),
 				login(POST, "/api/question-types"),
 				login(PATCH, "/api/question-types/{id}"),
@@ -173,8 +175,8 @@ class SecurityConfiguration {
 	 * Every path of the administrator, who is logged in by a session of its own (ADR 0024). Not a
 	 * bean: these rules are for the administrator's chain only.
 	 */
-	private static List<AccessRule> adminRules() {
-		return List.of(
+	private static List<AccessRule> adminRules(boolean metube) {
+		var rules = new ArrayList<>(List.of(
 				open(POST, "/api/admin/login"),
 				open(POST, "/api/admin/logout"),
 				admin(GET, "/api/admin/overview"),
@@ -194,7 +196,12 @@ class SecurityConfiguration {
 				admin(DELETE, "/api/admin/quizzes/{id}"),
 				admin(DELETE, "/api/admin/media/{file}"),
 				admin(GET, "/api/admin/question-types"),
-				admin(PATCH, "/api/admin/question-types/{id}"));
+				admin(PATCH, "/api/admin/question-types/{id}")));
+		if (metube) {
+			rules.add(admin(GET, "/api/admin/metube"));
+			rules.add(admin(PUT, "/api/admin/metube"));
+		}
+		return rules;
 	}
 
 	/**
@@ -206,6 +213,7 @@ class SecurityConfiguration {
 	SecurityFilterChain adminChain(HttpSecurity http, Administrator administrator, AccountRepository accounts,
 			DeletedAccounts deleted, ResetUsers resets, Clock clock,
 			@Value("${sunquizzed.session-limit}") Duration sessionLimit,
+			@Value("${sunquizzed.metube.address:}") String metube,
 			@Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) throws Exception {
 		var csrfTokens = csrfTokens();
 		return http.securityMatcher("/api/admin/**")
@@ -215,7 +223,7 @@ class SecurityConfiguration {
 				.addFilterBefore(new AdminFilter(administrator,
 						new SessionLimitFilter(clock, sessionLimit, deleted, resets), accounts, errors), CsrfFilter.class)
 				// After the token: every answer then brings the cookie that the next change needs.
-				.addFilterAfter(new AccessRulesFilter(adminRules(), errors), CsrfFilter.class)
+				.addFilterAfter(new AccessRulesFilter(adminRules(!metube.isBlank()), errors), CsrfFilter.class)
 				.csrf(csrf -> csrf.csrfTokenRepository(csrfTokens)
 						.csrfTokenRequestHandler(new HeaderOnly())
 						.requireCsrfProtectionMatcher(request -> !SAFE_METHODS.contains(request.getMethod())))

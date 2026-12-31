@@ -5,7 +5,7 @@ import sunquizzed.error.ErrorCode;
 
 /**
  * The largest question and quiz that are stored and played, measured as the database stores the
- * questions: the bytes of their values, or of their design, as text. See "Sizes" in
+ * questions: the bytes of their designs, as text. See "Sizes" in
  * {@code docs/contracts/authoring.md}. One that is stored and larger can still be read and deleted,
  * and made smaller.
  */

@@ -26,7 +26,7 @@ import sunquizzed.quiz.QuizCopy;
  */
 record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 
-	static final int FORMAT = 1;
+	static final int FORMAT = 2;
 	/** The nickname of one whose account has been deleted. */
 	static final String FORGOTTEN = "–";
 
@@ -122,7 +122,7 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 		game.optionsShownFor = progress.questionNumber();
 		// At rest, a question that has been shown is closed, with all its clues seen.
 		if (game.questionNumber > 0) {
-			game.step = game.question().design() == null ? 1 : Integer.MAX_VALUE;
+			game.step = Integer.MAX_VALUE;
 		}
 		game.questionsClosed = progress.questionsClosed();
 		game.lastClosedAt = progress.lastClosedAt();

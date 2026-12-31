@@ -65,8 +65,7 @@ class HostTypes {
 		TextChecks.check(request.name(), "/name", MAX_NAME_LENGTH, errors);
 		QuestionTypeRepository.Content content = contentOf(request, errors);
 		ValidationFailedException.throwIfAny(errors);
-		String layout = content.design() == null ? content.blocks() : content.design();
-		if (layout.getBytes(StandardCharsets.UTF_8).length > MAX_TYPE_BYTES) {
+		if (content.design().getBytes(StandardCharsets.UTF_8).length > MAX_TYPE_BYTES) {
 			throw new ApiException(ErrorCode.QUESTION_TOO_LARGE);
 		}
 		accounts.hold(account);
@@ -91,16 +90,8 @@ class HostTypes {
 
 	/** What the request makes the type of, or null if it has faults. */
 	private QuestionTypeRepository.Content contentOf(NewType request, List<FieldError> errors) {
-		if (request.design() == null || request.design().isNull()) {
-			String blocks = types.blocksOf(request.content(), request.input(), errors);
-			return new QuestionTypeRepository.Content(blocks, null, null);
-		}
-		if (request.content() != null || request.input() != null && !request.input().isNull()) {
-			errors.add(FieldError.invalid("/design"));
-			return null;
-		}
 		Asks.Layout layout = types.asks().layout(request.design(), errors);
-		return layout == null ? null : new QuestionTypeRepository.Content(null, layout.design(), layout.key());
+		return layout == null ? null : new QuestionTypeRepository.Content(layout.design(), layout.key());
 	}
 
 	/** Every type with its maker, oldest first: for the administrator. */
@@ -131,8 +122,7 @@ class HostTypes {
 				.collect(Collectors.toSet()));
 		return found.stream()
 				.map(made -> new AdminType(made.type().id(), made.type().name(), made.hidden(), made.builtIn(),
-						made.owner() == null ? null : makers.get(made.owner()), made.type().content(),
-						made.type().input(), made.type().scoring(), made.type().design()))
+						made.owner() == null ? null : makers.get(made.owner()), made.type().design()))
 				.toList();
 	}
 

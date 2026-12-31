@@ -28,18 +28,8 @@ final class GameSizes {
 		long json = 0;
 		long parts = 0;
 		for (QuizCopy.Question question : quiz.questions()) {
-			if (question.design() != null) {
-				json += question.design().toString().length();
-				parts += types.asks().parts(question.design());
-			}
-			else {
-				for (var block : question.values().content()) {
-					json += block.toString().length();
-				}
-				json += question.values().input().toString().length() + question.values().scoring().toString().length()
-						+ question.type().input().toString().length();
-				parts++;
-			}
+			json += question.design().toString().length();
+			parts += types.asks().parts(question.design());
 		}
 		return PER_QUIZ_BYTE * json + PER_PART * parts * players;
 	}

@@ -376,12 +376,10 @@ class PracticeApiTest extends AccountTest {
 	}
 
 	@Test
-	void aQuizWithoutQuestionsOrWithOlderOnesIsNotPractised() {
+	void aQuizWithoutQuestionsIsNotPractised() {
 		String empty = quiz();
-		var older = Quizzes.create(anna, "Older");
 
 		assertProblem(anna.get("/api/practice?quizId=" + empty), 409, "Conflict", "quiz_not_playable");
-		assertProblem(anna.get("/api/practice?quizId=" + older.id()), 409, "Conflict", "quiz_not_playable");
 	}
 
 	@Test
@@ -641,10 +639,10 @@ class PracticeApiTest extends AccountTest {
 				  "set":{"what":"countries","of":"world","islands":true}}]}]],"asks":[{"id":"k1","do":"name","blocks":["m1"]}]}""";
 		String quiz = quiz(set);
 		jdbc.sql("""
-				INSERT INTO question (id, quiz_id, position, type_id, timing, time_limit_seconds,
-						reading_time_seconds, max_points, block_values, design, format)
-				SELECT gen_random_uuid(), quiz_id, n, type_id, timing, time_limit_seconds,
-						reading_time_seconds, max_points, block_values, design, format
+				INSERT INTO question (id, quiz_id, position, timing, time_limit_seconds,
+						reading_time_seconds, max_points, design, format)
+				SELECT gen_random_uuid(), quiz_id, n, timing, time_limit_seconds,
+						reading_time_seconds, max_points, design, format
 				FROM question CROSS JOIN generate_series(2, 100) n WHERE quiz_id = ?::uuid""").param(quiz).update();
 		var whole = json(anna.get("/api/practice?quizId=" + quiz), 200);
 		assertThat(whole.path("questions")).hasSize(100);

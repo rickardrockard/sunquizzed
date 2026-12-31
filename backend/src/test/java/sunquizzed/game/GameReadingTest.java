@@ -29,7 +29,7 @@ class GameReadingTest {
 
 	private static final Duration READING = Duration.ofSeconds(3);
 	private static final Duration LIMIT = Duration.ofSeconds(20);
-	private static final String RIGHT = "{\"selected\":[\"a\"]}";
+	private static final String RIGHT = "{\"k1\":[\"a\"]}";
 
 	private final MutableClock clock = new MutableClock();
 	private final InMemoryGameStore store = new InMemoryGameStore();
@@ -82,8 +82,9 @@ class GameReadingTest {
 	/** Neither the options nor anything that tells of them. */
 	private void assertOnlyTheContent(GameState state, long readingLeft) {
 		assertThat(state.state()).isEqualTo(QUESTION_READING);
-		assertThat(state.question().content()).containsExactly(Games.json("{\"block\":\"text\",\"text\":\"Capitals?\"}"));
-		assertThat(state.question().input()).isNull();
+		assertThat(state.question().design().at("/rows/0/0/blocks/0/text").asString()).isEqualTo("Capitals?");
+		assertThat(state.question().design().at("/rows/1/0/blocks/0"))
+				.isEqualTo(Games.json("{\"id\":\"a\",\"block\":\"text\",\"hidden\":true}"));
 		assertThat(state.question().timeLeftMillis()).isNull();
 		assertThat(state.question().readingTimeMillis()).isEqualTo(READING.toMillis());
 		assertThat(state.question().readingTimeLeftMillis()).isEqualTo(readingLeft);
@@ -95,7 +96,7 @@ class GameReadingTest {
 		if (state.answers() != null) {
 			assertThat(state.answers().counts()).isNull();
 		}
-		assertThat(Games.JSON.writeValueAsString(state)).doesNotContain("Oslo", "correct", "\"input\"");
+		assertThat(Games.JSON.writeValueAsString(state)).doesNotContain("Oslo", "right");
 	}
 
 	@Test
@@ -119,7 +120,8 @@ class GameReadingTest {
 		for (Participant participant : List.of(bo.player(), game.host)) {
 			GameState open = lastSentTo(participant);
 			assertThat(open.state()).isEqualTo(QUESTION_OPEN);
-			assertThat(open.question().input().path("options")).hasSize(3);
+			assertThat(open.question().design().at("/rows/1/0/blocks").valueStream()
+					.filter(block -> block.has("text"))).hasSize(3);
 			assertThat(open.question().timeLeftMillis()).isEqualTo(LIMIT.toMillis());
 			assertThat(open.question().readingTimeMillis()).isNull();
 			assertThat(open.question().readingTimeLeftMillis()).isNull();
@@ -137,7 +139,7 @@ class GameReadingTest {
 
 		answer(game, bo, 1, RIGHT);
 		clock.advance(LIMIT.dividedBy(2));
-		answer(game, cy, 1, "{\"selected\":[\"b\"]}");
+		answer(game, cy, 1, "{\"k1\":[\"b\"]}");
 
 		assertThat(game.phase).isEqualTo(QUESTION_CLOSED);
 		assertThat(bo.player().points).isEqualTo(1000);
@@ -167,7 +169,7 @@ class GameReadingTest {
 
 		assertRefused(() -> answer(game, bo, 1, RIGHT), ErrorCode.QUESTION_CLOSED);
 		// An invalid one is refused for the same reason, so it tells nothing of the options.
-		assertRefused(() -> answer(game, bo, 1, "{\"selected\":[\"z\"]}"), ErrorCode.QUESTION_CLOSED);
+		assertRefused(() -> answer(game, bo, 1, "{\"k1\":[\"z\"]}"), ErrorCode.QUESTION_CLOSED);
 		clock.advance(READING.plusSeconds(1));
 		// Nobody has the options before the ticker has shown them, and no answer does that.
 		assertRefused(() -> answer(game, bo, 1, RIGHT), ErrorCode.QUESTION_CLOSED);
@@ -405,8 +407,8 @@ class GameReadingTest {
 
 	@Test
 	void eachQuestionHasItsOwnReadingTimeAlsoNone() {
-		var quiz = new QuizCopy(UUID.randomUUID(), 1, "q", QuizCopy.Playback.HOST, List.of(Games.question(10, "{\"correct\":[\"a\"]}"),
-				Games.question(0, "{\"correct\":[\"a\"]}"), Games.question(1, "{\"correct\":[\"a\"]}")));
+		var quiz = new QuizCopy(UUID.randomUUID(), 1, "q", QuizCopy.Playback.HOST, List.of(Games.question(10, "[\"a\"]"),
+				Games.question(0, "[\"a\"]"), Games.question(1, "[\"a\"]")));
 		Game game = games.create(quiz);
 		games.connect("host", game.host.token);
 		join(game, "Bo");
@@ -422,7 +424,7 @@ class GameReadingTest {
 
 		advance(game, LEADERBOARD, 1);
 		assertThat(game.phase).isEqualTo(QUESTION_OPEN);
-		assertThat(view(game, game.host).question().input()).isNotNull();
+		assertThat(view(game, game.host).question().design().at("/rows/1/0/blocks/0").has("text")).isTrue();
 		advance(game, QUESTION_OPEN, 2);
 		advance(game, QUESTION_CLOSED, 2);
 

@@ -7,11 +7,10 @@ All paths but `/media/{file}` need login. Others' quizzes: `quiz_not_found`. Blo
 A question:
 
 ```json
-{"id":"01a3...","typeId":"0d7835a3-52f2-4291-9a76-09498e903d3f","timing":null,"timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1000,
- "content":[{"text":"Capitals?"}],
- "input":{"options":[{"id":"a","text":"Oslo"},{"id":"b","text":"Bergen"}]},
- "scoring":{"correct":["a"]}}
+{"id":"01a3...","timing":null,"timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1000,"design":{...}}
 ```
+
+`design` is what it shows and asks, and what is right: [studio](studio.md#a-design).
 
 Clients choose new questions' `id` (random UUID). Changes name the quiz's `version`, else `quiz_changed`.
 
@@ -19,14 +18,9 @@ Clients choose new questions' `id` (random UUID). Changes name the quiz's `versi
 |---|---|
 | Quiz | title 1-100 characters, at most 100 questions and 2 MB |
 | Question, or a type's layout | 128 kB |
-| `timeLimitSeconds` | 5-120; always required, but unused with `none` |
-| `readingTimeSeconds` | 0-60 |
+| `timeLimitSeconds` | 5-600; always required, but unused with `none` |
+| `readingTimeSeconds` | 0-300 |
 | `maxPoints` | 0-2000 |
-| `text` in `content` | 1-300 characters |
-| `options` | 2-6, each text 1-100 characters, `id` of 1-36 from `a-z0-9-` |
-| `correct` | at least 1, only one unless `multiple` |
-| `accepted` | 0-20 texts of 1-100 characters |
-| `left`, `right` | 2-6, equally many, each text 1-60 characters, once per list ignoring case and spacing; `id` as above |
 
 **Too large** (`question_too_large`, `quiz_too_large`) old ones remain readable, deletable.
 
@@ -40,15 +34,15 @@ Clients choose new questions' `id` (random UUID). Changes name the quiz's `versi
 
 ## Question types
 
-ADR 0018. Others' hidden types cannot be chosen. A type: `{"id":"0d78...","name":"Nordic country","own":true,"hidden":false,"content":[{"block":"text"}],"input":{"block":"choice","multiple":false,"options":[...]},"scoring":{"block":"choice-match"}}`
+A type is a layout to start a question from, shared by all hosts (ADR 0018, 0027): [studio](studio.md#types).
 
 ```
 GET   /api/question-types       200 {"questionTypes":[...]}, oldest first
-POST  /api/question-types       name, content, input; 201, or 200 with the equal type that exists
+POST  /api/question-types       name, design; 201, or 200 with the equal type that exists
 PATCH /api/question-types/{id}  name, hidden or both; 200, or question_type_not_found if not own
 ```
 
-`name`: 1-60 characters. `content`: `text`, then 0-3 `media`. A `choice` needs `multiple`; ids of `options`: `a`, `b`, ..., so equal lists are equal.
+A type: `{"id":"0d78...","name":"Nordic country","own":true,"hidden":false,"design":{...}}`. `name` has 1-60 characters.
 
 ## Media
 
@@ -64,4 +58,4 @@ Own files, largest first: `{"file":"5f0c....jpg","name":"beach.jpg","bytes":3120
 - **`name`:** never refused; invisible characters removed, cut to 100, else `file`.
 - **Kind** follows from the bytes; the extension tells it: `jpg`, `mp3`, `m4a`, `mp4`. Others, or broken or fragmented ones, are `unsupported_file`. Images are served upright.
 - **Limits:** bytes as sent; over: `file_too_large`. `used` and `max` count everyone's files, `ownUsed` and `ownMax` the user's. A 413 without `code` is from a proxy.
-- **In a question,** send `{"file":"5f0c....jpg"}`; the server adds an image's size. A missing file, or another's, is `unknown` at `/content/1/file`.
+- **In a question,** send `{"file":"5f0c....jpg"}`; the server adds an image's size. A missing file, or another's, is `unknown` at `/design/rows/1/0/blocks/0/file`.

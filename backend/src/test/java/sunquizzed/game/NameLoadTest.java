@@ -35,7 +35,7 @@ class NameLoadTest {
 		var marks = design.at("/rows/0/0/blocks/0/marks").valueStream().map(mark -> mark.path("area").asString())
 				.toList();
 		assertThat(marks).hasSize(54);
-		var question = new QuizCopy.Question(null, Timing.LIMIT, 600, 0, 1, null, design);
+		var question = new QuizCopy.Question(Timing.LIMIT, 600, 0, 1, design);
 		Game game = games.create(new QuizCopy(UUID.randomUUID(), 1, "Names", QuizCopy.Playback.HOST, List.of(question)));
 		List<String> players = IntStream.range(0, 200)
 				.mapToObj(i -> games.join(game.pin, UUID.randomUUID(), "p" + i, "a" + i))

@@ -446,10 +446,10 @@ class ShareApiTest extends AccountTest {
 	void aRunOfAHundredQuestionsIsSmall() {
 		String quiz = quiz(0, CAPITAL);
 		jdbc.sql("""
-				INSERT INTO question (id, quiz_id, position, type_id, timing, time_limit_seconds,
-						reading_time_seconds, max_points, block_values, design, format)
-				SELECT gen_random_uuid(), quiz_id, n, type_id, timing, time_limit_seconds,
-						reading_time_seconds, max_points, block_values, design, format
+				INSERT INTO question (id, quiz_id, position, timing, time_limit_seconds,
+						reading_time_seconds, max_points, design, format)
+				SELECT gen_random_uuid(), quiz_id, n, timing, time_limit_seconds,
+						reading_time_seconds, max_points, design, format
 				FROM question CROSS JOIN generate_series(2, 100) n WHERE quiz_id = ?::uuid""").param(quiz).update();
 		String share = json(tryShare(quiz), 201).path("id").asString();
 		String token = start(share, "Bo");
