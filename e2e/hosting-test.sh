@@ -538,6 +538,9 @@ grep -qF 'It replaces ALL of Keycloak: the other realms (otherapp)' "$state/rest
 ready
 [ "$(users otherapp)" = 'alice ' ] || fail "Keycloak was not replaced as a whole: $(users otherapp)"
 
+fi # restore
+
+if runs install; then
 echo "== If nginx or the backend ends, the container ends with a failure"
 for program in java nginx; do
     docker start "$name-app" > /dev/null
@@ -562,4 +565,4 @@ log=$(docker logs "$name-once" 2>&1)
 docker rm --force "$name-once" > /dev/null
 grep -q '^Java heap: -Xmx512m$' <<< "$log" || fail "no fixed heap: $log"
 docker run --rm --name "$name-once" "$app" version
-fi # restore
+fi # install
