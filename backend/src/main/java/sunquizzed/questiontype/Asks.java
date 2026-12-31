@@ -234,6 +234,25 @@ public final class Asks {
 	}
 
 	/**
+	 * An answer as players see it while the question is open: by the names that the marks then
+	 * have, see {@link MapBlock#hiddenId}. The answers of other asks are as they are.
+	 */
+	public JsonNode shownAnswer(JsonNode design, JsonNode answer) {
+		if (answer == null) {
+			return null;
+		}
+		Map<String, JsonNode> content = content(design);
+		ObjectNode shown = (ObjectNode) answer.deepCopy();
+		for (JsonNode ask : design.path("asks")) {
+			String id = ask.path("id").asString();
+			if (shown.has(id)) {
+				shown.set(id, kind(ask).shownAnswer(ask, content, shown.get(id)));
+			}
+		}
+		return shown;
+	}
+
+	/**
 	 * Puts the blocks of the asks whose order may tell what is right in the order of their ids,
 	 * which are random: among themselves in each area, and in the ask.
 	 */
