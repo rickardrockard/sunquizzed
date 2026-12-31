@@ -392,7 +392,11 @@
     "board": "Ställningen",
     "place": "{{place}} plats",
     "you": "Du",
-    "scrollForAll": "Scrolla för att se alla {{count}} spelare."
+    "scrollForAll": "Scrolla för att se alla {{count}} spelare.",
+    "blocked": "Liveanslutningen kommer inte fram.",
+    "blockedHost": "En proxy framför appen släpper kanske inte igenom WebSocket.",
+    "blockedPlayer": "Fråga värden.",
+    "blockedGuide": "Läs guiden"
   },
   "lobby": {
     "lostPlayer": "Du är kvar i spelet.",
@@ -913,6 +917,13 @@
       "savedOn": "Sparat. Länkar är på.",
       "savedOff": "Sparat. Länkar är av.",
       "loading": "Frågar MeTube…"
+    },
+    "live": {
+      "title": "Liveanslutningen",
+      "help": "Spelen behöver den. Den testas från den här webbläsaren, på adressen som sidan är öppnad på.",
+      "test": "Testa anslutningen",
+      "testing": "Testar…",
+      "works": "Liveanslutningen fungerar."
     }
   },
   "invite": {

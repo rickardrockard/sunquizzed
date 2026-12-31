@@ -17,6 +17,7 @@ import {
   signedIn,
   type,
 } from '../testing/harness';
+import { socket, useFakeSockets } from '../testing/live-server';
 import linkFile from '../invite/link-texts.en.json';
 import texts from './texts.en.json';
 
@@ -1259,5 +1260,29 @@ describe('Users who are administrators', () => {
     await loggedIn(USERS, [], { ownLogin: true });
 
     expect(document.body.textContent).not.toContain(t.logOut);
+  });
+});
+
+describe('The test of the live connection', () => {
+  const card = () => page.querySelector('app-admin-live')!;
+  const result = () => card().querySelector('[role=status]')!.textContent!;
+
+  it('says that it works when a connection opens, and what may stop it when none does', async () => {
+    useFakeSockets();
+    await loggedIn();
+
+    await press(t.live.test);
+    expect(socket().url).toContain('/api/live');
+    expect(result()).toContain(t.live.testing);
+    socket().onopen!();
+    await render();
+    expect(result()).toContain(t.live.works);
+
+    await press(t.live.test);
+    socket().close();
+    await render();
+    expect(result()).toContain(en.game.blockedHost);
+    expect(card().querySelector('a')!.href).toContain('going-online.md');
+    vi.unstubAllGlobals();
   });
 });

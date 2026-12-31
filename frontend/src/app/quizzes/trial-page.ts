@@ -18,10 +18,12 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription, map, switchMap, tap } from 'rxjs';
 import { LoginLink } from '../account/login-link';
 import { Problem, toProblem } from '../api/problem';
+import { ConnectionStatus } from '../game/connection-status';
 import { GameApi } from '../game/game-api';
 import { GameSession } from '../game/game-session';
 import { hasClosed } from '../game/game-state';
 import { GameTokens } from '../game/game-tokens';
+import { LiveConnection } from '../game/live-connection';
 import { Icon } from '../ui/icon';
 import { LanguageChoice } from '../ui/language-choice';
 import { sizeWatcher } from '../ui/resize';
@@ -47,7 +49,7 @@ interface Trial {
 /** `/quizzes/:quizId/try`: the host plays the quiz alone, with both screens of a game. */
 @Component({
   selector: 'app-trial',
-  imports: [Icon, LanguageChoice, LoginLink, RouterLink, TranslatePipe],
+  imports: [ConnectionStatus, Icon, LanguageChoice, LoginLink, RouterLink, TranslatePipe],
   providers: [GameSession],
   template: `
     <main>
@@ -126,7 +128,10 @@ interface Trial {
             <app-icon name="alert" /><span>{{ 'trial.noStorage' | translate }}</span>
           </p>
         }
-        @if (trial(); as trial) {
+        <!-- Both screens would only wait: what is wrong is said in their place. -->
+        @if (live.blocked()) {
+          <app-connection-status [lost]="true" detail="lobby.lostHost" />
+        } @else if (trial(); as trial) {
           @for (game of [trial]; track game.pin) {
             @for (side of sides; track side) {
               <section [class.hidden]="narrow() && shown() !== side">
@@ -270,6 +275,7 @@ export class TrialPage implements OnInit {
   readonly quizId = input.required<string>();
 
   protected readonly session = inject(GameSession);
+  protected readonly live = inject(LiveConnection);
   private readonly api = inject(GameApi);
   private readonly trials = inject(TrialApi);
   private readonly tokens = inject(GameTokens);

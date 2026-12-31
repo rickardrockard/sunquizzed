@@ -20,7 +20,7 @@ compose() {
 
 clean_up() {
     status=$?
-    [ "$status" -eq 0 ] || compose logs --no-color backend frontend keycloak https-proxy
+    [ "$status" -eq 0 ] || compose logs --no-color
     compose down --volumes
     exit "$status"
 }
@@ -64,3 +64,12 @@ for trusted in false true; do
     [ "$trusted" = true ] || open_registration
     compose run --rm e2e
 done
+
+# Then without that proxy, but with an nginx that does not pass on the upgrade of the WebSocket.
+export TRUSTED_PROXY= PUBLIC_URL=
+compose down --volumes
+compose() {
+    docker compose -p "$project" -f compose.yaml -f e2e/compose.noupgrade.yaml --profile e2e "$@"
+}
+compose up --detach --wait --wait-timeout 180 "$@" backend frontend keycloak
+compose run --rm e2e

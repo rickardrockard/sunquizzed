@@ -47,6 +47,11 @@ export class GameSession {
     inject(DestroyRef).onDestroy(() => this.leave());
   }
 
+  /** Whether this page is a host's in the game that it follows. */
+  hosting(): boolean {
+    return this.current?.role === 'host';
+  }
+
   /** What proves who sends a command, such as an answer. Null when not in a game. */
   token(): string | null {
     return this.current?.token ?? null;

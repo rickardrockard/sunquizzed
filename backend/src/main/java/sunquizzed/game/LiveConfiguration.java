@@ -28,8 +28,11 @@ class LiveConfiguration implements WebSocketMessageBrokerConfigurer {
 
 	private final LiveBacklog backlog;
 
+	private final ProxyUpgradeCheck upgradeCheck;
+
 	LiveConfiguration(@Lazy LiveConnectionGuard guard, @Lazy TaskScheduler messageBrokerTaskScheduler,
-			PublicUrl publicUrl, SilentConnections silent, LiveBacklog backlog) {
+			PublicUrl publicUrl, SilentConnections silent, LiveBacklog backlog, ProxyUpgradeCheck upgradeCheck) {
+		this.upgradeCheck = upgradeCheck;
 		this.backlog = backlog;
 		this.silent = silent;
 		this.publicUrl = publicUrl;
@@ -41,6 +44,7 @@ class LiveConfiguration implements WebSocketMessageBrokerConfigurer {
 	@Override
 	public void registerStompEndpoints(StompEndpointRegistry registry) {
 		var endpoint = registry.addEndpoint("/api/live");
+		endpoint.addInterceptors(upgradeCheck);
 		if (publicUrl.origin() != null) {
 			endpoint.setAllowedOrigins(publicUrl.origin());
 		}

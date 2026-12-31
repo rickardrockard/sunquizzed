@@ -28,6 +28,8 @@ Fields that are not named here stay as they are. Turn on the advanced mode of a 
 | HTTP(S), HTTP Server | Listen `80`, `[::]:80` and HTTPS `443`, `[::]:443`; server name `quiz.example.com`; both locations; the certificate; **HTTPS Only**; the security header; Maximum Body Size `60m` |
 | General Settings | Enable nginx, then Apply |
 
+**Both locations** need the upstream, and both must be chosen on the HTTP server. Without that for `/api/live`, ordinary pages work, but no game does: every `/api/live` is answered 400.
+
 Leave off "Enable Security Rules" (the web application firewall), "Limit Requests" and caching. The plugin's bot blocking, by the browser's name, needs no change. If a tool of yours, such as a monitor, gets "banned", see Services, Nginx, Banned.
 
 ## 4. Firewall: Firewall, Rules, WAN

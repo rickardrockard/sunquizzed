@@ -400,6 +400,7 @@ With the project's Keycloak image, build and copy it again instead of the `keycl
 - `docker ps` shows no published port for Keycloak.
 - The log of step 9 shows the phone's public address.
 - Logging in works, a picture can be uploaded, and a game with one phone goes through.
+- Live games get through: on `https://quiz.example.com/admin`, "Test the connection" says that the live connection works. If it does not, see **WebSocket** in [step 8](#8-the-reverse-proxy).
 - Connections are kept open. Run the first line on any computer, then at once the second on the server, with the address of step 9. A line with `ESTABLISHED` is right; only `TIME_WAIT`, or nothing, is not:
 
   ```sh

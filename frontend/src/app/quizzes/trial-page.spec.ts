@@ -1,9 +1,11 @@
+import en from '../../../public/i18n/en.json';
 import { vi } from 'vitest';
 import { GameState } from '../game/game-state';
 import {
   answer,
   button,
   close,
+  loseConnection,
   open,
   page,
   press,
@@ -12,7 +14,7 @@ import {
   signedIn,
   until,
 } from '../testing/harness';
-import { accept, send, socket, useFakeSockets } from '../testing/live-server';
+import { accept, neverThrough, send, socket, useFakeSockets } from '../testing/live-server';
 import { question } from '../testing/questions';
 
 const PIN = '482913';
@@ -137,6 +139,20 @@ describe('Trying a quiz', () => {
     await answer('POST', '/api/games/111111/advance', null, 204);
     expect(frame('Phone')!.getAttribute('src')).toBe('/play/111111');
     expect(socket().url).toContain('/api/live');
+  });
+
+  it('says that the live connection is stopped instead of showing two screens that wait', async () => {
+    await trying();
+    await neverThrough();
+    // Not while nothing else is answered either: then the server is away.
+    await loseConnection('GET', '/api/info');
+    expect(page.textContent).not.toContain(en.game.blocked);
+    await neverThrough(1);
+    await answer('GET', '/api/info', { version: '1.0.0' });
+
+    expect(page.textContent).toContain(en.game.blockedHost);
+    expect(page.querySelector('app-connection-status a')).not.toBeNull();
+    expect(page.querySelector('iframe')).toBeNull();
   });
 
   it('says why a trial could not be opened, and tries again when asked', async () => {
