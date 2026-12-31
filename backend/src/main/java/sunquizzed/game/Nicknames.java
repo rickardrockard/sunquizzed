@@ -9,7 +9,7 @@ import sunquizzed.error.TextChecks;
 import sunquizzed.error.ValidationFailedException;
 
 /** The rules of a nickname, see "Joining" in {@code docs/contracts/live-game.md}. */
-final class Nicknames {
+public final class Nicknames {
 
 	static final int MAX_LENGTH = 20;
 	/** No shorter text than this becomes too long by being composed. */
@@ -123,7 +123,7 @@ final class Nicknames {
 	}
 
 	/** The nickname in NFC without the spaces around it, or {@code validation_failed}. */
-	static String check(String sent) {
+	public static String check(String sent) {
 		String nickname = sent == null ? null : cleaned(sent);
 		// Something was sent, but nothing that shows.
 		if (nickname != null && nickname.isEmpty() && !TextChecks.isBlank(sent)) {

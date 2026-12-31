@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 
 import sunquizzed.error.FieldError;
 import sunquizzed.questiontype.Answer;
+import sunquizzed.questiontype.Judging;
 import sunquizzed.questiontype.QuestionTypes;
 import sunquizzed.questiontype.Timing;
 import sunquizzed.questiontype.Verdict;
@@ -47,7 +48,8 @@ record LiveQuestion(UUID typeId, Timing timing, Duration timeLimit, Duration rea
 
 	/** Whether the options are first left out: not where that would leave nothing to read. */
 	boolean isRead(QuestionTypes types) {
-		return timing != Timing.NONE && !readingTime.isZero() && (design == null || !types.asks().hidesAll(design));
+		return design != null ? Judging.isRead(types.asks(), design, timing, readingTime)
+				: timing != Timing.NONE && !readingTime.isZero();
 	}
 
 	JsonNode checkAnswer(QuestionTypes types, JsonNode sent, List<FieldError> errors) {
@@ -87,14 +89,8 @@ record LiveQuestion(UUID typeId, Timing timing, Duration timeLimit, Duration rea
 	 * partly played while the question is read.
 	 */
 	Duration timeLimit(QuestionTypes types, int step) {
-		if (steps(types) == 1) {
-			return timeLimit;
-		}
-		Duration parts = Duration.ofSeconds(types.asks().partsSeconds(design, step));
-		if (step == 1 && isRead(types)) {
-			parts = parts.minus(readingTime);
-		}
-		return parts.isNegative() ? timeLimit : timeLimit.plus(parts);
+		return design == null ? timeLimit
+				: Judging.stepTime(types.asks(), design, step, timing, timeLimit, readingTime);
 	}
 
 	/** What a right part, or a right answer, gives at a step. */
