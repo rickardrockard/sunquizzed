@@ -468,6 +468,7 @@
     },
     "removed": "borttagen",
     "removeHint": "En borttagen spelare förlorar sina poäng, men kan gå med igen.",
+    "removeHintLocked": "En borttagen förlorar poängen och kan inte gå med förrän du låser upp.",
     "removeAsk": "Ta bort?",
     "confirmRemove": "Bekräfta: ta bort {{name}}",
     "removeFailed": "{{name}} togs inte bort.",

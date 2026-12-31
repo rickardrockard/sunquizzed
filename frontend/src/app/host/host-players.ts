@@ -118,7 +118,11 @@ export interface FailedRemoval {
       </p>
       <!-- At the top: far from "Players", where a second press may follow. -->
       <div class="over-rows">
-        <p class="soft hint">{{ 'host.removeHint' | translate }}</p>
+        <!-- Both have their room: locking moves no row. -->
+        <p class="soft hint">
+          <span [class.unseen]="state.locked">{{ 'host.removeHint' | translate }}</span>
+          <span [class.unseen]="!state.locked">{{ 'host.removeHintLocked' | translate }}</span>
+        </p>
         <app-lock-button
           [locked]="state.locked"
           [locking]="locking()"
@@ -210,6 +214,10 @@ export interface FailedRemoval {
     .hint {
       flex: 1 1 12em;
       font-size: 0.8em;
+      display: grid;
+    }
+    .hint > span {
+      grid-area: 1 / 1;
     }
     /* A low, wide window: one line, to leave the height to the list. */
     @media (max-height: 30em) and (min-width: 30em) {

@@ -189,6 +189,18 @@ describe('The players during a game', () => {
     );
   });
 
+  it.each(['en', 'sv'])(
+    'does not promise that the removed can join a locked game (%s)',
+    async (language) => {
+      const text = await listed(language);
+      const hint = () => dialog()!.querySelector('.hint > :not(.unseen)')!.textContent!.trim();
+      expect(hint()).toBe(text.host.removeHint);
+
+      await state({ locked: true });
+      expect(hint()).toBe(text.host.removeHintLocked);
+    },
+  );
+
   it('gives the row back, and says so, when a removal fails', async () => {
     await listed();
     await settle();
