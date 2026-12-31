@@ -58,6 +58,16 @@ export const routes: Routes = [
   },
   // The pages of one user, fetched like the others: not in the first load.
   {
+    path: 'shares',
+    loadComponent: () => import('./shares/shares-page').then((m) => m.SharesPage),
+    data: { title: 'titles.shares' },
+  },
+  {
+    path: 'quizzes/:quizId/share',
+    loadComponent: () => import('./shares/shares-page').then((m) => m.SharesPage),
+    data: { title: 'titles.shares' },
+  },
+  {
     path: 'files',
     loadComponent: () => import('./quizzes/files-page').then((m) => m.FilesPage),
     data: { title: 'titles.files' },

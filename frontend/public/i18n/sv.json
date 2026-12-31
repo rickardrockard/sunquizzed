@@ -18,7 +18,8 @@
     "studio": "Frågestudion",
     "trial": "Test",
     "practice": "Öva",
-    "shared": "Delat quiz"
+    "shared": "Delat quiz",
+    "shares": "Delade länkar"
   },
   "language": {
     "title": "Språk",
@@ -80,7 +81,10 @@
       "smallIslands": "Med små öländer",
       "smallIslandsNamed": "”{{title}}” med små öländer",
       "copied": "”{{title}}” finns nu bland dina quiz."
-    }
+    },
+    "share": "Dela",
+    "shareNamed": "Dela {{title}} med länk",
+    "links": "Delade länkar"
   },
   "quiz": {
     "title": "Quiz",
@@ -1641,5 +1645,36 @@
     "result": "Se resultatet",
     "clue": "Nästa ledtråd",
     "gone": "Ditt resultat finns inte kvar här."
+  },
+  "shares": {
+    "back": "Quiz",
+    "title": "Delade länkar",
+    "titleOne": "Dela med länk",
+    "hint": "Alla som har länken kan spela quizet själva, när det passar dem, och hamnar på resultattavlan.",
+    "create": "Skapa länk",
+    "made": "Skapad {{time}}",
+    "open": "Öppen för nya spelare",
+    "closed": "Stängd för nya spelare",
+    "counts": "Påbörjade: {{runs}}. Klara: {{finished}}.",
+    "changed": "Quizet har ändrats sedan dess. Länken spelar det som det var då. Skapa en ny länk för att dela ändringarna.",
+    "copy": "Kopiera länken",
+    "copied": "Länken är kopierad.",
+    "notCopied": "Länken kunde inte kopieras. Markera den och kopiera för hand.",
+    "qr": "QR-kod",
+    "qrLabel": "QR-kod som leder till quizet",
+    "close": "Stäng",
+    "reopen": "Öppna",
+    "remove": "Ta bort",
+    "removeTitle": "Ta bort länken?",
+    "removeText": "Länken slutar fungera och resultattavlan tas bort. Quizet finns kvar.",
+    "removeYes": "Ta bort länken",
+    "takeOff": "Ta bort {{name}} från resultattavlan",
+    "takeOffTitle": "Ta bort {{name}} från resultattavlan?",
+    "takeOffText": "Resultatet tas bort för alltid.",
+    "takeOffYes": "Ta bort",
+    "keep": "Avbryt",
+    "openQuestion": "Öppna fråga {{number}}",
+    "empty": "Inga länkar än.",
+    "emptyHint": "En länk skapas från ett quiz, med knappen Dela."
   }
 }

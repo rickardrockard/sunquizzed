@@ -71,6 +71,7 @@
       <div class="row links">
         <a class="button quiet" routerLink="/files">{{ 'quizzes.files' | translate }}</a>
         <a class="button quiet" routerLink="/question-types">{{ 'quizzes.types' | translate }}</a>
+        <a class="button quiet" routerLink="/shares">{{ 'quizzes.links' | translate }}</a>
       </div>
 
       @if (quizzes.error(); as error) {
@@ -143,6 +144,20 @@
                     (click)="practise(quiz)"
                   >
                     {{ 'practice.open' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="button"
+                    [attr.aria-label]="'quizzes.shareNamed' | translate: { title: quiz.title }"
+                    [attr.aria-describedby]="
+                      (quiz.questionCount ? '' : 'unplayable-' + quiz.id + ' ') + 'about-' + quiz.id
+                    "
+                    [attr.aria-disabled]="
+                      !quiz.questionCount || starting() !== null || pending() !== null
+                    "
+                    (click)="share(quiz)"
+                  >
+                    {{ 'quizzes.share' | translate }}
                   </button>
                   <!-- One box, so that the two never end up on different lines. -->
                   <div class="quiz-actions">

@@ -342,6 +342,12 @@ export class QuizListPage {
     }
   }
 
+  protected share({ id, questionCount }: QuizSummary): void {
+    if (!this.starting() && !this.pending() && questionCount) {
+      void this.router.navigate(['/quizzes', id, 'share']);
+    }
+  }
+
   protected practiseReady({ id }: ReadyQuiz, smallIslands: boolean): void {
     void this.router.navigate(['/practice', id], {
       queryParams: smallIslands ? {} : { smallIslands: false },
