@@ -1,6 +1,6 @@
 import { Component, computed, input, model, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { stepPointsOf, turnOn } from './clues';
+import { chooseStays, stepPointsOf, turnOn } from './clues';
 import { Model } from './model';
 import { Help } from '../../help/help';
 
@@ -104,7 +104,12 @@ export class StudioClues {
   }
 
   protected keep(all: boolean): void {
-    this.design.update((now) => ({ ...now, replace: !all }));
+    const next = structuredClone(this.design());
+    next.replace = !all;
+    if (!all) {
+      chooseStays(next);
+    }
+    this.design.set(next);
   }
 
   protected write(step: number, event: Event): void {

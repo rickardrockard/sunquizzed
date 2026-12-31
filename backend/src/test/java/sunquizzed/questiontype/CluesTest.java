@@ -82,6 +82,25 @@ class CluesTest {
 		assertThat(second.at("/rows/0/0/blocks/1/text").asString()).isEqualTo("Here.");
 	}
 
+	@ParameterizedTest
+	@CsvSource(delimiter = ';', quoteCharacter = '`', value = { "\"text\":\"Where?\";true;false;true",
+			"\"text\":\"Where?\";false;false;false", "\"text\":\"Where?\";true;true;false",
+			"\"step\":2;true;false;false" })
+	void whatStaysIsSaidAtTheBlock(String after, String value, boolean type, boolean taken) {
+		String design = DESIGN.replace(after, after + ",\"stays\":" + value);
+
+		if (type) {
+			asks.layout(json(design.replace("\"stepPoints\":[500,100],", "")
+					.replace(",\"right\":{\"area\":\"NZ\"}", "")), errors);
+		}
+		else {
+			asks.check(json(design), errors);
+		}
+
+		assertThat(errors).extracting(FieldError::pointer)
+				.isEqualTo(taken ? List.of() : List.of("/design/rows/0/0/blocks/" + (after.contains("step") ? 1 : 0) + "/stays"));
+	}
+
 	@Test
 	void replacingIsYesOrNoAndNotOfAType() {
 		asks.check(json(DESIGN.replace("\"stepPoints\"", "\"replaceClues\":\"yes\",\"stepPoints\"")), errors);

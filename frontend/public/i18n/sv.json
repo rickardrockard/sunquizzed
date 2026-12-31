@@ -1298,6 +1298,7 @@
       "tooManyGroups": "Det kan vara högst tre grupper: ta bort par för att byta."
     },
     "clues": {
+      "always": "hela tiden",
       "comes": "När en ny ledtråd kommer",
       "keep": "Behåll de tidigare",
       "replace": "Byt ut den förra",

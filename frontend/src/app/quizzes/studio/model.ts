@@ -119,6 +119,11 @@ export interface Block {
   value?: string;
   /** Where a thing that is dragged belongs: the id of a block, or of an area. */
   to?: string;
+  /**
+   * With clues that replace each other: there all the time. False once it is not to be; not yet
+   * chosen where left out.
+   */
+  stays?: boolean;
   /** With clues: the step a text or a picture comes at. */
   step?: number;
   /** Of a media block that holds a sound or a video, or is kept for one. */
@@ -600,6 +605,7 @@ export function fromDesign(
           ...(block.block === 'scale' ? { scale: scaleOf(block, on, askId(on)) } : {}),
           ...(value === undefined ? {} : { value: String(value) }),
           ...(block.step ? { step: block.step } : {}),
+          ...(block.stays || design.replaceClues ? { stays: !!block.stays } : {}),
           ...(block.kind ? { kind: block.kind } : {}),
           ...(block.parts
             ? {
@@ -1116,6 +1122,14 @@ function scaleBlock(id: string, scale: Scale, language: string): DesignBlock {
 }
 
 function stored(one: Block, language: string): DesignBlock {
+  const made = content(one, language);
+  // Also while the earlier clues are kept, so that the choice is not lost.
+  return one.stays && (one.step ?? 1) < 2 && (one.block === 'text' || one.block === 'media')
+    ? { ...made, stays: true }
+    : made;
+}
+
+function content(one: Block, language: string): DesignBlock {
   const { id, block, text, file, map, field, scale, kind } = one;
   if (kind && file) {
     // The steps of the parts are added with those of the clues.
@@ -1228,13 +1242,15 @@ export function previewDesign(
       if (block.block === 'field' || block.block === 'scale') {
         return stored(block, language);
       }
+      const kept = block.stays && (block.step ?? 1) < 2 ? { stays: true } : {};
       if (block.kind) {
-        return file ? stored(block, language) : { id, block: 'media', kind: block.kind };
+        return file ? stored(block, language) : { id, block: 'media', kind: block.kind, ...kept };
       }
       if (block.block === 'text') {
-        return text.trim() ? { id, block: 'text', text: text.trim() } : { id, block: 'text' };
+        const written = text.trim() ? { text: text.trim() } : {};
+        return { id, block: 'text', ...written, ...kept };
       }
-      return file ? { id, block: 'media', file, width, height } : { id, block: 'media' };
+      return { id, block: 'media', ...(file ? { file, width, height } : {}), ...kept };
     },
   );
   // As a game sends them: by id, which says nothing of where they belong.

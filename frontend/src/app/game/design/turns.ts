@@ -45,14 +45,11 @@ export function turnsOf(design: Design): Map<string, Turn> {
 }
 
 /**
- * Texts, pictures, sound and video. A question from the start stays, and so does a sound or video
+ * Texts, pictures, sound and video, but not what the host has said stays, nor a sound or video
  * whose later parts are clues of their own.
  */
 function takesTurns(block: DesignBlock): boolean {
-  if (block.block !== 'text' && block.block !== 'media') {
-    return false;
-  }
-  if (block.block === 'text' && !block.step && /[?？]\s*$/.test(block.text ?? '')) {
+  if ((block.block !== 'text' && block.block !== 'media') || block.stays) {
     return false;
   }
   return !block.parts?.some((part) => (part.step ?? 0) > (block.step ?? 1));

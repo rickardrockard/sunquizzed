@@ -44,6 +44,8 @@ export interface DesignBlock {
   high?: string;
   /** Not shown yet: the block has no text, file or map, but keeps its room. */
   hidden?: boolean;
+  /** With `replaceClues`: no clue takes its place. */
+  stays?: boolean;
   /** A clue: the step it comes at, from 2. */
   step?: number;
   /** A map: the layers that are clues, each with its step. */

@@ -917,6 +917,12 @@ public final class Asks {
 			if (block.hasNonNull("step")) {
 				checkStep(block, "step", pointer + "/step", errors);
 			}
+			// Stays when a new clue takes the place of the one before: not one that comes itself.
+			fields.add("stays");
+			JsonNode stays = block.get("stays");
+			if (stays != null && (!stays.isBoolean() || !stays.asBoolean() || type || block.hasNonNull("step"))) {
+				errors.add(FieldError.invalid(pointer + "/stays"));
+			}
 		}
 		refuseOthers(block, fields, pointer, errors);
 		kind.checkDesign(block, pointer, type, reader, errors);

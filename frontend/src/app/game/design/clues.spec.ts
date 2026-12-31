@@ -134,25 +134,29 @@ describe('Clues that replace the one before', () => {
       words.textContent!.trim(),
     );
   }
-  const question = { id: 'q', block: 'text', text: 'Which country?' };
-  const first = { id: 'c1', block: 'text', text: 'An island' };
+  const question = { id: 'q', block: 'text', text: 'Guess the country', stays: true };
+  const first = { id: 'c1', block: 'text', text: 'Is it an island?' };
 
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideTranslations()] }));
 
-  it('takes the place of what its area showed, and leaves a question and other areas', async () => {
+  it('takes the place of what its area showed, and leaves what stays and other areas', async () => {
     const coming = { id: 'c2', block: 'text', step: 2, hidden: true };
     expect(await seen([question, first, coming])).toEqual([
       'Elsewhere',
-      'Which country?',
-      'An island',
+      'Guess the country',
+      'Is it an island?',
     ]);
     const second = { id: 'c2', block: 'text', text: 'Sheep', step: 2 };
-    expect(await seen([question, first, second])).toEqual(['Elsewhere', 'Which country?', 'Sheep']);
+    expect(await seen([question, first, second])).toEqual([
+      'Elsewhere',
+      'Guess the country',
+      'Sheep',
+    ]);
     // Once closed all is sent: the last one stays.
     const third = { id: 'c3', block: 'text', text: 'Wellington', step: 3 };
     expect(await seen([question, first, second, third])).toEqual([
       'Elsewhere',
-      'Which country?',
+      'Guess the country',
       'Wellington',
     ]);
   });

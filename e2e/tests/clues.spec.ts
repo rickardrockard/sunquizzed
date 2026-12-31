@@ -154,6 +154,11 @@ test('a new clue may take the place of the one before, and nothing moves', async
   await page.goto(`/quizzes/${quiz}`);
   await page.getByRole('button', { name: 'Edit question 1' }).click();
   await page.getByRole('button', { name: 'Replace the one before' }).click();
+  // The only thing there from the start is suggested to be the first clue: the host says otherwise.
+  const when = page.getByRole('combobox', { name: 'Comes' });
+  await expect(when.first()).toHaveValue('1');
+  await when.first().selectOption({ label: 'all the time' });
+  await expect(when.nth(1)).toHaveValue('2');
   await page.getByRole('button', { name: 'Save question' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
 

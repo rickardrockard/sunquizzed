@@ -14,13 +14,13 @@ The user wants many things to do in one question, and clues that cost points, wi
 
 **Clues** are blocks and layers with a `step`. **All get them at the same time, and the first answer is final.** Points follow the step, as numbers; time is for each step. What is to come never leaves the server.
 
-**A new clue may replace what its area showed** (user, 2026-12-31); a question ending in "?" stays.
+**A new clue may replace what its area showed** (user, 2026-12-31); the host marks what stays.
 
 **Typing** is free text, which the host judges, a number, or a choice from a list, which the app judges.
 
 **Naming** takes what is marked on the map as right. A set is **stored as a rule** (countries in Africa, without small island countries) and expanded when a game starts. **Countries on two continents are the host's choice.** **A thin line is drawn around a country of tiny scattered islands, and all inside it counts.**
 
-**Ready-made quizzes** are files in the app, of ordinary designs. Changing one makes a copy, which no new version touches.
+**Ready-made quizzes** are files of ordinary designs. Changing one makes a copy, which no new version touches.
 
 ## Alternatives
 

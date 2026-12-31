@@ -491,6 +491,7 @@
       "tooManyGroups": "There can be at most three groups: remove pairs to change."
     },
     "clues": {
+      "always": "all the time",
       "comes": "When a new clue comes",
       "keep": "Keep the earlier ones",
       "replace": "Replace the one before",

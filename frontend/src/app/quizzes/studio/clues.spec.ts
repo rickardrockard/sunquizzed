@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { StudioClues } from './clues-card';
-import { atStep, nextLayerStep, stepPointsOf, turnOn } from './clues';
+import { atStep, chooseStays, nextLayerStep, stepPointsOf, turnOn } from './clues';
 import { Model, emptyModel, fromDesign, newBlock, questionDesign, todo, typeDesign } from './model';
 import { provideTranslations } from '../../i18n/provide-translations';
 
@@ -60,6 +60,48 @@ describe('Clues in the studio', () => {
     expect(made(fromDesign(design))).toEqual(design);
     // A type holds no such thing.
     expect(typeDesign(model, new Set(), 'en').replaceClues).toBeUndefined();
+  });
+
+  it('suggests what stays by where it stands, and keeps what is chosen', () => {
+    const model = clued();
+    // Each area: several from the start, one, and one where nothing comes later.
+    const text = (step?: number) => ({ ...newBlock('text', 'Is it?'), ...(step ? { step } : {}) });
+    const several = [text(), text(), text(2)];
+    const field = model.rows[1];
+    model.rows = [
+      [{ id: 'a', answers: false, blocks: several }],
+      [{ id: 'b', answers: false, blocks: [text(), text(2)] }],
+      [{ id: 'c', answers: false, blocks: [text()] }],
+      field,
+    ];
+    chooseStays(model);
+    const stays = () =>
+      model.rows
+        .flat()
+        .slice(0, 3)
+        .flatMap((area) => area.blocks.map((block) => block.stays));
+    expect(stays()).toEqual([true, false, undefined, false, undefined, true]);
+
+    several[0].stays = false;
+    several[1].stays = true;
+    chooseStays(model);
+    expect(stays()).toEqual([false, true, undefined, false, undefined, true]);
+    model.replace = true;
+    const design = made(model);
+    const texts = design.rows.flat().slice(0, 3);
+    expect(texts.flatMap((area) => area.blocks.map((block) => block.stays))).toEqual([
+      undefined,
+      true,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    ]);
+    expect(made(fromDesign(design))).toEqual(design);
+    // Kept earlier clues lose nothing, and a type holds none of it.
+    model.replace = false;
+    expect(made(fromDesign(made(model))).rows).toEqual(made(model).rows);
+    expect(JSON.stringify(typeDesign(model, new Set(), 'en'))).not.toContain('stays');
   });
 
   it('keeps the host’s own points, and opens a stored question with them', () => {

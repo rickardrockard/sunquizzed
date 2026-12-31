@@ -236,7 +236,7 @@ Drafts: whoever builds may improve them, keeping what they say. "Värden" and "s
 >
 > Alla spelare får ledtrådarna samtidigt. Den som svarar tidigt får poängen för ledtråden som visades då, och svaret går inte att ändra. Tiden gäller varje ledtråd för sig.
 >
-> Med ”Byt ut den förra” tar en ny ledtråd platsen för det som visades i samma område. En fråga som visas från början och slutar med frågetecken står kvar, liksom kartor och ljud eller video vars delar är ledtrådar.
+> Med ”Byt ut den förra” tar en ny ledtråd platsen för den förra i samma område. Välj ”hela tiden” för det som ska stå kvar, som själva frågan.
 
 > The question begins hard and becomes easier. Each clue shows something new and lowers the points.
 >
@@ -244,7 +244,7 @@ Drafts: whoever builds may improve them, keeping what they say. "Värden" and "s
 >
 > All players get the clues at the same time. Whoever answers early gets the points of the clue shown then, and the answer cannot be changed. The time is for each clue by itself.
 >
-> With “Replace the one before”, a new clue takes the place of what was shown in the same area. A question shown from the start that ends with a question mark stays, and so do maps and any sound or video whose parts are clues.
+> With “Replace the one before”, a new clue takes the place of the one before in the same area. Choose “all the time” for what should stay, such as the question itself.
 
 **`clips`** Delar av ett ljud eller en video / Parts of a sound or video. Opened at "Lägg till en del".
 
