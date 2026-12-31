@@ -1,4 +1,15 @@
-import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Icon } from '../../ui/icon';
@@ -17,6 +28,11 @@ import { OwnType } from './own-type';
   selector: 'app-studio-starts',
   imports: [Icon, OrStored, OwnType, ReadyIslands, TranslatePipe],
   template: `
+    <p class="visually-hidden" role="status">
+      @if (removed(); as name) {
+        {{ 'types.deleted' | translate: { name } }}
+      }
+    </p>
     @for (group of groups(); track group.label) {
       <section class="stack tight" [attr.aria-labelledby]="group.label">
         <h2 [id]="group.label">{{ group.label | translate }}</h2>
@@ -32,6 +48,7 @@ import { OwnType } from './own-type';
               <button
                 type="button"
                 class="card-button"
+                [attr.data-type]="type.id"
                 [attr.aria-disabled]="type.hidden"
                 (click)="type.hidden || chosen.emit(type)"
               >
@@ -80,6 +97,7 @@ import { OwnType } from './own-type';
                   [type]="type"
                   [name]="key | translate | orStored: key : type.name"
                   (changed)="changed.emit($event)"
+                  (deleted)="remove(type)"
                 />
               }
             </li>
@@ -136,17 +154,33 @@ export class StudioStarts {
   readonly chosen = output<QuestionType | null>();
   /** A type of one's own was renamed, hidden or shown. */
   readonly changed = output<QuestionType>();
+  readonly deleted = output<QuestionType>();
   /** A question of a ready-made quiz. */
   readonly readyChosen = output<Question>();
 
   private readonly api = inject(ReadyApi);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** The name of the type deleted last, for those who cannot see its card go. */
+  protected readonly removed = signal<string | null>(null);
   protected readonly ready = this.api.list();
   protected readonly taking = signal(false);
   protected readonly failed = signal(false);
 
   protected picked(type: QuestionType, block: string): boolean {
     return type.design.asks.some((ask) => ask.blocks.includes(block));
+  }
+
+  /** The focus goes to the card that takes the deleted one's place. */
+  protected remove(type: QuestionType): void {
+    const cards = () => [...this.host.nativeElement.querySelectorAll<HTMLElement>('.card-button')];
+    const at = cards().findIndex((card) => card.dataset['type'] === type.id);
+    const key = `questionType.${type.id}.name`;
+    const translated: string = this.translate.instant(key);
+    this.removed.set(translated === key ? type.name : translated);
+    this.deleted.emit(type);
+    afterNextRender(() => cards()[at]?.focus(), { injector: this.injector });
   }
 
   /** Each of them has one question. */

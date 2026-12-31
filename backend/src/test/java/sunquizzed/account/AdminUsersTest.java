@@ -313,6 +313,31 @@ class AdminUsersTest extends AdminTest {
 				404, "Not Found", "question_type_not_found");
 	}
 
+	@Test
+	void theAdministratorDeletesAnyTypeButNoBuiltInOne() {
+		var anna = browser();
+		anna.logIn("maker12");
+		String id = Quizzes.json(anna.change("POST", "/api/question-types", """
+				{"name":"Short lived","design":{"rows":[[{"id":"a1","blocks":[{"id":"q","block":"text"}]}],
+				  [{"id":"a2","blocks":[{"id":"a","block":"text"},{"id":"b","block":"text"},
+				    {"id":"c","block":"text"},{"id":"d","block":"text"},{"id":"e","block":"text"},
+				    {"id":"f","block":"text"}]}]],
+				 "asks":[{"id":"k1","do":"click","blocks":["a","b","c","d","e","f"],"pick":"many"}]}}"""), 201)
+				.path("id").asString();
+		var admin = administrator();
+
+		assertProblem(admin.change("DELETE", "/api/admin/question-types/d2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62", null),
+				404, "Not Found", "question_type_not_found");
+		done(admin.change("DELETE", "/api/admin/question-types/" + id, null));
+		// Gone already counts as done.
+		done(admin.change("DELETE", "/api/admin/question-types/" + id, null));
+
+		assertThat(jdbc.sql("SELECT count(*) FROM question_type WHERE id = ?::uuid").param(id)
+				.query(Integer.class).single()).isZero();
+		assertThat(jdbc.sql("SELECT count(*) FROM question_type WHERE id = 'd2f80b47-6a1c-4e95-8b73-1c9e4a7f5d62'")
+				.query(Integer.class).single()).isEqualTo(1);
+	}
+
 	/** Its name is translated by the app, and making an equal type only shows it again. */
 	@Test
 	void aBuiltInTypeIsHiddenButNeverRenamed() {

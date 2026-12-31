@@ -1195,6 +1195,25 @@ describe('Question types', () => {
     expect(item('mine').querySelector('h4')!.textContent).toContain('North');
     expect(text()).toContain(filled(quizTypes.renamed, { name: 'North' }));
   });
+
+  it('deletes one that a host made after asking, and has no button for a built-in one', async () => {
+    await loggedIn(USERS, [questionType(), READY]);
+    expect(item('ready').querySelector('.delete')).toBeNull();
+
+    await press(filled(quizTypes.deleteNamed, { name: 'Nordic country' }));
+    expect(page.querySelector('dialog')!.textContent).toContain(quizTypes.deleteText);
+    await press(quizTexts.cancel);
+    expect(item('mine')).not.toBeNull();
+
+    await press(filled(quizTypes.deleteNamed, { name: 'Nordic country' }));
+    await press(quizTexts.confirmDelete);
+    await answer('DELETE', '/api/admin/question-types/mine', null, 204);
+
+    expect(item('mine')).toBeNull();
+    expect(text()).toContain(filled(quizTypes.deleted, { name: 'Nordic country' }));
+    // The row that takes its place.
+    expect(document.activeElement).toBe(item('ready').querySelector('button'));
+  });
 });
 
 describe('The space used', () => {

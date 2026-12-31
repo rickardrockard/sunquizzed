@@ -715,7 +715,12 @@
     "shownNow": "”{{name}}” visas igen.",
     "form": {
       "name": "Namn"
-    }
+    },
+    "delete": "Ta bort",
+    "deleteNamed": "Ta bort {{name}}",
+    "deleteTitle": "Ta bort frågetypen ”{{name}}”?",
+    "deleteText": "Frågor som är gjorda från den blir kvar som de är.",
+    "deleted": "”{{name}}” är borttagen."
   },
   "admin": {
     "title": "Administration",

@@ -236,6 +236,43 @@ describe('The studio', () => {
     expect(card().getAttribute('aria-disabled')).toBe('false');
   });
 
+  it('deletes a type of one’s own only after asking, and says so', async () => {
+    await start('new', [mine, trueFalse]);
+    await press(filled(texts.types.deleteNamed, { name: mine.name }));
+    expect(page.querySelector('dialog')!.textContent).toContain(texts.types.deleteText);
+    await press(en.quizzes.cancel);
+    expect(page.querySelector('dialog')).toBeNull();
+    expect(cards()).toContain(mine.name);
+
+    await press(filled(texts.types.deleteNamed, { name: mine.name }));
+    await press(en.quizzes.confirmDelete);
+    await answer('DELETE', '/api/question-types/mine', null, 204);
+
+    expect(cards()).not.toContain(mine.name);
+    expect(page.querySelector('app-studio-starts [role=status]')!.textContent!.trim()).toBe(
+      filled(texts.types.deleted, { name: mine.name }),
+    );
+    expect(document.activeElement).toBe(page.querySelector('.card-button'));
+  });
+
+  it('keeps a type that could not be deleted, and drops one that is gone already', async () => {
+    await start('new', [mine]);
+    await press(filled(texts.types.deleteNamed, { name: mine.name }));
+    await press(en.quizzes.confirmDelete);
+    await loseConnection('DELETE', '/api/question-types/mine');
+
+    expect(cards()).toContain(mine.name);
+    expect(page.querySelector('app-own-type [role=alert]')!.textContent).toContain(
+      en.errors.noAnswer,
+    );
+
+    await press(filled(texts.types.deleteNamed, { name: mine.name }));
+    await press(en.quizzes.confirmDelete);
+    await answer('DELETE', '/api/question-types/mine', { code: 'question_type_not_found' }, 404);
+
+    expect(cards()).not.toContain(mine.name);
+  });
+
   it('says why a type could not be hidden', async () => {
     await start('new', [mine]);
     await press(filled(texts.types.hideNamed, { name: mine.name }));
@@ -570,6 +607,18 @@ describe('The studio', () => {
 
     expect(page.textContent).toContain(texts.editor.readingTimeHelp);
     expect(page.textContent).not.toContain('Later in the studio');
+  });
+
+  it('does not bring a deleted type back by saving a question that was made from it', async () => {
+    // No type has the question's layout any more.
+    await start('one', [], stored);
+    expect(share().checked).toBe(false);
+    await write(1, 'Lillehammer');
+    const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+    await saved(sent);
+
+    // A type that was made would be asked for now, and the harness refuses what is left.
+    expect(page.querySelector('dialog')!.textContent).toContain(studio.saved);
   });
 
   it('says that only the type was not saved when sharing fails', async () => {

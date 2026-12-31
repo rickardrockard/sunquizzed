@@ -83,3 +83,53 @@ test('a question is made, saved, opened again and played', async ({ browser, pag
     await phone.context().close();
   });
 });
+
+test('a question type is deleted while a question made from it is open', async ({
+  page,
+  request,
+}) => {
+  // A layout that no other test makes, so that the type is this host's own.
+  const block = (id: string) => ({ id, block: 'text', text: `Choice ${id}` });
+  const answers = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  const name = `E2E Seven ${randomUUID().slice(0, 8)}`;
+  const made = await request.post('/api/question-types', {
+    data: {
+      name,
+      design: {
+        rows: [
+          [{ id: 'a1', blocks: [{ id: 'q', block: 'text', text: '' }] }],
+          [{ id: 'a2', blocks: answers.map(block) }],
+        ],
+        asks: [{ id: 'k1', do: 'click', blocks: answers, pick: 'many' }],
+      },
+    },
+  });
+  expect(made.status()).toBe(201);
+  const other = await page.context().newPage();
+
+  await page.goto(`/quizzes/${quiz.id}/studio/new`);
+  await page.getByRole('button', { name, exact: false }).first().click();
+  await page
+    .getByRole('textbox', { name: 'Write your question or a text' })
+    .fill('Which of seven?');
+  await page.getByRole('button', { name: 'Right: answer A' }).click();
+
+  await test.step('deleted in another tab, after asking', async () => {
+    await other.goto(`/quizzes/${quiz.id}/studio/new`);
+    await other.getByRole('button', { name: `Delete ${name}` }).click();
+    await expect(other.getByRole('dialog')).toContainText(
+      'Questions made from it stay as they are.',
+    );
+    // By keyboard: a tap this soon after the question appeared is not taken.
+    await other.getByRole('button', { name: 'Yes, delete' }).press('Enter');
+    await expect(other.getByRole('button', { name: `Delete ${name}` })).toHaveCount(0);
+    await expect(other.getByRole('status').filter({ hasText: 'is deleted' })).toHaveCount(1);
+  });
+
+  await test.step('the question is saved, and the type stays deleted', async () => {
+    await page.getByRole('button', { name: 'Save question' }).click();
+    await expect(page.getByRole('dialog')).toContainText('The question is saved in your quiz');
+    const { questionTypes } = await (await request.get('/api/question-types')).json();
+    expect(questionTypes.map((type: { name: string }) => type.name)).not.toContain(name);
+  });
+});

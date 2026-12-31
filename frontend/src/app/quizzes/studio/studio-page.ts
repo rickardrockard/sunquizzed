@@ -526,6 +526,10 @@ export class StudioPage {
     );
   }
 
+  protected typeDeleted({ id }: QuestionType): void {
+    this.types.update((types) => (types ?? []).filter((other) => other.id !== id));
+  }
+
   /** A question of a ready-made quiz, as it is, to change or to save at once. */
   protected beginReady(question: Question): void {
     this.open(

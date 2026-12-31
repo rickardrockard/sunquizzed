@@ -111,6 +111,11 @@ export class QuizApi {
       .pipe(map(parseQuestionType));
   }
 
+  /** No question changes: each holds its whole design. */
+  deleteType(id: string): Observable<unknown> {
+    return this.http.delete(`${TYPES_URL}/${encodeURIComponent(id)}`, { timeout: REQUEST_TIMEOUT });
+  }
+
   /** Call from an injection context; fetches again when the id changes. */
   quiz(id: () => string | undefined) {
     return httpResource<Quiz>(

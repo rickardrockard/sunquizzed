@@ -34,12 +34,13 @@ Clients choose new questions' `id` (random UUID). Changes name the quiz's `versi
 
 ## Question types
 
-A type is a layout to start a question from, shared by all hosts (ADR 0018, 0027): [studio](studio.md#types). Others' layouts are listed up to 4 MiB, smallest first.
+A type is a layout to start a question from, shared by all hosts (ADR 0018, 0027): [studio](studio.md#types). Nothing refers to a type, so deleting one changes no question. Others' layouts are listed up to 4 MiB, smallest first.
 
 ```
 GET   /api/question-types       200 {"questionTypes":[...]}, oldest first
 POST  /api/question-types       name, design; 201, or 200 with the equal type that exists
 PATCH /api/question-types/{id}  name, hidden or both; 200, or question_type_not_found if not own
+DELETE /api/question-types/{id}  204, or question_type_not_found if not own
 ```
 
 A type: `{"id":"0d78...","name":"Nordic country","own":true,"hidden":false,"design":{...}}`. `name` has 1-60 characters.

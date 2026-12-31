@@ -344,6 +344,79 @@ class QuestionTypeTest extends AccountTest {
 		assertThat(back.path("hidden").asBoolean()).isFalse();
 	}
 
+	private static HttpResponse<String> delete(Browser browser, String id) {
+		return browser.change("DELETE", "/api/question-types/" + id, null);
+	}
+
+	@Test
+	void onlyTheMakerDeletesAndNoOneABuiltInType() {
+		var anna = loggedIn("anna");
+		var bo = loggedIn("bo");
+		String id = json(make(anna, PLAIN.formatted("Yes or no")), 201).path("id").asString();
+		long count = count();
+
+		assertProblem(delete(bo, id), 404, "Not Found", "question_type_not_found");
+		assertProblem(delete(anna, PICK_ONE), 404, "Not Found", "question_type_not_found");
+		assertProblem(delete(browser(), id), 401, "Unauthorized", "login_required");
+		assertThat(count()).isEqualTo(count);
+
+		assertThat(delete(anna, id).statusCode()).isEqualTo(204);
+
+		assertThat(count()).isEqualTo(count - 1);
+		assertThat(types(bo)).noneMatch(type -> type.path("id").asString().equals(id));
+		assertProblem(delete(anna, id), 404, "Not Found", "question_type_not_found");
+		// The same layout can be shared anew.
+		assertThat(json(make(bo, PLAIN.formatted("Again")), 201).path("own").asBoolean()).isTrue();
+	}
+
+	@Test
+	void aDeletedTypeChangesNoQuizGameResultOrShare() throws Exception {
+		var anna = loggedIn("anna");
+		var cleo = loggedIn("cleo");
+		String type = json(make(anna, PLAIN.formatted("Yes or no")), 201).path("id").asString();
+		String design = parsed(PLAIN.formatted("x")).path("design").toString()
+				.replace("\"block\":\"text\"}", "\"block\":\"text\",\"text\":\"Older?\"}")
+				.replace("\"pick\":\"many\"", "\"pick\":\"many\",\"right\":[\"a\"]");
+		String questionId = UUID.randomUUID().toString();
+		String question = """
+				{"id":"%s","timing":"limit","timeLimitSeconds":20,"readingTimeSeconds":0,"maxPoints":%d,"design":%s}""";
+		String quiz = json(anna.change("POST", "/api/quizzes", "{\"title\":\"Kept\"}"), 201).path("id").asString();
+		json(anna.change("POST", "/api/quizzes/" + quiz + "/questions?version=1",
+				question.formatted(questionId, 1000, design)), 201);
+		String played = play(anna, cleo, quiz);
+		assertThat(anna.change("POST", "/api/shares", "{\"quizId\":\"%s\"}".formatted(quiz)).statusCode())
+				.isEqualTo(201);
+		var quizBefore = json(anna.get("/api/quizzes/" + quiz), 200);
+		var resultBefore = json(cleo.get("/api/results/played/" + played), 200);
+		var sharesBefore = json(anna.get("/api/shares"), 200);
+
+		assertThat(delete(anna, type).statusCode()).isEqualTo(204);
+
+		assertThat(json(anna.get("/api/quizzes/" + quiz), 200)).isEqualTo(quizBefore);
+		assertThat(json(cleo.get("/api/results/played/" + played), 200)).isEqualTo(resultBefore);
+		assertThat(json(anna.get("/api/shares"), 200)).isEqualTo(sharesBefore);
+
+		var changed = json(anna.change("PUT", "/api/quizzes/" + quiz + "/questions/" + questionId + "?version=2",
+				question.formatted(questionId, 500, design).replace("\"id\":\"" + questionId + "\",", "")), 200);
+		assertThat(changed.at("/questions/0/maxPoints").asInt()).isEqualTo(500);
+		play(anna, loggedIn("dan"), quiz);
+		var practised = json(anna.change("POST", "/api/practice/check",
+				"{\"quizId\":\"%s\",\"version\":3,\"number\":1,\"step\":1,\"answer\":{\"k1\":[\"a\"]}}"
+						.formatted(quiz)), 200);
+		assertThat(practised.at("/result/points").asInt()).isEqualTo(500);
+		assertThat(types(anna)).noneMatch(listed -> listed.path("id").asString().equals(type));
+	}
+
+	/** Plays the quiz's one question to its end, and returns the id of the saved game. */
+	private String play(Browser host, Browser player, String quiz) throws InterruptedException {
+		var game = host(host, quiz);
+		String token = join(player, game, "Cleo");
+		game.advance("LOBBY", 0);
+		Player.answer(player, game, token, 1, "a");
+		game.finish();
+		return awaitPlayed(player).path("gameId").asString();
+	}
+
 	@Test
 	void requestsAreChecked() {
 		var anna = loggedIn("anna");

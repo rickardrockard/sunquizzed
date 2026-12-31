@@ -2,6 +2,10 @@
 
 What someone who runs the app should know, and what to do at an upgrade. The upgrade itself is [step 13](docs/going-online.md#13-upgrade), on Unraid [this](docs/examples/unraid.md#upgrade), and with Docker Compose [this](README.md#run-the-game).
 
+## 1.8.0
+
+- Whoever made a question type can delete it, and the administrator anyone's. Questions made from it stay as they are.
+
 ## 1.7.0
 
 Nothing new to do at the upgrade.
