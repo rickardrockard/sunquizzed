@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Icon } from '../../ui/icon';
-import { Design, DesignAnswer, DesignSolution, Scored } from './design';
+import { Design, DesignAnswer, DesignSolution, FixedParts, Scored } from './design';
 import type { DesignButton } from './button';
 import type { DesignView } from './design-view';
 
@@ -58,6 +58,7 @@ export class DesignSlot {
   readonly maxPoints = input<number>();
   readonly playback = input<'host' | 'players'>();
   readonly step = input<number>();
+  readonly fixed = input<FixedParts>({});
   readonly choose = output<DesignAnswer>();
   readonly button = output<DesignButton | null>();
   readonly entered = output<void>();
@@ -101,6 +102,7 @@ export class DesignSlot {
     view.setInput('maxPoints', this.maxPoints());
     view.setInput('playback', this.playback());
     view.setInput('step', this.step());
+    view.setInput('fixed', this.fixed());
   }
 
   protected reload(): void {

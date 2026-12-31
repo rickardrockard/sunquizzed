@@ -20,7 +20,7 @@ With Java 25 installed, `./mvnw verify` is enough.
 
 Running games are played in memory and saved to the table `saved_game` as they go, without the answers to an open question ([ADR 0021](../docs/adr/0021-saving-running-games.md)). Never run two backends on one database.
 
-`questiontype` holds the question types, building blocks and designs (`Asks`, one class per `do`), `quiz` the quizzes and questions, `game` the live games, `result` the finished ones, `media` the uploaded files, `link` what MeTube fetches from a link ([the contract](../docs/contracts/links.md)), `map` the files of the studio's map ([made by a script](../scripts/map/README.md)), `account` login and access, also the administrator's, `admin` the administrator's view of users. A new path needs a rule in `account/SecurityConfiguration` (under `/api/admin` in `adminRules`), or it is not found; `AccessTest` lists every path. A new block is a component that implements `ContentBlock`, `InputBlock` or `ScoringBlock`; it is found by its name in a type.
+`questiontype` holds the question types, building blocks and designs (`Asks`, one class per `do`), `quiz` the quizzes and questions, `game` the live games, `result` the finished ones, `practice` practising alone, `share` quizzes shared by a link, `media` the uploaded files, `link` what MeTube fetches from a link ([the contract](../docs/contracts/links.md)), `map` the files of the studio's map ([made by a script](../scripts/map/README.md)), `account` login and access, also the administrator's, `admin` the administrator's view of users. A new path needs a rule in `account/SecurityConfiguration` (under `/api/admin` in `adminRules`), or it is not found; `AccessTest` lists every path. A new block is a component that implements `ContentBlock`, `InputBlock` or `ScoringBlock`; it is found by its name in a type.
 
 `ModuleBoundariesTest` keeps the modules apart. A type that another module is to use, and the owner of a new table, are added to the lists at its top.
 
@@ -65,6 +65,7 @@ Keycloak is checked in the background, and nothing waits for it (`KeycloakCheck`
 | `/api/ready-quizzes` | The quizzes that come with the app, see [the contract](../docs/contracts/studio.md#quizzes-that-come-with-the-app) |
 | `/api/registration`, `/api/invite`, `/api/invites`, `/api/invite-requests`, `/api/admin/...` | Registration, invites and the administrator, see [the contract](../docs/contracts/admin.md) |
 | `/api/games`, WebSocket `/api/live` | Live games, see [the contract](../docs/contracts/live-game.md) |
+| `/api/practice` | Practising alone, see [the contract](../docs/contracts/alone.md#practice) |
 | `GET /api/results/...` | History of finished games, see [the contract](../docs/contracts/accounts.md#history) |
 | `GET /api/openapi` | The OpenAPI document of `/api`, generated from the code |
 | `GET /actuator/health/liveness` | 200 while the process works |

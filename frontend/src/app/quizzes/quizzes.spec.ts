@@ -1,3 +1,5 @@
+import { Router } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
 import en from '../../../public/i18n/en.json';
 import editorTexts from './texts.en.json';
 import {
@@ -6,6 +8,7 @@ import {
   close,
   comesWith,
   filled,
+  hasPractised,
   http,
   loseConnection,
   open,
@@ -65,6 +68,7 @@ const alerts = () =>
 afterEach(close);
 
 describe('Ready-made quizzes', () => {
+  const location = () => TestBed.inject(Router).url;
   const europe = {
     id: 'europe-countries',
     title: 'Countries of Europe',
@@ -113,6 +117,24 @@ describe('Ready-made quizzes', () => {
     expect(copy.request.body).toEqual({ readyId: europe.id, language: 'en', smallIslands: false });
     copy.flush(quiz(capitals, { title: europe.title }));
     await render();
+  });
+
+  it('can be practised, with the best result of the choice of small islands', async () => {
+    const result = { parts: 44, points: 40, maxPoints: 44, at: '2026-12-30T12:00:00Z' };
+    signedIn({ kind: 'user', username: 'asa' });
+    hasPractised([{ ...result, readyId: europe.id, smallIslands: false, right: 40 }]);
+    await openList();
+    expect(page.textContent).not.toContain('Best:');
+
+    page.querySelector<HTMLInputElement>('input[role=switch]')!.click();
+    await render();
+    expect(page.textContent).toContain('Best: 40 of 44 right');
+
+    await press(`Practise “${europe.title}”`);
+    await until(() => expect(location()).toBe('/practice/europe-countries?smallIslands=false'));
+    await until(() =>
+      request('GET', '/api/practice?readyId=europe-countries&language=en&smallIslands=false'),
+    );
   });
 
   it('plays one as it is', async () => {

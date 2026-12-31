@@ -70,6 +70,7 @@
 
       <div class="row links">
         <a class="button quiet" routerLink="/files">{{ 'quizzes.files' | translate }}</a>
+        <a class="button quiet" routerLink="/shares">{{ 'quizzes.links' | translate }}</a>
       </div>
 
       @if (quizzes.error(); as error) {
@@ -95,6 +96,10 @@
                     @let when = changed(quiz.updatedAt);
                     {{ when.key | translate: when.params }}
                   </p>
+                  <app-practice-best
+                    [best]="best.hasValue() ? best.value() : []"
+                    [quizId]="quiz.id"
+                  />
                 </div>
                 @if (action()?.quiz?.id !== quiz.id) {
                   <button
@@ -124,6 +129,34 @@
                     (click)="tryQuiz(quiz)"
                   >
                     {{ 'trial.try' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="button"
+                    [attr.aria-label]="'practice.openNamed' | translate: { title: quiz.title }"
+                    [attr.aria-describedby]="
+                      (quiz.questionCount ? '' : 'unplayable-' + quiz.id + ' ') + 'about-' + quiz.id
+                    "
+                    [attr.aria-disabled]="
+                      !quiz.questionCount || starting() !== null || pending() !== null
+                    "
+                    (click)="practise(quiz)"
+                  >
+                    {{ 'practice.open' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="button"
+                    [attr.aria-label]="'quizzes.shareNamed' | translate: { title: quiz.title }"
+                    [attr.aria-describedby]="
+                      (quiz.questionCount ? '' : 'unplayable-' + quiz.id + ' ') + 'about-' + quiz.id
+                    "
+                    [attr.aria-disabled]="
+                      !quiz.questionCount || starting() !== null || pending() !== null
+                    "
+                    (click)="share(quiz)"
+                  >
+                    {{ 'quizzes.share' | translate }}
                   </button>
                   <!-- One box, so that the two never end up on different lines. -->
                   <div class="quiz-actions">
@@ -295,6 +328,11 @@
                 <div class="grow stack tight">
                   <h3>{{ quiz.title }}</h3>
                   <app-ready-islands #choice [quiz]="quiz" />
+                  <app-practice-best
+                    [best]="best.hasValue() ? best.value() : []"
+                    [readyId]="quiz.id"
+                    [smallIslands]="choice.smallIslands()"
+                  />
                 </div>
                 <button
                   type="button"
@@ -304,6 +342,14 @@
                   (click)="playReady(quiz, choice.smallIslands())"
                 >
                   <app-icon name="play" />{{ 'quizzes.start' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="button practise-ready"
+                  [attr.aria-label]="'practice.openNamed' | translate: { title: quiz.title }"
+                  (click)="practiseReady(quiz, choice.smallIslands())"
+                >
+                  {{ 'practice.open' | translate }}
                 </button>
                 <button
                   type="button"

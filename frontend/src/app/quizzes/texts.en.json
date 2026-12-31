@@ -619,6 +619,9 @@
       "smallIslands": "With small island countries",
       "smallIslandsNamed": "“{{title}}” with small island countries",
       "copied": "“{{title}}” is now among your quizzes."
-    }
+    },
+    "share": "Share",
+    "shareNamed": "Share {{title}} by link",
+    "links": "Shared links"
   }
 }

@@ -11,6 +11,12 @@ What someone who runs the app should know, and what to do at an upgrade. The upg
 - Pairs give points for each right pair, without a bonus for speed. The most that an old question of pairs gives is divided by its number of pairs.
 - The answers "True" and "False" of older questions become the Swedish texts "Sant" and "Falskt", for every player.
 
+New:
+
+- Sound and video in any question, whole or in parts, also as clues for fewer points.
+- Links to YouTube, if you run [MeTube](https://github.com/alexta69/metube) beside the app: set `METUBE_ADDRESS` and turn it on as administrator.
+- Practise a quiz alone, and share one by a link that others play when they like, with a leaderboard of its own. Anyone with the link can play.
+
 ## 1.5.1
 
 Safer defaults:

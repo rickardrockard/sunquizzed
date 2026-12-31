@@ -9,7 +9,10 @@
     "answers": "Judge answers",
     "files": "Your files",
     "studio": "Question studio",
-    "trial": "Trial"
+    "trial": "Trial",
+    "practice": "Practise",
+    "shared": "Shared quiz",
+    "shares": "Shared links"
   },
   "language": {
     "title": "Language",

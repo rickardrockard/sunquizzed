@@ -36,6 +36,23 @@ export const routes: Routes = [
     loadComponent: () => import('./quizzes/trial-page').then((m) => m.TrialPage),
     data: { title: 'titles.trial' },
   },
+  // A shared quiz, played alone.
+  {
+    path: 'q/:shareId',
+    loadComponent: () => import('./share/share-page').then((m) => m.SharePage),
+    data: { title: 'titles.shared' },
+  },
+  // Practising alone, an own quiz or one that comes with the app.
+  {
+    path: 'quizzes/:quizId/practice',
+    loadComponent: () => import('./practice/practice-page').then((m) => m.PracticePage),
+    data: { title: 'titles.practice' },
+  },
+  {
+    path: 'practice/:readyId',
+    loadComponent: () => import('./practice/practice-page').then((m) => m.PracticePage),
+    data: { title: 'titles.practice' },
+  },
   {
     path: 'quizzes/:quizId/studio/:questionId',
     loadComponent: () => import('./quizzes/studio/studio-page').then((m) => m.StudioPage),
@@ -43,6 +60,16 @@ export const routes: Routes = [
     canDeactivate: [(page: StudioPage) => page.canLeave()],
   },
   // The pages of one user, fetched like the others: not in the first load.
+  {
+    path: 'shares',
+    loadComponent: () => import('./shares/shares-page').then((m) => m.SharesPage),
+    data: { title: 'titles.shares' },
+  },
+  {
+    path: 'quizzes/:quizId/share',
+    loadComponent: () => import('./shares/shares-page').then((m) => m.SharesPage),
+    data: { title: 'titles.shares' },
+  },
   {
     path: 'files',
     loadComponent: () => import('./quizzes/files-page').then((m) => m.FilesPage),

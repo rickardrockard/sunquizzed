@@ -1,0 +1,33 @@
+{
+  "shares": {
+    "back": "Quizzes",
+    "title": "Shared links",
+    "titleOne": "Share by link",
+    "hint": "Whoever has the link plays the quiz on their own, when it suits them, and lands on its leaderboard.",
+    "create": "Make a link",
+    "made": "Made {{time}}",
+    "open": "Open to new players",
+    "closed": "Closed to new players",
+    "counts": "Started: {{runs}}. Finished: {{finished}}.",
+    "changed": "The quiz has changed since. The link still plays it as it was: make a new link to share the changes.",
+    "copy": "Copy link",
+    "copied": "The link was copied.",
+    "notCopied": "The link could not be copied. Select it and copy it yourself.",
+    "qr": "QR code",
+    "qrLabel": "QR code that leads to the quiz",
+    "close": "Close",
+    "reopen": "Open",
+    "remove": "Remove",
+    "removeTitle": "Remove the link?",
+    "removeText": "The link stops working and its leaderboard is removed. The quiz stays.",
+    "removeYes": "Remove the link",
+    "takeOff": "Take {{name}} off the leaderboard",
+    "takeOffTitle": "Take {{name}} off the leaderboard?",
+    "takeOffText": "The result is removed for good.",
+    "takeOffYes": "Take off",
+    "keep": "Cancel",
+    "openQuestion": "Open question {{number}}",
+    "empty": "No links yet.",
+    "emptyHint": "A link is made from a quiz, with its button Share."
+  }
+}

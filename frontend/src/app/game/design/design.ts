@@ -100,6 +100,18 @@ export interface TypedRight {
 }
 
 /**
+ * What is filled in from the start and cannot be changed, by ask id: all of the ask, or the ids of
+ * some of its blocks or marks. The answer holds what is filled in.
+ */
+export type FixedParts = Record<string, true | string[]>;
+
+/** The ids among `all` of one ask's parts that are fixed. */
+export const fixedOf = (fixed: FixedParts, ask: Ask, all: string[] = ask.blocks): string[] => {
+  const of = fixed[ask.id];
+  return of === true ? all : (of ?? []);
+};
+
+/**
  * By ask id: with `click` the ids of the blocks, with `pin` the pin, with `type` a text, a number
  * or an id, with `name` the chosen id by the mark's, with `place` where each block is.
  */

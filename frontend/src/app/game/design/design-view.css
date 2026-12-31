@@ -160,6 +160,14 @@ app-map {
   background: var(--color-paper);
   --suggestions: calc(4 * var(--size-target) + 3 * var(--space-1));
 }
+.d-done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  margin: 0;
+  font-weight: 700;
+}
 /* A low window, as above a keyboard: the map takes what is left. */
 .d-sheet app-map {
   flex: 1 1 0;

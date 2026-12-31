@@ -68,7 +68,8 @@ class OpenApiTest extends PostgresTest {
 				"quiz_not_playable", "nickname_taken", "game_full", "game_finished", "too_many_attempts", "no_players",
 				"game_moved_on", "question_closed", "already_answered", "answers_waiting", "media_in_use", "file_too_large", "unsupported_file", "storage_full", "not_playing", "too_many_games",
 				"too_many_question_types", "own_storage_full", "too_many_connections", "too_many_quizzes", "too_many_links", "too_many_uploads", "internal_error", "database_unavailable",
-				"question_too_large", "quiz_too_large", "server_full", "too_many_joins");
+				"question_too_large", "quiz_too_large", "server_full", "too_many_joins",
+				"too_many_shares", "quiz_not_shareable", "share_not_found", "share_closed", "share_full");
 		assertThat(error.at("/errors/items/$ref").asString()).isEqualTo("#/components/schemas/FieldError");
 		assertThat(document.at("/components/schemas/FieldError/properties").propertyNames())
 				.containsExactlyInAnyOrder("pointer", "code", "params");

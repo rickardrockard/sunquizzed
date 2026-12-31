@@ -30,7 +30,9 @@
     "missed": "Missed:",
     "knew": "{{count}} of {{total}} knew that it is {{name}}",
     "hardest": "Hardest (right of {{total}}):",
-    "field": "Field {{number}}"
+    "field": "Field {{number}}",
+    "already": "Already right",
+    "fixed": "{{count}} already right"
   },
   "clue": {
     "status": "Clue {{step}} of {{count}}, {{points}} points",

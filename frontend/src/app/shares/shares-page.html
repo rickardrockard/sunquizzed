@@ -1,0 +1,195 @@
+<app-account-guard (back)="reload()" (unsure)="reload()">
+  <app-shell>
+    <a shellTop class="button quiet" routerLink="/quizzes">
+      <app-icon name="back" />{{ 'shares.back' | translate }}
+    </a>
+
+    <ng-container shellStatus>
+      <!-- Nothing about a press: the bar coming and going would move what is at the bottom. -->
+      @if (list.isLoading()) {
+        <span>{{ 'share.loading' | translate }}</span>
+      }
+    </ng-container>
+
+    <h1 tabindex="-1">{{ (quizId() ? 'shares.titleOne' : 'shares.title') | translate }}</h1>
+
+    @if (needsLogin()) {
+      <app-login-prompt />
+    } @else {
+      @if (quizId()) {
+        @if (quizTitle()) {
+          <p class="strong verbatim address">{{ quizTitle() }}</p>
+        }
+        <p>{{ 'shares.hint' | translate }}</p>
+        <button
+          type="button"
+          class="button primary wide big"
+          [attr.aria-disabled]="busy() !== null || list.isLoading()"
+          (click)="create()"
+        >
+          <app-icon name="plus" />{{ 'shares.create' | translate }}
+        </button>
+        @if (problem()?.at === 'new') {
+          <div class="banner error" role="alert">
+            <app-icon name="alert" />
+            <div class="stack tight">
+              <p>{{ problem()!.problem.key | translate }}</p>
+              @if (faulty(); as faulty) {
+                <a
+                  class="button"
+                  [routerLink]="['/quizzes', quizId(), 'studio', faulty.question.id]"
+                >
+                  {{ 'shares.openQuestion' | translate: { number: faulty.number } }}
+                </a>
+              }
+              @if (problem()!.problem.code === 'login_required') {
+                <a class="button" appLogin [newTab]="true">
+                  {{ 'account.logInNewTab' | translate }}
+                </a>
+              }
+            </div>
+          </div>
+        }
+      }
+
+      @if (list.error(); as error) {
+        <app-load-error role="alert" [error]="error" (retry)="reload()" />
+      } @else if (list.hasValue()) {
+        <ul class="stack">
+          @for (share of shares(); track share.id) {
+            <li class="card stack" [attr.data-share]="share.id">
+              <div class="stack tight">
+                <h2 class="verbatim">{{ share.title }}</h2>
+                <p class="soft small">
+                  {{ 'shares.made' | translate: { time: (share.createdAt | when) } }}
+                </p>
+                <p class="strong" role="status">
+                  <app-icon [name]="share.open ? 'check' : 'cross'" />
+                  {{ (share.open ? 'shares.open' : 'shares.closed') | translate }}
+                </p>
+                <p class="small">
+                  {{ 'shares.counts' | translate: { runs: share.runs, finished: share.finished } }}
+                </p>
+              </div>
+              @if (share.changed) {
+                <p class="banner">
+                  <app-icon name="alert" /><span>{{ 'shares.changed' | translate }}</span>
+                </p>
+              }
+              <p class="link address">{{ link(share.id) }}</p>
+              <div class="actions">
+                @if (canCopy) {
+                  <button type="button" class="button" (click)="copy(share.id)">
+                    {{ 'shares.copy' | translate }}
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="button"
+                  [attr.aria-expanded]="qr() === share.id"
+                  (click)="qr.set(qr() === share.id ? null : share.id)"
+                >
+                  {{ 'shares.qr' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  [attr.aria-disabled]="busy() !== null"
+                  (click)="toggle(share)"
+                >
+                  {{ (share.open ? 'shares.close' : 'shares.reopen') | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  [attr.aria-disabled]="busy() !== null"
+                  (click)="asked.set({ share })"
+                >
+                  <app-icon name="trash" />{{ 'shares.remove' | translate }}
+                </button>
+              </div>
+              <p class="small" role="status">
+                @if (copied()?.id === share.id) {
+                  {{ copied()!.key | translate }}
+                }
+              </p>
+              @if (problem()?.at === share.id) {
+                <p class="banner error" role="alert">
+                  <app-icon name="alert" /><span>{{ problem()!.problem.key | translate }}</span>
+                </p>
+              }
+              @if (qr() === share.id) {
+                <app-qr-code [text]="link(share.id)" label="shares.qrLabel" />
+              }
+              <button
+                type="button"
+                class="button quiet"
+                [attr.aria-expanded]="shownBoard() === share.id"
+                (click)="shownBoard.set(shownBoard() === share.id ? null : share.id)"
+              >
+                {{ 'game.board' | translate }}
+              </button>
+              @if (shownBoard() === share.id) {
+                @if (board.hasValue()) {
+                  <ol class="stack tight">
+                    @for (row of board.value().leaderboard; track row.number) {
+                      <li>
+                        <span class="number">{{ row.rank }}</span>
+                        <span class="name verbatim">{{ row.nickname ?? '#' + row.number }}</span>
+                        <span class="number">{{ row.points | points }}</span>
+                        <button
+                          type="button"
+                          class="button quiet square"
+                          [attr.aria-label]="
+                            'shares.takeOff' | translate: { name: row.nickname ?? '#' + row.number }
+                          "
+                          [attr.aria-disabled]="busy() !== null"
+                          (click)="asked.set({ share, run: row })"
+                        >
+                          <app-icon name="trash" />
+                        </button>
+                      </li>
+                    } @empty {
+                      <li class="soft">{{ 'share.nobody' | translate }}</li>
+                    }
+                  </ol>
+                } @else if (board.error(); as error) {
+                  <app-load-error role="alert" [error]="error" (retry)="board.reload()" />
+                } @else {
+                  <p class="soft">{{ 'share.loading' | translate }}</p>
+                }
+              }
+            </li>
+          } @empty {
+            <li class="card stack center">
+              <div class="verdict soft"><app-icon name="list" /></div>
+              <p class="strong">{{ 'shares.empty' | translate }}</p>
+              @if (!quizId()) {
+                <p class="soft">{{ 'shares.emptyHint' | translate }}</p>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  </app-shell>
+</app-account-guard>
+
+@if (asked(); as removal) {
+  <app-dialog #dialog labelledBy="remove-share" (closed)="asked.set(null)">
+    <h2 id="remove-share">
+      @if (removal.run; as run) {
+        {{ 'shares.takeOffTitle' | translate: { name: run.nickname ?? '#' + run.number } }}
+      } @else {
+        {{ 'shares.removeTitle' | translate }}
+      }
+    </h2>
+    <p>{{ (removal.run ? 'shares.takeOffText' : 'shares.removeText') | translate }}</p>
+    <app-confirm
+      [yes]="removal.run ? 'shares.takeOffYes' : 'shares.removeYes'"
+      no="shares.keep"
+      (cancelled)="dialog.close()"
+      (confirmed)="dialog.close(); remove(removal)"
+    />
+  </app-dialog>
+}

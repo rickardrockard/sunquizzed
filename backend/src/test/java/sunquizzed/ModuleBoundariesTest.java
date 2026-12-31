@@ -43,6 +43,7 @@ class ModuleBoundariesTest {
 			"sunquizzed.account.Invites",
 			"sunquizzed.account.Registration",
 			"sunquizzed.account.Users",
+			"sunquizzed.game.Nicknames",
 			"sunquizzed.link.Metube",
 			"sunquizzed.map.MapFiles",
 			"sunquizzed.media.MediaHolders",
@@ -53,6 +54,7 @@ class ModuleBoundariesTest {
 			"sunquizzed.media.OwnedFiles",
 			"sunquizzed.questiontype.Answer",
 			"sunquizzed.questiontype.Asks",
+			"sunquizzed.questiontype.Judging",
 			"sunquizzed.questiontype.QuestionTypes",
 			"sunquizzed.questiontype.Timing",
 			"sunquizzed.questiontype.Tally",
@@ -60,6 +62,7 @@ class ModuleBoundariesTest {
 			"sunquizzed.quiz.OwnedQuizzes",
 			"sunquizzed.quiz.QuizCopies",
 			"sunquizzed.quiz.QuizCopy",
+			"sunquizzed.quiz.Which",
 			"sunquizzed.result.FinishedGame",
 			"sunquizzed.result.GameResults");
 
@@ -78,6 +81,10 @@ class ModuleBoundariesTest {
 			Map.entry("quiz", "quiz"),
 			Map.entry("question", "quiz"),
 			Map.entry("played_quiz", "result"),
+			Map.entry("practice_best", "practice"),
+			Map.entry("share", "share"),
+			Map.entry("share_file", "share"),
+			Map.entry("share_run", "share"),
 			Map.entry("game", "result"),
 			Map.entry("saved_game", "game"),
 			Map.entry("game_result", "result"));

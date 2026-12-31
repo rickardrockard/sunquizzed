@@ -112,10 +112,16 @@ export class QuizApi {
   }
 
   /** Call from an injection context; fetches again when the id changes. */
-  quiz(id: () => string) {
-    return httpResource<Quiz>(() => ({ url: quizUrl(id()), timeout: REQUEST_TIMEOUT }), {
-      parse: parseQuiz,
-    });
+  quiz(id: () => string | undefined) {
+    return httpResource<Quiz>(
+      () => {
+        const quizId = id();
+        return quizId === undefined
+          ? undefined
+          : { url: quizUrl(quizId), timeout: REQUEST_TIMEOUT };
+      },
+      { parse: parseQuiz },
+    );
   }
 
   /** One quiz, once. */

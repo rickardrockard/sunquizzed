@@ -1,0 +1,251 @@
+<app-account-guard>
+  <main class="phone player with-bar">
+    <div #scroll class="scroll">
+      <div class="stack tight">
+        <div class="row spread">
+          <a class="button quiet leave" routerLink="/quizzes">
+            <app-icon name="back" />{{ 'practice.leave' | translate }}
+          </a>
+          <app-language-choice />
+        </div>
+        @if (quiz(); as quiz) {
+          <p class="strong verbatim center">{{ quiz.title }}</p>
+        }
+      </div>
+      <h1 tabindex="-1" [class.visually-hidden]="!ended()">
+        @if (ended()) {
+          {{ (anyWrong() ? 'practice.done' : 'practice.allRight') | translate }}
+        } @else if (progress() && number() !== null) {
+          {{
+            'practice.question'
+              | translate: { number: progress()!.at + 1, count: progress()!.round.length }
+          }}
+        } @else {
+          {{ 'practice.open' | translate }}
+        }
+      </h1>
+      @if (changed()) {
+        <p class="banner" role="status">
+          <app-icon name="alert" /><span>{{ 'practice.changed' | translate }}</span>
+        </p>
+      }
+      @if (guest()) {
+        <app-login-prompt heading="practice.loginTitle" explanation="practice.loginText" />
+      } @else if (unknownUser(); as error) {
+        <app-load-error role="alert" [error]="error" (retry)="accounts.refresh()" />
+      } @else if (loadError(); as error) {
+        <app-load-error role="alert" [error]="error" [quizById]="true" (retry)="load()" />
+      } @else if (!progress()) {
+        <p class="soft center" role="status">{{ 'practice.loading' | translate }}</p>
+      } @else if (ended()) {
+        <div class="stack center">
+          <p class="number total">{{ 'practice.right' | translate: tally() }}</p>
+          @if (progress()!.all && progress()!.kept; as kept) {
+            <p class="strong">
+              {{
+                'practice.score'
+                  | translate
+                    : {
+                        points: (kept.latest.points | points),
+                        max: (kept.latest.maxPoints | points),
+                      }
+              }}
+            </p>
+            @if (kept.better) {
+              <p class="strong record">
+                <app-icon name="check" />{{ 'practice.record' | translate }}
+              </p>
+            }
+          }
+          @if (progress()!.kept; as kept) {
+            <p class="soft">
+              {{
+                'practice.best'
+                  | translate
+                    : {
+                        right: kept.best.right,
+                        parts: kept.best.parts,
+                        points: (kept.best.points | points),
+                      }
+              }}
+            </p>
+          }
+        </div>
+      } @else {
+        <div class="stack tight">
+          @if (!progress()!.all) {
+            <p class="small soft">{{ 'practice.onlyWrong' | translate }}</p>
+          }
+          <app-steps
+            [current]="progress()!.at + 1"
+            [count]="progress()!.round.length"
+            [over]="!!check()"
+          />
+          <p class="small soft" aria-hidden="true">
+            {{
+              'practice.question'
+                | translate: { number: progress()!.at + 1, count: progress()!.round.length }
+            }}
+          </p>
+          @if (question()?.stepCount) {
+            <app-clue-status
+              [step]="entry()!.step"
+              [count]="question()!.stepCount!"
+              [points]="maxPoints()"
+            />
+          }
+        </div>
+        <!-- One of its own for each question: nothing scrolled or typed carries over. -->
+        @for (key of [progress()!.all + ':' + number()]; track key) {
+          @if (question(); as question) {
+            <app-design-slot
+              [design]="check()?.design ?? question.design"
+              [answer]="filled()"
+              [fixed]="fixed()"
+              [solution]="check()?.solution"
+              [result]="check()?.result"
+              [pending]="!!check() && !check()!.result"
+              [maxPoints]="maxPoints()"
+              [locked]="busy() === 'check' || !!entry()!.sent"
+              [sent]="!!entry()!.sent"
+              playback="players"
+              [step]="entry()!.step"
+              (choose)="pick($event)"
+              (button)="designButton.set($event)"
+              (entered)="send()"
+            />
+          }
+        }
+        <!-- Under the question, where it takes no room from what answers it. -->
+        @if (question() && !entry()!.sent) {
+          <button
+            type="button"
+            class="button quiet show"
+            [attr.aria-disabled]="!!busy()"
+            (click)="show()"
+          >
+            {{ 'practice.show' | translate }}
+          </button>
+        }
+      }
+    </div>
+    <div class="bar">
+      <div role="status">
+        @if (judged(); as judged) {
+          <p
+            class="banner verdict-line"
+            [class.good]="judged.verdict === 'right'"
+            [class.error]="judged.verdict === 'wrong'"
+          >
+            <app-icon [name]="judged.verdict === 'wrong' ? 'cross' : 'check'" />
+            <span>
+              <strong>
+                @if (judged.several; as parts) {
+                  {{ 'parts.tally' | translate: parts }}
+                } @else {
+                  {{
+                    (judged.verdict === 'right'
+                      ? 'result.correctOne'
+                      : judged.verdict === 'partly'
+                        ? 'parts.close'
+                        : 'result.wrong'
+                    ) | translate
+                  }}
+                }
+              </strong>
+              @if (judged.points !== null) {
+                &ngsp;{{
+                  (judged.points === 0
+                    ? 'practice.noPoints'
+                    : judged.points === 1
+                      ? 'practice.point'
+                      : 'practice.points'
+                  ) | translate: { points: (judged.points | points) }
+                }}
+              }
+            </span>
+          </p>
+        } @else if (busy() === 'check') {
+          <p class="center soft">{{ 'practice.checking' | translate }}</p>
+        } @else if (busy() === 'keep') {
+          <p class="center soft">{{ 'practice.saving' | translate }}</p>
+        }
+      </div>
+      @if (problem(); as problem) {
+        <div class="banner error" role="alert">
+          <app-icon name="alert" />
+          <div class="stack tight">
+            @if (ended()) {
+              <p>{{ 'practice.notSaved' | translate }}</p>
+            }
+            <p>{{ problem.key | translate }}</p>
+            <button type="button" class="button" (click)="ended() ? keep() : enter()">
+              {{ 'errors.retry' | translate }}
+            </button>
+          </div>
+        </div>
+      }
+      @if (ended()) {
+        @if (anyWrong()) {
+          <button
+            type="button"
+            class="button primary wide big"
+            [attr.aria-disabled]="busy() === 'keep'"
+            (click)="again(true)"
+          >
+            {{ 'practice.wrongAgain' | translate }}
+          </button>
+        }
+        <button
+          type="button"
+          class="button wide"
+          [class.primary]="!anyWrong()"
+          [attr.aria-disabled]="busy() === 'keep'"
+          (click)="again(false)"
+        >
+          {{ 'practice.allAgain' | translate }}
+        </button>
+      } @else if (unruled(); as unruled) {
+        <div class="stack tight ruling" role="group" aria-labelledby="ruling-question">
+          <p id="ruling-question" class="strong verbatim">
+            {{ 'practice.wrote' | translate: { text: unruled.text } }}
+          </p>
+          <p class="verbatim">{{ 'practice.accepted' | translate: { text: unruled.right } }}</p>
+          <div class="pair">
+            <button type="button" class="button big" (click)="rule(unruled.ask, true)">
+              <app-icon name="check" />{{ 'practice.yes' | translate }}
+            </button>
+            <button type="button" class="button big" (click)="rule(unruled.ask, false)">
+              <app-icon name="cross" />{{ 'practice.no' | translate }}
+            </button>
+          </div>
+        </div>
+      } @else if (check()) {
+        <button type="button" class="button primary wide big go" (click)="next()">
+          {{ (last() ? 'practice.result' : 'practice.next') | translate }}
+        </button>
+      } @else if (question() && !entry()!.sent) {
+        @if (question()!.stepCount; as count) {
+          <button
+            type="button"
+            class="button wide"
+            [attr.aria-disabled]="entry()!.step >= count || !!busy()"
+            (click)="nextClue()"
+          >
+            {{ 'practice.clue' | translate }}
+          </button>
+        }
+        @if (submit(); as button) {
+          <button
+            type="button"
+            class="button primary wide big"
+            [attr.aria-disabled]="!button.ready || !!busy()"
+            (click)="send()"
+          >
+            {{ button.key | translate: button.params }}
+          </button>
+        }
+      }
+    </div>
+  </main>
+</app-account-guard>

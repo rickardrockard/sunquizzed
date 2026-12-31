@@ -1,0 +1,527 @@
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Subscription } from 'rxjs';
+import { AccountGuard } from '../account/account-guard';
+import { Accounts } from '../account/accounts';
+import { LoginPrompt } from '../account/login-prompt';
+import { LoadError } from '../api/load-error';
+import { Problem, toProblem } from '../api/problem';
+import { ClueStatus } from '../game/clue-status';
+import type { DesignButton } from '../game/design/button';
+import type { DesignAnswer, TypedRight } from '../game/design/design';
+import { DesignSlot } from '../game/design/design-slot';
+import { partsOf } from '../game/design/parts';
+import { useDesignTexts } from '../game/design/texts';
+import { Points } from '../game/format';
+import { GLANCE } from '../game/settle';
+import { Steps } from '../game/steps';
+import { useMapTexts } from '../map/texts';
+import { Icon } from '../ui/icon';
+import { LanguageChoice } from '../ui/language-choice';
+import { Check, PracticeApi, PracticeQuestion, PracticeQuiz, Which } from './practice-api';
+import {
+  Entry,
+  Progress,
+  begin,
+  beginWrong,
+  givenOf,
+  read,
+  renamed,
+  storageKey,
+  tallyOf,
+  wrongIn,
+  write,
+} from './progress';
+import { usePracticeTexts } from './texts';
+
+/**
+ * `/quizzes/:quizId/practice` and `/practice/:readyId`: one user plays a quiz alone, without a
+ * clock, see docs/contracts/alone.md. The server judges each answer and keeps nothing until the
+ * best result at the end; where one is, is kept in this browser.
+ */
+@Component({
+  selector: 'app-practice-page',
+  imports: [
+    AccountGuard,
+    ClueStatus,
+    DesignSlot,
+    Icon,
+    LanguageChoice,
+    LoadError,
+    LoginPrompt,
+    Points,
+    RouterLink,
+    Steps,
+    TranslatePipe,
+  ],
+  templateUrl: './practice-page.html',
+  styleUrl: './practice-page.css',
+  host: {
+    '(window:online)': 'recover()',
+    '(document:keydown)': 'keyDown($event)',
+  },
+})
+export class PracticePage {
+  /** From the address: an own quiz, or a ready-made one, with `smallIslands=false` to leave them. */
+  readonly quizId = input<string>();
+  readonly readyId = input<string>();
+  readonly smallIslands = input<string>();
+
+  private readonly api = inject(PracticeApi);
+  protected readonly accounts = inject(Accounts);
+  private readonly injector = inject(Injector);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly language = inject(TranslateService).currentLang;
+  private readonly scroll = viewChild<ElementRef<HTMLElement>>('scroll');
+
+  protected readonly guest = computed(() => {
+    const { kind } = this.accounts.state();
+    return this.user() === null && (kind === 'guest' || kind === 'lapsed');
+  });
+  protected readonly unknownUser = computed(() => {
+    const state = this.accounts.state();
+    return this.user() === null && state.kind === 'failed' ? state.error : null;
+  });
+  /** Whose practice this page shows: the first user that it was opened by. */
+  private readonly user = signal<string | null>(null);
+
+  protected readonly quiz = signal<PracticeQuiz | null>(null);
+  protected readonly loadError = signal<unknown>(null);
+  protected readonly progress = signal<Progress | null>(null);
+  /** The quiz is not the one that was practised, which begins again. */
+  protected readonly changed = signal(false);
+  /** What is being waited for. */
+  protected readonly busy = signal<'check' | 'clue' | 'keep' | null>(null);
+  protected readonly problem = signal<Problem | null>(null);
+  /** The current question at a later clue. */
+  private readonly clued = signal<{
+    number: number;
+    step: number;
+    question: PracticeQuestion;
+  } | null>(null);
+  /** How the current question went. */
+  private readonly answered = signal<{ number: number; check: Check } | null>(null);
+  protected readonly designButton = signal<DesignButton | null>(null);
+
+  private request: Subscription | null = null;
+  private key = '';
+  /**
+   * When what is on the screen took the place of something else: a press just after was not meant
+   * for it. A page that was just loaded replaces nothing.
+   */
+  private shownAt = -Infinity;
+
+  protected readonly number = computed(() => {
+    const progress = this.progress();
+    return progress ? (progress.round[progress.at] ?? null) : null;
+  });
+  protected readonly ended = computed(() => !!this.progress() && this.number() === null);
+  protected readonly entry = computed(() => {
+    const number = this.number();
+    return number === null ? null : this.progress()!.entries[number - 1];
+  });
+  protected readonly check = computed(() => {
+    const answered = this.answered();
+    return answered && answered.number === this.number() ? answered.check : null;
+  });
+  /** Missing while a later clue is being fetched again. */
+  protected readonly question = computed(() => {
+    const number = this.number();
+    const entry = this.entry();
+    if (number === null || !entry) {
+      return null;
+    }
+    const first = this.quiz()!.questions[number - 1];
+    if (entry.step === 1 || entry.sent) {
+      return first;
+    }
+    const clued = this.clued();
+    return clued && clued.number === number && clued.step === entry.step ? clued.question : null;
+  });
+  /** What is filled in, and fixed, by the names of the marks in the design that is shown. */
+  protected readonly filled = computed(() => this.shown(this.entry()?.answer ?? null));
+  protected readonly fixed = computed(() => this.shown(this.entry()?.fixed ?? {}));
+
+  private shown<T extends object | null>(values: T): T {
+    const closed = this.check()?.design;
+    const open = this.question()?.design;
+    return values && closed && open ? renamed(values, open, closed) : values;
+  }
+  /** The points of a right answer at the clue that is shown. */
+  protected readonly maxPoints = computed(() => {
+    const result = this.check()?.result;
+    return result?.maxPoints ?? this.question()?.maxPoints ?? 0;
+  });
+  private readonly many = computed(() => {
+    const asks = this.question()?.design.asks;
+    return asks?.length === 1 && asks[0].pick === 'many';
+  });
+  /** The button that sends; none when a press on an answer does. */
+  protected readonly submit = computed<{
+    key: string;
+    ready: boolean;
+    params: Record<string, number>;
+  } | null>(() => {
+    const button = this.designButton();
+    if (button) {
+      return button;
+    }
+    if (!this.many()) {
+      return null;
+    }
+    const id = this.question()!.design.asks[0].id;
+    const count = (this.entry()?.answer?.[id] as string[] | undefined)?.length ?? 0;
+    const key = count === 0 ? 'answer.send' : count === 1 ? 'answer.sendOne' : 'answer.sendMany';
+    return { key, ready: count > 0, params: { count } };
+  });
+  /** A typed text that is not listed, which whoever practises rules on. */
+  protected readonly unruled = computed(() => {
+    const check = this.check();
+    const entry = this.entry();
+    const ask = check?.unruled?.find((id) => entry?.rulings?.[id] === undefined);
+    if (!ask) {
+      return null;
+    }
+    return {
+      ask,
+      text: String(entry!.answer?.[ask] ?? ''),
+      right: (check!.solution[ask] as TypedRight | undefined)?.texts?.join(', ') ?? '',
+    };
+  });
+  protected readonly judged = computed(() => {
+    const result = this.check()?.result;
+    if (!result) {
+      return null;
+    }
+    const several = partsOf(this.check()!.design, null).count > 1;
+    const { share, right, wrong, missed, points } = result;
+    return {
+      verdict: share >= 1 ? 'right' : share > 0 ? 'partly' : 'wrong',
+      several: several ? { right, wrong, missed } : null,
+      points: this.progress()!.all ? points : null,
+    };
+  });
+  /** Over all questions, as each was last answered. */
+  protected readonly tally = computed(() => {
+    const quiz = this.quiz();
+    const progress = this.progress();
+    if (!quiz || !progress) {
+      return { right: 0, parts: 0 };
+    }
+    return quiz.questions.reduce(
+      (sum, { design }, index) => {
+        const { right, parts } = tallyOf(design, progress.entries[index]);
+        return { right: sum.right + right, parts: sum.parts + parts };
+      },
+      { right: 0, parts: 0 },
+    );
+  });
+  protected readonly anyWrong = computed(
+    () => this.ended() && wrongIn(this.quiz()!, this.progress()!).length > 0,
+  );
+  protected readonly last = computed(() => {
+    const progress = this.progress();
+    return !!progress && progress.at === progress.round.length - 1;
+  });
+
+  constructor() {
+    usePracticeTexts();
+    useDesignTexts();
+    useMapTexts();
+    this.accounts.refresh();
+    effect(() => {
+      const state = this.accounts.state();
+      if (state.kind === 'user') {
+        untracked(() => this.user.update((user) => user ?? state.username));
+      }
+    });
+    // The texts of a ready-made quiz are in the language of the app.
+    const language = computed(() => (this.readyId() ? this.language() : null));
+    effect(() => {
+      language();
+      this.quizId();
+      this.readyId();
+      this.smallIslands();
+      if (this.user() !== null) {
+        untracked(() => this.load());
+      }
+    });
+    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
+  }
+
+  private which(): Which {
+    const readyId = this.readyId();
+    return readyId
+      ? {
+          readyId,
+          language: this.language() === 'sv' ? 'sv' : 'en',
+          smallIslands: this.smallIslands() !== 'false',
+        }
+      : { quizId: this.quizId()! };
+  }
+
+  protected load(): void {
+    this.request?.unsubscribe();
+    this.busy.set(null);
+    this.loadError.set(null);
+    this.problem.set(null);
+    const which = this.which();
+    this.key = storageKey(this.user()!, which);
+    this.request = this.api.quiz(which).subscribe({
+      next: (quiz) => {
+        const saved = read(this.key);
+        const same = saved?.version === quiz.version;
+        if (saved && !same) {
+          this.changed.set(true);
+        }
+        this.quiz.set(quiz);
+        this.set(same ? saved : begin(quiz));
+        this.enter();
+      },
+      error: (error: unknown) => this.loadError.set(error),
+    });
+  }
+
+  private set(progress: Progress): void {
+    this.progress.set(progress);
+    write(this.key, progress);
+  }
+
+  private change(change: Partial<Entry>): void {
+    const number = this.number()!;
+    const progress = this.progress()!;
+    this.set({
+      ...progress,
+      entries: progress.entries.map((entry, index) =>
+        index === number - 1 ? { ...entry, ...change } : entry,
+      ),
+    });
+  }
+
+  /** Fetches what the server is needed for where one is: also after a reload. */
+  protected enter(): void {
+    this.request?.unsubscribe();
+    this.busy.set(null);
+    this.problem.set(null);
+    const entry = this.entry();
+    if (!entry) {
+      if (this.progress()!.all) {
+        this.keep();
+      }
+    } else if (entry.sent) {
+      if (!this.check()) {
+        this.judge();
+      }
+    } else if (entry.step > 1 && !this.question()) {
+      this.fetchStep(entry.step);
+    }
+  }
+
+  private failed(error: unknown): void {
+    this.busy.set(null);
+    const problem = toProblem(error);
+    if (problem.code === 'quiz_changed') {
+      this.changed.set(true);
+      write(this.key, { ...this.progress()!, version: -1 });
+      this.quiz.set(null);
+      this.progress.set(null);
+      this.shownAt = performance.now();
+      this.load();
+      return;
+    }
+    if (problem.code === 'login_required') {
+      this.accounts.refresh();
+    }
+    this.problem.set(problem);
+  }
+
+  private fetchStep(step: number): void {
+    const number = this.number()!;
+    this.busy.set('clue');
+    this.problem.set(null);
+    this.request = this.api.question(this.which(), this.quiz()!.version, number, step).subscribe({
+      next: (question) => {
+        this.busy.set(null);
+        this.shownAt = performance.now();
+        this.clued.set({ number, step, question });
+        this.change({ step });
+      },
+      error: (error: unknown) => this.failed(error),
+    });
+  }
+
+  protected nextClue(): void {
+    const entry = this.entry()!;
+    if (!this.busy() && !entry.sent && entry.step < this.question()!.stepCount!) {
+      this.fetchStep(entry.step + 1);
+    }
+  }
+
+  protected pick(answer: DesignAnswer): void {
+    const send = !this.designButton() && !this.many();
+    // What is typed is kept at once; only a press that answers may have been meant for something else.
+    if (this.busy() || this.entry()?.sent || (send && this.tooSoon())) {
+      return;
+    }
+    this.change({ answer });
+    if (send) {
+      this.judge();
+    }
+  }
+
+  protected send(): void {
+    const button = this.submit();
+    if (!button?.ready || this.busy() || this.tooSoon() || this.designButton()?.press() === false) {
+      return;
+    }
+    this.judge();
+    this.leaveField();
+  }
+
+  /** What is filled in is judged, so that nothing right is lost by giving up. */
+  protected show(): void {
+    if (!this.busy() && !this.tooSoon()) {
+      this.judge();
+      this.leaveField();
+    }
+  }
+
+  protected rule(ask: string, right: boolean): void {
+    if (this.busy() || this.tooSoon()) {
+      return;
+    }
+    this.change({ rulings: { ...this.entry()!.rulings, [ask]: right } });
+    if (!this.unruled()) {
+      this.judge();
+    }
+  }
+
+  /** Asks how the answer went, which changes nothing on the server and can be asked again. */
+  private judge(): void {
+    this.request?.unsubscribe();
+    const number = this.number()!;
+    const given = givenOf(this.entry()!);
+    this.busy.set('check');
+    this.problem.set(null);
+    this.request = this.api.check(this.which(), this.quiz()!.version, number, given).subscribe({
+      next: (check) => {
+        this.busy.set(null);
+        this.shownAt = performance.now();
+        this.answered.set({ number, check });
+        // Kept by the names of the open question, as the answer is.
+        const open = this.quiz()!.questions[number - 1].design;
+        const result = check.result?.shares
+          ? { ...check.result, shares: renamed(check.result.shares, check.design, open) }
+          : check.result;
+        this.change({ sent: true, result });
+        this.focus(this.unruled() ? '.ruling button' : '.go');
+      },
+      error: (error: unknown) => this.failed(error),
+    });
+  }
+
+  protected next(): void {
+    if (this.tooSoon()) {
+      return;
+    }
+    const progress = this.progress()!;
+    this.answered.set(null);
+    this.clued.set(null);
+    this.designButton.set(null);
+    this.changed.set(false);
+    this.set({ ...progress, at: progress.at + 1 });
+    this.shownAt = performance.now();
+    this.enter();
+    this.top();
+  }
+
+  /** Has the server keep the best of a round with all questions. */
+  protected keep(): void {
+    const { entries, version } = this.progress()!;
+    this.request?.unsubscribe();
+    this.busy.set('keep');
+    this.problem.set(null);
+    this.request = this.api
+      .keep(
+        this.which(),
+        version,
+        entries.map((entry) => (entry.sent ? givenOf(entry) : null)),
+      )
+      .subscribe({
+        next: (kept) => {
+          this.busy.set(null);
+          this.set({ ...this.progress()!, kept });
+        },
+        error: (error: unknown) => this.failed(error),
+      });
+  }
+
+  protected again(onlyWrong: boolean): void {
+    if (this.busy() || this.tooSoon()) {
+      return;
+    }
+    const quiz = this.quiz()!;
+    const progress = this.progress()!;
+    this.answered.set(null);
+    this.clued.set(null);
+    this.designButton.set(null);
+    this.set(onlyWrong ? beginWrong(quiz, progress) : { ...begin(quiz), kept: progress.kept });
+    this.shownAt = performance.now();
+    this.enter();
+    this.top();
+  }
+
+  protected recover(): void {
+    if (this.loadError()) {
+      this.load();
+    } else if (this.problem()) {
+      // What was pressed is not sent by itself; what is only fetched is.
+      this.enter();
+    }
+  }
+
+  /** A held key presses once: it must not go on through the questions. */
+  protected keyDown(event: KeyboardEvent): void {
+    const target = event.target as Element;
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ') && target.closest('button')) {
+      event.preventDefault();
+    }
+  }
+
+  private tooSoon(): boolean {
+    return performance.now() - this.shownAt < GLANCE;
+  }
+
+  private top(): void {
+    const scroll = this.scroll()?.nativeElement;
+    if (scroll) {
+      scroll.scrollTop = 0;
+    }
+    this.focus('h1');
+  }
+
+  private leaveField(): void {
+    this.host.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+  }
+
+  private focus(selector: string): void {
+    afterNextRender(
+      () => this.host.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }),
+      { injector: this.injector },
+    );
+  }
+}

@@ -26,7 +26,11 @@ GET  /api/practice/best     200 {"best":[{"quizId":"01a2...","right":8,...},{"re
 
 **`results`** takes one entry for each question, in their order, `null` for one without an answer, and judges them all again. A text without a ruling is wrong. A result is `{"right":41,"parts":47,"points":41,"maxPoints":47,"at":"..."}`: `right` is parts with a share above 0. **Best** is most points, then most right. One is kept for each account and quiz, for a ready-made one with and without small islands apart, in either language. A result for a newer version replaces the best of an older one.
 
-**Errors:** `quiz_not_found`, `quiz_not_playable`, `validation_failed`, and `quiz_changed` if `version` is not the current one: the page then says so and begins again. The version of a ready-made quiz changes with its content, not its language.
+**Marks that are places** have stand-ins while the question is open ([studio](studio.md#name)). `answer` of `check` and `results` is keyed by them, or by the ids. What `check` gives back is as once closed, by the ids. The page ties the two together by a mark's place among the `marks`, which is the same in both designs: to show what was filled in, and to fill in again what was right.
+
+A body over 1 MiB is `validation_failed`, `too_long` at the whole body.
+
+**Errors:** `quiz_not_found`, `quiz_not_playable`, `quiz_too_large` (an own quiz over the [sizes](authoring.md)), `validation_failed`, and `quiz_changed` if `version` is not the current one: the page then says so and begins again. The version of a ready-made quiz changes with its content, not its language.
 
 Deleting the quiz or the account deletes the best results.
 
@@ -45,7 +49,7 @@ A host shares a quiz as it is now. Whoever has the link plays it alone, when it 
 
 ```
 POST   /api/shares              Q       201 a share; needs login, as the four below
-GET    /api/shares              200 {"shares":[...]}, own, newest first
+GET    /api/shares              200 {"publicUrl":"https://...","shares":[...]}, own, newest first; publicUrl only if set
 PATCH  /api/shares/{id}         {"open":false}   200 the share
 DELETE /api/shares/{id}         204, with its runs
 DELETE /api/shares/{id}/runs/{number}   204, off the scoreboard
@@ -70,4 +74,4 @@ POST   /api/shares/{id}/run/advance   {"state":"QUESTION_CLOSED","questionNumber
 - **Files** in a share are `media_in_use` until it is deleted.
 - **Deleting an account** deletes its shares. Its runs in those of others keep place and points, without name.
 
-**Limits:** 20 shares per account, `too_many_shares`. 1000 runs per share, `share_full`. From one address 30 starts an hour, `too_many_attempts`. Drafts at most every 5 s. Others: `share_not_found`, `share_closed`.
+**Limits:** 20 shares per account, `too_many_shares`. 1000 runs per share, `share_full`. From one address 30 starts an hour, `too_many_attempts`. Drafts at most every 5 s, three at once as when the page is left. Others: `share_not_found`, `share_closed`.
