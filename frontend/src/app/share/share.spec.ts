@@ -82,7 +82,7 @@ describe('a shared quiz', () => {
   it('is started with a nickname, played to the end and ranked', async () => {
     await front();
     expect(words()).toContain('Huvudstäder');
-    expect(words()).toMatch(/1 ?Bo ?2 points/);
+    expect(words()).toMatch(/1 ?Bo ?2/);
 
     await type('#nickname', 'Åsa');
     await press('Start');

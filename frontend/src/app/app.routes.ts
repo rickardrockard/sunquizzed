@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { NotFoundPage } from './not-found/not-found-page';
 import { PlayPage } from './play/play-page';
-import { SharePage } from './share/share-page';
 import type { QuizPage } from './quizzes/quiz-page';
 import type { StudioPage } from './quizzes/studio/studio-page';
 
@@ -10,8 +9,6 @@ export const routes: Routes = [
   { path: '', loadComponent: () => import('./start/start-page').then((m) => m.StartPage) },
   { path: 'play', component: PlayPage, data: { title: 'titles.play' } },
   { path: 'play/:pin', component: PlayPage, data: { title: 'titles.play' } },
-  // A shared quiz, played alone. In the first load, as `/play`: a link must open as fast.
-  { path: 'q/:shareId', component: SharePage, data: { title: 'titles.shared' } },
   // Kept out of the first load, which a player's phone waits for, and fetched right after it.
   {
     path: 'host/:pin',
@@ -38,6 +35,12 @@ export const routes: Routes = [
     path: 'quizzes/:quizId/try',
     loadComponent: () => import('./quizzes/trial-page').then((m) => m.TrialPage),
     data: { title: 'titles.trial' },
+  },
+  // A shared quiz, played alone.
+  {
+    path: 'q/:shareId',
+    loadComponent: () => import('./share/share-page').then((m) => m.SharePage),
+    data: { title: 'titles.shared' },
   },
   // Practising alone, an own quiz or one that comes with the app.
   {
