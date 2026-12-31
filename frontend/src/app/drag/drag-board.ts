@@ -13,8 +13,8 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { mediaUrl } from '../game/blocks/media';
-import { MediaImage } from '../game/blocks/media-image';
+import { mediaUrl } from '../game/media/media';
+import { MediaImage } from '../game/media/media-image';
 import { DesignBlock } from '../game/design/design';
 import { Points } from '../game/format';
 import { Icon } from '../ui/icon';

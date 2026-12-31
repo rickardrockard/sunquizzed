@@ -17,19 +17,12 @@ import {
   until,
 } from '../testing/harness';
 import { accept, refuse, send, socket, useFakeSockets } from '../testing/live-server';
+import { choices, question } from '../testing/questions';
 import { joinAddress } from './address';
 import { HOLD } from './host-game';
 
 const PIN = '482913';
-const QUESTION = {
-  typeId: 't',
-  timing: 'speed' as const,
-  timeLimitMillis: 20000,
-  timeLeftMillis: 20000,
-  maxPoints: 1000,
-  content: [{ block: 'text', text: 'Capitals?' }],
-  input: { block: 'choice', multiple: false, options: [{ id: 'a', text: 'Oslo' }] },
-};
+const QUESTION = question();
 const TOKEN_KEY = `sunquizzed.token.host.${PIN}`;
 const ADVANCE = `/api/games/${PIN}/advance`;
 const anna = { id: 'p1', nickname: 'Anna', connected: true };
@@ -139,7 +132,7 @@ describe('Host lobby', () => {
       players: [anna],
     });
 
-    expect(heading()).toBe('Capitals?');
+    await until(() => expect(page.querySelector('.d-words')?.textContent).toBe('Capitals?'));
   });
 
   it.each([
@@ -381,18 +374,14 @@ describe('Starting a game from the editor', () => {
   });
   const question = {
     id: 'a',
-    typeId: 't',
-    content: [{ text: 'Katt?' }],
+    design: choices('Katt?', ['Ja', 'Nej']),
     timeLimitSeconds: 20,
     readingTimeSeconds: 3,
     maxPoints: 1000,
-    input: {},
-    scoring: {},
   };
   const opened = async (questions: object[]) => {
     await open('/quizzes/q1');
     await answer('GET', '/api/quizzes/q1', quiz(questions));
-    await answer('GET', '/api/question-types', { questionTypes: [] });
   };
 
   it('opens the game', async () => {

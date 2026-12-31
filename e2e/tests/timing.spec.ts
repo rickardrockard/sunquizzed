@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
+import { choice } from '../questions';
 
-const PICK_ONE = '5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25';
 const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true };
 const BONUS = 'Speed gives no extra points';
 const WAITS = 'The question stays open until everyone has answered, or you end it.';
@@ -20,18 +20,10 @@ test.beforeEach(async ({ request }) => {
     const added = await request.post(`/api/quizzes/${id}/questions?version=${version + index}`, {
       data: {
         id: randomUUID(),
-        typeId: PICK_ONE,
         timeLimitSeconds: 60,
         readingTimeSeconds: 0,
         maxPoints: 1000,
-        content: [{ text }],
-        input: {
-          options: [
-            { id: 'a', text: 'Yes' },
-            { id: 'b', text: 'No' },
-          ],
-        },
-        scoring: { correct: ['a'] },
+        design: choice(text, ['Yes', 'No']),
       },
     });
     expect(added.status()).toBe(201);
@@ -52,11 +44,12 @@ const gained = async (page: Page) =>
 /** Chooses the timing of a question in the editor, and saves it. */
 async function timeQuestion(page: Page, number: number, choice: string) {
   await page.getByRole('button', { name: `Edit question ${number}` }).click();
+  await page.getByText('Time and points').click();
   await page.getByRole('radio', { name: choice, exact: true }).check();
   // Without a time bonus the quiz made it worth 1 point: the points below need more.
-  await page.locator('#question-points').fill('1000');
+  await page.locator('#points').fill('1000');
   await page.getByRole('button', { name: 'Save question' }).click();
-  await expect(page.getByText('The question is saved.')).toBeVisible();
+  await page.getByRole('dialog').getByRole('link', { name: 'Back to the quiz' }).click();
 }
 
 /** Options that have just appeared take no press: a moment, as a player needs to read them. */
@@ -105,7 +98,7 @@ test('a quiz is played with all three timings', async ({ browser, page: host }) 
 
   await test.step('a limit where faster answers score more', async () => {
     for (const page of [host, anna]) {
-      await expect(heading(page)).toHaveText('Fast?');
+      await expect(page.locator('.d-words').first()).toHaveText('Fast?');
       await expect(page.getByRole('timer')).toBeVisible();
       await expect(page.getByText(BONUS)).toHaveCount(0);
     }
@@ -122,7 +115,7 @@ test('a quiz is played with all three timings', async ({ browser, page: host }) 
     await host.getByRole('button', { name: 'Show the leaderboard' }).click();
     await host.getByRole('button', { name: 'Next question' }).click();
     for (const page of [host, anna, bo]) {
-      await expect(heading(page)).toHaveText('Calm?');
+      await expect(page.locator('.d-words').first()).toHaveText('Calm?');
       await expect(page.getByRole('timer')).toBeVisible();
       await expect(page.getByText(BONUS)).toBeVisible();
     }
@@ -138,7 +131,7 @@ test('a quiz is played with all three timings', async ({ browser, page: host }) 
     await host.getByRole('button', { name: 'Show the leaderboard' }).click();
     await host.getByRole('button', { name: 'Next question' }).click();
     for (const page of [host, anna, bo]) {
-      await expect(heading(page)).toHaveText('Endless?');
+      await expect(page.locator('.d-words').first()).toHaveText('Endless?');
       await expect(clocks(page)).toHaveCount(0);
     }
     await expect(anna.getByText('No time limit')).toBeVisible();

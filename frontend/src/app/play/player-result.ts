@@ -1,7 +1,5 @@
-import { NgComponentOutlet } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { liveInput } from '../game/blocks/registry';
 import { DesignAnswer, DesignSolution } from '../game/design/design';
 import { DesignSlot } from '../game/design/design-slot';
 import { Points } from '../game/format';
@@ -22,7 +20,7 @@ const ICONS = {
 /** What a closed question gave this player. It stays while the leaderboard shows. */
 @Component({
   selector: 'app-player-result',
-  imports: [DesignSlot, Icon, NgComponentOutlet, Points, Standings, Steps, TranslatePipe],
+  imports: [DesignSlot, Icon, Points, Standings, Steps, TranslatePipe],
   template: `
     @let state = session.state()!;
     <div class="stack tight">
@@ -84,21 +82,18 @@ const ICONS = {
         </div>
       </dl>
     }
-    @if (state.question?.design; as design) {
+    @if (state.question; as question) {
       <app-design-slot
-        [design]="design"
+        [design]="question.design"
         [answer]="answered()"
         [solution]="solution()"
         [pending]="!state.result"
         [result]="state.result"
-        [maxPoints]="state.result?.maxPoints ?? state.question!.maxPoints"
+        [maxPoints]="state.result?.maxPoints ?? question.maxPoints"
         [locked]="true"
         [sent]="true"
-        [playback]="state.question!.playback"
+        [playback]="question.playback"
       />
-    }
-    @if (correct(); as component) {
-      <ng-container *ngComponentOutlet="component; inputs: inputs()" />
     }
     @if (state.leaderboard; as standings) {
       <section class="stack tight">
@@ -193,18 +188,5 @@ export class PlayerResult {
   protected readonly icon = computed(() => {
     const icon = ICONS[this.verdict()];
     return icon === 'clock' && !this.timed() ? 'alert' : icon;
-  });
-  protected readonly correct = computed(() => {
-    const block = liveInput(this.session.state()!.question?.input?.block ?? '');
-    return block && (block.correctAlways || this.verdict() !== 'right') ? block.correct : null;
-  });
-  protected readonly inputs = computed(() => {
-    const state = this.session.state()!;
-    return {
-      definition: state.question!.input!,
-      typeId: state.question!.typeId,
-      solution: state.solution,
-      answer: state.answer,
-    };
   });
 }

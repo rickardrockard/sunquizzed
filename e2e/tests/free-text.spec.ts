@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
-import { addOldQuestion } from '../studio';
+import { typed } from '../questions';
 
 const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true };
 const QUESTION = 'Capital of Norway?';
@@ -23,7 +23,7 @@ test.afterEach(async ({ request }) => {
 });
 
 const heading = (page: Page) => page.getByRole('heading', { level: 1 });
-const field = (phone: Page) => phone.getByRole('textbox', { name: 'Your answer' });
+const field = (phone: Page) => phone.locator('app-design-view input');
 
 /** One of the listed answers on the judging page. */
 const row = (page: Page, text: string) =>
@@ -40,18 +40,19 @@ test('a free text question is judged on the host’s phone', async ({
   browser,
   asHost,
   page: host,
+  request,
 }) => {
-  await test.step('the host writes the question', async () => {
-    await host.goto(`/quizzes/${quiz.id}`);
-    await addOldQuestion(host, 'Free text');
-    await expect(host.getByText('You judge all other answers during the game.')).toBeVisible();
-    await host.locator('#question-text').fill(QUESTION);
-    await host.getByRole('textbox', { name: 'Accepted answer 1' }).fill('Oslo');
-    await host.locator('#question-reading').fill('0');
-    await host.getByRole('button', { name: 'Save question' }).click();
-    await expect(host.getByText('The question is saved.')).toBeVisible();
+  const added = await request.post(`/api/quizzes/${quiz.id}/questions?version=1`, {
+    data: {
+      id: randomUUID(),
+      timeLimitSeconds: 60,
+      readingTimeSeconds: 0,
+      maxPoints: 1000,
+      design: typed(QUESTION, ['Oslo']),
+    },
   });
-
+  expect(added.status()).toBe(201);
+  await host.goto(`/quizzes/${quiz.id}`);
   await host.getByRole('button', { name: 'Start game', exact: true }).click();
   await expect(host).toHaveURL(/\/host\/\d{6}$/);
   const pin = new URL(host.url()).pathname.split('/').pop()!;
@@ -120,7 +121,6 @@ test('a free text question is judged on the host’s phone', async ({
   await test.step('closed, the game waits for the last ruling', async () => {
     await expect(heading(anna)).toHaveText('Correct!');
     await expect(heading(bo)).toHaveText('The host is still judging');
-    await expect(bo.getByText('Oslo')).toBeVisible();
     const next = host.getByRole('button', { name: 'Show the final result' });
     await expect(next).toHaveAttribute('aria-disabled', 'true');
     await expect(host.getByText('1 answer waits. Judge it to go on.')).toBeVisible();

@@ -100,7 +100,7 @@ test('a player with an account has one place, whatever is lost and from every br
     ).toBe(204);
   await command('advance', { state: 'LOBBY', questionNumber: 0 });
   // The first option is the correct one. The only player's answer closes the question.
-  const option = first.locator('button.answer').first();
+  const option = first.locator('.d-press').first();
   // A tap that comes just as the options appear picks nothing.
   await expect(async () => {
     await option.click();
@@ -212,7 +212,7 @@ test('logging in gives back the game, the nickname and the history', async ({
       ).status(),
     ).toBe(204);
   await command('advance', { state: 'LOBBY', questionNumber: 0 });
-  const option = phonePage.locator('button.answer').first();
+  const option = phonePage.locator('.d-press').first();
   await expect(async () => {
     await option.click();
     await expect(option).toHaveAttribute('aria-pressed', 'true', { timeout: 100 });

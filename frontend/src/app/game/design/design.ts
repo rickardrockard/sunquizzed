@@ -1,6 +1,6 @@
 import type { Pin, Target, View } from '../../map/map';
 import type { Places } from '../../scale/scale';
-import type { Part } from '../blocks/parts-player';
+import type { Part } from '../media/parts-player';
 
 /** A question's design as the server stores and sends it, see docs/contracts/studio.md. */
 

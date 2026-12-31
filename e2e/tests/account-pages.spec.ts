@@ -8,7 +8,6 @@ import {
   newUser,
   refuseToTakeQuizzes,
 } from '../login';
-import { addOldQuestion } from '../studio';
 
 // The pages around logging in, as a user meets them. Each test registers a user of its own.
 const base = new URL(process.env.BASE_URL!).origin;
@@ -69,9 +68,11 @@ test('a login that ends while a quiz is edited is made in a new tab, and nothing
   await page.getByLabel('Title of a new quiz').fill(title);
   await page.getByRole('button', { name: 'Create quiz' }).click();
   await page.getByRole('link', { name: title, exact: true }).click();
-  await addOldQuestion(page, 'Free text');
-  await page.getByLabel('Question', { exact: true }).fill('Kept while logging in?');
-  await page.getByRole('textbox', { name: 'Accepted answer 1' }).fill('Yes');
+  await page.getByRole('button', { name: 'Add question' }).click();
+  await page.getByRole('button', { name: /True or false A question/ }).click();
+  const sentence = page.getByRole('textbox', { name: 'Write your question or a text' });
+  await sentence.fill('Kept while logging in?');
+  await page.getByRole('button', { name: 'Right: answer A' }).click();
 
   await lapse(page);
   await page.getByRole('button', { name: 'Save question' }).click();
@@ -85,7 +86,7 @@ test('a login that ends while a quiz is edited is made in a new tab, and nothing
   await tab.close();
 
   await page.getByRole('button', { name: 'Save question' }).click();
-  await expect(page.getByRole('status')).toHaveText('The question is saved.');
+  await page.getByRole('dialog').getByRole('link', { name: 'Back to the quiz' }).click();
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Kept while logging in?' })).toBeVisible();
 });

@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { Subscription, from, map, of, retry, switchMap, throwError, timer } from 'rxjs';
 import { toProblem } from '../../api/problem';
-import { Limits, MediaApi, MediaFile, MediaKind } from './media-api';
+import { Limits, MediaApi, MediaFile, MediaKind, formatBytes } from './media-api';
 import { Pictures } from './pictures';
 
 /** Why a file was not uploaded: the text that says what to do. */
@@ -188,6 +188,11 @@ function kindFor({ type, name }: File): MediaKind | null {
     return 'sound';
   }
   return type.startsWith('video/') || /\.(mp4|mov)$/i.test(name) ? 'video' : null;
+}
+
+/** What the text of a fault names: the sizes, as the language writes them. */
+export function faultParams({ size, limit }: UploadFault, language: string) {
+  return { size: formatBytes(size ?? 0, language), limit: formatBytes(limit ?? 0, language) };
 }
 
 function faultOf(

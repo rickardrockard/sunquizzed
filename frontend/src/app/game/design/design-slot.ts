@@ -61,6 +61,7 @@ export class DesignSlot {
   readonly fixed = input<FixedParts>({});
   readonly choose = output<DesignAnswer>();
   readonly button = output<DesignButton | null>();
+  readonly entered = output<void>();
 
   protected readonly failed = signal(false);
   protected readonly view = signal<ComponentRef<DesignView> | null>(null);
@@ -75,6 +76,7 @@ export class DesignSlot {
           view.setInput('screen', 'phone');
           view.instance.choose.subscribe((answer) => this.choose.emit(answer));
           view.instance.button.subscribe((button) => this.button.emit(button));
+          view.instance.entered.subscribe(() => this.entered.emit());
           this.set(view);
           this.view.set(view);
         },

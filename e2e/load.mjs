@@ -275,30 +275,36 @@ let refused = 0;
 const received = () =>
   readFile('/sys/class/net/eth0/statistics/rx_bytes', 'utf8').then(Number, () => 0);
 
+/** A question with four options, and a picture where one is given. */
+function design(asked, file) {
+  const text = (id, words) => ({ id, block: 'text', text: words });
+  const options = ['a', 'b', 'c', 'd'].map((id) => text(id, `Option ${id}`));
+  const picture = file ? [{ id: 'm', block: 'media', file }] : [];
+  return {
+    rows: [
+      [{ id: 'a1', blocks: [text('q', asked), ...picture] }],
+      [{ id: 'a2', blocks: options }],
+    ],
+    asks: [{ id: 'k1', do: 'click', pick: 'one', blocks: ['a', 'b', 'c', 'd'], right: ['a'] }],
+  };
+}
+
 /** A host with a quiz, a game of it, and its players joined and connected. */
 async function setUp(host, picture) {
   await logIn(host, true);
   const quiz = await call(host, 'POST', '/quizzes', { title: `E2E Load ${randomUUID()}` });
-  let typeId = '0d7835a3-52f2-4291-9a76-09498e903d3f';
   let shown;
   if (picture) {
-    const { questionTypes } = await call(host, 'GET', '/question-types');
-    typeId = questionTypes.find(
-      (type) => !type.own && type.input.block === 'choice' && type.content[1]?.block === 'media',
-    ).id;
     shown = await call(host, 'POST', '/media?name=load.jpg', picture);
     host.picture = shown;
   }
   for (let number = 0; number < QUESTIONS; number++) {
     await call(host, 'POST', `/quizzes/${quiz.id}/questions?version=${quiz.version + number}`, {
       id: randomUUID(),
-      typeId,
       timeLimitSeconds: 20,
       readingTimeSeconds: 3,
       maxPoints: 1000,
-      content: [{ text: `Question ${number + 1}?` }, ...(shown ? [{ file: shown.file }] : [])],
-      input: { options: ['a', 'b', 'c', 'd'].map((id) => ({ id, text: `Option ${id}` })) },
-      scoring: { correct: ['a'] },
+      design: design(`Question ${number + 1}?`, shown?.file),
     });
   }
   const { pin, token } = await call(host, 'POST', '/games', { quizId: quiz.id });
@@ -388,7 +394,7 @@ async function answer(game) {
       await new Promise((resolve) => setTimeout(resolve, delay));
       const sent = performance.now();
       lastSent = Math.max(lastSent, sent);
-      const body = { questionNumber: question, answer: { selected: ['abcd'[number % 4]] } };
+      const body = { questionNumber: question, answer: { k1: ['abcd'[number % 4]] } };
       await call(host, 'POST', `${game.path}/answers`, body, player.token);
       times.confirm.push(performance.now() - sent);
     }),

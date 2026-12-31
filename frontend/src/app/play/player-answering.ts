@@ -1,23 +1,16 @@
-import { NgComponentOutlet } from '@angular/common';
 import {
   Component,
   ElementRef,
   computed,
   inject,
   input,
-  DestroyRef,
   signal,
   afterRenderEffect,
   viewChild,
 } from '@angular/core';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { AnswersComing } from '../game/answers-coming';
-import { mediaKind, mediaOf } from '../game/blocks/media';
-import { QuestionHeading } from '../game/blocks/question-heading';
-import { QuestionMedia } from '../game/blocks/question-media';
 import { ClueStatus } from '../game/clue-status';
-import { choiceSubmit } from '../game/blocks/choice-answer';
-import { LiveInput, liveInput } from '../game/blocks/registry';
 import { ConnectionStatus } from '../game/connection-status';
 import type { DesignButton } from '../game/design/button';
 import { DesignAnswer } from '../game/design/design';
@@ -36,8 +29,7 @@ import { LanguageChoice } from '../ui/language-choice';
 
 /**
  * The player's open question. Everything that says how it goes is in the bar at the bottom, so that
- * nothing above it moves under a finger. On a computer or a tablet, a picture or a video takes the
- * height that the question and the answers leave, see fit().
+ * nothing above it moves under a finger.
  */
 @Component({
   selector: 'app-player-answering',
@@ -48,10 +40,7 @@ import { LanguageChoice } from '../ui/language-choice';
     ConnectionStatus,
     DesignSlot,
     Icon,
-    NgComponentOutlet,
     Points,
-    QuestionHeading,
-    QuestionMedia,
     Steps,
     Timeline,
     Timer,
@@ -61,7 +50,7 @@ import { LanguageChoice } from '../ui/language-choice';
     @let state = session.state()!;
     @let question = state.question!;
     @let reading = state.state === 'QUESTION_READING';
-    <main class="phone player with-bar" [class.pictured]="pictured()">
+    <main class="phone player with-bar">
       <div #scroll class="scroll">
         <div class="stack tight top">
           <div class="row spread small">
@@ -101,26 +90,28 @@ import { LanguageChoice } from '../ui/language-choice';
             />
           }
         </div>
-        @if (question.design; as design) {
-          <h1 class="visually-hidden" tabindex="-1">
-            {{
-              'game.questionOf'
-                | translate: { number: state.questionNumber, count: state.questionCount }
-            }}
-          </h1>
-          @if (many()) {
-            <p class="strong" id="choice-how">{{ 'answer.selectAll' | translate }}</p>
-          }
-          <app-design-slot
-            [design]="design"
-            [answer]="chosen()"
-            [locked]="locked()"
-            [sent]="sender.sent()"
-            (choose)="pick($event)"
-            (button)="designButton.set($event)"
-            [playback]="question.playback"
-            [step]="question.step"
-          />
+        <h1 class="visually-hidden" tabindex="-1">
+          {{
+            'game.questionOf'
+              | translate: { number: state.questionNumber, count: state.questionCount }
+          }}
+        </h1>
+        @if (many()) {
+          <p class="strong" id="choice-how">{{ 'answer.selectAll' | translate }}</p>
+        }
+        <app-design-slot
+          [design]="question.design"
+          [answer]="chosen()"
+          [locked]="locked()"
+          [sent]="sender.sent()"
+          (choose)="pick($event)"
+          (button)="designButton.set($event)"
+          (entered)="send()"
+          [playback]="question.playback"
+          [step]="question.step"
+        />
+        <!-- Keeps its room on a large screen, whatever it holds. -->
+        <div class="under">
           @if (reading) {
             <app-answers-coming [time]="question.readingTimeMillis!" />
           } @else if (!sender.sent()) {
@@ -131,21 +122,7 @@ import { LanguageChoice } from '../ui/language-choice';
               }}
             </p>
           }
-        } @else {
-          <app-question-heading class="question" [content]="question.content!" />
-          <app-question-media [content]="question.content!" />
-          <div class="answers">
-            @if (reading) {
-              <app-answers-coming [time]="question.readingTimeMillis!" />
-            } @else if (block(); as block) {
-              <ng-container *ngComponentOutlet="block.answer; inputs: inputs()" />
-            } @else {
-              <p class="banner">
-                <app-icon name="alert" /><span>{{ 'answer.cannot' | translate }}</span>
-              </p>
-            }
-          </div>
-        }
+        </div>
         <!--
           Last, under the options: it takes no room from them and moves nothing. Not before they are
           there: they would push it away.
@@ -200,10 +177,7 @@ import { LanguageChoice } from '../ui/language-choice';
               [attr.aria-disabled]="!button.ready || locked()"
               (click)="send()"
             >
-              {{
-                (sender.sending() ? 'answer.sending' : button.key)
-                  | translate: button.params ?? { count: button.count }
-              }}
+              {{ (sender.sending() ? 'answer.sending' : button.key) | translate: button.params }}
             </button>
           }
         }
@@ -219,16 +193,26 @@ import { LanguageChoice } from '../ui/language-choice';
       gap: min(var(--space-3), 3vw);
       padding-inline: min(var(--space-4), 4vw);
     }
-    /* Low enough that the answers under it are in reach. */
-    app-question-media {
-      --media-height: 22dvh;
-    }
-    /* With height to spare, the button goes below a video, which may then be as wide as the column. */
-    @media (min-width: 48rem) and (min-height: 60rem) {
-      .pictured app-question-media:has(video):not(.several) {
-        --media-beside: 0px;
-        --media-direction: column;
-        --media-height: max(22dvh, var(--media-room, 40dvh) - 4.5rem);
+    /*
+     * A computer or a tablet: the question takes the height that is left (design-large.css). The
+     * language button stands beside what is above the question, and leaves its row to it.
+     */
+    @media (min-width: 48rem) and (min-height: 32rem) {
+      .top {
+        padding-inline-end: 9rem;
+      }
+      app-language-choice {
+        position: absolute;
+        top: var(--space-4);
+        right: var(--space-4);
+      }
+      /* Room for what comes and goes, so that the question keeps its size. */
+      .under {
+        min-height: 2rem;
+      }
+      .bar {
+        justify-content: flex-end;
+        min-height: 5.5rem;
       }
     }
     /* A low, wide window, as a small phone held sideways: the options come into view. */
@@ -261,75 +245,6 @@ import { LanguageChoice } from '../ui/language-choice';
         min-height: var(--size-target);
       }
     }
-    /*
-     * A computer or a tablet, as in styles.css: a picture or a video takes the height that is left,
-     * a picture no more than its own size. The language button stands beside what is above the
-     * question, and leaves its row to the picture.
-     */
-    @media (min-width: 48rem) and (min-height: 32rem) {
-      .pictured > .scroll {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 9rem;
-        grid-auto-rows: max-content;
-        align-content: start;
-        gap: var(--space-4);
-      }
-      .pictured > .scroll > * {
-        grid-column: 1 / -1;
-      }
-      .pictured > .scroll > .top {
-        grid-area: 1 / 1;
-      }
-      .pictured > .scroll > app-language-choice {
-        grid-area: 1 / 2;
-        justify-self: end;
-      }
-      .pictured app-question-media {
-        --media-height: max(22dvh, var(--media-room, 40dvh));
-        --media-enlarge: 0px;
-        --media-fill: 1;
-        --media-floor: 22dvh;
-      }
-      /* The button stays beside a video. */
-      .pictured app-question-media {
-        --media-beside: 15rem;
-      }
-      /* Some room before the options are there, so that the picture stays as it is for a few. */
-      .pictured .answers {
-        min-height: 12rem;
-      }
-      /* Its room is there before there is anything in it: nothing moves when an answer is in. */
-      .pictured > .bar {
-        justify-content: flex-end;
-        min-height: 5.5rem;
-      }
-      /*
-       * Several files stand side by side and use the width of the window. All else stays in the
-       * column that it would have had, in the middle.
-       */
-      .phone.player.with-bar.pictured:has(app-question-media.several) {
-        max-width: none;
-      }
-      .pictured:has(app-question-media.several) > .scroll {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 52rem) 9rem minmax(0, 1fr);
-      }
-      .pictured:has(app-question-media.several) > .scroll > * {
-        grid-column: 2 / 4;
-      }
-      .pictured:has(app-question-media.several) > .scroll > .top {
-        grid-column: 2;
-      }
-      .pictured:has(app-question-media.several) > .scroll > app-language-choice {
-        grid-column: 3;
-      }
-      .pictured:has(app-question-media.several) > .scroll > app-question-media {
-        grid-column: 1 / -1;
-      }
-      .pictured:has(app-question-media.several) > .bar {
-        align-self: center;
-        width: min(100%, 64rem);
-      }
-    }
   `,
   host: {
     '(document:keydown)': 'keyDown($event)',
@@ -348,52 +263,35 @@ export class PlayerAnswering {
   private readonly scroll = viewChild.required<ElementRef<HTMLElement>>('scroll');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  /** Missing while the question is shown alone. */
-  private readonly definition = computed(() => this.session.state()!.question!.input);
-  protected readonly block = computed(() => liveInput(this.definition()?.block ?? ''));
   protected readonly chosen = computed(() => this.sender.answer() as DesignAnswer | null);
-  private readonly ask = computed(() => this.session.state()!.question!.design?.asks[0]);
+  private readonly ask = computed(() => this.session.state()!.question!.design.asks[0]);
   protected readonly many = computed(
-    () => this.session.state()!.question!.design?.asks.length === 1 && this.ask()?.pick === 'many',
+    () => this.session.state()!.question!.design.asks.length === 1 && this.ask()?.pick === 'many',
   );
   /** From the design, when a press on an answer does not send it. */
   protected readonly designButton = signal<DesignButton | null>(null);
-  protected readonly submit = computed<
-    (NonNullable<ReturnType<LiveInput['submit']>> & { params?: Record<string, number> }) | null
-  >(() => {
-    const ask = this.ask();
-    if (!ask) {
-      return this.block()?.submit(this.definition()!, this.sender.answer()) ?? null;
-    }
+  /** The button that sends what has been chosen; null when a press on an answer sends it. */
+  protected readonly submit = computed<{
+    key: string;
+    params: Record<string, number>;
+    ready: boolean;
+    describedBy?: string;
+  } | null>(() => {
     if (this.session.state()!.state === 'QUESTION_READING') {
       return null;
     }
     const button = this.designButton();
     if (button) {
-      return { ...button, count: button.params['count'] };
+      return button;
     }
-    // The same button as for choices, once the answers are there.
-    return this.many()
-      ? choiceSubmit(
-          { block: 'choice', multiple: true },
-          { selected: this.chosen()?.[ask.id] ?? [] },
-        )
-      : null;
+    if (!this.many()) {
+      return null;
+    }
+    const count = (this.chosen()?.[this.ask().id] as string[] | undefined)?.length ?? 0;
+    const key = count === 0 ? 'answer.send' : count === 1 ? 'answer.sendOne' : 'answer.sendMany';
+    return { key, params: { count }, ready: count > 0, describedBy: 'choice-final' };
   });
   protected readonly locked = computed(() => this.sender.locked() || this.sender.paused());
-  /** A picture or a video is on this screen: known from the start of the question. */
-  protected readonly pictured = computed(
-    () =>
-      !!this.session.state()!.question!.content?.some((block) => {
-        const kind = block.block === 'media' ? mediaKind(mediaOf(block)?.file ?? '') : null;
-        return kind === 'image' || kind === 'video';
-      }),
-  );
-  /** What decides how high all but the picture is. Not what has been chosen or sent. */
-  private readonly asked = computed(() => {
-    const question = this.session.state()!.question!;
-    return JSON.stringify([question.content, question.input, question.design]);
-  });
   /** When the options came onto the screen, by `performance.now()`. */
   private shownAt: number | null = null;
   /** Whether the press now being made began too early; null between presses. */
@@ -402,49 +300,8 @@ export class PlayerAnswering {
   private step: number | undefined;
   /** When the latest press that began too early did so. */
   private ignoredAt = -Infinity;
-  private readonly choose = (answer: unknown) => {
-    if (this.block()?.typed || !this.tooEarly()) {
-      this.sender.choose(this.number(), answer);
-    }
-  };
-  private readonly answerWith = (answer: unknown) => {
-    if (!this.tooEarly()) {
-      this.sender.send(this.number(), answer);
-      if (this.block()?.typed && this.sender.locked()) {
-        this.leaveField();
-      }
-    }
-  };
-  protected readonly inputs = computed(() => ({
-    definition: this.definition(),
-    typeId: this.session.state()!.question!.typeId,
-    locked: this.locked(),
-    sent: this.sender.sent(),
-    answer: this.sender.answer(),
-    choose: this.choose,
-    send: this.answerWith,
-  }));
-
   constructor() {
     useMapTexts();
-    const language = inject(TranslateService).currentLang;
-    const fit = () => this.fit();
-    // Not after a press: the picture must not change size under a finger.
-    afterRenderEffect(() => {
-      this.asked();
-      language();
-      fit();
-    });
-    // Not for an on-screen keyboard, which also makes the window lower.
-    const resized = () => {
-      if (!document.activeElement?.matches('input')) {
-        fit();
-      }
-    };
-    addEventListener('resize', resized);
-    inject(DestroyRef).onDestroy(() => removeEventListener('resize', resized));
-    // A font that arrives later changes what fits.
-    void document.fonts?.ready.then(fit);
     afterRenderEffect(() => {
       const state = this.session.state();
       if (state?.state !== 'QUESTION_READING') {
@@ -457,26 +314,6 @@ export class PlayerAnswering {
       }
       this.step = step;
     });
-  }
-
-  /**
-   * How high the picture or the video may be for the answers to be in view below it. Only the
-   * styles of a wide window use it.
-   */
-  private fit(): void {
-    const scroll = this.scroll().nativeElement;
-    const media = scroll.querySelector<HTMLElement>('app-question-media');
-    const answers = scroll.querySelector<HTMLElement>('.answers');
-    if (!media || !answers || !this.pictured()) {
-      return;
-    }
-    const used =
-      answers.getBoundingClientRect().bottom -
-      scroll.getBoundingClientRect().top +
-      scroll.scrollTop +
-      parseFloat(getComputedStyle(scroll).paddingBottom);
-    const room = scroll.clientHeight - used + media.offsetHeight;
-    media.style.setProperty('--media-room', `${Math.floor(room)}px`);
   }
 
   protected nextClue(): void {
@@ -493,7 +330,13 @@ export class PlayerAnswering {
       this.sender.choose(this.number(), answer, button.draft);
       return;
     }
-    (this.many() ? this.choose : this.answerWith)(answer);
+    if (!this.tooEarly()) {
+      if (this.many()) {
+        this.sender.choose(this.number(), answer);
+      } else {
+        this.sender.send(this.number(), answer);
+      }
+    }
   }
 
   protected send(): void {
@@ -505,11 +348,7 @@ export class PlayerAnswering {
     if (this.designButton()?.press() === false) {
       return;
     }
-    if (button.answer === undefined) {
-      this.sender.sendChosen(this.number());
-    } else {
-      this.sender.send(this.number(), button.answer);
-    }
+    this.sender.sendChosen(this.number());
     // The button goes once the answer is in: the focus must not go with it.
     this.leaveField();
   }

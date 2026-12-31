@@ -17,6 +17,7 @@ import {
   press,
   render,
   request,
+  until,
 } from '../testing/harness';
 import { FakeSocket, accept, send, socket, useFakeSockets } from '../testing/live-server';
 import { beingRead, question, untimed } from '../testing/questions';
@@ -63,8 +64,8 @@ async function hosting(next: Partial<GameState> = {}): Promise<void> {
 
 const closed: Partial<GameState> = {
   state: 'QUESTION_CLOSED',
-  solution: { block: 'choice-match', correct: ['a'] },
-  answers: { received: 8, expected: 8, counts: { a: 6, b: 2, c: 0 } },
+  solution: { k1: ['a'] },
+  answers: { received: 8, expected: 8, counts: { k1: { a: 6, b: 2, c: 0 } } },
 };
 
 const standings = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((nickname, index) => ({
@@ -73,6 +74,9 @@ const standings = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((nickname, index) => (
   points: 900 - index * 100,
   gained: 100,
 }));
+
+/** The words of the question, as its design shows them. */
+const asked = () => page.querySelector('.d-words')?.textContent?.trim();
 
 beforeEach(() => {
   localStorage.clear();
@@ -90,7 +94,7 @@ describe('The host during a game', () => {
   it('shows the question, the time and how many have answered', async () => {
     await hosting();
 
-    expect(heading()).toBe('Capitals?');
+    expect(asked()).toBe('Capitals?');
     expect(text()).toContain(filled(hostTexts.host.answeredOf, { received: 3, expected: 8 }));
     expect(page.querySelector('[role=timer]')).not.toBeNull();
     expect(text()).toContain('482 913');
@@ -100,8 +104,9 @@ describe('The host during a game', () => {
   it('shows the right answer and how many picked each once it is closed', async () => {
     await hosting(closed);
 
-    const options = [...page.querySelectorAll('app-choice-board li')].map((li) =>
-      li.textContent!.replace(/\s+/g, ''),
+    await until(() => expect(page.querySelectorAll('app-design-view .dc')).toHaveLength(3));
+    const options = [...page.querySelectorAll('app-design-view .dc')].map((card) =>
+      card.textContent!.replace(/\s+/g, ''),
     );
     const words = (text: string) => text.replace(/\s+/g, '');
     expect(options).toEqual([
@@ -513,14 +518,14 @@ describe('The host while the question is read', () => {
   it('shows the question alone, with nothing to press for going on', async () => {
     await hosting(reading);
 
-    expect(heading()).toBe('Capitals?');
+    expect(asked()).toBe('Capitals?');
     expect(text()).toContain(en.game.answersComing);
     // All of the 3 seconds are left, or nearly: the bar that fills has barely begun.
     const fill = page.querySelector<HTMLElement>('app-answers-coming app-timeline.filling span')!;
     expect(parseFloat(fill.style.getPropertyValue('--share'))).toBeLessThan(10);
-    expect(page.querySelector('app-choice-board')).toBeNull();
+    expect(page.textContent).not.toContain('Oslo');
     // How many have answered has its room, unseen: there is nothing to answer yet.
-    expect(page.querySelector('.side p')!.classList).toContain('unseen');
+    expect(page.querySelector('.side p[role=status]')!.classList).toContain('unseen');
     expect(() => button(hostTexts.host.closeNow)).toThrow();
     expect(page.querySelector('footer a')).toBeNull();
     expect(page.querySelector('[role=timer]')!.closest('.unseen')).not.toBeNull();
@@ -554,23 +559,6 @@ describe('The host while the question is read', () => {
     // A new screen is read from its top.
     await state({ state: 'QUESTION_CLOSED', solution: closed.solution });
     expect(scrolled).toHaveBeenCalled();
-    await settle();
-  });
-
-  it('keeps the size of the question when long answers appear under it', async () => {
-    const content = [{ block: 'text', text: 'Which of these is it? '.repeat(4) }];
-    const long = question();
-    long.input!['options'] = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({
-      id,
-      text: 'A long answer that fills its line. '.repeat(2),
-    }));
-    await hosting({ ...reading, question: { ...beingRead(), content } });
-    const size = () => page.querySelector('app-question-heading')!.className;
-    const before = size();
-
-    await state({ question: { ...long, content } });
-
-    expect(size()).toBe(before);
     await settle();
   });
 

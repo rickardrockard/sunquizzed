@@ -807,13 +807,24 @@ const QUIZ = {
   questions: [
     {
       id: 'q1',
-      typeId: 'mine',
       timeLimitSeconds: 20,
       readingTimeSeconds: 0,
       maxPoints: 1000,
-      content: [{ text: 'Where is Oslo?' }, { file: 'map.jpg', width: 4, height: 3 }],
-      input: { options: [{ id: 'a', text: 'Norway' }] },
-      scoring: { correct: ['a'] },
+      design: {
+        rows: [
+          [
+            {
+              id: 'a1',
+              blocks: [
+                { id: 't', block: 'text', text: 'Where is Oslo?' },
+                { id: 'm', block: 'media', file: 'map.jpg', width: 4, height: 3 },
+              ],
+            },
+          ],
+          [{ id: 'a2', blocks: [{ id: 'a', block: 'text', text: 'Norway' }] }],
+        ],
+        asks: [{ id: 'k1', do: 'click', pick: 'one', blocks: ['a'], right: ['a'] }],
+      },
     },
   ],
 };
@@ -823,9 +834,20 @@ const questionType = (more: object = {}) => ({
   hidden: false,
   builtIn: false,
   maker: '3',
-  content: [{ block: 'text' }, { block: 'media' }],
-  input: { block: 'choice', multiple: false },
-  scoring: { block: 'choice-match' },
+  design: {
+    rows: [
+      [
+        {
+          id: 'a1',
+          blocks: [
+            { id: 'b1', block: 'text' },
+            { id: 'b2', block: 'media' },
+          ],
+        },
+      ],
+    ],
+    asks: [],
+  },
   ...more,
 });
 const READY = questionType({ id: 'ready', name: 'Ready one', builtIn: true, maker: undefined });
@@ -847,7 +869,6 @@ describe('A user’s quizzes', () => {
     await managing('anna', detail({ files: [mine] }));
     await press(filled(t.quiz.openNamed, { name: 'Capitals of the north' }));
     await answer('GET', '/api/admin/quizzes/q', QUIZ);
-    await typesAnswer([questionType()]);
   };
 
   it('can be read, with their files, and nothing in them edited', async () => {
@@ -887,7 +908,6 @@ describe('A user’s quizzes', () => {
       ...QUIZ,
       questions: [{ id, timeLimitSeconds, readingTimeSeconds, maxPoints, design }],
     });
-    await typesAnswer([]);
 
     expect(dialogText()).toContain('Which flag?');
     expect(dialogText()).toContain('Sweden');
@@ -936,9 +956,7 @@ describe('A user’s quizzes', () => {
   it('counts one already gone as deleted', async () => {
     await managing();
     await press(filled(t.quiz.openNamed, { name: 'Capitals of the north' }));
-    const types = request('GET', '/api/admin/question-types');
     await refused('GET', '/api/admin/quizzes/q', 404, 'quiz_not_found');
-    expect(types.cancelled).toBe(true);
     await overviewAnswer();
     await answer('GET', '/api/admin/users/3', detail({ quizzes: [] }));
     await overviewAnswer();

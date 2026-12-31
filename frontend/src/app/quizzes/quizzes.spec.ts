@@ -20,6 +20,7 @@ import {
   type,
   until,
 } from '../testing/harness';
+import { choices } from '../testing/questions';
 
 const capitals = {
   id: 'q1',
@@ -40,13 +41,10 @@ function quiz(summary: typeof capitals, changes: object = {}) {
   const { questionCount, ...rest } = summary;
   const questions = Array.from({ length: questionCount }, (_, i) => ({
     id: `question${i}`,
-    typeId: 'aa69e2f4-b35f-41c8-ab8b-4b4d17367812',
-    content: [{ text: `Question ${i}` }],
+    design: choices(`Question ${i}`, ['True', 'False']),
     timeLimitSeconds: 20,
     readingTimeSeconds: 3,
     maxPoints: 1000,
-    input: {},
-    scoring: { correct: ['true'] },
   }));
   return { ...rest, timing: 'speed', questions, ...changes };
 }
@@ -658,12 +656,9 @@ describe('Quiz list', () => {
 });
 
 describe('Quiz page', () => {
-  const types = () => answer('GET', '/api/question-types', { questionTypes: [] });
-
   it('shows the quiz of the address', async () => {
     await open('/quizzes/q1');
     expect(status()).toBe(en.quiz.loading);
-    await types();
 
     await answer('GET', '/api/quizzes/q1', quiz(capitals));
 
@@ -673,7 +668,6 @@ describe('Quiz page', () => {
 
   it('says so when there is no such quiz, with a way back and nothing to retry', async () => {
     await open('/quizzes/nope');
-    await types();
     await answer('GET', '/api/quizzes/nope', { code: 'quiz_not_found' }, 404);
 
     expect(alerts()).toContain(en.errors.quiz_not_found);
@@ -684,7 +678,6 @@ describe('Quiz page', () => {
 
   it('takes a mistyped address as a quiz that does not exist', async () => {
     await open('/quizzes/nope');
-    await types();
     await answer('GET', '/api/quizzes/nope', { code: 'malformed_request' }, 400);
 
     expect(alerts()).toContain(en.errors.quiz_not_found);
@@ -699,7 +692,6 @@ describe('Quiz page', () => {
     page.querySelector<HTMLAnchorElement>('.quizzes a')!.click();
     await until(() => expect(page.querySelector('app-quiz-page')).not.toBeNull());
     expect(document.activeElement).toBe(page.querySelector('h1'));
-    await types();
     await latest({});
 
     expect(document.activeElement).toBe(page.querySelector('h1'));
@@ -708,7 +700,6 @@ describe('Quiz page', () => {
 
   it('tries again after a failure', async () => {
     await open('/quizzes/q1');
-    await types();
     await loseConnection('GET', '/api/quizzes/q1');
 
     await press(en.errors.retry);

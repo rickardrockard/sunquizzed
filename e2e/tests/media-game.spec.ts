@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
+import { choice } from '../questions';
 import { png, remove, sound, upload } from '../media';
 
 /** Questions with a picture and with a sound, on the host's screen and a phone. */
-
-const PICK_ONE_WITH_FILE = '9d4b2e07-6c1a-43f8-a5e2-8b7c0d1f6a35';
 
 /** How far the middle of the screen can be scrolled. */
 const hidden = (page: Page) =>
@@ -13,8 +12,7 @@ const hidden = (page: Page) =>
 const boxes = async (page: Page, selector: string) =>
   Promise.all((await page.locator(selector).all()).map((box) => box.boundingBox()));
 /** How far the sound has been played; -1 without one. */
-const at = (page: Page) =>
-  page.evaluate(() => document.querySelector('audio')?.currentTime ?? -1);
+const at = (page: Page) => page.evaluate(() => document.querySelector('audio')?.currentTime ?? -1);
 
 test('a question with a picture and one with a sound are played', async ({
   browser,
@@ -44,18 +42,10 @@ test('a question with a picture and one with a sound are played', async ({
       const added = await request.post(`/api/quizzes/${id}/questions?version=${version}`, {
         data: {
           id: randomUUID(),
-          typeId: PICK_ONE_WITH_FILE,
           timeLimitSeconds: 60,
           readingTimeSeconds: 0,
           maxPoints: 1000,
-          content: [{ text }, { file }],
-          input: {
-            options: ['Oslo', 'Bergen', 'Umeå', 'Lund'].map((option, i) => ({
-              id: 'abcd'[i],
-              text: option,
-            })),
-          },
-          scoring: { correct: ['a'] },
+          design: choice(text, ['Oslo', 'Bergen', 'Umeå', 'Lund'], ['a'], { files: [file] }),
         },
       });
       expect(added.status(), await added.text()).toBe(201);
@@ -98,8 +88,8 @@ test('a question with a picture and one with a sound are played', async ({
       });
     }
     await advance('LOBBY', 0);
-    const hostOptions = 'app-choice-board li';
-    const phoneOptions = 'button.answer';
+    const hostOptions = 'app-design-view .dc';
+    const phoneOptions = 'app-design-view .d-press';
     await expect(host.locator(hostOptions)).toHaveCount(4);
     await expect(phone.locator(phoneOptions)).toHaveCount(4);
     await host.evaluate(() => document.fonts.ready);
@@ -114,7 +104,9 @@ test('a question with a picture and one with a sound are played', async ({
     expect([await boxes(host, hostOptions), await boxes(phone, phoneOptions)]).toEqual(before);
     expect(await hidden(host)).toBeLessThanOrEqual(0);
     // On the big screen the picture takes the height that the question and the answers leave.
-    const shown = (await host.getByRole('img', { name: 'Picture for the question' }).boundingBox())!;
+    const shown = (await host
+      .getByRole('img', { name: 'Picture for the question' })
+      .boundingBox())!;
     expect(shown.height).toBeGreaterThan(280);
     await expect(phone.locator(phoneOptions).last()).toBeInViewport({ ratio: 1 });
     // A larger screen has room for more than the picture's own 800 by 500, which it stops at.
@@ -137,7 +129,7 @@ test('a question with a picture and one with a sound are played', async ({
     await expect(phone.locator(phoneOptions)).toHaveCount(4);
     expect(fetched).not.toContain(`/media/${tune}`);
     // The host's page was loaded with no press on it, so the browser may refuse to start the sound.
-    const hostPlay = host.locator('app-media-player button');
+    const hostPlay = host.locator('app-design-clip button');
     await expect(hostPlay).toBeVisible();
     if ((await hostPlay.innerText()).includes('Play sound')) {
       await hostPlay.click();
@@ -183,20 +175,6 @@ test('a question with a picture and one with a sound are played', async ({
   }
 });
 
-/** A type with two pictures, made as a host makes one. It cannot be removed, only hidden. */
-const TWO_PICTURES = {
-  name: 'E2E two pictures',
-  content: [{ block: 'text' }, { block: 'media' }, { block: 'media' }],
-  input: {
-    block: 'choice',
-    multiple: false,
-    options: [
-      { id: 'a', text: 'E2E the first' },
-      { id: 'b', text: 'E2E the second' },
-    ],
-  },
-};
-
 test('a question with two pictures shows them side by side', async ({
   browser,
   asHost,
@@ -204,15 +182,6 @@ test('a question with two pictures shows them side by side', async ({
   baseURL,
 }) => {
   const base = baseURL!;
-  await request.get('/api/account');
-  const { cookies } = await request.storageState();
-  const headers = { 'X-XSRF-TOKEN': cookies.find(({ name }) => name === 'XSRF-TOKEN')!.value };
-  const type = await request.post('/api/question-types', { data: TWO_PICTURES, headers });
-  expect([200, 201], await type.text()).toContain(type.status());
-  const typeId: string = (await type.json()).id;
-  if (type.status() === 201) {
-    await request.patch(`/api/question-types/${typeId}`, { data: { hidden: true }, headers });
-  }
   const files: string[] = [];
   const created = await request.post('/api/quizzes', { data: { title: `E2E ${randomUUID()}` } });
   expect(created.status()).toBe(201);
@@ -226,13 +195,10 @@ test('a question with two pictures shows them side by side', async ({
     const added = await request.post(`/api/quizzes/${id}/questions?version=1`, {
       data: {
         id: randomUUID(),
-        typeId,
         timeLimitSeconds: 60,
         readingTimeSeconds: 0,
         maxPoints: 1000,
-        content: [{ text: 'Which is older?' }, { file: files[0] }, { file: files[1] }],
-        input: {},
-        scoring: { correct: ['a'] },
+        design: choice('Which is older?', ['E2E the first', 'E2E the second'], ['a'], { files }),
       },
     });
     expect(added.status(), await added.text()).toBe(201);
@@ -260,7 +226,6 @@ test('a question with two pictures shows them side by side', async ({
     });
     expect(advanced.status(), await advanced.text()).toBe(204);
 
-    /** Both whole, beside each other, and above the first option. */
     const sideBySide = async (page: Page, option: string) => {
       const pictures = page.getByRole('img', { name: 'Picture for the question' });
       await expect(pictures).toHaveCount(2);
@@ -269,7 +234,7 @@ test('a question with two pictures shows them side by side', async ({
       }
       await expect
         .poll(async () => {
-          const [first, second] = await boxes(page, 'app-question-media img');
+          const [first, second] = await boxes(page, 'app-design-view img');
           const answers = await page.locator(option).first().boundingBox();
           return (
             first!.height > 80 &&
@@ -280,16 +245,16 @@ test('a question with two pictures shows them side by side', async ({
         })
         .toBe(true);
     };
-    await sideBySide(host, 'app-choice-board li');
+    await sideBySide(host, 'app-design-view .dc');
     expect(await hidden(host)).toBeLessThanOrEqual(0);
     await host.setViewportSize({ width: 1920, height: 1200 });
-    await sideBySide(host, 'app-choice-board li');
+    await sideBySide(host, 'app-design-view .dc');
     expect(await hidden(host)).toBeLessThanOrEqual(0);
-    await sideBySide(phone, 'button.answer');
-    await expect(phone.locator('button.answer').last()).toBeInViewport({ ratio: 1 });
+    await sideBySide(phone, 'app-design-view .d-press');
+    await expect(phone.locator('app-design-view .d-press').last()).toBeInViewport({ ratio: 1 });
     await phone.setViewportSize({ width: 1920, height: 1200 });
-    await sideBySide(phone, 'button.answer');
-    await expect(phone.locator('button.answer').last()).toBeInViewport({ ratio: 1 });
+    await sideBySide(phone, 'app-design-view .d-press');
+    await expect(phone.locator('app-design-view .d-press').last()).toBeInViewport({ ratio: 1 });
     await context.close();
     await phone.context().close();
   } finally {

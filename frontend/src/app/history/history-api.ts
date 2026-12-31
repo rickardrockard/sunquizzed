@@ -3,7 +3,6 @@ import { Service, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { REQUEST_TIMEOUT } from '../api/problem';
 import { DesignSolution, Design } from '../game/design/design';
-import { Block } from '../game/game-state';
 
 /** The history as the server gives it, see "History" in docs/contracts/accounts.md. */
 export type Kind = 'played' | 'hosted';
@@ -28,11 +27,8 @@ export interface PlayedQuestion {
   number: number;
   /** With clues, that of the step at which the player answered. */
   maxPoints: number;
-  /** A question has either `design`, or `content` and `input`. */
-  design?: Design;
-  content?: Block[];
-  input?: Block;
-  solution?: Block | DesignSolution;
+  design: Design;
+  solution?: DesignSolution;
   /** Missing without an answer; `share` and `points` also if the player was not in the question. */
   answer?: unknown;
   share?: number;
@@ -56,12 +52,6 @@ export interface GameList {
   games: ListedGame[];
   /** What to ask for the following page with; missing on the last one. */
   next?: string;
-}
-
-/** A type that fixes its options, whose texts the app translates by the type's id. */
-export interface FixedType {
-  id: string;
-  options: { id: string; text: string }[];
 }
 
 @Service()
@@ -89,22 +79,6 @@ export class HistoryApi {
           throw new Error('Unexpected response for a game of a history');
         }
         return game!;
-      }),
-    );
-  }
-
-  fixedTypes(): Observable<FixedType[]> {
-    return this.get('/api/question-types').pipe(
-      map((body) => {
-        const types = (body as { questionTypes?: unknown } | null)?.questionTypes;
-        if (!Array.isArray(types)) {
-          return [];
-        }
-        return (types as { id: string; input?: { options?: unknown } }[]).flatMap((type) =>
-          Array.isArray(type.input?.options)
-            ? [{ id: type.id, options: type.input.options as FixedType['options'] }]
-            : [],
-        );
       }),
     );
   }

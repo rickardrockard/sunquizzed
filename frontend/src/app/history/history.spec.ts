@@ -2,7 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import en from '../../../public/i18n/en.json';
-import sv from '../../../public/i18n/sv.json';
 import lazy from '../account/texts.en.json';
 import {
   answer,
@@ -17,15 +16,7 @@ import {
   signedIn,
   until,
 } from '../testing/harness';
-import {
-  MULTIPLE_CHOICE,
-  TRUE_OR_FALSE,
-  freeText,
-  pairingQuestion,
-  question,
-  rightPairs,
-  trueOrFalse,
-} from '../testing/questions';
+import { freeText, question } from '../testing/questions';
 
 const anna = { username: 'anna' };
 const game = (number: number, changes: object = {}) => ({
@@ -146,7 +137,6 @@ describe('The games that were played', () => {
     // The page of a game is fetched first, which takes no fixed number of turns.
     await until(() => expect(page.querySelector('app-game-page')).not.toBeNull());
     await answer('GET', '/api/results/played/g22', detail());
-    await answer('GET', '/api/question-types', { questionTypes: [] });
     await go('/history');
 
     expect(links()).toHaveLength(23);
@@ -173,14 +163,6 @@ async function comeBack(account: object | null) {
   await render();
 }
 
-/** A game that was played asks for the types too; a list does not. */
-async function answerTypes() {
-  for (const types of http.match('/api/question-types').filter((each) => !each.cancelled)) {
-    types.flush({ questionTypes: [] });
-  }
-  await render();
-}
-
 const hidden = () => page.querySelector('.guarded')?.hasAttribute('hidden');
 const card = () => page.querySelector('main.hero')?.textContent;
 
@@ -191,7 +173,6 @@ async function openedFromList() {
   links()[0].click();
   await until(() => expect(page.querySelector('app-game-page')).not.toBeNull());
   await answer('GET', '/api/results/played/g22', detail());
-  await answer('GET', '/api/question-types', { questionTypes: [] });
 }
 
 describe('A list that is come back to', () => {
@@ -232,9 +213,6 @@ describe('A list that is come back to', () => {
     // The browser's back, to the game.
     await go('/history/played/g22');
     await render();
-    for (const types of http.match('/api/question-types')) {
-      types.flush({ questionTypes: [] });
-    }
     await answer('GET', '/api/results/played/g22', { code: 'login_required' }, 401);
     expect(text()).toContain(lazy.history.loginTitle);
     expect(text()).not.toContain('Quiz 22');
@@ -273,7 +251,6 @@ describe.each([
 ])('%s, on the screen', (_, url, api, body) => {
   const shown = async () => {
     await answer('GET', api, body());
-    await answerTypes();
   };
 
   it('is hidden from whoever else is here, and fetched again for its owner', async () => {
@@ -306,19 +283,18 @@ describe.each([
 });
 
 function detail(changes: object = {}) {
-  const asked = (number: number, result: object, live = question()) => ({
+  const asked = (number: number, result: object) => ({
     number,
     maxPoints: 1000,
-    content: live.content,
-    input: live.input,
-    solution: { block: 'choice-match', correct: [live.input!['options'] && 'a'] },
+    design: question().design,
+    solution: { k1: ['a'] },
     ...result,
   });
   return {
     ...game(22),
     questions: [
-      asked(1, { answer: { selected: ['a'] }, share: 1, points: 900 }),
-      asked(2, { answer: { selected: ['b'] }, share: 0, points: 0 }),
+      asked(1, { answer: { k1: ['a'] }, share: 1, points: 900 }),
+      asked(2, { answer: { k1: ['b'] }, share: 0, points: 0 }),
       asked(3, { share: 0, points: 0 }),
       asked(4, {}),
     ],
@@ -335,7 +311,7 @@ describe('One game that was played', () => {
         .join(' '),
     );
   const option = (nth: number, name: string) => {
-    const options = page.querySelectorAll('ol > li').item(nth).querySelectorAll('.option');
+    const options = page.querySelectorAll('ol > li').item(nth).querySelectorAll('.dc');
     return options.item(['Oslo', 'Bergen', 'Umeå'].indexOf(name)).textContent!.trim();
   };
 
@@ -363,7 +339,6 @@ describe('One game that was played', () => {
     const answered = { answer: { k1: ['b2'] }, solution: { k1: ['b1'] }, share: 0, points: 0 };
     await opened(detail({ questions: [{ number: 1, maxPoints: 1000, design, ...answered }] }));
 
-    await answerTypes();
     await render();
 
     const cards = [...page.querySelectorAll('.dc')].map((card) =>
@@ -380,7 +355,7 @@ describe('One game that was played', () => {
 
   it('shows each question with what was picked and what was right', async () => {
     await opened();
-    await answer('GET', '/api/question-types', { questionTypes: [] });
+    await until(() => expect(page.querySelectorAll('.dc')).toHaveLength(12));
 
     expect(heading()).toBe('Quiz 22');
     expect(option(0, 'Oslo')).toContain(en.result.correctOne);
@@ -393,73 +368,6 @@ describe('One game that was played', () => {
       `${lazy.history.noAnswer} ${filled(en.game.points, { points: 0 })}`,
       lazy.history.notIn,
     ]);
-  });
-
-  it('marks a wrong pick, and says where several could be picked', async () => {
-    const live = question();
-    const asked = {
-      number: 1,
-      maxPoints: 1000,
-      content: live.content,
-      input: { ...live.input!, multiple: true },
-      solution: { block: 'choice-match', correct: ['a'] },
-      answer: { selected: ['a', 'b'] },
-      share: 0,
-      points: 0,
-    };
-    await opened(detail({ questions: [asked] }));
-    await answer('GET', '/api/question-types', { questionTypes: [] });
-
-    expect(text()).toContain(en.answer.selectAll);
-    expect(option(0, 'Bergen')).toContain(en.result.wrong);
-    expect(option(0, 'Bergen')).toContain(en.answer.yours);
-    expect(option(0, 'Oslo')).not.toContain(en.result.wrong);
-    expect(option(0, 'Umeå')).not.toContain(en.result.wrong);
-  });
-
-  it('says nothing of picking several where one was to be picked', async () => {
-    await opened();
-    await answer('GET', '/api/question-types', { questionTypes: [] });
-
-    expect(text()).not.toContain(en.answer.selectAll);
-    expect(option(1, 'Bergen')).toContain(en.result.wrong);
-  });
-
-  it('shows the fixed options of a type in the language of the app', async () => {
-    const types = [
-      { id: MULTIPLE_CHOICE, input: { block: 'choice', multiple: true } },
-      { id: TRUE_OR_FALSE, input: trueOrFalse.input },
-    ];
-    const asked = {
-      number: 1,
-      maxPoints: 1000,
-      content: trueOrFalse.content,
-      input: trueOrFalse.input,
-      solution: { block: 'choice-match', correct: ['true'] },
-    };
-    await opened(detail({ questions: [asked] }));
-    await answer('GET', '/api/question-types', { questionTypes: types });
-    await press('Svenska');
-    await answer('GET', 'i18n/sv.json', sv);
-
-    const options = [...page.querySelectorAll('.option')].map((each) => each.textContent!.trim());
-    expect(options[0]).toContain(sv.questionType[TRUE_OR_FALSE].options.true);
-    expect(options[1]).toContain(sv.questionType[TRUE_OR_FALSE].options.false);
-    localStorage.clear();
-  });
-
-  it('shows no option before the types are known, and asks again if they do not come', async () => {
-    await opened();
-    expect(page.querySelectorAll('.option')).toHaveLength(0);
-
-    await loseConnection('GET', '/api/question-types');
-    expect(page.querySelectorAll('.option')).toHaveLength(0);
-    expect(text()).toContain(en.errors.noAnswer);
-
-    await press(en.errors.retry);
-    await answer('GET', '/api/results/played/g22', detail());
-    await answer('GET', '/api/question-types', { questionTypes: [] });
-    expect(page.querySelectorAll('.option').length).toBeGreaterThan(0);
   });
 
   it('says when the game is not among the user’s', async () => {
@@ -513,9 +421,8 @@ describe('A free text question in the history', () => {
   const asked = (number: number, result: object) => ({
     number,
     maxPoints: 1000,
-    content: freeText().content,
-    input: freeText().input,
-    solution: { block: 'text-match', accepted: ['Oslo', 'Christiania'] },
+    design: freeText().design,
+    solution: { k1: { texts: ['Oslo', 'Christiania'] } },
     ...result,
   });
 
@@ -526,52 +433,26 @@ describe('A free text question in the history', () => {
       '/api/results/played/g22',
       detail({
         questions: [
-          asked(1, { answer: { text: 'oslo' }, share: 1, points: 900 }),
-          asked(2, { answer: { text: 'Kristiania' } }),
+          asked(1, { answer: { k1: 'oslo' }, share: 1, points: 900 }),
+          asked(2, { answer: { k1: 'Kristiania' } }),
           asked(3, {}),
         ],
       }),
     );
-    await answer('GET', '/api/question-types', { questionTypes: [] });
+    await until(() => expect(page.querySelectorAll('app-design-field')).toHaveLength(3));
 
     const questions = [...page.querySelectorAll('ol > li.card')].map((each) =>
       each.textContent!.replace(/\s+/g, ' '),
     );
     expect(questions[0]).toContain('oslo');
-    expect(questions[0]).toContain('Christiania');
     expect(questions[0]).toContain(en.result.right);
     expect(questions[1]).toContain('Kristiania');
+    // Without an answer, what is right is said.
+    expect(questions[2]).toContain('Christiania');
+    expect(questions[2]).not.toContain('map.right');
     expect(questions[1]).toContain(lazy.history.notJudged);
     expect(questions[1]).not.toContain(lazy.history.notIn);
     expect(questions[2]).toContain(lazy.history.notIn);
-  });
-
-  it('shows the right pairs, and what the player had where that was wrong', async () => {
-    const { content, input } = pairingQuestion();
-    await open('/history/played/g22');
-    await answer(
-      'GET',
-      '/api/results/played/g22',
-      detail({
-        questions: [
-          asked(1, {
-            content,
-            input,
-            solution: rightPairs,
-            answer: { pairs: { no: 'c', se: 'b', dk: 'a' } },
-            share: 0,
-            points: 0,
-          }),
-        ],
-      }),
-    );
-    await answer('GET', '/api/question-types', { questionTypes: [] });
-
-    const pairs = [...page.querySelectorAll('app-pairing-correct li')].map((pair) =>
-      pair.textContent!.replace(/\s+/g, ' ').trim(),
-    );
-    expect(pairs).toHaveLength(3);
-    expect(pairs[1]).toBe(`Sweden ${en.board.goesWith} Stockholm You had: Copenhagen`);
   });
 });
 
@@ -598,7 +479,6 @@ describe('A scale in a played game', () => {
         },
       ],
     });
-    await answerTypes();
     await until(() => expect(page.querySelector('app-scale-line')).not.toBeNull());
 
     expect(page.querySelector('app-scale-line')!.textContent!.replace(/\s+/g, ' ')).toContain(
@@ -631,7 +511,6 @@ describe('A scale in a played game', () => {
         },
       ],
     });
-    await answerTypes();
     await until(() => expect(page.querySelector('app-drag-board')).not.toBeNull());
 
     expect(page.querySelector('app-drag-board')!.textContent).toContain('+250');

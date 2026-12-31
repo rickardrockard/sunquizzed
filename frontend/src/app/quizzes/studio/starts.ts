@@ -2,30 +2,41 @@ import { Component, DestroyRef, computed, inject, input, output, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Icon } from '../../ui/icon';
-import { OrStored } from '../blocks/or-stored';
-import { canEdit } from '../blocks/registry';
+import { OrStored } from '../or-stored';
 import { Question, QuestionType } from '../quiz-api';
 import { ReadyApi, ReadyQuiz } from '../ready-api';
 import { ReadyIslands } from '../ready-islands';
-import { RETIRED_TYPES } from '../retired-types';
 import { groupTypes } from '../types/type-groups';
+import { OwnType } from './own-type';
 
-/** What to begin a question from: the types with a design, an empty one, and the old kind. */
+/**
+ * What to begin a question from: a type, an empty question, or a ready-made one. One's own types
+ * are also renamed and hidden here.
+ */
 @Component({
   selector: 'app-studio-starts',
-  imports: [Icon, OrStored, ReadyIslands, TranslatePipe],
+  imports: [Icon, OrStored, OwnType, ReadyIslands, TranslatePipe],
   template: `
     @for (group of groups(); track group.label) {
       <section class="stack tight" [attr.aria-labelledby]="group.label">
         <h2 [id]="group.label">{{ group.label | translate }}</h2>
+        @if (group.label === 'studio.yours') {
+          <p class="soft small">{{ 'types.hideHelp' | translate }}</p>
+        }
         <ul>
           @for (type of group.types; track type.id) {
             @let key = 'questionType.' + type.id + '.name';
             @let about = 'studio.about.' + type.id;
             <li>
-              <button type="button" (click)="chosen.emit(type)">
+              <!-- Hidden, it is not offered: only its owner sees it, to show it again. -->
+              <button
+                type="button"
+                class="card-button"
+                [attr.aria-disabled]="type.hidden"
+                (click)="type.hidden || chosen.emit(type)"
+              >
                 <span class="mini" aria-hidden="true">
-                  @for (row of type.design!.rows; track $index) {
+                  @for (row of type.design.rows; track $index) {
                     <span class="r">
                       @for (area of row; track area.id) {
                         <span class="a">
@@ -57,12 +68,25 @@ import { groupTypes } from '../types/type-groups';
                 @if (described !== about) {
                   <span class="soft">{{ described }}</span>
                 }
+                <!-- Its room is kept, so that "Hide" stays where it was pressed. -->
+                @if (type.own) {
+                  <span class="tag" [class.unseen]="!type.hidden"
+                    ><app-icon name="alert" />{{ 'types.hidden' | translate }}</span
+                  >
+                }
               </button>
+              @if (group.label === 'studio.yours') {
+                <app-own-type
+                  [type]="type"
+                  [name]="key | translate | orStored: key : type.name"
+                  (changed)="changed.emit($event)"
+                />
+              }
             </li>
           }
           @if (group.label === 'studio.suggestions') {
             <li>
-              <button type="button" (click)="chosen.emit(null)">
+              <button type="button" class="card-button" (click)="chosen.emit(null)">
                 <span class="mini" aria-hidden="true"><app-icon name="plus" /></span>
                 <span class="name">{{ 'studio.empty' | translate }}</span>
                 <span class="soft">{{ 'studio.emptyAbout' | translate }}</span>
@@ -103,19 +127,6 @@ import { groupTypes } from '../types/type-groups';
         }
       }
     </section>
-    @if (old().length) {
-      <section class="stack tight" aria-labelledby="other-types">
-        <h2 id="other-types">{{ 'studio.otherTypes' | translate }}</h2>
-        <div class="row">
-          @for (type of old(); track type.id) {
-            @let key = 'questionType.' + type.id + '.name';
-            <button type="button" class="button" (click)="oldChosen.emit(type.id)">
-              {{ key | translate | orStored: key : type.name }}
-            </button>
-          }
-        </div>
-      </section>
-    }
   `,
   styleUrl: './starts.css',
 })
@@ -123,7 +134,8 @@ export class StudioStarts {
   readonly types = input.required<QuestionType[]>();
   /** A type to begin from, or null for an empty question. */
   readonly chosen = output<QuestionType | null>();
-  readonly oldChosen = output<string>();
+  /** A type of one's own was renamed, hidden or shown. */
+  readonly changed = output<QuestionType>();
   /** A question of a ready-made quiz. */
   readonly readyChosen = output<Question>();
 
@@ -134,7 +146,7 @@ export class StudioStarts {
   protected readonly failed = signal(false);
 
   protected picked(type: QuestionType, block: string): boolean {
-    return type.design!.asks.some((ask) => ask.blocks.includes(block));
+    return type.design.asks.some((ask) => ask.blocks.includes(block));
   }
 
   /** Each of them has one question. */
@@ -160,7 +172,7 @@ export class StudioStarts {
   private readonly language = this.translate.currentLang;
 
   protected readonly groups = computed(() => {
-    const listed = this.types().filter((type) => type.design && !type.hidden);
+    const listed = this.types().filter((type) => type.own || !type.hidden);
     const groups = groupTypes(listed, this.translate, this.language() ?? 'en');
     const of = (label: string) => groups.find((group) => group.label === label)?.types ?? [];
     return [
@@ -169,8 +181,4 @@ export class StudioStarts {
       { label: 'types.others', types: of('types.others') },
     ].filter((group) => group.label === 'studio.suggestions' || group.types.length);
   });
-
-  protected readonly old = computed(() =>
-    this.types().filter((type) => !type.hidden && !RETIRED_TYPES.has(type.id) && canEdit(type)),
-  );
 }

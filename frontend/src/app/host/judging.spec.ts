@@ -71,7 +71,7 @@ async function connected(url: string): Promise<void> {
 const judgingPage = () => connected(`/host/${PIN}/answers`);
 const hostScreen = () => connected(`/host/${PIN}`);
 
-const solution = { block: 'text-match', accepted: [] };
+const solution = { k1: { texts: [] } };
 const closed: Partial<GameState> = { state: 'QUESTION_CLOSED', solution };
 
 const settle = async () => {

@@ -115,6 +115,18 @@ describe('dragging in a game', () => {
     expect(words()).toContain('Missed');
   });
 
+  it('gives no thing points where an older result says nothing of them one by one', async () => {
+    await playing({
+      state: 'QUESTION_CLOSED',
+      answer: { k1: { b1: 'a2', b2: 'a3' } },
+      solution: { k1: { b1: 'a2', b2: 'a3' } },
+      result: { share: 1, points: 100 },
+    });
+
+    expect(words()).toContain('Right');
+    expect(words()).not.toContain('+0');
+  });
+
   it('gives each thing the points of the clue at which it was answered', async () => {
     await playing({
       state: 'QUESTION_CLOSED',

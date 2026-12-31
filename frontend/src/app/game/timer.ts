@@ -44,7 +44,7 @@ import { GameSession } from './game-session';
       position: relative;
       display: grid;
       place-items: center;
-      width: clamp(6rem, min(16vw, 28vh), 20rem);
+      width: var(--timer-size, clamp(6rem, min(16vw, 28vh), 20rem));
       aspect-ratio: 1;
       margin-inline: auto;
     }

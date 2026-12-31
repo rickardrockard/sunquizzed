@@ -6,10 +6,8 @@ import { Timing } from '../../game/game-state';
 import { MapData, countryOf } from '../../map/map-data';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
-import { OrStored } from '../blocks/or-stored';
 import { MediaPreview } from '../media/media-preview';
-import { canEditQuestion, contentBlock, inputBlock, plainText } from '../blocks/registry';
-import { Question, QuestionType } from '../quiz-api';
+import { Question } from '../quiz-api';
 import { MapSet, MapSettings } from '../studio/model';
 import { Sets } from '../studio/sets';
 
@@ -18,19 +16,11 @@ type SummaryBlock = DesignBlock & { set?: MapSet };
 /** A question as it is stored, with the correct answers named in words. */
 @Component({
   selector: 'app-question-summary',
-  imports: [AnswerMark, Icon, MediaPreview, OrStored, TranslatePipe],
+  imports: [AnswerMark, Icon, MediaPreview, TranslatePipe],
   template: `
-    @let type = definition();
     <p class="soft small">
       @if (number() !== null) {
         {{ 'editor.question' | translate: { number: number() } }} ·
-      }
-      @if (question().design) {
-        {{ 'editor.designed' | translate }} ·
-      }
-      @if (type) {
-        @let key = 'questionType.' + type.id + '.name';
-        {{ key | translate | orStored: key : type.name }} ·
       }
       @switch (question().timing ?? quizTiming()) {
         @case ('none') {
@@ -60,29 +50,14 @@ type SummaryBlock = DesignBlock & { set?: MapSet };
       @for (file of files(); track $index) {
         <div class="media"><app-media-preview [file]="file" preload="none" /></div>
       }
-      @if (partMissing()) {
-        <p>{{ 'editor.partMissing' | translate }}</p>
-      }
     </div>
-    @if (none(); as key) {
-      <p class="soft">{{ key | translate }}</p>
-    }
     <ul>
       @for (answer of answers(); track answer.id; let i = $index) {
         <li [class.right]="answer.correct">
           @if (marked()) {
             <app-answer-mark [index]="i" />
           }
-          @if (answer.partner !== undefined) {
-            <span class="verbatim">{{ answer.text }}</span>
-            <app-icon name="next" />
-            &ngsp;<span class="visually-hidden">{{ 'editor.pairs.goesWith' | translate }}</span
-            >&ngsp;
-            <span class="verbatim">{{ answer.partner }}</span>
-          } @else if (answer.fixed) {
-            @let key = 'questionType.' + type!.id + '.options.' + answer.id;
-            <span>{{ key | translate | orStored: key : answer.text }}</span>
-          } @else if (answer.file) {
+          @if (answer.file) {
             <span class="picture"><app-media-preview [file]="answer.file" preload="none" /></span>
           } @else {
             <span class="verbatim">{{ answer.text }}</span>
@@ -146,8 +121,6 @@ export class QuestionSummary {
   readonly question = input.required<Question>();
   /** What the question gets if it follows the quiz. */
   readonly quizTiming = input.required<Timing>();
-  /** Undefined while the types are not fetched, null for one the server does not list. */
-  readonly definition = input<QuestionType | null>();
   /** The question's place in the quiz, from 1; null for one that is not listed, without heading. */
   readonly number = input<number | null>(null);
   readonly textId = input<string>();
@@ -157,23 +130,9 @@ export class QuestionSummary {
     points: this.question().maxPoints.toLocaleString(this.language() ?? 'en'),
   }));
 
-  protected readonly partMissing = computed(() => {
-    if (this.question().design) {
-      return false;
-    }
-    const definition = this.definition();
-    if (definition) {
-      return !canEditQuestion(definition, this.question());
-    }
-    return definition === null || this.texts().length < this.question().content.length;
-  });
-
   /** The blocks of a design: those that are answers, and the others. */
   private readonly parts = computed(() => {
-    const design = this.question().design;
-    if (!design) {
-      return null;
-    }
+    const { design } = this.question();
     const all = design.rows.flat().flatMap((area) => area.blocks as SummaryBlock[]);
     const click = design.asks.find((ask) => ask.do === 'click');
     // What is answered on a map or typed is not a list of blocks.
@@ -204,7 +163,7 @@ export class QuestionSummary {
 
   constructor() {
     effect(() => {
-      for (const { ask, block } of this.parts()?.others ?? []) {
+      for (const { ask, block } of this.parts().others) {
         const right = ask.right as (Target & TypedRight) | undefined;
         const loaded = () => this.arrived.update((count) => count + 1);
         if (ask.do === 'pin' && right && 'area' in right) {
@@ -218,80 +177,33 @@ export class QuestionSummary {
     });
   }
 
-  protected readonly texts = computed(() => {
-    const parts = this.parts();
-    if (parts) {
-      return parts.shown.flatMap((block) => block.text ?? []);
-    }
-    const { content } = this.question();
-    const definition = this.definition();
-    // Without the type, a stored text is still shown, so that the question can be told apart.
-    if (!definition) {
-      return content.flatMap((value) => plainText(value) ?? []);
-    }
-    return definition.content.flatMap(({ block }, i) => {
-      const editor = contentBlock(block);
-      return editor && !editor.file ? [editor.describe(editor.read(content[i]))] : [];
-    });
-  });
-
-  protected readonly files = computed(() => {
-    const parts = this.parts();
-    if (parts) {
-      return parts.shown.flatMap((block) => block.file ?? []);
-    }
-    const { content } = this.question();
-    return (this.definition()?.content ?? []).flatMap(({ block }, i) => {
-      const editor = contentBlock(block);
-      return editor?.file?.(editor.read(content[i])) ?? [];
-    });
-  });
-
-  private readonly inputBlock = computed(() => {
-    const definition = this.definition();
-    return definition ? inputBlock(definition) : undefined;
-  });
-  protected readonly marked = computed(
-    () => !this.parts()?.others.length && (this.inputBlock()?.marks ?? true),
+  protected readonly texts = computed(() =>
+    this.parts().shown.flatMap((block) => block.text ?? []),
   );
-  protected readonly none = computed(() =>
-    this.answers().length ? undefined : this.inputBlock()?.none,
+
+  protected readonly files = computed(() =>
+    this.parts().shown.flatMap((block) => block.file ?? []),
   );
+
+  /** A place or a field has no marks of its own, as choices have. */
+  protected readonly marked = computed(() => !this.parts().others.length);
 
   protected readonly answers = computed(
-    (): {
-      id: string;
-      text: string;
-      file?: string;
-      correct: boolean;
-      fixed?: boolean;
-      partner?: string;
-    }[] => {
-      const parts = this.parts();
-      if (parts) {
-        return [
-          ...parts.others.map(({ ask, block }) => ({
-            id: ask.id,
-            text: this.said(ask, block),
-            correct: true,
-          })),
-          ...parts.chosen.map(({ id, text, file }) => ({
-            id,
-            text: text ?? '',
-            file,
-            correct: parts.right.includes(id),
-          })),
-        ];
-      }
-      const definition = this.definition();
-      const block = definition && inputBlock(definition);
-      if (!definition || !block) {
-        return [];
-      }
-      const { input, scoring } = this.question();
-      // Values of another scoring block say nothing about what is correct.
-      const known = block.scoring === definition.scoring.block ? scoring : null;
-      return block.describe(definition, block.read(definition, input, known));
+    (): { id: string; text: string; file?: string; correct: boolean }[] => {
+      const { others, chosen, right } = this.parts();
+      return [
+        ...others.map(({ ask, block }) => ({
+          id: ask.id,
+          text: this.said(ask, block),
+          correct: true,
+        })),
+        ...chosen.map(({ id, text, file }) => ({
+          id,
+          text: text ?? '',
+          file,
+          correct: right.includes(id),
+        })),
+      ];
     },
   );
 
@@ -305,7 +217,7 @@ export class QuestionSummary {
       });
     }
     if (ask.do === 'drag') {
-      const areas = this.question().design!.rows.flat();
+      const areas = this.question().design.rows.flat();
       const name = (id: string) =>
         (areas.find((area) => area.id === id)?.blocks ?? areas.flatMap((area) => area.blocks))
           .filter((each) => each.id === id || areas.some((area) => area.id === id))

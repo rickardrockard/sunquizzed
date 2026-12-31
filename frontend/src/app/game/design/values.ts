@@ -1,5 +1,12 @@
-import { cleaned } from '../blocks/free-text';
 import { TypedRight } from './design';
+
+/** The most characters that a typed answer may have. */
+export const MAX_ANSWER = 100;
+
+/** An answer as the server keeps it: NFC, trimmed, runs of spaces made one. */
+function cleaned(text: string): string {
+  return text.normalize('NFC').replace(/\s+/g, ' ').trim();
+}
 
 /**
  * A number as typed, with a comma or a point for the decimals; null if it is none. Where the

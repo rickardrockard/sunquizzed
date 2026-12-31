@@ -7,14 +7,13 @@ import {
   type Page,
 } from '@playwright/test';
 import { test } from '../host';
+import { choice, typed } from '../questions';
 
 /**
  * A leaderboard with more players than fit, who all share first place: it scrolls, on the big
  * screen and on phones, while the host's buttons stay in view.
  */
 
-const PICK_ONE = '5b0e8c1f-9d2a-4f67-8a34-c1e7b6d90f25';
-const FREE_TEXT = 'c4f2a9d6-3b71-4e58-9a0c-7d15e8b2f634';
 const PLAYERS = 200;
 /** As long as a nickname may be, without a place to break it. */
 const LONG = 'W'.repeat(20);
@@ -30,25 +29,17 @@ test.beforeEach(async ({ request }) => {
 });
 
 /** Two questions, so that a leaderboard is shown between them. */
-async function addQuestions(
-  request: APIRequestContext,
-  typeId: string,
-  input: object,
-  scoring: object,
-) {
+async function addQuestions(request: APIRequestContext, design: object) {
   for (let added = 0; added < 2; added++) {
     const { version } = await (await request.get(`/api/quizzes/${quiz}`)).json();
     const response = await request.post(`/api/quizzes/${quiz}/questions?version=${version}`, {
       data: {
         id: randomUUID(),
-        typeId,
         timing: 'none',
         timeLimitSeconds: 60,
         readingTimeSeconds: 0,
         maxPoints: 1000,
-        content: [{ text: 'Capital of Norway?' }],
-        input,
-        scoring,
+        design,
       },
     });
     expect(response.status()).toBe(201);
@@ -84,7 +75,7 @@ async function playOne(request: APIRequestContext) {
     expect(advanced.status()).toBe(204);
   };
   const answer = async (questionNumber: number) => {
-    const data = { questionNumber, answer: { selected: ['a'] } };
+    const data = { questionNumber, answer: { k1: ['a'] } };
     await Promise.all(
       players.map(async (player) => {
         const headers = { 'Game-Token': player };
@@ -153,7 +144,13 @@ test('200 who share first place scroll, and the host’s buttons stay in view', 
 }) => {
   test.slow();
   const options = ['Oslo', 'Bergen'].map((text, i) => ({ id: 'ab'[i], text }));
-  await addQuestions(request, PICK_ONE, { options }, { correct: ['a'] });
+  await addQuestions(
+    request,
+    choice(
+      'Capital of Norway?',
+      options.map((option) => option.text),
+    ),
+  );
   const game = await playOne(request);
   const big = await screen(browser, `/host/${game.pin}`, `host.${game.pin}`, game.token, {
     width: 1280,
@@ -227,7 +224,7 @@ test('a change of ruling leaves a scrolled list where the player has it', async 
   browser,
   request,
 }) => {
-  await addQuestions(request, FREE_TEXT, {}, { accepted: ['Oslo'] });
+  await addQuestions(request, typed('Capital of Norway?', ['Oslo']));
   const created = await request.post('/api/games', { data: { quizId: quiz } });
   const { pin, token } = await created.json();
   const players: string[] = [];
@@ -243,11 +240,11 @@ test('a change of ruling leaves a scrolled list where the player has it', async 
     expect(done.status()).toBe(204);
   };
   const rule = (correct: boolean) =>
-    host('rulings', { questionNumber: 1, rulings: [{ key: 'bergen', correct }] });
+    host('rulings', { questionNumber: 1, rulings: [{ ask: 'k1', key: 'bergen', correct }] });
   await host('advance', { state: 'LOBBY', questionNumber: 0 });
   // The first ten to join: when they are wrong, they drop below the thirty others.
   for (const [i, player] of players.entries()) {
-    const data = { questionNumber: 1, answer: { text: i < 10 ? 'Bergen' : 'Oslo' } };
+    const data = { questionNumber: 1, answer: { k1: i < 10 ? 'Bergen' : 'Oslo' } };
     const headers = { 'Game-Token': player };
     const sent = await request.post(`/api/games/${pin}/answers`, { data, headers });
     expect(sent.status()).toBe(204);

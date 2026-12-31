@@ -567,9 +567,8 @@ h1.headline {
   .phone.player.with-bar {
     max-width: 48rem;
   }
-  /* Also for two lists side by side. */
-  .phone.player.with-bar.pictured,
-  .phone.player.with-bar:has(app-pairing-answer) {
+  /* A question uses the width, for its pictures, its map and its options. */
+  .phone.player.with-bar:has(app-design-view) {
     max-width: 64rem;
   }
 }
@@ -747,17 +746,12 @@ h1.headline {
   }
 }
 
-/* A long question, or many long answers, is set smaller on the host's screen, so that all fits. */
-.stage .dense h1 {
-  font-size: min(calc(var(--text-stage-body) * 1.1), 8vw);
-}
-
 /*
- * Under a picture or a video on a wide screen, the language button lies in the free corner below
- * the side column, and leaves its row to the picture.
+ * On a wide screen the language button lies in the free corner below the side column, and leaves
+ * its row to the question.
  */
 @media (min-width: 50.01rem) and (min-height: 32rem) {
-  .stage main:has(.play.pictured) > app-language-choice.last {
+  .stage main:has(.play) > app-language-choice.last {
     position: absolute;
     right: var(--ring);
     bottom: var(--ring);

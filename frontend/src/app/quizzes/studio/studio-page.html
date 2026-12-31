@@ -503,7 +503,7 @@
             <app-studio-starts
               [types]="types.value() ?? []"
               (chosen)="begin($event)"
-              (oldChosen)="beginOld($event)"
+              (changed)="typeChanged($event)"
               (readyChosen)="beginReady($event)"
             />
           } @else if (view() === 'missing') {

@@ -13,12 +13,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
-import { forkJoin } from 'rxjs';
 import { LoadError } from '../api/load-error';
 import { QuestionSummary } from '../quizzes/editor/question-summary';
-import { Question, QuestionType, Quiz } from '../quizzes/quiz-api';
+import { Quiz } from '../quizzes/quiz-api';
 import { Icon } from '../ui/icon';
-import { AdminApi, AdminProblem, AdminType, adminProblem } from './admin-api';
+import { AdminApi, AdminProblem, adminProblem } from './admin-api';
 import { AdminPanel } from './admin-panel';
 import { Confirm } from './confirm';
 
@@ -74,11 +73,7 @@ import { Confirm } from './confirm';
         @for (question of quiz.questions; track question.id; let i = $index) {
           <li class="stack tight">
             <h4>{{ 'editor.question' | translate: { number: i + 1 } }}</h4>
-            <app-question-summary
-              [question]="question"
-              [definition]="definition(question)"
-              [quizTiming]="quiz.timing"
-            />
+            <app-question-summary [question]="question" [quizTiming]="quiz.timing" />
           </li>
         } @empty {
           <li class="soft">{{ 'admin.quiz.empty' | translate }}</li>
@@ -137,7 +132,6 @@ export class AdminQuiz implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly quiz = signal<Quiz | null>(null);
-  private readonly types = signal<AdminType[]>([]);
   protected readonly error = signal<unknown>(null);
   protected readonly asked = signal(false);
   protected readonly problem = signal<AdminProblem | null>(null);
@@ -149,13 +143,11 @@ export class AdminQuiz implements OnInit {
 
   protected load(): void {
     this.error.set(null);
-    forkJoin([this.api.quiz(this.quizId()), this.api.questionTypes()])
+    this.api
+      .quiz(this.quizId())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ([quiz, types]) => {
-          this.types.set(types);
-          this.quiz.set(quiz);
-        },
+        next: (quiz) => this.quiz.set(quiz),
         error: (error: unknown) => {
           if (adminProblem(error).code === 'quiz_not_found') {
             // A deletion under way ends with this view, so its answer never comes.
@@ -166,11 +158,6 @@ export class AdminQuiz implements OnInit {
           }
         },
       });
-  }
-
-  protected definition(question: Question): QuestionType | null {
-    const type = this.types().find(({ id }) => id === question.typeId);
-    return type ? { ...type, own: false } : null;
   }
 
   protected ask(): void {

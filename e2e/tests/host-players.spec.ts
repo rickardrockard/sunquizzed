@@ -2,10 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { test } from '../host';
 import { subscribe } from '../live-game';
+import { choice } from '../questions';
 
 /** The host's list of players during a game, and what it is for: a phone that dies. */
 
-const TRUE_OR_FALSE = 'aa69e2f4-b35f-41c8-ab8b-4b4d17367812';
 const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true };
 
 let quiz: { id: string };
@@ -21,13 +21,10 @@ test.beforeEach(async ({ request }) => {
     const question = await request.post(`/api/quizzes/${id}/questions?version=${added}`, {
       data: {
         id: randomUUID(),
-        typeId: TRUE_OR_FALSE,
+        design: choice('E2E?', ['True', 'False']),
         timeLimitSeconds: 60,
         readingTimeSeconds: 3,
         maxPoints: 1000,
-        content: [{ text: 'E2E?' }],
-        input: {},
-        scoring: { correct: ['true'] },
       },
     });
     expect(question.status()).toBe(201);
@@ -358,13 +355,10 @@ test('the list stays put when question 9 becomes question 10', async ({ page, re
       {
         data: {
           id: randomUUID(),
-          typeId: TRUE_OR_FALSE,
+          design: choice('E2E?', ['True', 'False']),
           timeLimitSeconds: 60,
           readingTimeSeconds: 3,
           maxPoints: 1000,
-          content: [{ text: 'E2E?' }],
-          input: {},
-          scoring: { correct: ['true'] },
         },
       },
     );
@@ -429,8 +423,8 @@ test('a phone dies, the host removes the player, who joins on another', async ({
   const anna = await join('Anna');
   const bo = await join('Bo');
   await host.getByRole('button', { name: 'Start the game' }).tap();
-  await expect(anna.page.getByRole('heading', { level: 1 })).toHaveText('E2E?');
-  await expect(bo.page.getByRole('heading', { level: 1 })).toHaveText('E2E?');
+  await expect(anna.page.locator('.d-words').first()).toHaveText('E2E?');
+  await expect(bo.page.locator('.d-words').first()).toHaveText('E2E?');
   await bo.context.close();
 
   const spare = await join('Bo');
@@ -455,7 +449,7 @@ test('a phone dies, the host removes the player, who joins on another', async ({
   await expect(anna.page.getByRole('heading', { level: 1 })).toHaveText('Correct!');
   await host.getByRole('button', { name: 'Show the leaderboard' }).tap();
   await host.getByRole('button', { name: 'Next question' }).tap();
-  await expect(spare.page.getByRole('heading', { level: 1 })).toHaveText('E2E?');
+  await expect(spare.page.locator('.d-words').first()).toHaveText('E2E?');
   // Options that have just appeared take no press.
   await expect(spare.page.getByRole('button', { name: 'True' })).toBeVisible();
   await spare.page.waitForTimeout(500);

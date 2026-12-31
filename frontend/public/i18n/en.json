@@ -8,7 +8,6 @@
     "loggedIn": "Logged in",
     "answers": "Judge answers",
     "files": "Your files",
-    "questionTypes": "Question types",
     "studio": "Question studio",
     "trial": "Trial",
     "practice": "Practise",
@@ -59,8 +58,7 @@
     "startNamed": "Start game: “{{title}}”",
     "starting": "Starting the game…",
     "startNeedsQuestion": "Add a question to start a game.",
-    "files": "Your files",
-    "types": "Question types"
+    "files": "Your files"
   },
   "quiz": {
     "title": "Quiz",
@@ -97,10 +95,7 @@
       "unknown": "This choice is not known to the server.",
       "invalid": "This contains something that cannot be saved.",
       "mismatch": "The list does not match the quiz.",
-      "number": "Enter a whole number, without decimals.",
-      "too_few_correct": "Mark at least {{min}} as correct.",
-      "too_many_correct": "Mark at most {{max}} as correct.",
-      "none_correct": "No answer is marked as correct."
+      "number": "Enter a whole number, without decimals."
     },
     "not_allowed": "Only the host can do this, or only a player.",
     "player_removed": "The host removed you from the game.",
@@ -288,9 +283,7 @@
     "retrying": "Your answer has not got through yet. Trying again…",
     "arrived": "Your answer has arrived.",
     "wait": "Wait for the others.",
-    "yours": "Your answer",
-    "cannot": "This kind of question cannot be answered here.",
-    "tooLong": "Use at most {{max}} characters."
+    "yours": "Your answer"
   },
   "result": {
     "partly": "Partly right",
@@ -306,12 +299,9 @@
     "totalOne": "point in total",
     "total": "points in total",
     "correctOne": "Correct answer",
-    "correctMany": "Correct answers",
-    "youPicked": "You picked {{list}}. Every correct answer must be picked, and no others.",
     "next": "The next question comes when the host goes on.",
     "last": "That was the last question. The final result comes when the host goes on.",
-    "noneNoLimit": "The question closed",
-    "accepted": "Accepted answers"
+    "noneNoLimit": "The question closed"
   },
   "final": {
     "won": "You won!",
@@ -367,15 +357,5 @@
     "videoFails": "The video cannot be played.",
     "onPhonesSound": "Each player plays the sound on their own device.",
     "onPhonesVideo": "Each player plays the video on their own device."
-  },
-  "pairing": {
-    "how": "Pair up the rows: drag a box on the right onto another, or press two, to swap them. Nothing is sent before you press “Send answer”.",
-    "swapped": "Swapped. {{left}} goes with {{right}}, and {{otherLeft}} goes with {{otherRight}}.",
-    "right": "The right pairs",
-    "had": "You had: {{text}}",
-    "hit": "You had this right"
-  },
-  "board": {
-    "goesWith": "goes with"
   }
 }

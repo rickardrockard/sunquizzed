@@ -11,10 +11,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { PartsPlayer } from '../../game/blocks/parts-player';
+import { PartsPlayer } from '../../game/media/parts-player';
+import { LoginLink } from '../../account/login-link';
 import { Icon } from '../../ui/icon';
 import { Limits, MediaApi, MediaFile, formatBytes } from '../media/media-api';
-import { Upload } from '../media/upload';
+import { Upload, UploadFault, faultParams } from '../media/upload';
 import { MAX_PLAYED_PARTS, Model, WrittenPart, blocks, playedParts } from './model';
 import { StepSelect } from './step-select';
 import { StudioLink } from './studio-link';
@@ -35,7 +36,7 @@ export class StudioFiles {
 /** A sound or video of the question: its file, and the parts of it that are played. */
 @Component({
   selector: 'app-studio-playable',
-  imports: [Icon, PartsPlayer, StepSelect, StudioLink, TranslatePipe],
+  imports: [Icon, LoginLink, PartsPlayer, StepSelect, StudioLink, TranslatePipe],
   templateUrl: './playable-panel.html',
   styleUrl: './playable-panel.css',
 })
@@ -64,6 +65,10 @@ export class StudioPlayable {
   );
   protected readonly parts = computed(() => this.block().parts ?? []);
   protected readonly state = computed(() => this.upload()?.state());
+
+  protected faultParams(fault: UploadFault) {
+    return faultParams(fault, this.language() ?? 'en');
+  }
   private readonly file = computed(() => this.block().file);
   protected readonly video = computed(() => this.block().kind === 'video' && !!this.file());
   private readonly known = computed(() =>

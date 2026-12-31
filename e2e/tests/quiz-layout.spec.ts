@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { test } from '../host';
+import { choice } from '../questions';
 
 /** What only a real browser can tell: what is in view, what lies over what, and large text. */
 
-const MULTIPLE = '0d7835a3-52f2-4291-9a76-09498e903d3f';
 const PHONE = { width: 320, height: 568 };
 
 let quiz: { id: string; title: string };
@@ -20,18 +20,14 @@ async function createQuiz(request: APIRequestContext): Promise<void> {
     const added = await request.post(`/api/quizzes/${id}/questions?version=${version}`, {
       data: {
         id: randomUUID(),
-        typeId: MULTIPLE,
         timeLimitSeconds: 20,
         readingTimeSeconds: 3,
         maxPoints: 1000,
-        content: [{ text: `Fråga nummer ${number}: vilka städer ligger i Sverige?` }],
-        input: {
-          options: ['Göteborg', 'Oslo', 'Örebro', 'Köpenhamn'].map((text, i) => ({
-            id: 'abcd'[i],
-            text,
-          })),
-        },
-        scoring: { correct: ['a', 'c'] },
+        design: choice(
+          `Fråga nummer ${number}: vilka städer ligger i Sverige?`,
+          ['Göteborg', 'Oslo', 'Örebro', 'Köpenhamn'],
+          ['a', 'c'],
+        ),
       },
     });
     expect(added.ok()).toBe(true);
@@ -184,10 +180,6 @@ test.describe('with text twice as large at 320 px', () => {
 
     await page.goto(`/quizzes/${quiz.id}`);
     await expect(page.getByRole('button', { name: 'Edit question 1' })).toBeVisible();
-    expect(await faults(page)).toEqual([]);
-
-    await page.getByRole('button', { name: 'Edit question 1' }).click();
-    await expect(page.getByLabel('Answer 1', { exact: true })).toBeVisible();
     expect(await faults(page)).toEqual([]);
   });
 });
@@ -411,82 +403,15 @@ test.describe('a message is where the user is looking', () => {
 
   test('a button that cannot be used says why where it is pressed', async ({ page }) => {
     await openQuiz(page);
-    await page.getByRole('button', { name: 'Edit question 1' }).click();
-    // The form takes the focus once it is in the page. Until then the page is still moving, and a
-    // forced click, which does not wait, can miss.
-    await expect(page.locator('.draft form :is(input, textarea, select)').first()).toBeFocused();
+    await page.getByRole('button', { name: 'Rename' }).click();
+    await expect(page.getByLabel('New title')).toBeFocused();
 
     // Playwright takes aria-disabled for disabled and would wait; a user just presses.
     await page.getByRole('button', { name: 'Delete question 6' }).click({ force: true });
 
     const status = page.getByRole('status');
-    await expect(status).toContainText('Save or cancel question 1');
+    await expect(status).toContainText('Save or cancel the new title');
     expect(await uncovered(status)).toBe(true);
-  });
-
-  test('what a save refuses is in sight, not only the field', async ({ page }) => {
-    await openQuiz(page);
-    await page.getByRole('button', { name: 'Edit question 1' }).click();
-    for (const number of [1, 3]) {
-      await page.getByLabel(`Answer ${number} is correct`).uncheck();
-    }
-
-    await page.getByRole('button', { name: 'Save question' }).click();
-
-    await expect(page.getByLabel('Answer 1 is correct')).toBeFocused();
-    const message = page.getByRole('alert').filter({ hasText: 'Mark at least 1 as correct.' });
-    await expect.poll(() => uncovered(message)).toBe(true);
-    expect(await uncovered(page.getByLabel('Answer 1 is correct'))).toBe(true);
-  });
-
-  test('an outage on save leaves the pressed button in sight', async ({ page }) => {
-    await openQuiz(page);
-    await page.getByRole('button', { name: 'Edit question 1' }).click();
-    await page.getByLabel('Points', { exact: true }).fill('5');
-    await page.context().setOffline(true);
-    const save = page.getByRole('button', { name: 'Save question' });
-    await save.evaluate((element) => element.scrollIntoView({ block: 'end' }));
-
-    await save.press('Enter');
-
-    await expect(page.getByRole('alert').first()).toBeVisible();
-    await expect.poll(() => uncovered(save)).toBe(true);
-    await page.context().setOffline(false);
-  });
-
-  test('what went wrong is in sight after a click on Save', async ({ page }) => {
-    await openQuiz(page);
-    await page.getByRole('button', { name: 'Edit question 1' }).click();
-    await page.getByLabel('Question', { exact: true }).fill('Vilken stad?');
-    await page.context().setOffline(true);
-    const save = page.getByRole('button', { name: 'Save question' });
-    await save.evaluate((element) => element.scrollIntoView({ block: 'end' }));
-
-    // A mouse or a finger leaves the focus in the field, far above.
-    await save.click();
-
-    const alert = page.getByRole('alert').filter({ hasText: 'No answer from the server' });
-    await expect.poll(() => uncovered(alert)).toBe(true);
-    expect(await uncovered(save)).toBe(true);
-    await page.context().setOffline(false);
-  });
-
-  test("an answer's error stands with its answer, above the line under it", async ({ page }) => {
-    await openQuiz(page);
-    await page.getByRole('button', { name: 'Edit question 1' }).click();
-    await page.getByLabel('Answer 1', { exact: true }).fill('');
-    await page.getByRole('button', { name: 'Save question' }).click();
-
-    const answer = page.locator('.option').first();
-    const error = answer.getByText('This field is required.');
-    await expect(error).toBeVisible();
-    const line = await answer.evaluate((element) => ({
-      width: getComputedStyle(element).borderBottomWidth,
-      at: element.getBoundingClientRect().bottom,
-    }));
-    expect(line.width).toBe('1px');
-    const box = (await error.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(line.at);
   });
 });
 
@@ -611,42 +536,5 @@ test.describe('with a long message and text twice as large', () => {
     await expect.poll(at).toBe(0);
     expect(await scrolled(page)).toBe(before);
     await page.context().setOffline(false);
-  });
-});
-
-test.describe('typing in the form', () => {
-  test.beforeEach(async ({ page }) => {
-    await openQuiz(page);
-    await page.getByRole('button', { name: 'Edit question 1' }).click();
-  });
-
-  for (const value of ['2,5', '20.5']) {
-    test(`"${value}" stays as typed and asks for a whole number`, async ({ page }) => {
-      const time = page.getByLabel('Time limit in seconds');
-      await time.fill('');
-      await time.pressSequentially(value);
-      await page.getByRole('button', { name: 'Save question' }).click();
-
-      await expect(time).toHaveValue(value);
-      await expect(time).toHaveAttribute('inputmode', 'numeric');
-      await expect(page.getByRole('alert')).toContainText('Enter a whole number');
-    });
-  }
-
-  test('one click works on a button that the field error would have moved', async ({ page }) => {
-    // All of the form on the screen and nothing scrolled, so that the browser cannot make up for
-    // the content that the error pushes down.
-    await page.setViewportSize({ width: 1280, height: 2000 });
-    await page.locator('.content').evaluate((content) => (content.scrollTop = 0));
-    const answers = page.locator('.option');
-    await page.getByLabel('Answer 2', { exact: true }).fill('');
-    // Held as long as a person holds it, so that the page has time to move before the release.
-    await page.getByRole('button', { name: 'Add answer' }).click({ delay: 200 });
-    await expect(answers).toHaveCount(5);
-
-    await page.getByLabel('Time limit in seconds').fill('');
-    page.on('dialog', (dialog) => dialog.accept());
-    await page.getByRole('button', { name: 'Cancel' }).click({ delay: 200 });
-    await expect(page.getByLabel('Time limit in seconds')).toHaveCount(0);
   });
 });
