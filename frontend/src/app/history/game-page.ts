@@ -23,7 +23,7 @@ import { DesignView } from '../game/design/design-view';
 import { Points } from '../game/format';
 import { Icon } from '../ui/icon';
 import { Shell } from '../ui/shell';
-import { GameDetail, HistoryApi, Kind, PlayedQuestion } from './history-api';
+import { GameDetail, HistoryApi, HostedQuestion, Kind, PlayedQuestion } from './history-api';
 import { When } from './when';
 import { whoIsHere } from './who-is-here';
 
@@ -68,6 +68,15 @@ export class GamePage implements OnInit {
     () => !!this.game()?.players?.some((player) => player.nickname === undefined),
   );
 
+  protected readonly played = computed(
+    () => (this.kind() === 'played' ? (this.game()?.questions as PlayedQuestion[]) : []) ?? [],
+  );
+  protected readonly hosted = computed(
+    () => (this.kind() === 'hosted' ? (this.game()?.questions as HostedQuestion[]) : []) ?? [],
+  );
+  /** The questions that have been opened: a design is made for those only. */
+  protected readonly opened = signal<ReadonlySet<number>>(new Set());
+
   constructor() {
     useAccountTexts();
   }
@@ -79,6 +88,7 @@ export class GamePage implements OnInit {
   protected load(): void {
     this.request?.unsubscribe();
     this.game.set(null);
+    this.opened.set(new Set());
     this.error.set(null);
     this.needsLogin.set(false);
     this.missing.set(false);
@@ -113,6 +123,26 @@ export class GamePage implements OnInit {
     if (this.error()) {
       this.load();
     }
+  }
+
+  protected open(number: number, event: Event): void {
+    if ((event.target as HTMLDetailsElement).open) {
+      this.opened.update((opened) => new Set(opened).add(number));
+    }
+  }
+
+  /** Whole percent, which says neither all nor nothing of what is neither. */
+  protected percent(share: number): number {
+    const rounded = Math.round(share * 100);
+    return share > 0 && share < 1 ? Math.min(99, Math.max(1, rounded)) : rounded;
+  }
+
+  /** Whether it has something that takes the height it is given: a picture, a map or a scale. */
+  protected drawn(design: Design): boolean {
+    return design.rows
+      .flat()
+      .flatMap((area) => area.blocks)
+      .some((block) => block.block !== 'text' && block.block !== 'field');
   }
 
   protected firstText(design: Design): string | undefined {

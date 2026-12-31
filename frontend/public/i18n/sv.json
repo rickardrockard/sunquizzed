@@ -624,7 +624,10 @@
     "you": "du",
     "loginTitle": "Logga in för att se dina spel",
     "loginText": "Spel som du spelar eller är värd för när du är inloggad sparas här.",
-    "notJudged": "Värden bedömde aldrig svaret"
+    "notJudged": "Värden bedömde aldrig svaret",
+    "questions": "Frågorna",
+    "hadRight": "{{right}} av {{count}} hade rätt",
+    "averageRight": "I snitt {{percent}} % rätt"
   },
   "myGames": {
     "back": "Tillbaka till ditt spel",

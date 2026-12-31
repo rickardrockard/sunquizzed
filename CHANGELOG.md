@@ -4,6 +4,7 @@ What someone who runs the app should know, and what to do at an upgrade. The upg
 
 ## 1.8.0
 
+- A hosted game in the history shows how each question went: how many had it right, and what they chose.
 - Typed answers are judged on the big screen by default: the list opens when the question closes. Judging on a phone is an option.
 
 ## 1.7.0

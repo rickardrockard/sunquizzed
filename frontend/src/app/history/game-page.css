@@ -39,3 +39,38 @@
   min-width: 2ch;
   text-align: end;
 }
+.questions summary {
+  cursor: pointer;
+  min-height: var(--size-target);
+  overflow-wrap: anywhere;
+}
+.went {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* The words say it: the bar is for seeing at a glance which were hard. */
+.bar {
+  flex: 1 1 8rem;
+  height: 0.75rem;
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-edge);
+  border-radius: var(--radius-pill);
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-correct);
+}
+.questions details[open] > summary {
+  margin-block-end: var(--space-3);
+}
+/* As on the host's screen once closed, which shows what is right without an answer of one's own:
+   it takes its size from its box. */
+.questions app-design-view {
+  height: min(20rem, 70dvh);
+}
+.questions app-design-view.drawn {
+  height: min(32rem, 70dvh);
+}

@@ -556,4 +556,76 @@ class SavedResultsTest extends AccountTest {
 		awaitSaved(1);
 		assertThat(jdbc.sql("SELECT host_id IS NULL FROM game").query(Boolean.class).single()).isTrue();
 	}
+
+	private static JsonNode hostedQuestions(Browser browser) {
+		String id = hosted(browser).get(0).path("gameId").asString();
+		return json(browser.get("/api/results/hosted/" + id), 200).path("questions");
+	}
+
+	@Test
+	void theHostSeesHowEachQuestionWent() {
+		var owner = loggedIn("host");
+		var game = game(owner);
+		var bo = loggedIn("bo");
+		var guest = browser();
+		String boToken = join(bo, game, "Bo");
+		String guestToken = join(guest, game, "Guest");
+		game.advance("LOBBY", 0);
+		answer(bo, game, boToken, 1, "a");
+		answer(guest, game, guestToken, 1, "b");
+		game.advance("QUESTION_CLOSED", 1);
+		game.advance("LEADERBOARD", 1);
+		// Nobody has the second one right, and one does not answer.
+		answer(bo, game, boToken, 2, "b");
+		game.advance("QUESTION_OPEN", 2);
+		game.finish();
+		awaitSaved(1);
+
+		JsonNode questions = hostedQuestions(owner);
+		assertThat(questions).hasSize(2);
+		JsonNode first = questions.get(0);
+		assertThat(first.path("number").asInt()).isOne();
+		assertThat(first.at("/design/rows/0/0/blocks/0/text").asString()).isEqualTo("?");
+		assertThat(first.at("/solution/k1/0").asString()).isEqualTo("a");
+		assertThat(first.path("players").asInt()).isEqualTo(2);
+		assertThat(first.path("right").asInt()).isOne();
+		assertThat(first.has("share")).isFalse();
+		assertThat(first.at("/counts/k1/a").asInt()).isOne();
+		assertThat(first.at("/counts/k1/b").asInt()).isOne();
+		JsonNode second = questions.get(1);
+		assertThat(second.path("right").asInt()).isZero();
+		assertThat(second.at("/counts/k1/b").asInt()).isOne();
+		assertThat(second.at("/counts/k1/a").asInt()).isZero();
+	}
+
+	/**
+	 * A deleted player's answers are gone, and a game from before, whose answers say no more than
+	 * answer, share and points, is read the same way. What is not known is left out.
+	 */
+	@Test
+	void whatIsNotStoredIsLeftOut() {
+		var owner = loggedIn("host");
+		var game = game(owner);
+		var bo = loggedIn("bo");
+		var guest = browser();
+		playOne(game, bo, join(bo, game, "Bo"), guest, join(guest, game, "Guest"));
+		awaitSaved(1);
+		jdbc.sql("""
+				UPDATE game_result SET answers =
+					'[{"number": 1, "answer": {"k1": ["b"]}, "share": 0.0, "points": 0}]'
+				WHERE nickname = 'Guest'""").update();
+		assertThat(bo.change("DELETE", "/api/account", null).statusCode()).isEqualTo(204);
+
+		JsonNode first = hostedQuestions(owner).get(0);
+		assertThat(first.path("players").asInt()).isOne();
+		assertThat(first.path("right").asInt()).isZero();
+		assertThat(first.at("/counts/k1/a").asInt()).isZero();
+
+		jdbc.sql("UPDATE game_result SET answers = NULL").update();
+		JsonNode none = hostedQuestions(owner).get(0);
+		assertThat(none.has("players")).isFalse();
+		assertThat(none.has("right")).isFalse();
+		assertThat(none.has("counts")).isFalse();
+		assertThat(none.at("/solution/k1/0").asString()).isEqualTo("a");
+	}
 }

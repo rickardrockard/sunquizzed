@@ -94,8 +94,11 @@ class ResultController {
 		UUID account = account();
 		var game = repository.hostedGame(account, Ids.parse(gameId))
 				.orElseThrow(() -> new ApiException(ErrorCode.RESULT_NOT_FOUND));
+		var questions = repository.questions(repository.playedQuizOf(game.gameId()))
+				.subList(0, game.questionsPlayed());
 		return new Results.HostedDetail(game.gameId(), game.finishedAt(), game.quizTitle(), game.playerCount(),
-				game.questionsPlayed(), game.questionCount(), repository.players(game.gameId(), account));
+				game.questionsPlayed(), game.questionCount(), repository.players(game.gameId(), account),
+				HostedQuestions.of(types.asks(), questions, repository.answers(game.gameId())));
 	}
 
 	private UUID account() {
