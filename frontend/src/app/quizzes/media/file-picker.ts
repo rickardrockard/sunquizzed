@@ -18,7 +18,14 @@ import { MediaPreview } from './media-preview';
       (keydown.escape)="$event.stopPropagation()"
     >
       <h2 id="picker-heading">
-        {{ (forPicture() ? 'studio.choosePicture' : 'editor.media.choose') | translate }}
+        {{
+          (forPicture()
+            ? 'studio.choosePicture'
+            : forPlaying()
+              ? 'studio.playable.choose'
+              : 'editor.media.choose'
+          ) | translate
+        }}
       </h2>
       @if (forPicture()) {
         <div class="row">
@@ -93,6 +100,8 @@ import { MediaPreview } from './media-preview';
 export class FilePicker {
   /** For a picture: only pictures are listed, and one can also be taken from the device. */
   readonly forPicture = input(false);
+  /** For sound and video: pictures are left out. */
+  readonly forPlaying = input(false);
   /** A file of the device, not yet uploaded. */
   readonly chosen = output<File>();
   readonly picked = output<MediaFile>();
@@ -102,6 +111,9 @@ export class FilePicker {
   private readonly language = inject(TranslateService).currentLang;
   protected readonly files = computed(() => {
     const files = this.library.hasValue() ? this.library.value().files : [];
+    if (this.forPlaying()) {
+      return files.filter(({ file }) => kindOf(file) !== 'image');
+    }
     return this.forPicture() ? files.filter(({ file }) => kindOf(file) === 'image') : files;
   });
 

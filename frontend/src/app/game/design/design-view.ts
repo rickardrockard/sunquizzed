@@ -20,6 +20,7 @@ import { MapView } from '../../map/map-view';
 import { ListItem } from '../../map/suggest';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
+import { mediaKind } from '../blocks/media';
 import { MediaImage } from '../blocks/media-image';
 import type { Places } from '../../scale/scale';
 import { ScaleBoard } from '../../scale/scale-board';
@@ -40,6 +41,7 @@ import {
   TypedRight,
 } from './design';
 import { DesignButton } from './button';
+import { DesignClip } from './clip';
 import { DesignField } from './field';
 import { sheet } from './keyboard';
 import { DesignNamer } from './namer';
@@ -59,8 +61,18 @@ const full = (block: DesignBlock) => {
     block.hidden ||
     kind === 'field' ||
     kind === 'scale' ||
-    (kind === 'map' ? block.view : kind === 'picture' ? block.file : block.text?.trim())
+    (kind === 'map'
+      ? block.view
+      : kind === 'picture'
+        ? block.file || block.kind
+        : block.text?.trim())
   );
+};
+
+/** Whether a `media` block is a sound or video, also one whose file the server leaves out. */
+const clipOf = ({ block, kind, file }: DesignBlock) => {
+  const found = block === 'media' ? (kind ?? mediaKind(file ?? '')) : null;
+  return found === 'sound' || found === 'video' ? found : null;
 };
 
 // Comes with this view, so that nothing has to be fetched when there is something to keep.
@@ -75,6 +87,7 @@ export { Drafts } from './drafts';
   selector: 'app-design-view',
   imports: [
     AnswerMark,
+    DesignClip,
     DesignField,
     DesignNamer,
     DesignSoon,
@@ -128,11 +141,12 @@ export { Drafts } from './drafts';
                     [class.dc]="item.ask"
                     [class.d-map]="item.kind === 'map'"
                     [class.d-scale]="item.kind === 'scale'"
+                    [class.d-video]="item.kind === 'video'"
                     [class.d-listed]="item.map?.naming && solution()"
                     [class.d-ghost]="item.empty"
                     [class.d-hidden]="block.hidden && item.kind !== 'soon'"
                     [class.d-clue]="block.step"
-                    [class.d-clue-picture]="block.step && block.block === 'media'"
+                    [class.d-clue-picture]="block.step && block.block === 'media' && !block.kind"
                     [class.d-chosen]="item.chosen"
                     [class.d-right]="item.right"
                     [class.d-other]="item.right === false"
@@ -175,6 +189,27 @@ export { Drafts } from './drafts';
                           ></span>
                         }
                       </div>
+                    } @else if (item.kind === 'sound' || item.kind === 'video') {
+                      @if (big && playback() === 'players') {
+                        <p class="soft d-elsewhere">
+                          {{
+                            (item.kind === 'video' ? 'media.onPhonesVideo' : 'media.onPhonesSound')
+                              | translate
+                          }}
+                        </p>
+                      } @else if (block.file) {
+                        <app-design-clip
+                          [file]="block.file"
+                          [video]="item.kind === 'video'"
+                          [parts]="block.parts"
+                          [from]="block.step ?? 1"
+                          [step]="step()"
+                          [autoplay]="autoplay() && block.id === starts()"
+                          [prominent]="big || playback() === 'players'"
+                        />
+                      } @else {
+                        <p class="soft d-elsewhere">{{ 'clip.onStage' | translate }}</p>
+                      }
                     } @else if (item.map; as map) {
                       <div class="d-inner">
                         <app-map
@@ -317,6 +352,12 @@ export class DesignView {
   readonly maxPoints = input<number>();
   /** How many players answered. */
   readonly total = input(0);
+  /** Where sound and video play; on a phone without it they can be played. */
+  readonly playback = input<'host' | 'players'>();
+  /** With clues: the step that is shown now. */
+  readonly step = input<number>();
+  /** The first sound or video plays by itself: on the big screen, while the question is open. */
+  readonly autoplay = input(false);
   /** Also show empty blocks, as dashed boxes. */
   readonly ghosts = input(false);
 
@@ -351,8 +392,21 @@ export class DesignView {
     );
     return {
       texts: blocks.flatMap((block) => (block.block === 'text' && block.text ? [block.text] : [])),
-      pictures: blocks.filter((block) => block.block === 'media' && block.file),
+      pictures: blocks.filter((block) => block.block === 'media' && block.file && !clipOf(block)),
     };
+  });
+
+  /** The first sound or video with something new: what plays by itself. */
+  protected readonly starts = computed(() => {
+    const step = this.step() ?? 1;
+    return blocksOf(this.design()).find(
+      (block) =>
+        clipOf(block) &&
+        !block.hidden &&
+        (step === 1 ||
+          block.step === step ||
+          block.parts?.some((part) => part.step === step && !part.hidden)),
+    )?.id;
   });
 
   private readonly namers = viewChildren(DesignNamer);
@@ -383,7 +437,8 @@ export class DesignView {
       const items = area.blocks
         .filter((block) => !elsewhere.has(block.id) && (ghosts || full(block)))
         .map((block) => {
-          const kind = Object.hasOwn(BLOCKS, block.block) ? BLOCKS[block.block] : null;
+          const kind =
+            clipOf(block) ?? (Object.hasOwn(BLOCKS, block.block) ? BLOCKS[block.block] : null);
           const answered = asks.find(
             (ask) => Object.hasOwn(ACTS, ask.do) && ask.blocks.includes(block.id),
           );
@@ -424,7 +479,9 @@ export class DesignView {
       const asked = items.filter((item) => item.ask);
       // Also a picture that is still to come.
       const pictured = items.some((item) =>
-        ['picture', 'map', 'scale'].includes(BLOCKS[item.block.block]),
+        ['picture', 'video', 'map', 'scale'].includes(
+          clipOf(item.block) ?? BLOCKS[item.block.block],
+        ),
       );
       const many = asked.length;
       const columns = !many

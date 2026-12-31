@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, httpResource } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { REQUEST_TIMEOUT, toProblem } from '../api/problem';
@@ -28,6 +28,17 @@ export interface Overview {
   max: number;
   /** In by one's own login, as an administrator by the account's mark. */
   ownLogin?: boolean;
+  /** MeTube is set up, so links can be turned on. */
+  metube?: boolean;
+}
+
+/** What `/api/admin/metube` says, see docs/contracts/links.md. */
+export interface MeTube {
+  on: boolean;
+  /** Missing if MeTube does not answer now. */
+  version?: string;
+  /** It did not delete a file it was told to. */
+  keepsFiles?: boolean;
 }
 
 /** A request for an invite, or an invite: it is a request until it has a link. */
@@ -110,6 +121,13 @@ const OPTIONS = { timeout: REQUEST_TIMEOUT };
 /** The most ids that `removeInvites` takes. */
 export const MAX_REMOVED = 100;
 
+function parseMeTube(body: unknown): MeTube {
+  if (typeof (body as Partial<MeTube> | null)?.on !== 'boolean') {
+    throw new Error('Unexpected response from /api/admin/metube');
+  }
+  return body as MeTube;
+}
+
 /** No request is ever sent again by itself. */
 @Service()
 export class AdminApi {
@@ -132,6 +150,21 @@ export class AdminApi {
 
   logOut(): Observable<unknown> {
     return this.http.post(`${URL}/logout`, null, OPTIONS);
+  }
+
+  /** Call from an injection context. `again` asks anew each time it changes. */
+  metube(again: () => unknown) {
+    return httpResource<MeTube>(
+      () => {
+        again();
+        return { url: `${URL}/metube`, ...OPTIONS };
+      },
+      { parse: parseMeTube },
+    );
+  }
+
+  setMetube(on: boolean): Observable<unknown> {
+    return this.http.put(`${URL}/metube`, { on }, OPTIONS);
   }
 
   setMode(mode: Mode): Observable<unknown> {

@@ -314,7 +314,8 @@
       "goesWith": "hör ihop med"
     },
     "pinArea": "Ett område på kartan",
-    "toName": "{{count}} markerade att namnge"
+    "toName": "{{count}} markerade att namnge",
+    "videoSize": "Videorna i quizet är {{size}}. Varje spelares telefon hämtar dem själv, över sin egen uppkoppling."
   },
   "questionType": {
     "0d7835a3-52f2-4291-9a76-09498e903d3f": {
@@ -391,6 +392,9 @@
     },
     "84a175a1-edf5-4947-80e9-331dd3987e9d": {
       "name": "Ledtrådar"
+    },
+    "82d5acdf-f82c-44ff-b99f-14a6cc9a1ab5": {
+      "name": "Lyssna och svara"
     }
   },
   "join": {
@@ -982,6 +986,18 @@
       "help": "Så många inbjudningslänkar till kan användaren skapa. Länkar som redan är skapade fungerar, även vid 0, tills du tar bort dem under Inbjudningar.",
       "save": "Spara antalet",
       "saved": "Sparat."
+    },
+    "metube": {
+      "title": "Länkar till YouTube",
+      "help": "När detta är på kan alla med ett konto klistra in en länk i studion, och MeTube hämtar videon eller ljudet.",
+      "terms": "YouTubes villkor förbjuder nedladdning utan tillstånd. Den som kör MeTube ansvarar för det som hämtas, och MeTube får inte gå att nå från internet.",
+      "on": "Tillåt länkar",
+      "version": "MeTube svarar, version {{version}}.",
+      "silent": "MeTube svarar inte just nu.",
+      "keepsFiles": "MeTube sparar filer som skulle tas bort. Ställ in DELETE_FILE_ON_TRASHCAN=ask i MeTube.",
+      "savedOn": "Sparat. Länkar är på.",
+      "savedOff": "Sparat. Länkar är av.",
+      "loading": "Frågar MeTube…"
     }
   },
   "invite": {
@@ -1055,7 +1071,8 @@
       "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Årtal, priser, storlekar eller vad du vill, längs en linje.",
       "d82a8edc-3885-496b-83fa-496eb8167181": "Två listor, där var sak har sin partner.",
       "ce04529c-84e7-40cf-80e6-fc73316a634a": "Spelarna lägger varje sak i rätt grupp.",
-      "84a175a1-edf5-4947-80e9-331dd3987e9d": "Fler och fler ledtrådar, för färre och färre poäng."
+      "84a175a1-edf5-4947-80e9-331dd3987e9d": "Fler och fler ledtrådar, för färre och färre poäng.",
+      "82d5acdf-f82c-44ff-b99f-14a6cc9a1ab5": "Spelarna lyssnar och skriver sitt svar."
     },
     "back": "Till quizet",
     "startOver": "Börja om",
@@ -1139,6 +1156,10 @@
       "clues": "Skriv minst två ledtrådar, och välj vilka som ska komma senare.",
       "clueGap": "Varje nummer fram till den sista ledtråden måste visa något nytt.",
       "cluePoints": "En senare ledtråd kan inte ge fler poäng än den före.",
+      "playable": "En fråga rymmer högst 3 ljud och videor.",
+      "partTimes": "Skriv början och slut för varje del, med minst en halv sekund emellan.",
+      "playedParts": "Ett ljud eller en video spelas i högst 12 delar.",
+      "partStep": "Minst en del måste komma med sitt ljud eller sin video: från början eller vid samma ledtråd.",
       "partner": "Skriv en partner till varje sak."
     },
     "share": "Dela som frågetyp",
@@ -1161,7 +1182,11 @@
       "field": "1 skrivruta",
       "fields": "{{count}} skrivrutor",
       "scale": "skala",
-      "scales": "{{count}} skalor"
+      "scales": "{{count}} skalor",
+      "sound": "ljud",
+      "sounds": "{{count}} ljud",
+      "video": "video",
+      "videos": "{{count}} videor"
     },
     "saved": "Frågan är sparad i ditt quiz",
     "typeNotSaved": "Frågan är sparad. Bara frågetypen blev inte det.",
@@ -1202,7 +1227,8 @@
       "picture": "Att titta på eller välja bland",
       "map": "Världen, en del av den eller ett land",
       "field": "Spelarna skriver en text, ett tal eller väljer ur en lista",
-      "scale": "En linje att placera saker på"
+      "scale": "En linje att placera saker på",
+      "playable": "Att lyssna på eller titta på, hela eller i delar"
     },
     "pinHere": "Spelarna svarar på kartan",
     "mapUp": "Flytta upp kartan, område {{number}}",
@@ -1377,6 +1403,76 @@
       "next": "Nästa ledtråd (värden trycker)",
       "time": "Sekunder per ledtråd",
       "seconds": "{{seconds}} sekunder per ledtråd"
+    },
+    "playable": {
+      "choose": "Ljud eller video",
+      "help": "Ljud: MP3 eller M4A. Video: MP4 eller MOV med H.264.",
+      "line": "Var i filen",
+      "position": "{{time}} av {{length}}",
+      "whole": "Hela filen spelas.",
+      "addPart": "Lägg till en del",
+      "part": "Del {{number}}",
+      "from": "Från",
+      "to": "Till",
+      "fromEarlier": "Del {{number}}: börja 0,1 s tidigare",
+      "fromLater": "Del {{number}}: börja 0,1 s senare",
+      "toEarlier": "Del {{number}}: sluta 0,1 s tidigare",
+      "toLater": "Del {{number}}: sluta 0,1 s senare",
+      "startHere": "Börja här",
+      "endHere": "Sluta här",
+      "playPart": "Spela delen",
+      "playAll": "Spela allt",
+      "stop": "Stoppa",
+      "up": "Flytta upp del {{number}}",
+      "down": "Flytta ned del {{number}}",
+      "remove": "Ta bort del {{number}}",
+      "badTime": "Skriv en tid som 1:02,5. Slutet ska komma minst en halv sekund efter början.",
+      "phonesGet": "Spelarnas telefoner får hela filen. Den som letar i webbläsaren kan höra resten, även det som kommer som senare ledtrådar. En egen fil för varje del undviker det.",
+      "mp3": "En MP3 kan börja lite fel i en del webbläsare. M4A blir exakt.",
+      "phoneSize": "Quizet spelar på spelarnas telefoner: varje telefon som spelar videon hämtar {{size}}.",
+      "timeAfter": "Tiden börjar när det har spelats ({{seconds}} s)",
+      "clueTime": "Tiden för varje ledtråd blir längre med det dess delar tar."
+    },
+    "addPlayable": "Ljud eller video",
+    "playableUp": "Flytta upp ljudet eller videon, område {{number}}",
+    "playableRemove": "Ta bort ljudet eller videon, område {{number}}",
+    "link": {
+      "label": "Länk till en video på YouTube",
+      "as": "Vad ska hämtas?",
+      "sound": "Bara ljudet",
+      "video": "Video",
+      "fetch": "Hämta från länken",
+      "missing": "Klistra in en länk till en video på YouTube.",
+      "badUrl": "Det här är ingen länk till en video på YouTube.",
+      "piece": "Videon är för lång. Högst {{time}} ryms. Välj vilken del som ska hämtas.",
+      "badPiece": "Skriv tider som 1:02 eller 62, och sluttiden efter starttiden.",
+      "tooMany": "För många hämtningar pågår, eller så har för många gjorts det senaste dygnet. Vänta och försök igen.",
+      "off": "Länkar är avstängda.",
+      "use": "Använd filen",
+      "stop": "Stoppa hämtningen",
+      "remove": "Ta bort",
+      "lost": "Det går inte att se hur långt hämtningen har kommit. Nytt försök görs av sig självt.",
+      "goesOn": "Hämtningen fortsätter även om sidan lämnas. Filen hamnar då bland de egna filerna.",
+      "from": "Från",
+      "to": "Till",
+      "state": {
+        "waiting": "Väntar på sin tur",
+        "fetching": "Hämtar",
+        "saving": "Kontrollerar filen",
+        "done": "Hämtad"
+      },
+      "failed": {
+        "unavailable": "Videon går inte att hämta. Den kan vara privat, borttagen, för vuxna eller en direktsändning, eller så sa YouTube nej.",
+        "tooLong": "Videon är för lång för att hämtas hel.",
+        "timeout": "Det tog mer än 10 minuter, så hämtningen avbröts.",
+        "metube": "MeTube svarar inte, eller så har länkar stängts av. Försök igen senare.",
+        "tooLarge": "Filen blev för stor.",
+        "unsupported": "Filen som hämtades går inte att spela här.",
+        "ownFull": "Ditt utrymme är fullt. Ta bort filer för att få plats.",
+        "full": "Utrymmet för filer är fullt. Be administratören om hjälp.",
+        "other": "Hämtningen misslyckades."
+      },
+      "percent": "{{percent}} %"
     }
   },
   "trial": {
@@ -1484,5 +1580,10 @@
     "status": "Ledtråd {{step}} av {{count}}, {{points}} poäng",
     "statusOne": "Ledtråd {{step}} av {{count}}, 1 poäng",
     "soon": "Ledtråd {{step}}"
+  },
+  "clip": {
+    "clue": "Ledtråd {{step}}",
+    "stop": "Stoppa",
+    "onStage": "Spelas på storskärmen"
   }
 }

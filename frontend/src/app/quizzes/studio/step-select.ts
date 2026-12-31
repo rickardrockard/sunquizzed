@@ -38,9 +38,13 @@ export class StepSelect {
   readonly value = input.required<number>();
   /** How many steps there are now: one more can be chosen. */
   readonly count = input.required<number>();
+  /** The first that can be chosen: a part does not come before its block. */
+  readonly first = input(1);
   readonly changed = output<number>();
 
   protected readonly steps = computed(() =>
-    Array.from({ length: Math.min(MAX_STEPS, this.count() + 1) }, (_, index) => index + 1),
+    Array.from({ length: Math.min(MAX_STEPS, this.count() + 1) }, (_, index) => index + 1).filter(
+      (step) => step >= this.first(),
+    ),
   );
 }

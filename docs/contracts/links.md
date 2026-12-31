@@ -1,6 +1,6 @@
 # Links: sound and video fetched by MeTube
 
-ADR 0032. Not built yet: M13. A user gives a link to YouTube, the server has the host's own [MeTube](https://github.com/alexta69/metube) fetch it, and the file lands among the user's own files, as an uploaded one ([authoring](authoring.md#media)). Written against MeTube 2026.12.25.
+ADR 0032. A user gives a link to YouTube, the server has the host's own [MeTube](https://github.com/alexta69/metube) fetch it, and the file lands among the user's own files, as an uploaded one ([authoring](authoring.md#media)). Written against MeTube 2026.12.25.
 
 ## The setting
 

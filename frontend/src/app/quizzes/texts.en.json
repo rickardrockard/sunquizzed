@@ -158,7 +158,8 @@
       "goesWith": "goes with"
     },
     "pinArea": "An area on the map",
-    "toName": "{{count}} marked places to name"
+    "toName": "{{count}} marked places to name",
+    "videoSize": "The videos of this quiz take {{size}}. Each player’s phone fetches them for itself, over its own connection."
   },
   "files": {
     "title": "Your files",
@@ -253,7 +254,8 @@
       "7c2a35f5-2903-402c-aaaa-d74e5609bdaf": "Years, prices, sizes or what you like, along a line.",
       "d82a8edc-3885-496b-83fa-496eb8167181": "Two lists, where each thing has its partner.",
       "ce04529c-84e7-40cf-80e6-fc73316a634a": "Players put each thing in the right group.",
-      "84a175a1-edf5-4947-80e9-331dd3987e9d": "More and more clues, for fewer and fewer points."
+      "84a175a1-edf5-4947-80e9-331dd3987e9d": "More and more clues, for fewer and fewer points.",
+      "82d5acdf-f82c-44ff-b99f-14a6cc9a1ab5": "Players listen and write their answer."
     },
     "back": "Back to the quiz",
     "startOver": "Start over",
@@ -337,6 +339,10 @@
       "clues": "Write at least two clues, and choose which come later.",
       "clueGap": "Every number up to the last clue must show something new.",
       "cluePoints": "A later clue cannot give more points than the one before.",
+      "playable": "A question holds at most 3 sounds and videos.",
+      "partTimes": "Write a start and an end for every part, at least half a second apart.",
+      "playedParts": "A sound or video is played in at most 12 parts.",
+      "partStep": "At least one part must come with its sound or video: from the start, or at the same clue.",
       "partner": "Write the partner of each thing."
     },
     "share": "Share as a question type",
@@ -359,7 +365,11 @@
       "field": "1 field",
       "fields": "{{count}} fields",
       "scale": "scale",
-      "scales": "{{count}} scales"
+      "scales": "{{count}} scales",
+      "sound": "sound",
+      "sounds": "{{count}} sounds",
+      "video": "video",
+      "videos": "{{count}} videos"
     },
     "saved": "The question is saved in your quiz",
     "typeNotSaved": "The question is saved. Only the question type was not.",
@@ -400,7 +410,8 @@
       "picture": "To look at or to choose among",
       "map": "The world, a part of it or a country",
       "field": "Players type a text, a number or a choice from a list",
-      "scale": "A line to place things on"
+      "scale": "A line to place things on",
+      "playable": "To listen to or to watch, whole or in parts"
     },
     "pinHere": "Players answer on the map",
     "mapUp": "Move the map up, area {{number}}",
@@ -575,6 +586,76 @@
       "next": "Next clue (the host presses)",
       "time": "Seconds per clue",
       "seconds": "{{seconds}} seconds per clue"
+    },
+    "playable": {
+      "choose": "Sound or video",
+      "help": "Sound: MP3 or M4A. Video: MP4 or MOV with H.264.",
+      "line": "Where in the file",
+      "position": "{{time}} of {{length}}",
+      "whole": "The whole file is played.",
+      "addPart": "Add a part",
+      "part": "Part {{number}}",
+      "from": "From",
+      "to": "To",
+      "fromEarlier": "Part {{number}}: start 0.1 s earlier",
+      "fromLater": "Part {{number}}: start 0.1 s later",
+      "toEarlier": "Part {{number}}: end 0.1 s earlier",
+      "toLater": "Part {{number}}: end 0.1 s later",
+      "startHere": "Start here",
+      "endHere": "End here",
+      "playPart": "Play the part",
+      "playAll": "Play all",
+      "stop": "Stop",
+      "up": "Move part {{number}} up",
+      "down": "Move part {{number}} down",
+      "remove": "Remove part {{number}}",
+      "badTime": "Write a time as 1:02.5. The end must be at least half a second after the start.",
+      "phonesGet": "The players’ phones get the whole file. Someone who looks inside the browser can hear the rest, also what comes as later clues. A file of its own for each part avoids that.",
+      "mp3": "An MP3 may start a little wrong in some browsers. M4A is exact.",
+      "phoneSize": "The quiz plays on the players’ phones: each phone that plays the video fetches {{size}}.",
+      "timeAfter": "The time starts when it has been played ({{seconds}} s)",
+      "clueTime": "The time of each clue is longer by what its parts take."
+    },
+    "addPlayable": "Sound or video",
+    "playableUp": "Move the sound or video up, area {{number}}",
+    "playableRemove": "Remove the sound or video, area {{number}}",
+    "link": {
+      "label": "Link to a video on YouTube",
+      "as": "What to fetch",
+      "sound": "Sound only",
+      "video": "Video",
+      "fetch": "Fetch from the link",
+      "missing": "Paste a link to a video on YouTube.",
+      "badUrl": "This is not a link to a video on YouTube.",
+      "piece": "The video is too long. At most {{time}} fits. Choose which piece to fetch.",
+      "badPiece": "Write times as 1:02 or 62, with the end after the start.",
+      "tooMany": "Too many fetches are under way, or too many have been made in the last day. Wait and try again.",
+      "off": "Links are turned off.",
+      "use": "Use the file",
+      "stop": "Stop fetching",
+      "remove": "Remove",
+      "lost": "How far the fetch has come cannot be seen. It is asked again by itself.",
+      "goesOn": "The fetch goes on even if this page is left. The file then lands among your own files.",
+      "from": "From",
+      "to": "To",
+      "state": {
+        "waiting": "Waiting for its turn",
+        "fetching": "Fetching",
+        "saving": "Checking the file",
+        "done": "Fetched"
+      },
+      "failed": {
+        "unavailable": "The video cannot be fetched. It may be private, removed, for adults or live, or YouTube refused.",
+        "tooLong": "The video is too long to be fetched whole.",
+        "timeout": "It took more than 10 minutes, so the fetch was given up.",
+        "metube": "MeTube does not answer, or links have been turned off. Try again later.",
+        "tooLarge": "The file became too large.",
+        "unsupported": "The fetched file cannot be played here.",
+        "ownFull": "Your space is full. Delete files to make room.",
+        "full": "The space for files is full. Ask the administrator for help.",
+        "other": "The fetch failed."
+      },
+      "percent": "{{percent}} %"
     }
   },
   "trial": {
@@ -608,6 +689,9 @@
     },
     "84a175a1-edf5-4947-80e9-331dd3987e9d": {
       "name": "Clues"
+    },
+    "82d5acdf-f82c-44ff-b99f-14a6cc9a1ab5": {
+      "name": "Listen and answer"
     }
   },
   "quizzes": {

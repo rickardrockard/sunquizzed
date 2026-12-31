@@ -14,9 +14,18 @@ import { Icon } from '../../ui/icon';
 import { Block } from './model';
 
 /** The blocks there are to add. A new kind needs an entry here. */
-const ENTRIES: { block: Block['block']; icon: string; name: string; about: string }[] = [
+/** What the menu offers: the kinds of blocks, with sound and video by themselves. */
+export type Added = Block['block'] | 'playable';
+
+const ENTRIES: { block: Added; icon: string; name: string; about: string }[] = [
   { block: 'text', icon: 'text', name: 'studio.addText', about: 'studio.menu.text' },
   { block: 'media', icon: 'image', name: 'studio.addPicture', about: 'studio.menu.picture' },
+  {
+    block: 'playable',
+    icon: 'note',
+    name: 'studio.addPlayable',
+    about: 'studio.menu.playable',
+  },
   { block: 'map', icon: 'map', name: 'studio.addMap', about: 'studio.menu.map' },
   { block: 'field', icon: 'field', name: 'studio.addField', about: 'studio.menu.field' },
   { block: 'scale', icon: 'scale', name: 'studio.addScale', about: 'studio.menu.scale' },
@@ -113,9 +122,15 @@ export class BlockMenu {
   readonly disabled = input(false);
   /** A block there cannot be two of, which the area has already. */
   readonly has = input<Block['block'] | null>(null);
-  readonly chosen = output<Block['block']>();
+  /** The question has all the sounds and videos that it can hold. */
+  readonly noPlayable = input(false);
+  readonly chosen = output<Added>();
 
-  protected readonly entries = computed(() => ENTRIES.filter((each) => each.block !== this.has()));
+  protected readonly entries = computed(() =>
+    ENTRIES.filter(
+      (each) => each.block !== this.has() && !(this.noPlayable() && each.block === 'playable'),
+    ),
+  );
   protected readonly open = signal(false);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
@@ -136,7 +151,7 @@ export class BlockMenu {
     }
   }
 
-  protected choose(block: Block['block']): void {
+  protected choose(block: Added): void {
     this.open.set(false);
     this.chosen.emit(block);
   }

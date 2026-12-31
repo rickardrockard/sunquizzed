@@ -38,6 +38,11 @@ record GameState(long revision, String role, Phase state, String quizTitle, int 
 			Long readingTimeLeftMillis, int maxPoints, Integer step, Integer stepCount,
 			QuizCopy.Playback playback,
 			List<JsonNode> content, JsonNode input, JsonNode design) {
+
+		Question withDesign(JsonNode other) {
+			return new Question(typeId, timing, timeLimitMillis, timeLeftMillis, readingTimeMillis,
+					readingTimeLeftMillis, maxPoints, step, stepCount, playback, content, input, other);
+		}
 	}
 
 	record Me(String nickname, int points, int rank) {

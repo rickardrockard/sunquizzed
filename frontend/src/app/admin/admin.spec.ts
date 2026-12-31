@@ -235,6 +235,56 @@ describe('The administrator’s login', () => {
   });
 });
 
+describe('Links to YouTube', () => {
+  const state = (more: object = {}) => ({ on: false, version: '2026.12.25', ...more });
+  const toggle = () => page.querySelector<HTMLInputElement>('app-admin-metube [role=switch]')!;
+
+  it('are not mentioned without a MeTube', async () => {
+    await loggedIn();
+
+    expect(page.querySelector('app-admin-metube')).toBeNull();
+    expect(text()).not.toContain('YouTube');
+  });
+
+  it('are turned on, with the version of MeTube shown', async () => {
+    await loggedIn(USERS, [], { metube: true });
+    await answer('GET', '/api/admin/metube', state());
+    expect(text()).toContain(filled(t.metube.version, { version: '2026.12.25' }));
+    expect(toggle().checked).toBe(false);
+
+    toggle().click();
+    await render();
+    const put = request('PUT', '/api/admin/metube');
+    expect(put.request.body).toEqual({ on: true });
+    // It moves when the server has said so.
+    expect(toggle().checked).toBe(false);
+    put.flush(null, { status: 204, statusText: 'No Content' });
+    await render();
+    await answer('GET', '/api/admin/metube', state({ on: true }));
+    expect(toggle().checked).toBe(true);
+    expect(text()).toContain(t.metube.savedOn);
+  });
+
+  it('say when MeTube does not answer, and when it keeps its files', async () => {
+    await loggedIn(USERS, [], { metube: true });
+    await answer('GET', '/api/admin/metube', { on: true, keepsFiles: true });
+
+    expect(text()).toContain(t.metube.silent);
+    expect(text()).toContain('DELETE_FILE_ON_TRASHCAN=ask');
+  });
+
+  it('can be asked for again when the connection is gone', async () => {
+    await loggedIn(USERS, [], { metube: true });
+    await loseConnection('GET', '/api/admin/metube');
+    expect(toggle()).toBeNull();
+
+    page.querySelector<HTMLButtonElement>('app-admin-metube button')!.click();
+    await render();
+    await answer('GET', '/api/admin/metube', state());
+    expect(toggle()).not.toBeNull();
+  });
+});
+
 describe('Who may register', () => {
   const radio = (mode: string) => page.querySelector<HTMLInputElement>(`input[value=${mode}]`)!;
 

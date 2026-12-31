@@ -65,7 +65,7 @@ function fill(model: Model): void {
     if (block.block === 'text') {
       block.text ||= `Text ${i}`;
     } else if (block.block === 'media') {
-      block.file ||= `${i}.jpg`;
+      block.file ||= `${i}.${block.kind ? 'm4a' : 'jpg'}`;
     }
   });
   for (const { map, ask } of askedMaps(model)) {
@@ -132,7 +132,7 @@ function reopens(model: Model): Design {
   // The server adds the sizes of the pictures.
   const stored = JSON.parse(JSON.stringify({ id: 'one', ...saved })) as Question;
   for (const block of stored.design!.rows.flat().flatMap((area) => area.blocks)) {
-    if (block.block === 'media') {
+    if (block.block === 'media' && !block.kind) {
       Object.assign(block, { width: 4, height: 3 });
     }
   }
@@ -143,6 +143,20 @@ function reopens(model: Model): Design {
 }
 
 const starts: [string, () => Model][] = [
+  [
+    'a sound in three parts',
+    () => {
+      const model = fromDesign(types[0], { copy: true });
+      const parts = [
+        { from: '0', to: '0:10' },
+        { from: '1:02.25', to: '1:15' },
+        { from: '3:00', to: '3:10' },
+      ];
+      const sound = { ...newBlock('media'), kind: 'sound' as const, file: 'song.m4a', parts };
+      model.rows.unshift([newArea([sound])]);
+      return model;
+    },
+  ],
   ...[...types, ...ready].map((design, i): [string, () => Model] => [
     `${i}: ${design.asks.map((ask) => ask.do).join(' and ')}`,
     () => fromDesign(design, { copy: true }),

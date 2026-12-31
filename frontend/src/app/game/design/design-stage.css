@@ -53,6 +53,18 @@
   flex-direction: column;
   min-height: 6em;
 }
+.ds .di.d-video {
+  container-type: size;
+  flex: 1 1 0;
+  min-height: 12em;
+}
+.ds app-design-clip {
+  font-size: 1.2em;
+}
+.ds .d-video app-design-clip {
+  height: 100%;
+  --media-height: calc(100cqh - 5em);
+}
 .ds app-drag-board {
   min-height: 0;
   font-size: calc(1em * var(--a, 1));

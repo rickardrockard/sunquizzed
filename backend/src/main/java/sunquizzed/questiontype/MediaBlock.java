@@ -56,21 +56,58 @@ class MediaBlock implements ContentBlock {
 
 	@Override
 	public Set<String> fields() {
-		return Set.of("file", "width", "height");
+		return Set.of("file", "width", "height", "kind", "parts");
+	}
+
+	/** {@code sound} or {@code video}, which the extension of a stored file tells; null for a picture. */
+	static String kindOf(String file) {
+		if (file.endsWith(".mp3") || file.endsWith(".m4a")) {
+			return "sound";
+		}
+		return file.endsWith(".mp4") ? "video" : null;
+	}
+
+	/** Whether a block of a design is a sound or video: by its file, without one by what it says. */
+	static boolean playable(JsonNode block) {
+		if (!block.path("block").asString("").equals("media")) {
+			return false;
+		}
+		String file = block.path("file").asString("");
+		return file.isEmpty() ? !block.path("kind").asString("").isEmpty() : kindOf(file) != null;
 	}
 
 	@Override
 	public void checkDesign(ObjectNode block, String pointer, boolean type, ValueReader reader,
 			List<FieldError> errors) {
-		Json.string(block.get("file"));
+		String file = Json.string(block.get("file"));
+		// What the server sets for a question, and a type may say of an empty place.
+		String kind = Json.string(block.get("kind"));
 		if (!type) {
 			read(block, pointer, reader).check(errors);
+			if (block.hasNonNull("parts")) {
+				if (file != null && kindOf(file) != null) {
+					MediaParts.check(block, pointer, errors);
+				}
+				else if (!TextChecks.isBlank(file)) {
+					errors.add(FieldError.invalid(pointer + "/parts"));
+				}
+			}
 			return;
 		}
-		for (String field : List.of("file", "width", "height")) {
+		if (kind != null && !kind.equals("sound") && !kind.equals("video")) {
+			errors.add(FieldError.invalid(pointer + "/kind"));
+		}
+		for (String field : List.of("file", "width", "height", "parts")) {
 			if (block.hasNonNull(field)) {
 				errors.add(FieldError.invalid(pointer + "/" + field));
 			}
+		}
+	}
+
+	@Override
+	public void layout(JsonNode block, ObjectNode layout) {
+		if (block.hasNonNull("kind")) {
+			layout.put("kind", block.path("kind").asString());
 		}
 	}
 

@@ -3,6 +3,7 @@ import { numberOf } from '../../game/design/values';
 import { MapBlock, Target, markId } from '../../map/map';
 import { randomUuid } from '../../uuid';
 import { clueTodo, stepPointsOf, stepsOf, withClues } from './clues';
+import { SHORTEST, formatTime, parseTime } from './times';
 
 /** The limits of a design (docs/contracts/studio.md). */
 export const MAX = { beside: 3, areas: 8, blocks: 30, answers: 12, text: 300 };
@@ -21,6 +22,9 @@ export const PARTLY_FROM = 5;
 export const WORLD = { west: -180, south: -60, east: 180, north: 80 };
 /** What can be drawn only with a country. */
 export const WITH_COUNTRY = ['regions', 'regionNames', 'around'];
+/** How many sounds and videos a question holds, and how many parts each is played in. */
+export const MAX_PLAYABLE = 3;
+export const MAX_PLAYED_PARTS = 12;
 
 /** A whole group of marks, such as the countries of a continent. */
 export interface MapSet {
@@ -91,6 +95,14 @@ export interface Drag {
   kind: 'pairs' | 'sort';
 }
 
+/** A part of a sound or video, with its times as written. */
+export interface WrittenPart {
+  from: string;
+  to: string;
+  /** With clues: the step it comes at, if later than the block's. */
+  step?: number;
+}
+
 /** A block as the studio holds it: empty ones too, until the question is saved. */
 export interface Block {
   id: string;
@@ -109,6 +121,10 @@ export interface Block {
   to?: string;
   /** With clues: the step a text or a picture comes at. */
   step?: number;
+  /** Of a media block that holds a sound or a video, or is kept for one. */
+  kind?: 'sound' | 'video';
+  /** The parts that are played; without any, all of the file. */
+  parts?: WrittenPart[];
   /** A picture box that came with the suggestion the question was begun from. */
   suggested?: boolean;
 }
@@ -202,8 +218,11 @@ const holdsMap = (area: StudioArea) => area.blocks.some((block) => block.block =
 
 const firstMap = (area: StudioArea) => area.blocks.find((block) => block.block === 'map');
 
-export const isThing = (block: { block: string }) =>
-  block.block === 'text' || block.block === 'media';
+/** A sound or video: nothing to answer with, to drag or to place. */
+export const playable = (block: { block: string; kind?: string }) =>
+  block.block === 'media' && !!block.kind;
+export const isThing = (block: { block: string; kind?: string }) =>
+  block.block === 'text' || (block.block === 'media' && !block.kind);
 export const scaleIn = (area: StudioArea) => area.blocks.find((block) => block.block === 'scale');
 /** The scales, each with what is placed on it. */
 export const scales = (model: Model) =>
@@ -234,7 +253,7 @@ export const clicks = (model: Model) =>
   areas(model)
     .filter(picksIn)
     .flatMap((area) => area.blocks)
-    .filter((block) => block.block !== 'field');
+    .filter((block) => block.block !== 'field' && !playable(block));
 /** Whether there is picking to do: an area with only a field has none. */
 export const picking = (model: Model) =>
   areas(model).some((area) => picksIn(area) && !area.blocks.some((b) => b.block === 'field')) ||
@@ -532,7 +551,7 @@ export function canOpen({ rows, asks }: Design): boolean {
  */
 export function fromDesign(
   design: Design,
-  { copy = false, text = (block: DesignBlock) => block.text ?? '' } = {},
+  { copy = false, text = (block: DesignBlock) => block.text ?? '', language = 'en' } = {},
 ): Model {
   const ids = new Map<string, string>();
   const id = (old: string) => {
@@ -579,6 +598,16 @@ export function fromDesign(
           ...(block.block === 'scale' ? { scale: scaleOf(block, on, askId(on)) } : {}),
           ...(value === undefined ? {} : { value: String(value) }),
           ...(block.step ? { step: block.step } : {}),
+          ...(block.kind ? { kind: block.kind } : {}),
+          ...(block.parts
+            ? {
+                parts: block.parts.map(({ from = 0, to = 0, step }) => ({
+                  from: formatTime(from, language),
+                  to: formatTime(to, language),
+                  ...(step ? { step } : {}),
+                })),
+              }
+            : {}),
           ...(copy && block.block === 'media' ? { suggested: true } : {}),
         };
       }),
@@ -870,6 +899,34 @@ function fieldTodo(field: Field, points: number, language: string): string | nul
   return typedRight(field, points, language) ? null : 'studio.todo.items';
 }
 
+/** The parts of a block whose times can be told, as they are saved. */
+export function playedParts({ parts }: Block): { from: number; to: number; step?: number }[] {
+  return (parts ?? []).flatMap(({ from, to, step }) => {
+    const start = parseTime(from);
+    const end = parseTime(to);
+    return start !== null && end !== null && end - start >= SHORTEST - 0.001
+      ? [{ from: start, to: end, ...(step ? { step } : {}) }]
+      : [];
+  });
+}
+
+function partsTodo(model: Model, block: Block): string | null {
+  const parts = block.parts ?? [];
+  if (!block.file || !parts.length) {
+    return null;
+  }
+  if (playedParts(block).length < parts.length) {
+    return 'studio.todo.partTimes';
+  }
+  if (parts.length > MAX_PLAYED_PARTS) {
+    return 'studio.todo.playedParts';
+  }
+  const own = block.step ?? 1;
+  return model.clues && parts.every((part) => (part.step ?? own) > own)
+    ? 'studio.todo.partStep'
+    : null;
+}
+
 /** The key of what is left to do before the question can be saved, or null. */
 export function todo(
   model: Model,
@@ -940,6 +997,16 @@ export function todo(
   }
   if (parts(model, expand) > MAX_PARTS) {
     return 'studio.todo.parts';
+  }
+  const played = blocks(model).filter(playable);
+  if (played.length > MAX_PLAYABLE) {
+    return 'studio.todo.playable';
+  }
+  for (const block of played) {
+    const left = partsTodo(model, block);
+    if (left) {
+      return left;
+    }
   }
   return clueTodo(
     model,
@@ -1045,10 +1112,13 @@ function scaleBlock(id: string, scale: Scale, language: string): DesignBlock {
   };
 }
 
-function stored(
-  { id, block, text, file, map, field, scale }: Block,
-  language: string,
-): DesignBlock {
+function stored(one: Block, language: string): DesignBlock {
+  const { id, block, text, file, map, field, scale, kind } = one;
+  if (kind && file) {
+    // The steps of the parts are added with those of the clues.
+    const parts = playedParts(one).map(({ from, to }) => ({ from, to }));
+    return { id, block, file, kind, ...(parts.length ? { parts } : {}) };
+  }
   if (block === 'scale') {
     return scaleBlock(id, scale!, language);
   }
@@ -1152,6 +1222,9 @@ export function previewDesign(
       if (block.block === 'field' || block.block === 'scale') {
         return stored(block, language);
       }
+      if (block.kind) {
+        return file ? stored(block, language) : { id, block: 'media', kind: block.kind };
+      }
       if (block.block === 'text') {
         return text.trim() ? { id, block: 'text', text: text.trim() } : { id, block: 'text' };
       }
@@ -1200,6 +1273,9 @@ export function typeDesign(model: Model, ticked: ReadonlySet<string>, language: 
       // An own list may tell what the question is about: only when ticked.
       return Array.isArray(made.list) && !ticked.has(id) ? { id, block: 'field' } : made;
     }
+    if (block.kind) {
+      return { id, block: 'media', kind: block.kind };
+    }
     return block.block === 'text' && ticked.has(id)
       ? { id, block: 'text', text: text.trim() }
       : { id, block: block.block };
@@ -1227,7 +1303,7 @@ export function shape({ rows, asks }: Design): string {
                   : block.block === 'scale'
                     ? [block.min, block.max, block.unit, block.growing, block.low, block.high]
                     : null;
-            const later = [block.step, block.layerSteps];
+            const later = [block.step, block.layerSteps, block.kind];
             return JSON.stringify([block.block, ask?.do, ask?.pick, ask?.rule, settings, later]);
           })
           .filter((kind, i, all) => kind !== all[i - 1]),
@@ -1237,7 +1313,8 @@ export function shape({ rows, asks }: Design): string {
 }
 
 export interface ShapePart {
-  key: 'text' | 'picture' | 'map' | 'field' | 'scale' | 'answer' | 'pictureAnswer';
+  key:
+    'text' | 'picture' | 'sound' | 'video' | 'map' | 'field' | 'scale' | 'answer' | 'pictureAnswer';
   count: number;
 }
 
@@ -1253,7 +1330,12 @@ export function shapeParts({ rows, asks }: Design): ShapePart[] {
   const pictures = chosen.length > 0 && chosen.every((block) => block.block === 'media');
   const parts: ShapePart[] = [
     { key: 'text', count: shown.filter((block) => block.block === 'text').length },
-    { key: 'picture', count: shown.filter((block) => block.block === 'media').length },
+    {
+      key: 'picture',
+      count: shown.filter((block) => block.block === 'media' && !block.kind).length,
+    },
+    { key: 'sound', count: shown.filter((block) => block.kind === 'sound').length },
+    { key: 'video', count: shown.filter((block) => block.kind === 'video').length },
     { key: 'map', count: all.filter((block) => block.block === 'map').length },
     { key: 'field', count: all.filter((block) => block.block === 'field').length },
     { key: 'scale', count: all.filter((block) => block.block === 'scale').length },

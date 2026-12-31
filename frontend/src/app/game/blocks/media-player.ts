@@ -15,9 +15,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Icon } from '../../ui/icon';
 import { mediaKind, mediaUrl } from './media';
 import { onRecovery } from './media-recovery';
-
-/** What is being heard, in the whole app: never two at once. */
-let heard: HTMLMediaElement | null = null;
+import { onlyOne } from './parts-player';
 
 /**
  * An uploaded sound or video, with one large button that plays, pauses and plays again. Nothing of
@@ -153,6 +151,8 @@ export class MediaPlayer {
     this.failed() ? 'retry' : this.playing() ? 'pause' : this.ended() ? 'again' : 'play',
   );
 
+  private readonly quiet = () => this.element().nativeElement.pause();
+
   constructor() {
     // Another file, as in an editor: what was there stops, and nothing of the new one is fetched.
     let file: string | null = null;
@@ -212,11 +212,7 @@ export class MediaPlayer {
   }
 
   protected started(): void {
-    const media = this.element().nativeElement;
-    if (heard && heard !== media) {
-      heard.pause();
-    }
-    heard = media;
+    onlyOne(this.quiet);
     this.playing.set(true);
   }
 
@@ -234,9 +230,6 @@ export class MediaPlayer {
       media.pause();
       media.removeAttribute('src');
       media.load();
-    }
-    if (heard === media) {
-      heard = null;
     }
   }
 }

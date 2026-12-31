@@ -13,14 +13,16 @@ import {
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
-import { mediaUrl } from '../media/media-api';
+import { Limits, MediaFile, mediaUrl } from '../media/media-api';
 import { Upload } from '../media/upload';
 import { randomUuid } from '../../uuid';
-import { BlockMenu } from './menu';
+import { Added, BlockMenu } from './menu';
+import { StudioPlayable } from './playable-panel';
 import { StudioMap } from './map-panel';
 import {
   Block,
   MAX,
+  MAX_PLAYABLE,
   MAX_THINGS,
   Model,
   StudioArea,
@@ -36,6 +38,7 @@ import {
   Place,
   full,
   isThing,
+  playable,
   newArea,
   newBlock,
   picksIn,
@@ -50,7 +53,7 @@ import { StudioField } from './field-panel';
 import { StudioScale } from './scale-panel';
 
 /** What a block is called in the buttons that move and remove it. */
-type What = 'answer' | 'text' | 'picture' | 'map' | 'field' | 'scale' | 'thing';
+type What = 'answer' | 'text' | 'picture' | 'playable' | 'map' | 'field' | 'scale' | 'thing';
 
 /** The areas of the question as the host builds them. */
 @Component({
@@ -62,6 +65,7 @@ type What = 'answer' | 'text' | 'picture' | 'map' | 'field' | 'scale' | 'thing';
     NgTemplateOutlet,
     StudioField,
     StudioMap,
+    StudioPlayable,
     StudioScale,
     TranslatePipe,
     StepSelect,
@@ -77,8 +81,16 @@ export class StudioAreas {
   readonly points = input.required<number>();
   /** A picture is to be chosen for a block. */
   readonly picture = output<string>();
-  /** A file was dropped on a picture's box. */
-  readonly dropped = output<{ block: string; file: File }>();
+  /** Whether the quiz plays sound and video on the players' phones. */
+  readonly onPhones = input(false);
+  /** A block's file is to be chosen among the host's own. */
+  readonly own = output<string>();
+  /** A file of the host's own has come for a block, from a link. */
+  readonly fetched = output<{ block: string; file: MediaFile }>();
+  /** A sound or video has said how long it is. */
+  readonly measured = output<{ file: string; seconds: number }>();
+  /** A file was dropped on a picture's box, or chosen for a sound or video. */
+  readonly dropped = output<{ block: string; file: File; limits?: Limits }>();
   /** Something with content is gone: what was there before it went. */
   readonly removed = output<{ key: string; before: Model }>();
 
@@ -166,6 +178,9 @@ export class StudioAreas {
     this.focus(`[data-area="${area.id}"] .mode-${mode}`);
   }
 
+  protected readonly allPlayable = computed(
+    () => blocks(this.design()).filter(playable).length >= MAX_PLAYABLE,
+  );
   /** More is paired with than there can be groups: switching would lose some of it. */
   protected tooManyGroups(area: StudioArea): boolean {
     const dragging = drags(this.design()).find((each) => each.area.id === area.id);
@@ -196,12 +211,17 @@ export class StudioAreas {
     !scaleIn(area) && !area.drag && (area.answers || !area.blocks.some((b) => b.block === 'field'));
   protected readonly scaleIn = scaleIn;
   protected readonly isThing = isThing;
+  protected readonly playable = playable;
   /** A thing's number among those of its scale, from 1. */
   protected thingNumber(area: StudioArea, block: Block): number {
     return area.blocks.filter(isThing).indexOf(block) + 1;
   }
 
-  protected whatIs(area: StudioArea, { block }: Block): What {
+  protected whatIs(area: StudioArea, one: Block): What {
+    const { block } = one;
+    if (playable(one)) {
+      return 'playable';
+    }
     if (block === 'scale' || ((scaleIn(area) || area.drag) && isThing({ block }))) {
       return block === 'scale' ? 'scale' : 'thing';
     }
@@ -285,11 +305,16 @@ export class StudioAreas {
     });
   }
 
-  protected add(area: StudioArea, kind: Block['block']): void {
+  protected add(area: StudioArea, added: Added): void {
     if (this.noMoreAnswers(area)) {
       return;
     }
-    const block = newBlock(kind);
+    const kind = added === 'playable' ? 'media' : added;
+    const block: Block = {
+      ...newBlock(kind),
+      // Until a file says what it is.
+      ...(added === 'playable' ? { kind: 'sound' as const } : {}),
+    };
     this.change((design) => {
       const found = areas(design).find((other) => other.id === area.id)!;
       if (kind !== 'scale') {
@@ -305,8 +330,10 @@ export class StudioAreas {
         found.blocks.push(newBlock('text'), newBlock('text'));
       }
     });
-    this.focus(`[data-block="${block.id}"] :is(textarea, .pic, .find, .how button, input)`);
-    if (kind === 'media') {
+    this.focus(
+      `[data-block="${block.id}"] :is(textarea, .pic, .upload, .find, .how button, input)`,
+    );
+    if (added === 'media') {
       this.picture.emit(block.id);
     }
   }

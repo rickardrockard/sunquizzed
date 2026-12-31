@@ -32,6 +32,8 @@ export interface MediaList {
   ownUsed?: number;
   ownMax?: number;
   limits: Limits;
+  /** Whether a link can be given, see docs/contracts/links.md. */
+  links?: boolean;
 }
 
 const URL = '/api/media';

@@ -15,6 +15,7 @@ import sunquizzed.questiontype.Answer;
 import sunquizzed.questiontype.QuestionTypes;
 import sunquizzed.questiontype.Tally;
 import sunquizzed.questiontype.Timing;
+import sunquizzed.quiz.QuizCopy;
 import sunquizzed.questiontype.Verdict;
 import tools.jackson.databind.JsonNode;
 
@@ -31,6 +32,7 @@ class GameViews {
 	private final boolean showsQuestion;
 	private final boolean closed;
 	private final GameState.Question question;
+	private final GameState.Question playerQuestion;
 	private final GameState.Answers answers;
 	private final QuestionTypes types;
 	private final JsonNode solution;
@@ -54,6 +56,7 @@ class GameViews {
 		// Named one by one: what is secret until the closing must not follow from what a state is not.
 		closed = game.phase == GameState.Phase.QUESTION_CLOSED || game.phase == GameState.Phase.LEADERBOARD;
 		question = showsQuestion ? question(types, now) : null;
+		playerQuestion = forPlayers(types);
 		List<GameState.Group> groups = showsQuestion && game.question().ruledByHost(types) ? groups(types)
 				: null;
 		answers = showsQuestion ? answers(types, groups) : null;
@@ -70,19 +73,31 @@ class GameViews {
 		boolean reading = game.phase == GameState.Phase.QUESTION_READING;
 		boolean limited = current.timing() != Timing.NONE;
 		Long left = limited && game.phase == GameState.Phase.QUESTION_OPEN
-				? millisUntil(now, game.stepOpenedAt.plus(current.timeLimit()))
+				? millisUntil(now, game.stepOpenedAt.plus(current.timeLimit(types, Math.min(game.step, current.steps(types)))))
 				: null;
 		int steps = current.steps(types);
 		// A game that was restored at rest has only been told that all were seen.
 		int step = reading ? 1 : Math.min(game.step, steps);
+		Duration limit = current.timeLimit(types, step);
 		return new GameState.Question(current.typeId(), current.timing(),
-				limited ? current.timeLimit().toMillis() : null, left,
+				limited ? limit.toMillis() : null, left,
 				reading ? current.readingTime().toMillis() : null,
 				reading ? millisUntil(now, game.readingSince.plus(current.readingTime())) : null,
 				current.maxPoints(step), steps > 1 ? step : null,
 				steps > 1 ? steps : null,
 				game.quiz.playback(), current.content(), reading ? null : current.input(),
 				current.design() == null ? null : types.asks().shown(current.design(), reading, closed, step));
+	}
+
+	/**
+	 * The question as a player sees it: while the big screen plays parts of a file, the phones do not
+	 * get it until the question is closed (ADR 0033).
+	 */
+	private GameState.Question forPlayers(QuestionTypes types) {
+		if (question == null || question.design() == null || closed || game.quiz.playback() != QuizCopy.Playback.HOST) {
+			return question;
+		}
+		return question.withDesign(types.asks().withoutFilesOfParts(question.design()));
 	}
 
 	private static long millisUntil(Instant now, Instant then) {
@@ -245,7 +260,8 @@ class GameViews {
 		}
 		boolean host = players != null;
 		return new GameState(game.revision, host ? "host" : "player", game.phase, game.quiz.title(),
-				game.questionNumber, game.questions.size(), game.players.size(), question,
+				game.questionNumber, game.questions.size(), game.players.size(),
+				participant instanceof Player ? playerQuestion : question,
 				solution, me, playing, answer, draft, result, host ? answers : null,
 				players, leaderboard, game.trial ? true : null);
 	}

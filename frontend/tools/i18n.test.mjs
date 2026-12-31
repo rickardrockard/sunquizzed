@@ -161,6 +161,10 @@ const composed = [
   ["'studio.scale.' + end", each('studio.scale.', ['min', 'max', 'low', 'high'])],
   ["'studio.scale.' + rule + 'Rule'", each('studio.scale.', ['near', 'order'], ['Rule'])],
   [
+    "'studio.playable.' + end",
+    each('studio.playable.', ['from', 'to', 'fromEarlier', 'toEarlier', 'fromLater', 'toLater']),
+  ],
+  [
     "'studio.points.' + ",
     each(
       'studio.points.',
@@ -184,7 +188,7 @@ const composed = [
   ],
   [
     '`studio.shape.${',
-    each('studio.shape.', quoted(part('quizzes/studio/model.ts', /key: ('text' [^;]*);/)), [
+    each('studio.shape.', quoted(part('quizzes/studio/model.ts', /key:(\s*\|?\s*'text'[^;]*);/)), [
       '',
       's',
     ]),

@@ -863,7 +863,7 @@ class GameService implements MediaHolders {
 		}
 		LiveQuestion question = game.question();
 		boolean timeUp = question.timing() != Timing.NONE
-				&& !now.isBefore(game.stepOpenedAt.plus(question.timeLimit()).plus(CLOSING_DELAY));
+				&& !now.isBefore(game.stepOpenedAt.plus(question.timeLimit(types, game.step)).plus(CLOSING_DELAY));
 		if (!game.allAnswered()) {
 			if (!timeUp) {
 				return false;
