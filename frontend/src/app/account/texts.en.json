@@ -69,7 +69,7 @@
     "loginBusy": "Many people are logging in just now. Wait a little and try again. Players can join without logging in.",
     "loginUninvited": "This user name has no account yet, so you are not logged in. Open your invite link again, and choose “I have already chosen a user name”.",
     "loginClosed": "An invite is needed to register. If you have an account, log in as usual. Players need no account.",
-    "loginClosedGoogle": "With an account you can log in with your password and link Google under “Your account”."
+    "loginClosedGoogle": "After that you can link Google under “Your account”."
   },
   "start": {
     "registerOpen": "New here? Choose “Register” on the login page.",
