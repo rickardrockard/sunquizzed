@@ -4,10 +4,20 @@ What someone who runs the app should know, and what to do at an upgrade. The upg
 
 ## 1.8.0
 
-- Whoever made a question type can delete it, and the administrator anyone's. Questions made from it stay as they are.
-- A hosted game in the history shows how each question went: how many had it right, and what they chose.
+Nothing new to do at the upgrade.
+
+New:
+
 - Typed answers are judged on the big screen by default: the list opens when the question closes. Judging on a phone is an option.
+- A hosted game in the history shows how each question went: how many had it right, and what they chose.
+- After the last question, a player's phone shows the three first, and the player's own place below if it is another.
 - Practice can show right or wrong at once, for each part of a question. It is on from the start.
+- Whoever made a question type can delete it, and the administrator anyone's. Questions made from it stay as they are.
+- A host is told when a proxy stops the live connection, and the administrator's page can test it.
+
+Mended:
+
+- A user who is an administrator was at times asked to log in again by the administrator's page, or logged out.
 
 ## 1.7.0
 
