@@ -658,19 +658,60 @@ describe('After a question', () => {
     expect(own.map((name) => name.textContent)).toEqual([nickname]);
   });
 
-  it('still shows everyone at the end', async () => {
-    await playing({
-      state: 'FINISHED',
-      question: undefined,
-      me: { nickname: 'Åsa', points: 870, rank: 2 },
-      leaderboard: [
-        { rank: 1, nickname: 'Bo', points: 900, gained: 0 },
-        { rank: 2, nickname: 'Åsa', points: 870, gained: 870 },
-      ],
-    });
+  const standing = (rank: number, nickname: string, points: number) => ({
+    rank,
+    nickname,
+    points,
+    gained: 0,
+  });
+  const names = () =>
+    [...page.querySelectorAll('app-standings li .name .verbatim')].map((each) => each.textContent);
+  const finished = (mine: typeof me, leaderboard: ReturnType<typeof standing>[]) =>
+    playing({ state: 'FINISHED', question: undefined, me: mine, leaderboard });
 
-    expect(page.querySelectorAll('app-standings li').length).toBe(2);
-    expect(page.querySelector('app-standings li.own')!.textContent).toContain('Åsa');
+  it('names the three first at the end, and the player below them', async () => {
+    await finished({ nickname: 'Åsa', points: 100, rank: 5 }, [
+      standing(1, 'Bo', 900),
+      standing(1, 'Cy', 900),
+      standing(3, 'Di', 500),
+      standing(4, 'Ed', 300),
+      standing(5, 'Åsa', 100),
+    ]);
+
+    expect(names()).toEqual(['Bo', 'Cy', 'Di', 'Åsa']);
+    const places = [...page.querySelectorAll('app-standings li .rank')];
+    expect(places.map((place) => place.textContent!.replace(/\D/g, '')[0])).toEqual([
+      '1',
+      '1',
+      '3',
+      '5',
+    ]);
+    expect(page.querySelector('app-standings li.own')!.textContent).toContain('100');
+  });
+
+  it('does not name a winner twice', async () => {
+    await finished({ nickname: 'Åsa', points: 870, rank: 2 }, [
+      standing(1, 'Bo', 900),
+      standing(2, 'Åsa', 870),
+    ]);
+
+    expect(names()).toEqual(['Bo', 'Åsa']);
+  });
+
+  it('names nobody where nobody scored', async () => {
+    await finished({ nickname: 'Åsa', points: 0, rank: 1 }, [
+      standing(1, 'Åsa', 0),
+      standing(1, 'Bo', 0),
+    ]);
+
+    expect(heading()).toBe(en.final.over);
+    expect(page.querySelector('app-standings')).toBeNull();
+  });
+
+  it('does not tell who won before the game is finished', async () => {
+    await playing({ state: 'QUESTION_CLOSED', result: { share: 1, points: 870 }, answer: {} });
+
+    expect(page.querySelector('app-player-final')).toBeNull();
   });
 
   it('keeps the result while the leaderboard shows, and goes on to the next question', async () => {
