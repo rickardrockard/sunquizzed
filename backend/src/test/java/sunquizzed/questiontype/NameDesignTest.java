@@ -206,6 +206,14 @@ class NameDesignTest {
 	}
 
 	@Test
+	void aRefusedPlaceIsCalledWhatItWasSentAs() {
+		asks.checkAnswer(json(MARKS), json("{\"k1\":{\"m2\":\"nowhere\"}}"), errors);
+
+		assertThat(errors).extracting(FieldError::pointer, FieldError::code)
+				.containsExactly(tuple("/answer/k1/m2", "unknown"));
+	}
+
+	@Test
 	void aPlaceIsAnsweredOnce() {
 		asks.checkAnswer(json(MARKS), json("{\"k1\":{\"m2\":\"p1159151573\",\"p1159151573\":\"p1159151573\"}}"),
 				errors);

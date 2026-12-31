@@ -537,7 +537,7 @@ class QuizApiTest extends PostgresTest {
 	@Test
 	void aListOverItsLimitGetsOneFault() throws Exception {
 		String quiz = create("q");
-		String nulls = "[" + "null,".repeat(100_000) + "null]";
+		String nulls = "[" + "null,".repeat(3_000) + "null]";
 
 		var response = add(quiz, 1, """
 				{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1,"design":{"rows":%s,"asks":[]}}"""
@@ -548,6 +548,14 @@ class QuizApiTest extends PostgresTest {
 		assertFaults(call("PUT", "/api/quizzes/" + quiz + "/question-order?version=1",
 				"{\"questionIds\":" + nulls + "}"),
 				"{\"pointer\":\"/questionIds\",\"code\":\"too_many\",\"params\":{\"max\":100}}");
+	}
+
+	@Test
+	void aBodyFarLargerThanAnyAnswerIsNotRead() throws Exception {
+		var response = call("POST", "/api/games/000000/answers",
+				"{\"questionNumber\":1,\"answer\":[" + "[0],".repeat(10_000) + "[0]]}");
+
+		assertProblem(response, 413, "Content Too Large", "request_too_large");
 	}
 
 	@Test
@@ -563,8 +571,8 @@ class QuizApiTest extends PostgresTest {
 		assertMalformed(call("DELETE", path + "?version=99999999999", null));
 		assertMalformed(call("DELETE", path + "/questions/abc?version=1", null));
 		assertMalformed(call("POST", "/api/quizzes", "{\"title\":5}"));
-		assertMalformed(call("POST", "/api/quizzes", "[".repeat(100_000)));
-		assertMalformed(call("POST", "/api/quizzes", "{\"x\":" + "1".repeat(100_000) + "}"));
+		assertMalformed(call("POST", "/api/quizzes", "[".repeat(10_000)));
+		assertMalformed(call("POST", "/api/quizzes", "{\"x\":" + "1".repeat(10_000) + "}"));
 		assertMalformed(call("PUT", path + "/question-order?version=1", "{\"questionIds\":\"\"}"));
 		assertMalformed(call("PUT", path + "/question-order?version=1", "{\"questionIds\":[\"x\"]}"));
 		assertMalformed(call("PUT", path + "/question-order?version=1", "{\"questionIds\":[5]}"));

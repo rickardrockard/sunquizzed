@@ -28,7 +28,7 @@ GET  /api/practice/best     200 {"best":[{"quizId":"01a2...","right":8,...},{"re
 
 **Marks that are places** have stand-ins while the question is open ([studio](studio.md#name)). `answer` of `check` and `results` is keyed by them, or by the ids. What `check` gives back is as once closed, by the ids. The page ties the two together by a mark's place among the `marks`, which is the same in both designs: to show what was filled in, and to fill in again what was right.
 
-A body over 1 MiB is `validation_failed`, `too_long` at the whole body.
+A body over 32 kB for `check`, or 1 MB for `results`, is `request_too_large`.
 
 **Errors:** `quiz_not_found`, `quiz_not_playable`, `quiz_too_large` (an own quiz over the [sizes](authoring.md)), `validation_failed`, and `quiz_changed` if `version` is not the current one: the page then says so and begins again. The version of a ready-made quiz changes with its content, not its language.
 

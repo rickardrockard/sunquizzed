@@ -4,7 +4,8 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 
 ## Notes for later milestones
 
-- Ideas that the user has not decided on: a button "Lock the game" in the host's lobby, so that no more players can join; and the host's history for each question, with how many were right.
+- Decided by the user on 2026-12-31, next after login with Google: a button "Lock the game" in the host's lobby, so that no more players can join.
+- An idea that the user has not decided on: the host's history for each question, with how many were right.
 - Links to YouTube: only the sound of an uploaded video cannot be chosen; and a fetch from YouTube itself, an iPhone and sound by ear were not tried by us.
 - From going online (M9), not planned:
   - the upload speed at home: a 300 kB image to 200 players takes about 5 s at 100 Mbit/s and 24 s at 20 Mbit/s. A smaller copy for phones can be made from the stored image
