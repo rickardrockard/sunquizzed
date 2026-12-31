@@ -69,12 +69,12 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 - From writing the guide: `docker compose down` can give the app's network a new address, so that `TRUSTED_PROXY` is wrong and logging in fails until it is set again; a fixed subnet in `compose.yaml` would prevent it, but may collide with one that the server has. And SWAG's fail2ban can block a visitor who opens pages that need a login five times in 10 minutes, as the app answers 401; another answer to a guest would prevent it.
 - With an https `PUBLIC_URL`, logging in also works on the plain port of the local network, where passwords cross unencrypted. The guide says not to use it.
 - Choosing who proves a login, including Google. The user chose the first of these two (2026-12-30), after M11; the second stays an idea:
-  - "Log in with Google" and the like beside the password, through Keycloak, which has this built in. To work out: the ways past nginx that it needs, invites (a first login with Google must not get past them), the link to an account that exists, and what the administrator's password reset means for such a user.
+  - "Log in with Google" beside the password, through Keycloak: planned, M15, ADR 0035. Others that Keycloak knows, such as Microsoft or GitHub, can follow in the same way; each needs its own address let through in nginx.
   - Another issuer (OpenID Connect) instead of Keycloak, such as Authentik, Authelia or Google alone, so that Keycloak need not run. Larger: registration, invites, password reset, unlocking and deletion use Keycloak's own pages and interface.
 - Easy to host (M10; decided by the user, 2026-12-30):
   - It is published for others to host, under the MIT license. The official guide says what the app needs of any reverse proxy and assumes no product; pages about one product are examples.
   - It runs from finished images without Docker Compose. An own PostgreSQL and Keycloak, named by environment variables, are the default. Compose stays as the quick way to get everything.
-  - Still to do, after M11 (user, 2026-12-30): login with Google, and a Keycloak with an address of its own. See ADR 0026.
+  - Still to do, after M11 (user, 2026-12-30): a Keycloak with an address of its own. See ADR 0026 and, for Google, 0035.
 - `hosting/backup.sh` and `restore.sh` (all rare): neither compares `--postgres` with the app's `DB_HOST`, so a wrong name goes unnoticed if that server has the same databases; and a restore drops a database before its dump is restored, so that after a failure only the backup is left.
 - From a review: with Compose, a restarted backend can give about 3 s of extra 502, on hosts whose DNS is slow to say no to unknown names (the one image is not affected); and if a later Keycloak leaves `bruteForceProtected` out of its answer, the log would wrongly say that the lock is off (`KeycloakDiagnosis.checkClient`).
 - From M10-13, not tried: restoring only our realm with the project's own Keycloak image (`--optimized`) or a Keycloak on several networks, and mounting the two files into a Keycloak that has other apps.
@@ -170,12 +170,6 @@ Designed: ADR 0030, 0032 and 0033, `docs/contracts/links.md`, and "Sound and vid
 - `accepted` may be empty, so a plain field's `texts` takes 0-20.
 - A host's type that becomes equal to one that exists is dropped, as `design_key` is unique; the log names it.
 - The release notes say first: make a backup, as the version before cannot read the database afterwards.
-
-## Help in the app, and a manual
-
-The user, 2026-12-30: a help button with a dialog where something is described in more detail, and a manual beside the language button, best made when the product is nearly finished, "to not risk having dated texts scattered around"; "maybe that manual just brings in all the help texts from the help dialogs".
-
-Proposed: each help text is written once, in Swedish and English, by the choice it explains. A small question mark there opens it, and the manual shows them all by subject, so they cannot differ. A test finds a text that the manual lacks, or that nothing opens. No cursor with a question mark: a phone has none.
 
 ## Larger maps
 
