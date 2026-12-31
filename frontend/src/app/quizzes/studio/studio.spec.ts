@@ -498,7 +498,11 @@ describe('The studio', () => {
     await write(1, 'Secret two');
     await markRight('A');
 
-    expect(share().checked).toBe(true);
+    // Off until the host turns it on.
+    expect(share().checked).toBe(false);
+    expect(page.querySelector('.share fieldset')).toBeNull();
+    share().click();
+    await render();
     expect(typeName().value).toBe('2 answers');
     const ticks = [...page.querySelectorAll<HTMLInputElement>('.share fieldset input')];
     expect(ticks.map((tick) => tick.checked)).toEqual([false, false]);
@@ -538,6 +542,38 @@ describe('The studio', () => {
     // The picture box was left empty: still the same layout.
     const sent = await sentQuestion();
     await saved(sent);
+  });
+
+  it('saves a written question without any listed answer: the host judges all', async () => {
+    const written = {
+      ...stored,
+      design: {
+        rows: [
+          [{ id: 'a1', blocks: [{ id: 't', block: 'text', text: 'What do you think?' }] }],
+          [{ id: 'a2', blocks: [{ id: 'f', block: 'field' }] }],
+        ],
+        asks: [{ id: 'k1', do: 'type', blocks: ['f'], right: { texts: ['Yes'] } }],
+      },
+    };
+    await start('one', [trueFalse], written);
+    // The lists to write from, which the field's settings offer.
+    await until(() => request('GET', '/api/info').flush({ mapVersion: 'v1' }));
+    await answer('GET', '/api/map/v1/countries.json', []);
+    await answer('GET', '/api/map/v1/regions.json', []);
+    const texts = () => textareas().findIndex((area) => area.classList.contains('texts'));
+    await write(texts(), '');
+
+    expect(todo()).toContain(studio.ready);
+    const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+    expect(sent.request.body.design.asks[0].right).toEqual({ texts: [] });
+    await saved(sent);
+  });
+
+  it('says what the delay is, and nothing of what was to come later', async () => {
+    await start('one', [trueFalse], stored);
+
+    expect(page.textContent).toContain(texts.editor.readingTimeHelp);
+    expect(page.textContent).not.toContain('Later in the studio');
   });
 
   it('says that only the type was not saved when sharing fails', async () => {
@@ -864,6 +900,8 @@ describe('A map in the studio', () => {
     await press(studio.addAnswer);
     await write(2, 'Mali');
     await markRight('A');
+    share().click();
+    await render();
 
     const sent = await sentQuestion();
     const { rows, asks } = sent.request.body.design;
@@ -1001,8 +1039,6 @@ describe('A map in the studio', () => {
     );
     expect(page.querySelector<HTMLInputElement>('#points')!.value).toBe('500');
     await input('#minusWrong', '50');
-    share().click();
-    await render();
 
     const sent = await sentQuestion();
     const { asks, minus } = sent.request.body.design;
@@ -1055,8 +1091,6 @@ describe('Typing and naming in the studio', () => {
     expect(page.textContent).toContain(filled(studio.map.marks, { count: 3 }));
     expect(page.querySelector<HTMLInputElement>('#points')!.value).toBe('300');
     expect(todo()).toContain(studio.ready);
-    share().click();
-    await render();
 
     const sent = await sentQuestion();
     const { rows, asks } = sent.request.body.design;
@@ -1073,7 +1107,8 @@ describe('Typing and naming in the studio', () => {
   it('writes the answer with a number that may be near, and tries it', async () => {
     await start('new', [writeType]);
     await begin(texts.questionType[WRITE].name);
-    expect(todo()).toContain(studio.todo.texts);
+    // A field alone is enough: the host judges what is written.
+    expect(todo()).toContain(studio.ready);
     await add(studio.addText);
     await write(0, 'How high is it?');
     button(studio.field.number).click();
@@ -1090,8 +1125,6 @@ describe('Typing and naming in the studio', () => {
     await new Promise((resolve) => setTimeout(resolve, CLOSES_AFTER + 50));
     await render();
     expect(page.querySelector('.mob .banner')!.textContent).toContain(studio.preview.near);
-    share().click();
-    await render();
 
     const sent = await sentQuestion();
     const { rows, asks } = sent.request.body.design;
@@ -1113,8 +1146,6 @@ describe('Typing and naming in the studio', () => {
     await input('.find', 'mal');
     await choose('Mali');
     expect(todo()).toContain(studio.ready);
-    share().click();
-    await render();
 
     const sent = await sentQuestion();
     expect(sent.request.body.design.asks[0].right).toEqual({ items: ['ML'] });

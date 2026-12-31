@@ -226,6 +226,31 @@ describe('practising a quiz alone', () => {
     expect(words()).toContain('See the result');
   });
 
+  it('rules at a later clue with the points of that clue', async () => {
+    const clued = {
+      ...quiz,
+      questions: [{ ...quiz.questions[1], maxPoints: 1000, step: 1, stepCount: 2 }],
+    };
+    signedIn({ kind: 'user', username: 'asa' });
+    await open('/quizzes/q1/practice');
+    await until(() => request('GET', QUIZ).flush(clued));
+    await until(() => expect(page.querySelector('app-design-view')).not.toBeNull());
+    later();
+    await press('Next clue');
+    await answer('GET', `${URL}/question?quizId=q1&version=3&number=1&step=2`, {
+      ...clued.questions[0],
+      step: 2,
+      maxPoints: 500,
+    });
+    later();
+    await type('#field-f1', 'Roma');
+    await type('#field-f2', 'Paris');
+    const unruled = { ...second(2), result: undefined };
+    await pressAndCheck('Done, 2 of 2', { ...unruled, unruled: ['k2'] });
+
+    expect(words()).toContain('Clue 2 of 2, 500 points');
+  });
+
   it('keeps one’s place over a reload, and keeps it from another user', async () => {
     await practising();
     await toSecond();

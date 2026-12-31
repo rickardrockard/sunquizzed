@@ -47,66 +47,72 @@ const FAILED: Record<string, string> = {
   selector: 'app-studio-link',
   imports: [Icon, TranslatePipe],
   template: `
-    <form class="stack tight" novalidate (submit)="send($event)">
-      <label class="stack tight">
-        <span class="small strong">{{ 'studio.link.label' | translate }}</span>
-        <input
-          class="input url"
-          type="url"
-          autocomplete="off"
-          [value]="url()"
-          (input)="write($any($event.target).value)"
-        />
-      </label>
-      <fieldset class="row as">
-        <legend class="visually-hidden">{{ 'studio.link.as' | translate }}</legend>
-        @for (choice of choices; track choice.value) {
-          <label class="check">
-            <input
-              type="radio"
-              [name]="name"
-              [value]="choice.value"
-              [checked]="what() === choice.value"
-              (change)="what.set(choice.value)"
-            />
-            <span>{{ choice.key | translate }}</span>
-          </label>
+    @if (off()) {
+      <p class="banner" role="alert">
+        <app-icon name="alert" /><span>{{ 'studio.link.off' | translate }}</span>
+      </p>
+    } @else {
+      <form class="stack tight" novalidate (submit)="send($event)">
+        <label class="stack tight">
+          <span class="small strong">{{ 'studio.link.label' | translate }}</span>
+          <input
+            class="input url"
+            type="url"
+            autocomplete="off"
+            [value]="url()"
+            (input)="write($any($event.target).value)"
+          />
+        </label>
+        <fieldset class="row as">
+          <legend class="visually-hidden">{{ 'studio.link.as' | translate }}</legend>
+          @for (choice of choices; track choice.value) {
+            <label class="check">
+              <input
+                type="radio"
+                [name]="name"
+                [value]="choice.value"
+                [checked]="what() === choice.value"
+                (change)="what.set(choice.value)"
+              />
+              <span>{{ choice.key | translate }}</span>
+            </label>
+          }
+        </fieldset>
+        @if (max(); as max) {
+          <p class="banner" role="alert">
+            <app-icon name="alert" /><span>{{
+              'studio.link.piece' | translate: { time: time(max) }
+            }}</span>
+          </p>
+          <div class="row ends">
+            <label class="stack tight">
+              <span class="small soft">{{ 'studio.link.from' | translate }}</span>
+              <input
+                class="input from"
+                autocomplete="off"
+                [value]="from()"
+                (input)="from.set($any($event.target).value)"
+              />
+            </label>
+            <label class="stack tight">
+              <span class="small soft">{{ 'studio.link.to' | translate }}</span>
+              <input
+                class="input to"
+                autocomplete="off"
+                [value]="to()"
+                (input)="to.set($any($event.target).value)"
+              />
+            </label>
+          </div>
         }
-      </fieldset>
-      @if (max(); as max) {
-        <p class="banner" role="alert">
-          <app-icon name="alert" /><span>{{
-            'studio.link.piece' | translate: { time: time(max) }
-          }}</span>
-        </p>
-        <div class="row ends">
-          <label class="stack tight">
-            <span class="small soft">{{ 'studio.link.from' | translate }}</span>
-            <input
-              class="input from"
-              autocomplete="off"
-              [value]="from()"
-              (input)="from.set($any($event.target).value)"
-            />
-          </label>
-          <label class="stack tight">
-            <span class="small soft">{{ 'studio.link.to' | translate }}</span>
-            <input
-              class="input to"
-              autocomplete="off"
-              [value]="to()"
-              (input)="to.set($any($event.target).value)"
-            />
-          </label>
-        </div>
-      }
-      @if (refusal(); as key) {
-        <p class="field-error" role="alert"><app-icon name="alert" />{{ key | translate }}</p>
-      }
-      <button type="submit" class="button fetch" [attr.aria-disabled]="busy()">
-        {{ 'studio.link.fetch' | translate }}
-      </button>
-    </form>
+        @if (refusal(); as key) {
+          <p class="field-error" role="alert"><app-icon name="alert" />{{ key | translate }}</p>
+        }
+        <button type="submit" class="button fetch" [attr.aria-disabled]="busy()">
+          {{ 'studio.link.fetch' | translate }}
+        </button>
+      </form>
+    }
 
     @for (fetch of shown(); track fetch.id) {
       <div class="fetched stack tight" role="group" [attr.aria-label]="title(fetch)">
@@ -220,6 +226,7 @@ export class StudioLink {
   protected readonly from = signal('');
   protected readonly to = signal('');
   protected readonly refusal = signal<string | null>(null);
+  protected readonly off = computed(() => this.links.off());
   private readonly sending = signal(false);
   /** The fetch that was started here, and the block's file then. */
   private readonly mine = signal<{ id: string; before: string } | null>(null);
@@ -394,7 +401,7 @@ export class StudioLink {
     if (code === 'too_many_links') {
       this.refusal.set('studio.link.tooMany');
     } else if (code === 'not_found') {
-      this.refusal.set('studio.link.off');
+      this.links.off.set(true);
     } else if (code && FAILED[code]) {
       this.refusal.set(FAILED[code]);
     } else if (problem.fields.some(({ pointer }) => pointer === '/url')) {

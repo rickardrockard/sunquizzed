@@ -239,9 +239,9 @@ export class StudioPage {
   private version = 0;
   /** What was opened or last saved, as it would be sent. */
   private readonly base = signal('');
-  private readonly openedShape = signal('');
 
-  private readonly shareChoice = signal<boolean | null>(null);
+  /** Off until the host turns it on. */
+  protected readonly share = signal(false);
   private readonly typedName = signal<string | null>(null);
   protected readonly nameMissing = signal(false);
   protected readonly ticked = signal<ReadonlySet<string>>(new Set());
@@ -362,8 +362,6 @@ export class StudioPage {
     const types = this.types.hasValue() ? this.types.value() : [];
     return types.find((type) => shape(type.design) === this.layout());
   });
-  private readonly isNew = computed(() => this.layout() !== this.openedShape() && !this.existing());
-  protected readonly share = computed(() => this.shareChoice() ?? this.isNew());
   protected readonly existingName = computed(() => {
     const type = this.existing();
     this.language();
@@ -486,7 +484,6 @@ export class StudioPage {
     this.design.set(model);
     this.settings.set(settings);
     this.base.set(JSON.stringify(bodyOf(model, settings, this.expand, this.read())));
-    this.openedShape.set(shape(typeDesign(model, new Set(), this.read())));
     this.resetSharing();
     this.view.set('build');
     this.tab.set('build');
@@ -494,7 +491,7 @@ export class StudioPage {
   }
 
   private resetSharing(): void {
-    this.shareChoice.set(null);
+    this.share.set(false);
     this.typedName.set(null);
     this.ticked.set(new Set());
     this.nameMissing.set(false);
@@ -669,7 +666,7 @@ export class StudioPage {
   }
 
   protected setShare(event: Event): void {
-    this.shareChoice.set((event.target as HTMLInputElement).checked);
+    this.share.set((event.target as HTMLInputElement).checked);
     this.nameMissing.set(false);
   }
 
@@ -715,7 +712,6 @@ export class StudioPage {
     }
     const body = this.body();
     const sent = JSON.stringify(body);
-    const layout = this.layout();
     const target = this.target();
     const request = target
       ? this.api.replaceQuestion(this.quizId(), this.version, target, body)
@@ -728,7 +724,6 @@ export class StudioPage {
         this.target.set(this.newId);
         this.location.replaceState(this.address(this.newId));
       }
-      this.openedShape.set(layout);
       this.resetSharing();
       if (type) {
         this.shareType(type);

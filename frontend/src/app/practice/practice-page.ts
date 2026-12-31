@@ -164,7 +164,8 @@ export class PracticePage {
   /** The points of a right answer at the clue that is shown. */
   protected readonly maxPoints = computed(() => {
     const result = this.check()?.result;
-    return result?.maxPoints ?? this.question()?.maxPoints ?? 0;
+    // Answered, the question is that of the first clue again.
+    return result?.maxPoints ?? this.entry()?.points ?? this.question()?.maxPoints ?? 0;
   });
   private readonly many = computed(() => {
     const asks = this.question()?.design.asks;
@@ -358,7 +359,7 @@ export class PracticePage {
         this.busy.set(null);
         this.shownAt = performance.now();
         this.clued.set({ number, step, question });
-        this.change({ step });
+        this.change({ step, points: question.maxPoints });
       },
       error: (error: unknown) => this.failed(error),
     });
