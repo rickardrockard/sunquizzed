@@ -44,6 +44,10 @@ const CODES = new Set([
   'share_full',
   'quiz_not_shareable',
   'too_many_shares',
+  'question_too_large',
+  'quiz_too_large',
+  'server_full',
+  'too_many_joins',
 ]);
 
 const FIELD_CODES = new Set([

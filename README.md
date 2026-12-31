@@ -21,7 +21,7 @@ A warning that the `buildx` plugin was not found is harmless: Compose builds the
 | To | Run |
 |---|---|
 | Stop, keeping the data | `docker compose down` (after Ctrl+C, or from another terminal) |
-| Upgrade, keeping the data | [Back up](#back-up-and-restore), then `git pull` and `docker compose up -d --wait` (Docker Compose 2.30 or newer). Online, see [who may register](#who-may-register) |
+| Upgrade, keeping the data | [Back up](#back-up-and-restore), then `git pull`, `docker compose build --pull` and `docker compose up -d --wait` (Docker Compose 2.30 or newer). Online, see [who may register](#who-may-register) |
 | Reset, **deleting all data** | `docker compose down --volumes` |
 | Read the logs | `docker compose logs -f` |
 | Save or bring back the data | [Back up and restore](#back-up-and-restore) |
@@ -80,7 +80,7 @@ The limits of [media files](#media-files) are settings too. None is needed to st
 
 A new `KEYCLOAK_ADMIN_PASSWORD` applies at the next `docker compose up` if the old one was the default. Otherwise set `KEYCLOAK_OLD_ADMIN_PASSWORD` to the old one for that start. If neither is right, Keycloak stops with an error in its log, and the app runs without login.
 
-With an `https` `PUBLIC_URL` the app is taken to be online. It then **does not start** while any of the four is at its development default: `docker compose up` fails, and `docker compose logs settings-check` names those to set. Some versions of Compose also name them in the output of `up`. Nor does it serve the description of its API, `/api/openapi`.
+With an `https` `PUBLIC_URL`, or an `http` one that is not an address of this computer or of a home network, the app is taken to be online. It then **does not start** while any of the four is at its development default: `docker compose up` fails, and `docker compose logs settings-check` names those to set. Some versions of Compose also name them in the output of `up`. Nor does it serve the description of its API, `/api/openapi`.
 
 #### Change the passwords
 
@@ -122,7 +122,7 @@ Keycloak keeps the accounts, in the database. It needs about 0.6 GB of memory, m
 
 After the fifth wrong password for a user name, logging in with that name is refused for about a minute, also with the right password. Each further wrong one locks it again, for a minute longer at every fifth, up to 15 minutes. A successful login, or 12 hours without a wrong password, starts the count again. Two wrong passwords within a second lock for a minute at once. The page says "wrong username or password" either way: wait, then try again. The lock ends by itself, but anyone who knows a name can lock it, and keep it locked by going on. Restarting Keycloak does not lift it; [`reset-password`](#forgotten-passwords) does.
 
-Hosts register once, with a user name and a password of at least 8 characters. The app sends no email, so whoever runs it resets a forgotten password. Log in before the players arrive, so that a lock does not hold up the game.
+Hosts register once, with a user name and a password of at least 8 characters that is not the user name or a very common one. The app sends no email, so whoever runs it resets a forgotten password. Log in before the players arrive, so that a lock does not hold up the game.
 
 - **Passwords cross a local network unencrypted**, so use one that is not used elsewhere. Online use needs HTTPS.
 - A login [behind an HTTPS proxy](#behind-an-https-proxy) needs `TRUSTED_PROXY`, and [another domain](#host-names) `PUBLIC_URL`.
@@ -171,7 +171,7 @@ The [administrator](#the-administrator) can give a user a new password, and lift
 docker compose exec keycloak reset-password <user name>
 ```
 
-It prints a temporary password, which the user must replace at the next login, and ends the user's sessions in Keycloak. A user who is reset this way, or blocked in Keycloak, keeps open sessions in the app for at most 12 hours. `docker compose restart backend` ends them at once; running games go on.
+It prints a temporary password, which the user must replace at the next login, and ends the user's sessions in Keycloak. A user who is reset this way, or blocked in Keycloak, keeps open sessions in the app for at most 12 hours, and an administrator who is disabled in Keycloak stays administrator here that long. `docker compose restart backend` ends them at once; running games go on.
 
 #### A deletion that stopped half way
 
@@ -198,7 +198,7 @@ Images, sound and video that hosts upload to their questions are kept in a folde
 | `MEDIA_FOLDER` | a Docker volume | A folder of this machine instead: see below |
 | `MEDIA_IMAGE_MB` | `5` | Largest image, 1 to 50 (1 MB is 1024 × 1024 bytes) |
 | `MEDIA_SOUND_MB` | `5` | Largest sound file |
-| `MEDIA_VIDEO_MB` | `15` | Largest video |
+| `MEDIA_VIDEO_MB` | `50` | Largest video |
 | `MEDIA_TOTAL_GB` | `100` | All files together. When full, nobody can upload until it is raised or files are deleted |
 | `MEDIA_USER_GB` | `10` | The files of one account together |
 
@@ -323,7 +323,7 @@ server {
     server_name quiz.example.com;
     ssl_certificate     /etc/ssl/quiz.example.com/fullchain.pem;
     ssl_certificate_key /etc/ssl/quiz.example.com/privkey.pem;
-    client_max_body_size 20m;
+    client_max_body_size 60m;
     # HSTS: browsers use only HTTPS for this name, for a year. Add it once HTTPS works.
     add_header Strict-Transport-Security "max-age=31536000" always;
 

@@ -151,7 +151,11 @@
     "share_closed": "Quizet är stängt. Ingen ny kan börja.",
     "share_full": "Quizet har så många spelare som det rymmer.",
     "quiz_not_shareable": "En fråga kan inte rättas utan värd, så quizet kan inte delas. Skriv vilka svar som godtas.",
-    "too_many_shares": "Det finns redan 20 delade quiz, vilket är det mesta. Ta bort ett först."
+    "too_many_shares": "Det finns redan 20 delade quiz, vilket är det mesta. Ta bort ett först.",
+    "question_too_large": "Frågan är för stor. Korta listan med svar eller texterna, eller dela upp den i flera frågor.",
+    "quiz_too_large": "Quizet är för stort. Ta bort eller korta en fråga, eller dela upp det i flera quiz.",
+    "server_full": "Det pågår för många spel just nu. Försök igen om en stund.",
+    "too_many_joins": "Många går med just nu. Vänta en minut och försök igen."
   },
   "notFound": {
     "title": "Sidan finns inte",
@@ -279,6 +283,7 @@
       "tooLarge": "Filen är {{size}}, och högst {{limit}} går att ladda upp. Välj en mindre fil eller ett kortare klipp.",
       "tooLargeUnknown": "Filen är för stor. Välj en mindre fil eller ett kortare klipp.",
       "tooLargeForProxy": "En server framför appen avvisade filen som för stor. Den som sköter servern behöver höja dess gräns.",
+      "brokenOff": "Uppladdningen avbröts. En server framför appen kanske inte tar emot så stora filer: den som sköter servern kan höja gränsen. Kontrollera annars anslutningen och försök igen.",
       "wrongFile": "Filen går inte att använda. Använd en bild, ljud i MP3 eller M4A, eller video i MP4 eller MOV med H.264.",
       "wrongSound": "Ljudet går inte att använda. Använd MP3, eller M4A med AAC.",
       "wrongVideo": "Videon går inte att använda. Använd MP4 eller MOV med H.264, och AAC om den har ljud. På en iPhone: välj ”Mest kompatibelt” under Inställningar, Kamera, Format och spela in igen.",

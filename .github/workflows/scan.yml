@@ -1,0 +1,25 @@
+name: Scan
+
+# Looks every week for known faults in the published image, "latest": it fails on one that is high or
+# critical and has a fix. A new release of the app then brings the fix.
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/scan.yml]
+
+# Nothing: the image is public, and no file of the repository is needed.
+permissions: {}
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Grype v0.124.0.
+      - name: Scan the published image
+        run: >-
+          docker run --rm
+          anchore/grype@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77
+          "registry:ghcr.io/$GITHUB_REPOSITORY:latest" --only-fixed --fail-on high

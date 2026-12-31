@@ -75,4 +75,27 @@ class NicknamesTest {
 	void nicknamesThatDifferOnlyInCaseAreTheSame(String one, String other) {
 		assertThat(TextChecks.caseless(one)).isEqualTo(TextChecks.caseless(other));
 	}
+
+	@Test
+	void whatDoesNotShowInsideANameIsTakenOut() {
+		assertThat(Nicknames.check("An\u200Bna")).isEqualTo("Anna");
+		assertThat(Nicknames.check("A\u2060n\uFEFFn\u0007a\u00AD\u034F\u3164")).isEqualTo("Anna");
+		// A joiner between Latin letters means nothing, nor does a selector without a character.
+		assertThat(Nicknames.check("\uFE0FAn\u200Dn\u200Ca")).isEqualTo("Anna");
+		assertThat(Nicknames.check("An\udb40\udc41na")).isEqualTo("Anna");
+		// Spaces of any kind are one.
+		assertThat(Nicknames.check("Bo \u00A0\t\n Ek")).isEqualTo("Bo Ek");
+	}
+
+	/** Letters that look alike are other letters: they are kept. */
+	@ParameterizedTest
+	@ValueSource(strings = { "Аnna", "Åsa Öberg", "محمد", "می\u200Cخواهم",
+			"क्\u200Dष", "李雷", "Γιώργος",
+			// A family, a heart in colour, the flag of Scotland and a skin tone.
+			"\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67", "\u2764\uFE0F",
+			"\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62\uDB40\uDC73\uDB40\uDC63\uDB40\uDC74\uDB40\uDC7F",
+			"\uD83D\uDC69\uD83C\uDFFD\u200D\uD83D\uDE80", "\uD83C\uDFF3\uFE0F\u200D\uD83C\uDF08" })
+	void namesInAllWritingsAndEmojiAreKept(String nickname) {
+		assertThat(Nicknames.check(nickname)).isEqualTo(nickname);
+	}
 }

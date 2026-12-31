@@ -25,8 +25,9 @@ In the terminal:
 ```sh
 mkdir -p /mnt/user/appdata/sunquizzed && cd /mnt/user/appdata/sunquizzed
 docker pull ghcr.io/rickardrockard/sunquizzed:latest
+version=$(docker run --rm ghcr.io/rickardrockard/sunquizzed:latest version)
 for file in databases.sql backup.sh restore.sh; do
-    curl -fsSLO https://raw.githubusercontent.com/rickardrockard/sunquizzed/main/hosting/$file
+    curl -fsSLO https://raw.githubusercontent.com/rickardrockard/sunquizzed/v$version/hosting/$file
 done
 ```
 
@@ -87,7 +88,7 @@ Then, in the Docker tab, press **Add Container**, turn on **Advanced View**, and
 | Name | `keycloak` | `sunquizzed` |
 | Repository | `quay.io/keycloak/keycloak:26.8.4` | `ghcr.io/rickardrockard/sunquizzed:latest` |
 | Network Type | Custom: `quiz` | Custom: `quiz` |
-| Extra Parameters | `--env-file /mnt/user/appdata/sunquizzed/keycloak.env --user 99:0 --restart unless-stopped --memory 1g --log-opt max-size=10m --log-opt max-file=3` | `--env-file /mnt/user/appdata/sunquizzed/app.env --user 99:100 --restart unless-stopped --memory 2g --log-opt max-size=10m --log-opt max-file=3` |
+| Extra Parameters | `--env-file /mnt/user/appdata/sunquizzed/keycloak.env --user 99:0 --restart unless-stopped --memory 1g --log-opt max-size=10m --log-opt max-file=3` | `--env-file /mnt/user/appdata/sunquizzed/app.env --user 99:100 --security-opt no-new-privileges --restart unless-stopped --memory 2g --log-opt max-size=10m --log-opt max-file=3` |
 | Post Arguments | `start --import-realm` | |
 | Port | **none** | Container port `8080`, host port `8090` |
 | Path 1 | `/opt/keycloak/data/import` from `/mnt/user/appdata/sunquizzed/keycloak/import`, read only | `/var/lib/sunquizzed/media` from `/mnt/user/sunquizzed/media`, read/write |
@@ -163,7 +164,7 @@ bash /mnt/user/appdata/sunquizzed/restore.sh --postgres postgres /mnt/user/backu
 
 ## Upgrade
 
-Back up first, and note the version that you have:
+**First read [what has changed](../../CHANGELOG.md)** since your version: some versions need a step of their own, once. Then back up, and note the version that you have:
 
 ```sh
 cd /mnt/user/appdata/sunquizzed
@@ -177,14 +178,18 @@ Then get the new files:
 
 ```sh
 cd /mnt/user/appdata/sunquizzed
+version=$(docker exec sunquizzed sunquizzed-start version)
 for file in databases.sql backup.sh restore.sh; do
-    curl -fsSLO https://raw.githubusercontent.com/rickardrockard/sunquizzed/main/hosting/$file
+    curl -fsSLO https://raw.githubusercontent.com/rickardrockard/sunquizzed/v$version/hosting/$file
 done
 docker run --rm --user 0 -v /mnt/user/appdata/sunquizzed/keycloak:/out --env-file app.env ghcr.io/rickardrockard/sunquizzed:latest keycloak-files --overwrite
 docker restart keycloak
+docker run --rm --env-file app.env ghcr.io/rickardrockard/sunquizzed:latest keycloak-update | docker exec -i keycloak bash
 ```
 
-`app.env` must have `KEYCLOAK_USER=99:0`: without it, Keycloak cannot read the new files and does not start. With the project's Keycloak image: instead of the last two commands, build and copy that image again, and **Edit** and **Apply** `keycloak`.
+The last line brings the realm up to date, as [step 13](../going-online.md#13-upgrade) says, which also has the case of a Keycloak whose administrator has another password. If this page names a newer Keycloak than your container, **Edit** `keycloak`, write that version in Repository, and **Apply**, before the last line.
+
+`app.env` must have `KEYCLOAK_USER=99:0`: without it, Keycloak cannot read the new files and does not start. With the project's Keycloak image: instead of the last three commands, build and copy that image again, and **Edit** and **Apply** `keycloak`.
 
 **To go back,** **Edit** `sunquizzed`, write the version from before in Repository, such as `:1.0.0` for `:latest`, **Apply**, and restore the backup.
 
@@ -210,7 +215,7 @@ server {
     listen [::]:443 ssl;
     server_name quiz.*;
     include /config/nginx/ssl.conf;
-    client_max_body_size 20m;
+    client_max_body_size 60m;
     location / {
         proxy_http_version 1.1;
         proxy_set_header Connection "";

@@ -58,7 +58,7 @@ class FreeTextGameTest {
 		game = games.create(quiz(timings));
 		players = IntStream.range(0, playerCount)
 				.mapToObj(i -> (Player) store
-						.findByToken(games.join(game.pin, UUID.randomUUID(), "p" + i, "10.0.0.1"))
+						.findByToken(games.join(game.pin, UUID.randomUUID(), "p" + i, "10.0.0." + i))
 						.orElseThrow())
 				.toList();
 		players.forEach(player -> games.connect("session " + player.id, player.token));

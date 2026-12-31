@@ -192,11 +192,20 @@ describe('a question with a file', () => {
 
   it('refuses a video that is too large before sending it, naming the limit', async () => {
     await newMediaQuestion();
-    const video = new File([new Uint8Array(16 * 1024 ** 2)], 'film.mov', {
+    const video = new File([new Uint8Array(51 * 1024 ** 2)], 'film.mov', {
       type: 'video/quicktime',
     });
     await chooseFile(picker(), video);
-    expect(page.textContent).toContain(filled(media.tooLarge, { size: '16 MB', limit: '15 MB' }));
+    expect(page.textContent).toContain(filled(media.tooLarge, { size: '51 MB', limit: '50 MB' }));
+  });
+
+  it('names a proxy when a file over 20 MB breaks off without an answer', async () => {
+    await newMediaQuestion();
+    const video = new File([new Uint8Array(21 * 1024 ** 2)], 'film.mp4', { type: 'video/mp4' });
+    await chooseFile(picker(), video);
+    request('POST', '/api/media?name=film.mp4').error(new ProgressEvent('error'));
+    await render();
+    expect(page.textContent).toContain(media.brokenOff);
   });
 
   it('goes on with the upload when the type changes', async () => {
