@@ -2,6 +2,10 @@
 # relative to the repository root.
 
 services:
+  backend:
+    environment:
+      # All the tests join from one address.
+      JOINS_PER_MINUTE: 100000
   frontend:
     volumes:
       - ./e2e/raise-login-limits.sh:/docker-entrypoint.d/30-raise-login-limits.sh:ro

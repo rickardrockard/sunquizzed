@@ -1,6 +1,9 @@
 # The one extension, compiled against the jars of Keycloak itself, whose image has no compiler.
+# A stage of its own, so that Dependabot sees the version.
+FROM quay.io/keycloak/keycloak:26.8.4 AS libraries
+
 FROM eclipse-temurin:25.0.5.1_2-jdk-noble AS providers
-COPY --from=quay.io/keycloak/keycloak:26.8.4 /opt/keycloak/lib/lib/main /keycloak-libs
+COPY --from=libraries /opt/keycloak/lib/lib/main /keycloak-libs
 COPY providers /providers
 # For the Java of the Keycloak image.
 RUN javac --release 21 -Xlint:all,-path,-processing -cp '/keycloak-libs/*' -d /classes $(find /providers/src -name '*.java') \
@@ -29,7 +32,7 @@ COPY --from=build /opt/keycloak/lib/quarkus/ /opt/keycloak/lib/quarkus/
 COPY --from=build /opt/keycloak/providers/ /opt/keycloak/providers/
 COPY realm.json /opt/keycloak/data/import/realm.json
 COPY themes /opt/keycloak/themes
-COPY lock-settings /opt/keycloak/lock-settings
+COPY realm-settings /opt/keycloak/realm-settings
 COPY bin/ /usr/local/bin/
 # Any user may run the image, and Keycloak writes below its data directory.
 USER root

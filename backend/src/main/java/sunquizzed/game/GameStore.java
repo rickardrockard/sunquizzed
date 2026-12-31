@@ -12,6 +12,9 @@ interface GameStore {
 	/** Makes the participant findable by token. The caller holds the game's lock. */
 	void addToken(Participant participant);
 
+	/** Forgets the participant's tokens. The caller holds the game's lock. */
+	void removeTokens(Participant participant);
+
 	Optional<Game> findByPin(String pin);
 
 	Optional<Participant> findByToken(String token);

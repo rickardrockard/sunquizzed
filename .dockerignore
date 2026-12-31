@@ -15,4 +15,6 @@ frontend/.angular
 !keycloak/providers
 !keycloak/themes
 !keycloak/realm.json
-!keycloak/lock-settings
+!keycloak/realm-settings
+!keycloak/bin/kc-admin
+!keycloak/bin/apply-realm-settings

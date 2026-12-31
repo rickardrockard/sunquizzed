@@ -1,6 +1,6 @@
 #!/bin/bash
-# Starts Keycloak, then makes the secrets those of the environment and sets the lock after wrong
-# passwords. The realm file is imported only once and the administrator is created only once, so
+# Starts Keycloak, then makes the secrets those of the environment and the realm's settings those of
+# realm-settings. The realm file is imported only once and the administrator is created only once, so
 # without this a changed secret, or setting, would be ignored.
 set -euo pipefail
 
@@ -29,6 +29,7 @@ if [ -n "${KEYCLOAK_DB_PASSWORD-}" ]; then
 fi
 
 . /usr/local/bin/kc-admin
+. /usr/local/bin/apply-realm-settings
 
 # Every command that fails ends the script: see the trap below.
 configure() {
@@ -62,11 +63,8 @@ configure() {
     secret=${secret//\"/\\\"}
     printf '{"secret":"%s"}' "$secret" | kc update "clients/$id" -r sunquizzed -m -f -
 
-    step="setting the lock after wrong passwords"
-    local line lines settings=()
-    lines=$(grep '^[a-z]' /opt/keycloak/lock-settings)
-    while read -r line; do settings+=(-s "$line"); done <<< "$lines"
-    kc update realms/sunquizzed "${settings[@]}"
+    step="setting the realm's settings"
+    apply_realm_settings sunquizzed < /opt/keycloak/realm-settings
 
     touch /tmp/configured
     echo "Keycloak is ready for the app."

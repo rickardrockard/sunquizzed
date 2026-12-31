@@ -59,7 +59,7 @@ class GameFlowTest {
 	}
 
 	private Seat join(Game game, String nickname) {
-		String token = games.join(game.pin, UUID.randomUUID(), nickname, "10.0.0.1");
+		String token = games.join(game.pin, UUID.randomUUID(), nickname, "10.0.0.1 " + nickname);
 		games.connect(token, token);
 		return new Seat(token, (Player) store.findByToken(token).orElseThrow());
 	}
