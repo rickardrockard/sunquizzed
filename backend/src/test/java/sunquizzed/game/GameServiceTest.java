@@ -234,14 +234,45 @@ class GameServiceTest {
 		var views = new GameViews(game, TestQuestionTypes.create(), clock.instant());
 
 		assertThat(views.of(bo)).isEqualTo(new GameState(3, "player", GameState.Phase.LOBBY, "Huvudstäder", 0, 1, 3,
-				null, null, new GameState.Me("Bo", 0, 3), null, null, null, null, null, null, null, null));
+				null, null, new GameState.Me("Bo", 0, 3), null, null, null, null, null, null, null, null, null));
 		assertThat(views.of(cy).me()).isEqualTo(new GameState.Me("Cy", 100, 1));
 		assertThat(views.of(di).me().rank()).isEqualTo(1);
 		assertThat(views.of(game.host)).isEqualTo(new GameState(3, "host", GameState.Phase.LOBBY, "Huvudstäder", 0, 1,
 				3, null, null, null, null, null, null, null, null,
 				List.of(new GameState.PlayerEntry(bo.id, "Bo", true), new GameState.PlayerEntry(cy.id, "Cy", true),
 						new GameState.PlayerEntry(di.id, "Di", true)),
-				null, null));
+				null, null, null));
+	}
+
+	@Test
+	void aLockedGameTakesNobodyNewAndKeepsThoseWhoAreIn() {
+		Game game = games.create(QUIZ);
+		UUID account = UUID.randomUUID();
+		UUID annasJoin = UUID.randomUUID();
+		Player anna = games.join(game.pin, annasJoin, "Anna", "a", account);
+		String bo = join(game, "Bo");
+		UUID cysJoin = UUID.randomUUID();
+		String cy = games.join(game.pin, cysJoin, "Cy", "b");
+		games.removePlayer(game.pin, game.host.token, player(cy).id);
+
+		assertRefused(() -> games.lock(game.pin, bo, true), ErrorCode.NOT_ALLOWED);
+		games.lock(game.pin, game.host.token, true);
+
+		UUID late = UUID.randomUUID();
+		assertRefused(() -> games.join(game.pin, late, "Di", "c"), ErrorCode.GAME_LOCKED);
+		assertRefused(() -> games.join(game.pin, cysJoin, "Cy", "b"), ErrorCode.PLAYER_REMOVED);
+		assertRefused(() -> games.join(game.pin, UUID.randomUUID(), "Cy", "b"), ErrorCode.GAME_LOCKED);
+		// Bo's phone was never here yet, the account comes from another browser, and Anna's retries.
+		games.connect("back", bo);
+		assertThat(games.join(game.pin, UUID.randomUUID(), "", "a", account)).isSameAs(anna);
+		assertThat(games.join(game.pin, annasJoin, "Anna", "a", account)).isSameAs(anna);
+		var views = new GameViews(game, TestQuestionTypes.create(), clock.instant());
+		assertThat(views.of(game.host).locked()).isTrue();
+		assertThat(views.of(anna).locked()).isNull();
+
+		games.lock(game.pin, game.host.token, false);
+		games.join(game.pin, late, "Di", "c");
+		assertThat(game.players).hasSize(3);
 	}
 
 	@Test

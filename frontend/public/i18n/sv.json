@@ -129,6 +129,7 @@
     "no_players": "Minst en spelare behövs.",
     "quiz_not_playable": "Quizet går inte att spela. Det behöver minst en fråga, och bara frågetyper som servern känner till.",
     "nickname_taken": "Någon i spelet har redan det smeknamnet. Välj ett annat.",
+    "game_locked": "Värden har låst spelet, så ingen ny kan gå med. Försök igen om värden öppnar det.",
     "game_full": "Spelet är fullt. Fler kan inte gå med.",
     "game_finished": "Spelet är slut. Fler kan inte gå med.",
     "game_moved_on": "Spelet har redan gått vidare.",
@@ -438,6 +439,9 @@
       "title": "Spelet är slut",
       "text": "Spelet med PIN-koden {{pin}} finns inte längre. Starta ett nytt från Mina quiz."
     },
+    "lock": "Lås spelet",
+    "unlock": "Lås upp spelet",
+    "locked": "Spelet är låst",
     "lobbyTitle": "Väntar på spelare",
     "goTo": "Gå till",
     "enterPin": "och skriv in PIN-koden",

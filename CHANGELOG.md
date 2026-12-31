@@ -10,6 +10,7 @@ New:
 
 - A question mark beside the choices explains them, and a manual gathers the texts, at `/manual`.
 - [Log in with Google](docs/going-online.md#log-in-with-google), off unless you set it up. Only then is there something of its own to do: a client at Google, two variables, and `keycloak-update`.
+- The host can lock a game, so that nobody new joins.
 
 ## 1.6.0
 

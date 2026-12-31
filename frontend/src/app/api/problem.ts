@@ -22,6 +22,7 @@ const CODES = new Set([
   'quiz_not_playable',
   'nickname_taken',
   'game_full',
+  'game_locked',
   'game_finished',
   'game_moved_on',
   'question_closed',

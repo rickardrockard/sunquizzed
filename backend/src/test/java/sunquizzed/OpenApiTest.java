@@ -40,7 +40,7 @@ class OpenApiTest extends PostgresTest {
 				"/api/quizzes/{quizId}/questions", "/api/quizzes/{quizId}/questions/{questionId}",
 				"/api/quizzes/{quizId}/question-order", "/api/games", "/api/games/{pin}/players",
 				"/api/games/{pin}/players/{playerId}", "/api/games/{pin}/answers", "/api/games/{pin}/advance",
-				"/api/games/{pin}/finish", "/api/account", "/api/logout", "/api/results/played",
+				"/api/games/{pin}/finish", "/api/games/{pin}/lock", "/api/account", "/api/logout", "/api/results/played",
 				"/api/results/played/{gameId}", "/api/results/hosted", "/api/results/hosted/{gameId}");
 		assertThat(paths.at("/~1api~1quizzes/post/responses").propertyNames()).contains("201", "default");
 		assertThat(paths.at("/~1api~1quizzes~1{quizId}/delete/responses").propertyNames())
@@ -65,7 +65,7 @@ class OpenApiTest extends PostgresTest {
 		assertThat(error.at("/code/enum").valueStream().map(JsonNode::asString)).containsExactlyInAnyOrder(
 				"validation_failed", "malformed_request", "quiz_not_found", "question_not_found", "question_type_not_found", "result_not_found", "not_found",
 				"method_not_allowed", "login_required", "csrf_failed", "admin_login_required", "wrong_password", "registration_closed", "invite_needed", "invite_not_found", "invite_exists", "no_invites_left", "user_not_found", "login_unavailable", "quiz_changed", "not_allowed", "player_removed", "game_not_found",
-				"quiz_not_playable", "nickname_taken", "game_full", "game_finished", "too_many_attempts", "no_players",
+				"quiz_not_playable", "nickname_taken", "game_full", "game_locked", "game_finished", "too_many_attempts", "no_players",
 				"game_moved_on", "question_closed", "already_answered", "answers_waiting", "media_in_use", "file_too_large", "unsupported_file", "storage_full", "not_playing", "too_many_games",
 				"too_many_question_types", "own_storage_full", "too_many_connections", "too_many_quizzes", "too_many_links", "too_many_uploads", "internal_error", "database_unavailable",
 				"question_too_large", "quiz_too_large", "server_full", "too_many_joins", "request_too_large", "server_busy",

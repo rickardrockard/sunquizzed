@@ -31,7 +31,7 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 	static final String FORGOTTEN = "–";
 
 	record Progress(String pin, GameState.Phase phase, int questionNumber, int questionsClosed, Instant lastClosedAt,
-			Instant finishedAt, Map<String, Boolean> rulings, Someone host, List<Someone> players) {
+			Instant finishedAt, Map<String, Boolean> rulings, Someone host, List<Someone> players, Boolean locked) {
 
 		/** The accounts that are in the game, in an order that is the same for all who ask. */
 		List<UUID> accounts() {
@@ -64,7 +64,7 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 			var newRulings = new HashMap<>(rulings);
 			newRulings.keySet().retainAll(typed);
 			return new Progress(pin, phase, questionNumber, questionsClosed, lastClosedAt, finishedAt, newRulings,
-					newHost, newPlayers);
+					newHost, newPlayers, locked);
 		}
 	}
 
@@ -110,7 +110,7 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 				null, false, 0, 0, null, null);
 		return new SavedGame(game.id, game.createdAt, game.quiz,
 				new Progress(game.pin, phase, number, game.questionsClosed, game.lastClosedAt, game.finishedAt,
-						Map.copyOf(interrupted ? game.earlierRulings : game.rulings), host, players));
+						Map.copyOf(interrupted ? game.earlierRulings : game.rulings), host, players, game.locked));
 	}
 
 	/** The game again, with no one connected. Fails on a row that lacks what a game must have. */
@@ -118,6 +118,8 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 		Objects.requireNonNull(progress.phase());
 		var game = new Game(id, Objects.requireNonNull(progress.pin()), quiz, createdAt, progress.host().tokens(), now);
 		game.phase = progress.phase();
+		// Rows from before the lock lack it.
+		game.locked = Boolean.TRUE.equals(progress.locked());
 		game.questionNumber = progress.questionNumber();
 		game.optionsShownFor = progress.questionNumber();
 		// At rest, a question that has been shown is closed, with all its clues seen.

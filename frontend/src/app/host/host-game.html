@@ -71,12 +71,18 @@
             [over]="view() !== 'reading' && view() !== 'question'"
           />
         </span>
-        <!-- For those who come late. -->
-        <span class="join-at" [class.unseen]="state.trial">
-          <span>{{ address().hostname }}{{ address().portSuffix }}</span>
-          <span
-            >· {{ 'game.pinShort' | translate }} <span class="number">{{ shownPin() }}</span></span
-          >
+        <!-- For those who come late, who cannot while the game is locked: it says that instead. -->
+        <span class="stacked">
+          <span class="join-at" [class.unseen]="state.trial || state.locked">
+            <span>{{ address().hostname }}{{ address().portSuffix }}</span>
+            <span
+              >· {{ 'game.pinShort' | translate }}
+              <span class="number">{{ shownPin() }}</span></span
+            >
+          </span>
+          <span class="locked" role="status" [class.unseen]="!state.locked">
+            <app-icon name="lock" />{{ 'host.locked' | translate }}
+          </span>
         </span>
       }
       @if (view() === 'lobby' || view() === 'finished') {
@@ -127,25 +133,38 @@
                 >{{ address().hostname }}<wbr />{{ address().portSuffix }}</span
               >
             </p>
+            <!-- While locked, the sign stands where the words about the PIN were. -->
+            <p class="stacked">
+              <span [class.unseen]="state.locked">{{ 'host.enterPin' | translate }}</span>
+              <span class="locked" role="status" [class.unseen]="!state.locked">
+                <app-icon name="lock" />{{ 'host.locked' | translate }}
+              </span>
+            </p>
             <p>
-              {{ 'host.enterPin' | translate }}
               <span class="pin number">{{ shownPin() }}</span>
             </p>
             <app-qr-code [text]="joinUrl()" />
             <p class="soft scan">{{ 'host.scan' | translate }}</p>
           </div>
           <div class="players-side stack">
-            <div role="status">
-              <h2>
-                {{
-                  (players().length === 0
-                    ? 'host.empty'
-                    : players().length === 1
-                      ? 'host.oneJoined'
-                      : 'host.joined'
-                  ) | translate: { count: players().length }
-                }}
-              </h2>
+            <div class="over-list">
+              <div role="status">
+                <h2>
+                  {{
+                    (players().length === 0
+                      ? 'host.empty'
+                      : players().length === 1
+                        ? 'host.oneJoined'
+                        : 'host.joined'
+                    ) | translate: { count: players().length }
+                  }}
+                </h2>
+              </div>
+              <app-lock-button
+                [locked]="state.locked"
+                [locking]="locking()"
+                (toggled)="toggleLock()"
+              />
             </div>
             @if (address().localOnly) {
               <div class="banner error" role="alert">
@@ -326,6 +345,9 @@
     } @else if (dialog() === 'players') {
       <app-host-players
         [pending]="pending()"
+        [locking]="locking()"
+        [problem]="problem()"
+        (lockToggled)="toggleLock()"
         [failure]="failure()"
         (removal)="removeInGame($event)"
         (closed)="dialog.set(null)"

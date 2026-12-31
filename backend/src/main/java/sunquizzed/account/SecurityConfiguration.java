@@ -136,6 +136,7 @@ class SecurityConfiguration {
 				open(POST, "/api/games/{pin}/players"),
 				open(POST, "/api/games/{pin}/answers"),
 				open(PUT, "/api/games/{pin}/draft"),
+				open(PUT, "/api/games/{pin}/lock"),
 				open(POST, "/api/games/{pin}/advance"),
 				open(POST, "/api/games/{pin}/rulings"),
 				open(POST, "/api/games/{pin}/finish"),

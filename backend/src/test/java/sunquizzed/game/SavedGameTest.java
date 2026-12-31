@@ -140,6 +140,19 @@ class SavedGameTest extends PostgresTest {
 	}
 
 	@Test
+	void aLockSurvivesARestartAndAGameSavedWithoutOneIsOpen() {
+		var first = new Instance(new Kept());
+		Table table = table(first, account());
+		first.games.lock(table.pin(), table.host(), true);
+		first.saver.save();
+
+		assertThat(first.restarted(new Kept()).game(table.pin()).locked).isTrue();
+
+		jdbc.sql("UPDATE saved_game SET progress = progress - 'locked'").update();
+		assertThat(first.restarted(new Kept()).game(table.pin()).locked).isFalse();
+	}
+
+	@Test
 	void aTrialIsNeverSaved() {
 		var instance = new Instance(new Kept());
 		var trial = instance.games.createTrial(quiz(), account(), "Anna");

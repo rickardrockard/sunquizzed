@@ -43,6 +43,8 @@ class Game {
 	/** Every player that there has been, whose tokens go with the game. */
 	final List<Player> everyone = new ArrayList<>();
 	GameState.Phase phase = GameState.Phase.LOBBY;
+	/** By the host: nobody new joins. */
+	boolean locked;
 	/** Counted from 1; 0 in the lobby. */
 	int questionNumber;
 	/**

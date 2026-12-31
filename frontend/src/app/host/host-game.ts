@@ -39,6 +39,7 @@ import { HostEntry } from './host-entry';
 import { HostFinal } from './host-final';
 import { HostLeaderboard } from './host-leaderboard';
 import { FailedRemoval, HostPlayers } from './host-players';
+import { LockButton } from './lock-button';
 import { HostQuestion } from './host-question';
 import { JudgingList } from './judging-list';
 import { useHostTexts } from './texts';
@@ -84,6 +85,7 @@ interface Held {
     HostFinal,
     HostLeaderboard,
     HostPlayers,
+    LockButton,
     HostQuestion,
     Icon,
     JudgingList,
@@ -221,6 +223,7 @@ export class HostGame implements OnInit {
       !!this.session.state()!.answers?.groups,
   );
   protected readonly ending = signal(false);
+  protected readonly locking = signal(false);
   protected readonly dialog = signal<'help' | 'end' | 'players' | 'answers' | null>(null);
   /** Players whose removal during the game has been asked for and not refused. */
   protected readonly pending = signal<ReadonlySet<string>>(new Set());
@@ -393,6 +396,16 @@ export class HostGame implements OnInit {
   }
 
   /** The dialog says which rows are struck through; it may be closed before the answer. */
+  /** What the button says is the server's: a second press before that arrives changes nothing. */
+  protected toggleLock(): void {
+    if (this.locking()) {
+      return;
+    }
+    this.locking.set(true);
+    const locked = !this.session.state()!.locked;
+    this.send(this.api.lock(this.pin(), this.entry.token!, locked), () => this.locking.set(false));
+  }
+
   protected removeInGame(playerId: string): void {
     const name = this.players().find((player) => player.id === playerId)?.nickname ?? '';
     this.removalFailure.set(null);

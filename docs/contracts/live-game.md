@@ -12,6 +12,7 @@ POST   G/advance {"state":"QUESTION_OPEN","questionNumber":2}       204 host
 POST   G/rulings {"questionNumber":2,"rulings":[{"ask":"k1","key":"oslo","correct":true}]}   204 host
 POST   G/finish                          204 host
 DELETE G/players/{playerId}              204 host, also if already gone
+PUT    G/lock {"locked":true}            204 host
 ```
 
 **Identity.** A random token proves host or player. Send it as header `Game-Token`, never in a URL. Join: `/play/{pin}`.
@@ -20,7 +21,7 @@ DELETE G/players/{playerId}              204 host, also if already gone
 
 WebSocket `/api/live`, ignoring sessions, STOMP 1.2, token as `passcode` in `CONNECT`, heartbeats every 5 s. Clients may only subscribe to `/user/queue/game`, once per connection, and never send.
 
-**Refused connections** get a STOMP `ERROR`, the code as `message`. On `game_not_found` or `player_removed`, forget the token; otherwise reconnect. A token has at most 10 connections, then `too_many_connections`: wait for a press. No token: 5 s; 250 per address, 400 in all; the busiest address loses its oldest.
+**Refused connections** get a STOMP `ERROR`, the code as `message`. On `game_not_found` or `player_removed`, forget the token; else reconnect. A token has at most 10 connections, then `too_many_connections`: wait for a press. No token: 5 s; 250 per address, 400 in all; the busiest address loses its oldest.
 
 ## State
 
@@ -37,7 +38,7 @@ WebSocket `/api/live`, ignoring sessions, STOMP 1.2, token as `passcode` in `CON
  "leaderboard":[{"rank":1,"nickname":"Bo","points":1900,"gained":930}]}
 ```
 
-Sent on subscribing and on changes, whole; ignore a lower `revision`. Inapplicable fields are left out:
+Sent whole on subscribing and changes; ignore a lower `revision`. Inapplicable fields are left out:
 
 - `question`: all, until the next opens or the game finishes. In it:
   - `playback`: always, also without media; the quiz's setting
@@ -75,6 +76,8 @@ They are final, and timed on arrival, also if judged later. What an `answer` hol
 Nicknames lose needless invisible characters, then: trimmed, spaces single, NFC, 1-20 characters, not invisible, no Bidi_Control, unique ignoring case. 200 players, 1000 joins in all, not counting those removed unconnected; 240 new per address and minute. Unconnected after 30 s: forgotten, token too. Joining late, `playing` is false until the next question.
 
 `joinId` is a random UUID from the client, kept secret and checked first: the same one again gives the same token, or `player_removed`. `asAccount` joins as the account or gives `login_required`; without it, as a guest. An account already in the game gets its token. Else a guest with this `joinId` gets the account.
+
+**Locked** (host's `locked`), newcomers get `game_locked`; who is in returns. Saved.
 
 ## Restart of the backend
 

@@ -72,6 +72,30 @@ footer > .messages {
 .progress app-steps {
   width: min(12vw, 14rem);
 }
+/* One cell for two: what is shown changes, and nothing around it moves. */
+.stacked {
+  display: grid;
+}
+.stacked > * {
+  grid-area: 1 / 1;
+}
+.locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  font-weight: var(--font-weight-strong);
+}
+.over-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+/* By this width it wraps, not by its words: how many have joined moves nothing. */
+.over-list [role='status'] {
+  flex: 1 1 10em;
+}
 .join-at {
   display: flex;
   flex-wrap: wrap;

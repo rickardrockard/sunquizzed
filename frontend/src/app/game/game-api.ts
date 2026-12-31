@@ -71,6 +71,10 @@ export class GameApi {
     return this.http.post(`${gameUrl(pin)}/finish`, null, as(token));
   }
 
+  lock(pin: string, token: string, locked: boolean): Observable<unknown> {
+    return this.http.put(`${gameUrl(pin)}/lock`, { locked }, as(token));
+  }
+
   removePlayer(pin: string, token: string, playerId: string): Observable<unknown> {
     return this.http.delete(`${gameUrl(pin)}/players/${encodeURIComponent(playerId)}`, as(token));
   }
