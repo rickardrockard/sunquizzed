@@ -2,7 +2,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { REQUEST_TIMEOUT } from '../api/problem';
-import type { Design, DesignAnswer, DesignSolution, Scored } from '../game/design/design';
+import type {
+  Design,
+  DesignAnswer,
+  DesignSolution,
+  JudgedParts,
+  Scored,
+} from '../game/design/design';
 import type { LiveQuestion } from '../game/game-state';
 
 /** Which quiz is practised: an own one, or one that comes with the app. */
@@ -47,6 +53,11 @@ export interface Check {
   unruled?: string[];
 }
 
+/** How some parts of a question went: nothing is said of the others. */
+export interface PartsCheck extends JudgedParts {
+  unruled?: string[];
+}
+
 /** One question's answer, as it is judged. */
 export interface Given {
   step: number;
@@ -81,6 +92,12 @@ export class PracticeApi {
   check(which: Which, version: number, number: number, given: Given): Observable<Check> {
     const body = { ...fields(which), version, number, ...given };
     return this.http.post<Check>(`${URL}/check`, body, { timeout: REQUEST_TIMEOUT });
+  }
+
+  /** `given.answer` holds only the parts to be told right or wrong. */
+  checkParts(which: Which, version: number, number: number, given: Given): Observable<PartsCheck> {
+    const body = { ...fields(which), version, number, part: true, ...given };
+    return this.http.post<PartsCheck>(`${URL}/check`, body, { timeout: REQUEST_TIMEOUT });
   }
 
   keep(which: Which, version: number, answers: (Given | null)[]): Observable<Kept> {

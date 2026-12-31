@@ -19,12 +19,31 @@ async function name(page: Page, country: string) {
   await expect(field).toBeHidden();
 }
 
+test('each country is told right or wrong as it is named, and keeps its first name', async ({
+  page,
+}) => {
+  await page.goto('/quizzes');
+  await page.getByRole('button', { name: `Practise “${READY}”` }).click();
+  await expect(page.getByRole('checkbox', { name: 'Show right or wrong at once' })).toBeChecked();
+  const verdict = page.getByRole('status').filter({ hasText: /^\s*(Correct|Wrong answer)\s*$/ });
+  await name(page, 'Bolivia');
+  await expect(verdict).toBeVisible();
+  // One name for two marks: at least one of them is wrong, and says what is right.
+  await name(page, 'Bolivia');
+  await expect(page.getByText(/✗ .+ \(you wrote Bolivia\)/).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/✗ .+ \(you wrote Bolivia\)/).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Done, 2 of \d+/ })).toBeVisible();
+});
+
 test('some countries are named wrong, only those are practised, and the best is shown', async ({
   page,
 }) => {
   await page.goto('/quizzes');
   await page.getByRole('button', { name: `Practise “${READY}”` }).click();
   await expect(page).toHaveURL(/\/practice\/south-america-countries$/);
+  // Told only at the end, as with the switch off.
+  await page.getByRole('checkbox', { name: 'Show right or wrong at once' }).uncheck();
   // One name for two marks: at least one of them is wrong.
   await name(page, 'Bolivia');
   await name(page, 'Bolivia');

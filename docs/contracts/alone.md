@@ -14,6 +14,7 @@ No clock: the question's timing counts as `none`, there is no reading time, and 
 GET  /api/practice?Q                              200 the quiz
 GET  /api/practice/question?Q&version=7&number=3&step=2   200 one question, at a clue
 POST /api/practice/check    {Q,"version":7,"number":3,"step":2,"answer":{"k1":["b3"]}}   200 how it went
+POST /api/practice/check    {Q,"version":7,"number":3,"part":true,"answer":{"k1":{"SE":"NO"}}}   200 how those parts went
 POST /api/practice/results  {Q,"version":7,"answers":[{"step":1,"answer":{...}},null]}   200 {"latest":{...},"best":{...},"better":true}
 GET  /api/practice/best     200 {"best":[{"quizId":"01a2...","right":8,...},{"readyId":"europe-countries","smallIslands":true,...}]}
 ```
@@ -23,6 +24,8 @@ GET  /api/practice/best     200 {"best":[{"quizId":"01a2...","right":8,...},{"re
 **`check`** judges one answer and changes nothing: `{"design":...,"solution":...,"result":...}`, all as in the live state once closed. Without `answer` it is "Visa svaret", and all parts are missed. `step` is the clue shown, 1 if left out, and decides the points.
 
 **A typed text that is not listed** has no host to rule on it, so whoever practises does. `check` then has, beside `design` and `solution`, `"unruled":["k1"]` in place of `result`. The page shows the text and what is right, asks "Räknas det som rätt?", and sends the same again with `"rulings":{"k1":true}`. An ask that needs no ruling is `unknown` there.
+
+**`check` with `"part":true`** judges only the parts in `answer`, which is required: `{"solution":{"k1":{"SE":"SE"}},"shares":{"k1":{"SE":0}}}`, what is right in those and how right each is, and nothing of the others; no `design` and no `result`. An ask with one part has its `solution` and share by ask. Names are those of the open question; a chosen name is an id. A typed text that waits for a ruling is in `unruled` and has no share; `rulings` are only for asks in `answer`. Only `type`, `name`, `click` with `one` and `drag` to areas can be asked so, in a question with several parts; any other ask is `invalid` there, as its parts depend on each other or are moved about before they are done.
 
 **`results`** takes one entry for each question, in their order, `null` for one without an answer, and judges them all again. A text without a ruling is wrong. A result is `{"right":41,"parts":47,"points":41,"maxPoints":47,"at":"..."}`: `right` is parts with a share above 0. **Best** is most points, then most right. One is kept for each account and quiz, for a ready-made one with and without small islands apart, in either language. A result for a newer version replaces the best of an older one.
 
@@ -39,6 +42,7 @@ Deleting the quiz or the account deletes the best results.
 `/quizzes/:quizId/practice` and `/practice/:readyId`. Where one is, and what is filled in, is kept in the browser, by user name and quiz, so a reload loses nothing; another device begins anew.
 
 - One question at a time: answer, see what is right, "Nästa fråga". With clues, "Nästa ledtråd" shows the next, for fewer points.
+- **Right or wrong at once** ("Visa rätt eller fel direkt"): a switch in a question with such parts, on from the start and remembered in the browser. A part is judged when it is filled in, a written field when it is left or on Enter, and is then marked, with what is right. **Its first answer cannot be changed,** also with the switch turned off again; the page sees to that, as the server keeps nothing. The whole answer is still sent and judged at the end.
 - **At the end:** right, points, the best, "Öva på det som blev fel" and "Öva på allt igen".
 - **Only what was wrong or missed,** as often as wanted, until nothing is left: the questions that have such parts. **Inside a question, the parts that were right are filled in from the start and cannot be changed,** marked as done, so that of 47 countries only the missed ones are left to name. The whole answer is judged as always. A question with one part, `click` with `many`, and a scale in order, where the parts depend on each other, begin empty.
 - Such a round never counts for the best result; only one with all questions, begun empty.

@@ -230,7 +230,9 @@ class SecurityConfiguration {
 		var csrfTokens = csrfTokens();
 		return http.securityMatcher("/api/admin/**")
 				.securityContext(context -> context.securityContextRepository(new NullSecurityContextRepository()))
-				.sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				// None, also not the stateless kind: it takes each request of an administrator for a new
+				// login, and gives the user's session a new id and the browser a new CSRF token.
+				.sessionManagement(sessions -> sessions.disable())
 				// Without an administrator nothing is here, whatever the request brings.
 				.addFilterBefore(new AdminFilter(administrator,
 						new SessionLimitFilter(clock, sessionLimit, deleted, resets), accounts, errors), CsrfFilter.class)

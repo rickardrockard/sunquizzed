@@ -125,7 +125,10 @@ import { MAX_ANSWER, couldBeMisread, formatNumber, numberOf, shareOf } from './v
             [placeholder]="'parts.answer' | translate"
             [value]="written()"
             [readOnly]="locked()"
+            [class.d-right]="(verdict()?.share ?? 0) > 0"
+            [class.d-wrong]="verdict()?.share === 0"
             (input)="type(plain.value)"
+            (change)="finished.emit()"
             (keydown.enter)="enter($event, plain)"
           />
           @if (block().unit) {
@@ -144,6 +147,22 @@ import { MAX_ANSWER, couldBeMisread, formatNumber, numberOf, shareOf } from './v
         }
       </div>
     }
+    @if (instant() && screen() !== 'stage' && right() === null) {
+      <!-- Always there, so that nothing moves as the verdict comes. -->
+      <p class="d-verdict" role="status">
+        @if (verdict()?.share; as share) {
+          <app-icon name="check" />
+          <strong>{{ (share >= 1 ? 'result.correctOne' : 'parts.close') | translate }}</strong>
+          @if (share < 1) {
+            <span>{{ 'map.right' | translate: { name: rightText() } }}</span>
+          }
+        } @else if (verdict()?.share === 0) {
+          <app-icon name="cross" />
+          <strong>{{ 'result.wrong' | translate }}</strong>
+          <span>{{ 'map.right' | translate: { name: rightText() } }}</span>
+        }
+      </p>
+    }
   `,
   styles: `
     :host {
@@ -152,6 +171,18 @@ import { MAX_ANSWER, couldBeMisread, formatNumber, numberOf, shareOf } from './v
     }
     p {
       margin: 0;
+    }
+    .d-verdict {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 0.5em;
+      min-height: 1lh;
+      overflow-wrap: anywhere;
+    }
+    input.d-right,
+    input.d-wrong {
+      border-width: var(--border-width-strong);
     }
     .d-read {
       min-height: 1lh;
@@ -234,6 +265,12 @@ export class DesignField {
   readonly retry = output<void>();
   /** Once closed. */
   readonly right = input<TypedRight | null>(null);
+  /** Right or wrong is told as soon as this is answered: a line is kept for it. */
+  readonly instant = input(false);
+  /** Told while open: what is right, and the share, or null while it is to be ruled on. */
+  readonly verdict = input<{ right: TypedRight; share: number | null } | null>(null);
+  /** The answer in a plain or a number field is done: Enter, or the field was left. */
+  readonly finished = output<void>();
   /** Everyone's answers, for the host once closed. */
   readonly given = input<{ answer: unknown; nickname: string }[]>();
   /** The host has yet to judge the answer. */
@@ -302,7 +339,10 @@ export class DesignField {
   );
   protected readonly shownValue = computed(() => this.shown(this.value()));
   protected readonly rightText = computed(() => {
-    const right = this.right()!;
+    const right = (this.right() ?? this.verdict()?.right)!;
+    if (!right) {
+      return '';
+    }
     if (right.value !== undefined) {
       return this.shown(right.value);
     }
@@ -399,6 +439,7 @@ export class DesignField {
   protected enter(event: Event, input: HTMLInputElement): void {
     // Enter that picks the word being composed means nothing else.
     if (!(event as KeyboardEvent).isComposing) {
+      this.finished.emit();
       this.entered.emit(input);
     }
   }

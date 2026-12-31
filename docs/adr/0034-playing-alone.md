@@ -4,13 +4,13 @@ Status: proposed (2026-12-31)
 
 ## Context
 
-The user wants to practise a quiz alone, and later to share one by a link with a scoreboard. A live game lives in memory, with a WebSocket, a PIN, a host and a clock of its own.
+The user wants to practise a quiz alone, and later to share one by a link with a scoreboard. A live game lives in memory, with a WebSocket, PIN, host and clock of its own.
 
 ## Decision
 
-**Practice** is questions and answers over HTTP, without any state on the server, and without a clock. The server still judges, as the rules are there, and tells what is right only after each question. Only the best result per account and quiz is stored.
+**Practice** is questions and answers over HTTP, without any state on the server, and no clock. The server judges, and tells what is right after each question, or of single parts that are asked for; the page keeps their first answers. Only the best result per account and quiz is stored.
 
-**What was wrong,** within a question too, is practised by filling in the parts that were right. The server judges whole answers and knows nothing of rounds.
+**What was wrong,** also within a question, is practised by filling in the parts that were right. The server knows nothing of rounds.
 
 **Shared quizzes** have a row per run. Clues, clock and points must be equal for all, so they cannot be the browser's word. A run is times and points; each request works out where it is now.
 

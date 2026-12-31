@@ -37,6 +37,7 @@ Tests that write quizzes are a logged-in host's (`host.ts`): each worker registe
 | `media-game.spec.ts` | Uploads pictures and a sound, plays quizzes with them on the host’s screen and a phone, and removes the quizzes and the files. The question type with two pictures that it makes stays, hidden: types cannot be removed |
 | `language-message.spec.ts` | Creates a quiz and a game, fails to load Swedish on the host’s screen and a phone, and removes the quiz |
 | `history-questions.spec.ts` | Creates a quiz, plays it through by request with two players, reads how each question went in the host’s history, and removes the quiz |
+| `winners.spec.ts` | Creates a quiz and a game, plays it with a host and two phones to the winners, joins anew with the nickname filled in, and removes the quiz |
 | `login.spec.ts` | Registers users, logs in and out through the app, and removes the users and their accounts |
 | `login-look.spec.ts` | Uses Keycloak’s own pages: their look, texts and ways back, without scripts, with late fonts and with large text; registers users and removes them |
 | `account-pages.spec.ts` | Registers users and uses the pages around logging in, with a quiz that goes with its user |

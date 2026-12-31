@@ -4,31 +4,31 @@ import { Points, ordinalKey } from '../game/format';
 import { GameSession } from '../game/game-session';
 import { Standings } from '../game/standings';
 
-/** Where a player ended up. It stays when the server removes the game later. */
+/** Who won, and where this player ended up. It stays when the server removes the game later. */
 @Component({
   selector: 'app-player-final',
   imports: [Points, Standings, TranslatePipe],
   template: `
     @let state = session.state()!;
-    <div class="row spread small">
-      <span class="strong verbatim">{{ state.me?.nickname }}</span>
-      <span class="soft">{{ state.quizTitle }}</span>
+    <div class="stack tight small center">
+      <!-- With the list, the own row says who this is. -->
+      @if (!shown().length) {
+        <p class="strong verbatim">{{ state.me?.nickname }}</p>
+      }
+      <p class="soft title">{{ state.quizTitle }}</p>
     </div>
-    <div class="stack center result">
-      @if (place(); as place) {
-        <div class="verdict calm" aria-hidden="true">
-          <span class="number rank">{{ place | points }}</span>
-        </div>
-        <h1 tabindex="-1">
+    <div class="stack tight center result">
+      <h1 tabindex="-1">
+        @if (place(); as place) {
           @if (place === 1) {
             {{ 'final.won' | translate }}
           } @else {
             {{ 'final.placed' | translate: { place: (ordinal() | translate: { n: place }) } }}
           }
-        </h1>
-      } @else {
-        <h1 tabindex="-1">{{ 'final.over' | translate }}</h1>
-      }
+        } @else {
+          {{ 'final.over' | translate }}
+        }
+      </h1>
       <p class="soft">
         {{
           (state.me?.points === 1 ? 'game.pointOne' : 'game.points')
@@ -36,11 +36,8 @@ import { Standings } from '../game/standings';
         }}
       </p>
     </div>
-    @if (state.leaderboard; as standings) {
-      <section class="stack tight">
-        <h2>{{ 'game.board' | translate }}</h2>
-        <app-standings [standings]="standings" [own]="state.me?.nickname" />
-      </section>
+    @if (shown().length) {
+      <app-standings [standings]="shown()" [own]="state.me?.nickname" />
     }
   `,
   styles: `
@@ -48,20 +45,24 @@ import { Standings } from '../game/standings';
       display: flex;
       flex: 1;
       flex-direction: column;
-      gap: var(--space-5);
+      gap: var(--space-3);
     }
-    /* Never more than part of the phone, so that the page stays easy to scroll past it. */
+    /* All of it: there are at most four rows. */
     app-standings {
+      flex: none;
       width: 100%;
-      min-height: 9rem;
-      max-height: min(18rem, 35dvh);
+    }
+    /* One line: the winners need the room. */
+    .title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .result {
       margin-block: auto;
     }
-    .rank {
-      font-size: var(--text-hero);
-      line-height: 1;
+    app-standings {
+      margin-block-end: auto;
     }
   `,
 })
@@ -73,6 +74,17 @@ export class PlayerFinal {
   protected readonly place = computed(() => {
     const me = this.session.state()?.me;
     return me && me.points > 0 ? me.rank : null;
+  });
+  /**
+   * The winners, as on the host's screen, and below them this player if not one of them. Only what
+   * the state of a finished game says: the phone knows it no sooner than that screen.
+   */
+  protected readonly shown = computed(() => {
+    const state = this.session.state();
+    const all = state?.leaderboard ?? [];
+    const winners = all.slice(0, 3).filter((standing) => standing.points > 0);
+    const own = all.find((standing) => standing.nickname === state?.me?.nickname);
+    return !winners.length || !own || winners.includes(own) ? winners : [...winners, own];
   });
   protected readonly ordinal = computed(() =>
     ordinalKey(this.place() ?? 0, this.language() ?? 'en'),

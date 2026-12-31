@@ -96,6 +96,8 @@ export class DragBoard {
   readonly locked = input(false);
   /** Things that were right from before, which stay where they are. */
   readonly fixed = input<string[]>([]);
+  /** Those of `fixed` that were answered now: where each belongs, or null while asked for. */
+  readonly judged = input<Record<string, { place: string; share: number } | null>>({});
   /** Once closed. */
   readonly solution = input<Placing>();
   /** The share that each thing gave this player, 0-1; what was missed is left out. */
@@ -164,7 +166,8 @@ export class DragBoard {
               0 - (this.minus()[verdict] ?? 0);
       const done = !solution && this.fixed().includes(block.id);
       const url = block.file ? mediaUrl(block.file) : null;
-      return { block, given, verdict, points, done, url };
+      const told = this.judged()[block.id];
+      return { block, given, verdict, points, done, told, url };
     });
   });
 

@@ -24,7 +24,7 @@ import { ClueStatus } from '../game/clue-status';
 import type { DesignButton } from '../game/design/button';
 import type { DesignAnswer, TypedRight } from '../game/design/design';
 import { DesignSlot } from '../game/design/design-slot';
-import { partsOf } from '../game/design/parts';
+import { judgedByPart, partsOf } from '../game/design/parts';
 import { useDesignTexts } from '../game/design/texts';
 import { Points } from '../game/format';
 import { GLANCE } from '../game/settle';
@@ -36,15 +36,20 @@ import { Check, PracticeApi, PracticeQuestion, PracticeQuiz, Which } from './pra
 import {
   Entry,
   Progress,
+  answeredIn,
   begin,
   beginWrong,
   givenOf,
   read,
+  readInstant,
   renamed,
   storageKey,
   tallyOf,
+  toldWith,
+  untold,
   wrongIn,
   write,
+  writeInstant,
 } from './progress';
 import { usePracticeTexts } from './texts';
 import { Help } from '../help/help';
@@ -119,7 +124,16 @@ export class PracticePage {
   private readonly answered = signal<{ number: number; check: Check } | null>(null);
   protected readonly designButton = signal<DesignButton | null>(null);
 
+  /** Right or wrong at once, as chosen in this browser. */
+  protected readonly instant = signal(readInstant());
+  /** Typed texts, of parts, that whoever practises is asked to rule on. */
+  private readonly partUnruled = signal<string[]>([]);
+  /** The latest verdict on parts, for a screen reader. */
+  protected readonly told = signal<{ right: number; wrong: number } | null>(null);
+
   private request: Subscription | null = null;
+  /** For parts, which are asked about while the question goes on. */
+  private partRequest: Subscription | null = null;
   private key = '';
   /**
    * When what is on the screen took the place of something else: a press just after was not meant
@@ -163,6 +177,18 @@ export class PracticePage {
     const open = this.question()?.design;
     return values && closed && open ? renamed(values, open, closed) : values;
   }
+  /** Whether the question can be told right or wrong part by part: then there is a switch. */
+  protected readonly offered = computed(() => {
+    const design = this.check()?.design ?? this.question()?.design;
+    return !!design && partsOf(design, null).count > 1 && judgedByPart(design).length > 0;
+  });
+  protected readonly judging = computed(() => this.instant() && this.offered());
+  /** What was answered and told, which stays also with the switch turned off. */
+  protected readonly answeredParts = computed(() => this.entry()?.answered ?? {});
+  protected readonly judgedParts = computed(() =>
+    this.check() ? undefined : this.entry()?.judged,
+  );
+
   /** The points of a right answer at the clue that is shown. */
   protected readonly maxPoints = computed(() => {
     const result = this.check()?.result;
@@ -195,14 +221,16 @@ export class PracticePage {
   protected readonly unruled = computed(() => {
     const check = this.check();
     const entry = this.entry();
-    const ask = check?.unruled?.find((id) => entry?.rulings?.[id] === undefined);
+    const asked = check ? check.unruled : entry?.sent ? [] : this.partUnruled();
+    const ask = asked?.find((id) => entry?.rulings?.[id] === undefined);
+    const solution = check ? check.solution : entry?.judged?.solution;
     if (!ask) {
       return null;
     }
     return {
       ask,
       text: String(entry!.answer?.[ask] ?? ''),
-      right: (check!.solution[ask] as TypedRight | undefined)?.texts?.join(', ') ?? '',
+      right: (solution?.[ask] as TypedRight | undefined)?.texts?.join(', ') ?? '',
     };
   });
   protected readonly judged = computed(() => {
@@ -263,7 +291,10 @@ export class PracticePage {
         untracked(() => this.load());
       }
     });
-    inject(DestroyRef).onDestroy(() => this.request?.unsubscribe());
+    inject(DestroyRef).onDestroy(() => {
+      this.request?.unsubscribe();
+      this.partRequest?.unsubscribe();
+    });
   }
 
   private which(): Which {
@@ -279,6 +310,7 @@ export class PracticePage {
 
   protected load(): void {
     this.request?.unsubscribe();
+    this.leaveParts();
     this.busy.set(null);
     this.loadError.set(null);
     this.problem.set(null);
@@ -329,8 +361,11 @@ export class PracticePage {
       if (!this.check()) {
         this.judge();
       }
-    } else if (entry.step > 1 && !this.question()) {
-      this.fetchStep(entry.step);
+    } else {
+      if (entry.step > 1 && !this.question()) {
+        this.fetchStep(entry.step);
+      }
+      this.tellParts();
     }
   }
 
@@ -383,7 +418,79 @@ export class PracticePage {
     this.change({ answer });
     if (send) {
       this.judge();
+    } else {
+      this.answerParts();
     }
+  }
+
+  protected setInstant(instant: boolean): void {
+    this.instant.set(instant);
+    writeInstant(instant);
+  }
+
+  /** What is filled in among the parts that are told at once can no longer be changed. */
+  protected answerParts(written?: string): void {
+    if (!this.judging() || !this.question() || this.entry()?.sent) {
+      return;
+    }
+    this.change({ answered: answeredIn(this.question()!.design, this.entry()!, written) });
+    this.tellParts();
+  }
+
+  /**
+   * Asks how the answered parts went that nothing is told of. One request at a time: what is
+   * answered meanwhile goes in the next, and nothing waits for any of it.
+   */
+  private tellParts(): void {
+    const entry = this.entry();
+    if (this.partRequest || !entry || entry.sent) {
+      return;
+    }
+    const answer = untold(entry);
+    const asks = Object.keys(answer);
+    // What waits for a ruling is not asked about again until it has one.
+    if (
+      asks.every((ask) => this.partUnruled().includes(ask) && entry.rulings?.[ask] === undefined)
+    ) {
+      return;
+    }
+    const number = this.number()!;
+    const rulings = Object.fromEntries(
+      Object.entries(entry.rulings ?? {}).filter(([ask]) => asks.includes(ask)),
+    );
+    const given = givenOf({ step: entry.step, answer, rulings });
+    this.problem.set(null);
+    this.partRequest = this.api
+      .checkParts(this.which(), this.quiz()!.version, number, given)
+      .subscribe({
+        next: (parts) => {
+          this.partRequest = null;
+          const unruled = parts.unruled ?? [];
+          if (unruled.length && !this.unruled()) {
+            // The buttons under the question change.
+            this.shownAt = performance.now();
+          }
+          this.partUnruled.set(unruled);
+          const shares = Object.values(parts.shares).flatMap((share) =>
+            typeof share === 'number' ? [share] : Object.values(share),
+          );
+          const right = shares.filter((share) => share > 0).length;
+          this.told.set({ right, wrong: shares.length - right });
+          this.change({ judged: toldWith(this.entry()!.judged, parts) });
+          this.tellParts();
+        },
+        error: (error: unknown) => {
+          this.partRequest = null;
+          this.failed(error);
+        },
+      });
+  }
+
+  private leaveParts(): void {
+    this.partRequest?.unsubscribe();
+    this.partRequest = null;
+    this.partUnruled.set([]);
+    this.told.set(null);
   }
 
   protected send(): void {
@@ -408,7 +515,9 @@ export class PracticePage {
       return;
     }
     this.change({ rulings: { ...this.entry()!.rulings, [ask]: right } });
-    if (!this.unruled()) {
+    if (!this.check()) {
+      this.tellParts();
+    } else if (!this.unruled()) {
       this.judge();
     }
   }
@@ -416,6 +525,7 @@ export class PracticePage {
   /** Asks how the answer went, which changes nothing on the server and can be asked again. */
   private judge(): void {
     this.request?.unsubscribe();
+    this.leaveParts();
     const number = this.number()!;
     const given = givenOf(this.entry()!);
     this.busy.set('check');
@@ -442,6 +552,7 @@ export class PracticePage {
       return;
     }
     const progress = this.progress()!;
+    this.leaveParts();
     this.answered.set(null);
     this.clued.set(null);
     this.designButton.set(null);
