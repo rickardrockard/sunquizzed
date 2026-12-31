@@ -19,6 +19,7 @@ import { Icon } from '../ui/icon';
 import { AdminApi, User } from './admin-api';
 import { AdminPanel } from './admin-panel';
 import { AdminUserDialog, Owned } from './admin-user-dialog';
+import { Address } from './address';
 
 /**
  * The users, those without an account first. A row that has been deleted keeps its place and says
@@ -27,7 +28,7 @@ import { AdminUserDialog, Owned } from './admin-user-dialog';
  */
 @Component({
   selector: 'app-admin-users',
-  imports: [AdminUserDialog, Icon, LoadError, TranslatePipe, When],
+  imports: [Address, AdminUserDialog, Icon, LoadError, TranslatePipe, When],
   template: `
     @if (rows() === null) {
       @if (error(); as error) {
@@ -48,7 +49,7 @@ import { AdminUserDialog, Owned } from './admin-user-dialog';
                 </p>
               }
               @if (row.user.email; as email) {
-                <p class="email">{{ email }}</p>
+                <p class="email"><app-address [address]="email" /></p>
               }
               @if (row.user.registeredAt; as time) {
                 <p class="soft small">

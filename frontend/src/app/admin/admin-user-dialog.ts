@@ -26,6 +26,7 @@ import { AdminQuiz } from './admin-quiz';
 import { AdminUserFiles } from './admin-user-files';
 import { AdminUserInvites } from './admin-user-invites';
 import { Confirm } from './confirm';
+import { Address } from './address';
 
 /** What is shown of one user: the facts, a question about them, a new password, or a quiz. */
 type Step = 'facts' | 'reset' | 'password' | 'delete' | 'quiz';
@@ -40,6 +41,7 @@ export type Owned = Pick<User, 'quizzes' | 'files' | 'bytes'>;
 @Component({
   selector: 'app-admin-user-dialog',
   imports: [
+    Address,
     AdminQuiz,
     AdminUserFiles,
     AdminUserInvites,
@@ -83,7 +85,7 @@ export type Owned = Pick<User, 'quizzes' | 'files' | 'bytes'>;
           @case ('facts') {
             @if (detail(); as detail) {
               @if (detail.email; as email) {
-                <p class="email">{{ email }}</p>
+                <p class="email"><app-address [address]="email" /></p>
               }
               @if (detail.registeredAt; as time) {
                 <p class="soft">

@@ -6,7 +6,7 @@ import { formatBytes } from '../quizzes/media/media-api';
 import { useQuizTexts } from '../quizzes/texts';
 import { Icon } from '../ui/icon';
 import { Shell } from '../ui/shell';
-import { AdminApi } from './admin-api';
+import { AdminApi, adminProblem } from './admin-api';
 import { AdminInvites } from './admin-invites';
 import { AdminLogin } from './admin-login';
 import { AdminPanel } from './admin-panel';
@@ -191,8 +191,32 @@ export class AdminPage {
         this.panel.notice.set({ key: 'admin.loggedOut' });
       },
       error: (error: unknown) => {
+        if (adminProblem(error).outcomeUnknown) {
+          this.askAfterLogOut(error);
+        } else {
+          this.panel.busy.set(false);
+          this.panel.failed(error, { key: 'admin.errors.logOut' });
+        }
+      },
+    });
+  }
+
+  /** The answer to the logout was lost: whether it was done is for the server to say. */
+  private askAfterLogOut(lost: unknown): void {
+    const { key } = adminProblem(lost);
+    this.api.overview().subscribe({
+      next: () => {
         this.panel.busy.set(false);
-        this.panel.failed(error, { key: 'admin.errors.logOut' });
+        this.panel.problem.set([{ key: 'admin.errors.logOut' }, { key }]);
+      },
+      error: (error: unknown) => {
+        if (adminProblem(error).code === 'admin_login_required') {
+          this.panel.loggedOut();
+          this.panel.notice.set({ key: 'admin.loggedOut' });
+          return;
+        }
+        this.panel.busy.set(false);
+        this.panel.problem.set([{ key }, { key: 'admin.errors.unknownOutcome' }]);
       },
     });
   }

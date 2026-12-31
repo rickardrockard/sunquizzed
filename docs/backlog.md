@@ -15,7 +15,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 - The bar before the answers is 93-97 % full, not quite full, when they appear, and moving it costs a slow phone more than needed (`timeline.ts`).
 - Let `scripts/project.py check` fail when a workflow uses an action that is not pinned to a commit.
 - A guest who logs in during a game does not get that game in their history, and nothing says so. The user accepted this for now on 2026-12-29.
-- If the first account request fails, the title typed for a new quiz can be seen by the next user of the same browser (rare). So can a rename that is still being saved when the user changes (`quiz-list-page.ts`, `rename()` and `send()`).
 - Logging in (all rare or small):
   - Registration tells when a name is taken, and a locked name is answered faster.
   - `LoginRequests.java:32` and `SecurityConfiguration.java:307` should point to ADR 0013, not 0012.
@@ -70,11 +69,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 - Limits: count request bodies on all `/api` paths, not only uploads; and the README could advise a large group to register beforehand, as 60 can at the same moment from one address and then one a minute.
 - One account can take all 10 places for uploads, so others cannot upload while it keeps at it. The rest of the app goes on.
 - A tab refused with `too_many_connections` always needs a press; one try of its own when the phone wakes would spare it.
-- The administrator's page (`frontend/src/app/admin/`, all rare):
-  - A list read before an approval, but arriving after it, shows "Approve" again; pressing it makes a new link without asking, so one already sent stops working (`load` in `admin-invites.ts`). Fix this one first.
-  - A question that is open when its row disappears in a refresh does nothing on "Yes", without a word (`namesOf` in `admin-invites.ts`).
-  - The login button stays at "Logging in…" if the browser refuses the cookie (`admin-login.ts`).
-  - A logout whose answer is lost says "You are still logged in", though it may have worked.
 - Hidden question types: a host who makes a type equal to one that the administrator has hidden shows it again for everyone.
 - From a review, both unlikely: the registration form stays blank until a reload if the connection is lost just as it asks whether one may register (`footer.ftl`, no `catch`); and on a very slow server, where the hook of `settings-check` starts more than 5 s after its container, a safe `docker compose up` stops with Docker's own error, and works when tried again.
 - From writing the guide: `docker compose down` can give the app's network a new address, so that `TRUSTED_PROXY` is wrong and logging in fails until it is set again; a fixed subnet in `compose.yaml` would prevent it, but may collide with one that the server has. And SWAG's fail2ban can block a visitor who opens pages that need a login five times in 10 minutes, as the app answers 401; another answer to a guest would prevent it.
@@ -95,7 +89,7 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 - From the review of M10-13, on `restore.sh` beside other realms: after a failed import Keycloak stays stopped, and the message could say that it can be started by hand; after a power cut or `kill -9`, the temporary database, containers and folder stay, with password hashes; the client secret is for a moment a command's argument; the helper containers copy no `--add-host`, `--dns` or fixed address; and step 13 of the guide names the container `keycloak`, which a shared one may not be called.
 - From the final test of M10 (2026-12-30, passed on a stand-in for Unraid): at each start the log warns that SpringDoc's `/api/openapi` is enabled, though nginx answers 404 for it; and on a 320x568 phone, a question with a picture hides half of the second option until the player scrolls.
 - In the host's lobby at 960x540 with 200 % text, a long quiz title gets no width, and the number of questions is cut (`styles.css`, the lobby's header). The PIN, QR code and buttons stay whole.
-- From the final test of M9 (2026-12-30, passed), both small: when two people finish registering with one invite at the same moment, the one who is too late is told to open the link again, which then does not work, and is left as a user without an account; and on a 320 px phone a long email address on the administrator's page breaks inside a word.
+- From the final test of M9 (2026-12-30, passed), small: when two people finish registering with one invite at the same moment, the one who is too late is told to open the link again, which then does not work, and is left as a user without an account.
 - From the security review of M9 (2026-12-30), none needed before going online:
   - Refused logins as administrator each write a warning, so a flood of them can push older lines out of the log. Log only the first of each lock.
   - One unused invite can make several names in Keycloak, though only one gets an account; the administrator sees the others and can delete them.
