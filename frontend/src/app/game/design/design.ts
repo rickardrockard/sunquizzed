@@ -88,6 +88,8 @@ export interface Design {
   minus?: { wrong?: number; missed?: number };
   /** With clues: the points from step 2 on. */
   stepPoints?: number[];
+  /** With clues: a new one takes the place of the one before, see `turnsOf`. */
+  replaceClues?: boolean;
 }
 
 /** What is right in a field. */

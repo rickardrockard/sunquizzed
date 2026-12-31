@@ -1298,6 +1298,9 @@
       "tooManyGroups": "Det kan vara högst tre grupper: ta bort par för att byta."
     },
     "clues": {
+      "comes": "När en ny ledtråd kommer",
+      "keep": "Behåll de tidigare",
+      "replace": "Byt ut den förra",
       "switch": "Ledtrådar som kommer efter hand",
       "say": "Välj vid varje text och bild när spelarna får se den. Klicka flera gånger på något som ritas ut på en karta, så kommer det senare. Alla spelare får ledtrådarna samtidigt, och det första svaret gäller.",
       "points": "Poäng vid ledtråd {{number}}",

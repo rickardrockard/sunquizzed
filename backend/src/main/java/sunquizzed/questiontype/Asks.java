@@ -553,7 +553,7 @@ public final class Asks {
 			errors.add(FieldError.required("/design"));
 			return;
 		}
-		refuseOthers(design, Set.of("rows", "asks", "minus", "stepPoints"), "/design", errors);
+		refuseOthers(design, Set.of("rows", "asks", "minus", "stepPoints", "replaceClues"), "/design", errors);
 		checkMinus(object(design.get("minus")), errors);
 		var ids = new LinkedHashSet<String>();
 		checkRows(array(design.get("rows")), type, ids, errors);
@@ -683,6 +683,11 @@ public final class Asks {
 				errors.add(FieldError.invalid(step.getValue()));
 			}
 			before = step.getKey();
+		}
+		// Only how the app shows them: a new clue in place of the one before.
+		JsonNode replace = design.get("replaceClues");
+		if (replace != null && (!replace.isBoolean() || type || before == 1)) {
+			errors.add(FieldError.invalid("/design/replaceClues"));
 		}
 		if (errors.isEmpty()) {
 			checkStepPoints(design, type, before, errors);

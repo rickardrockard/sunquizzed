@@ -152,6 +152,8 @@ export interface Model {
   click: ClickAsk;
   /** Texts, pictures and layers of maps come in steps, for fewer and fewer points. */
   clues?: boolean;
+  /** With clues: a new one takes the place of the one before. */
+  replace?: boolean;
   /** The points that the host has written for a step, by the step from 2. */
   cluePoints?: Record<number, string>;
 }
@@ -629,6 +631,7 @@ export function fromDesign(
     stepsOf(design) > 1
       ? {
           clues: true,
+          ...(design.replaceClues ? { replace: true } : {}),
           // A stored question's points are the host's own.
           ...(copy
             ? {}
@@ -1199,6 +1202,9 @@ export function questionDesign(
   const steps = stepsOf(made);
   if (steps > 1) {
     made.stepPoints = stepPointsOf(model, points, steps);
+    if (model.replace) {
+      made.replaceClues = true;
+    }
   }
   return made;
 }
@@ -1247,6 +1253,9 @@ export function previewDesign(
   const steps = stepsOf(made);
   if (steps > 1) {
     made.stepPoints = stepPointsOf(model, points, steps);
+    if (model.replace) {
+      made.replaceClues = true;
+    }
   }
   return made;
 }

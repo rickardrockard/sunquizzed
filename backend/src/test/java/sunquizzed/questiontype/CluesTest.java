@@ -70,6 +70,30 @@ class CluesTest {
 	}
 
 	@Test
+	void aNewClueMayReplaceTheOneBefore() {
+		String replacing = DESIGN.replace("\"stepPoints\"", "\"replaceClues\":true,\"stepPoints\"");
+
+		assertThat(asks.check(json(replacing), errors)).isNotNull();
+		assertThat(errors).isEmpty();
+		// The app's to draw: all that has come is still sent, and what has not is not.
+		JsonNode second = asks.shown(json(replacing), false, false, 2);
+		assertThat(second.path("replaceClues").asBoolean()).isTrue();
+		assertThat(second.at("/rows/0/0/blocks/0/text").asString()).isEqualTo("Where?");
+		assertThat(second.at("/rows/0/0/blocks/1/text").asString()).isEqualTo("Here.");
+	}
+
+	@Test
+	void replacingIsYesOrNoAndNotOfAType() {
+		asks.check(json(DESIGN.replace("\"stepPoints\"", "\"replaceClues\":\"yes\",\"stepPoints\"")), errors);
+		assertThat(errors).extracting(FieldError::pointer).containsExactly("/design/replaceClues");
+
+		errors.clear();
+		asks.layout(json(DESIGN.replace("\"stepPoints\":[500,100],", "\"replaceClues\":true,")
+				.replace(",\"right\":{\"area\":\"NZ\"}", "")), errors);
+		assertThat(errors).extracting(FieldError::pointer).containsExactly("/design/replaceClues");
+	}
+
+	@Test
 	void theSecondStepGivesNoMoreThanTheFirst() {
 		asks.checkPoints(json(DESIGN), 500, errors);
 		assertThat(errors).isEmpty();

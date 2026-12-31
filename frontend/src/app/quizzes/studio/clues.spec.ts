@@ -51,6 +51,17 @@ describe('Clues in the studio', () => {
     });
   });
 
+  it('keeps the choice that a new clue replaces the one before', () => {
+    const model = clued();
+    expect(made(model).replaceClues).toBeUndefined();
+    model.replace = true;
+    const design = made(model);
+    expect(design.replaceClues).toBe(true);
+    expect(made(fromDesign(design))).toEqual(design);
+    // A type holds no such thing.
+    expect(typeDesign(model, new Set(), 'en').replaceClues).toBeUndefined();
+  });
+
   it('keeps the host’s own points, and opens a stored question with them', () => {
     const model = clued();
     model.cluePoints = { 2: '900' };
