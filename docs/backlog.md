@@ -13,7 +13,6 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 - Two rules work but have no test: a held Enter does not confirm a removal (`player-list.ts`, `once`), and no message about a failed removal for a player who is gone after all (`host-game.ts`, `failure`).
 - Cosmetic, from the check of M3: at 1280x720, two messages on a host's screen that has lost its connection hide part of the fifth row of the leaderboard; and a double-click on a cross just after the list of players opens selects a name as text.
 - The bar before the answers is 93-97 % full, not quite full, when they appear, and moving it costs a slow phone more than needed (`timeline.ts`).
-- Let `scripts/project.py check` fail when a workflow uses an action that is not pinned to a commit.
 - A guest who logs in during a game does not get that game in their history, and nothing says so. The user accepted this for now on 2026-12-29.
 - If the first account request fails, the title typed for a new quiz can be seen by the next user of the same browser (rare). So can a rename that is still being saved when the user changes (`quiz-list-page.ts`, `rename()` and `send()`).
 - Logging in (all rare or small):
@@ -86,7 +85,7 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - It is published for others to host, under the MIT license. The official guide says what the app needs of any reverse proxy and assumes no product; pages about one product are examples.
   - It runs from finished images without Docker Compose. An own PostgreSQL and Keycloak, named by environment variables, are the default. Compose stays as the quick way to get everything.
   - Still to do, after M11 (user, 2026-12-30): login with Google, and a Keycloak with an address of its own. See ADR 0026.
-- `hosting/backup.sh` and `restore.sh` (all rare): neither compares `--postgres` with the app's `DB_HOST`, so a wrong name goes unnoticed if that server has the same databases; a nightly backup that runs during a restore can save a half restored database as a good one; and a restore drops a database before its dump is restored, so that after a failure only the backup is left.
+- `hosting/backup.sh` and `restore.sh` (all rare): neither compares `--postgres` with the app's `DB_HOST`, so a wrong name goes unnoticed if that server has the same databases; and a restore drops a database before its dump is restored, so that after a failure only the backup is left.
 - From a review: with Compose, a restarted backend can give about 3 s of extra 502, on hosts whose DNS is slow to say no to unknown names (the one image is not affected); and if a later Keycloak leaves `bruteForceProtected` out of its answer, the log would wrongly say that the lock is off (`KeycloakDiagnosis.checkClient`).
 - From M10-13, not tried: restoring only our realm with the project's own Keycloak image (`--optimized`) or a Keycloak on several networks, and mounting the two files into a Keycloak that has other apps.
 - Licenses and icon, before images are published:
