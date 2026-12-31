@@ -258,10 +258,11 @@ test('a number, a text that the host rules on, and a country from a list', async
 
   await answer(anna.phone, ' oslo ');
   await answer(bo.phone, 'Olso');
-  await page.getByRole('button', { name: 'Answers', exact: true }).click();
-  // The one that waits is last.
+  // The list opens by itself, and takes no press at first. The one that waits is last.
+  await expect(page.locator('app-judging-list')).toBeVisible();
+  await page.waitForTimeout(1000);
   await page.getByRole('button', { name: 'Right', exact: true }).last().click();
-  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
   await expect(bo.phone.getByRole('heading', { name: 'Correct!' })).toBeVisible();
   await onward();
 

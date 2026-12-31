@@ -643,7 +643,6 @@
     "qr": "QR-kod som öppnar sidan för att bedöma svar",
     "oneWaits": "1 svar väntar på bedömning",
     "waits": "{{count}} svar väntar på bedömning",
-    "noneWaits": "Inget svar väntar på bedömning",
     "oneHolds": "1 svar väntar. Bedöm det för att gå vidare.",
     "hold": "{{count}} svar väntar. Bedöm dem för att gå vidare.",
     "allJudged": "Alla svar är bedömda.",
@@ -663,7 +662,9 @@
     "over": {
       "title": "Spelet är slut",
       "text": "Det finns inget mer att bedöma."
-    }
+    },
+    "phone": "Bedöm på telefonen",
+    "done": "Klar"
   },
   "media": {
     "imageAlt": "Frågans bild",
