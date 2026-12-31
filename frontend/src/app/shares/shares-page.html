@@ -131,7 +131,7 @@
                 [attr.aria-expanded]="shownBoard() === share.id"
                 (click)="shownBoard.set(shownBoard() === share.id ? null : share.id)"
               >
-                {{ 'share.board' | translate }}
+                {{ 'game.board' | translate }}
               </button>
               @if (shownBoard() === share.id) {
                 @if (board.hasValue()) {
@@ -139,16 +139,13 @@
                     @for (row of board.value().leaderboard; track row.number) {
                       <li>
                         <span class="number">{{ row.rank }}</span>
-                        <span class="name verbatim">{{
-                          row.nickname ?? ('share.noName' | translate)
-                        }}</span>
-                        <span class="number">{{ row.points }}</span>
+                        <span class="name verbatim">{{ row.nickname ?? '#' + row.number }}</span>
+                        <span class="number">{{ row.points | points }}</span>
                         <button
                           type="button"
                           class="button quiet square"
                           [attr.aria-label]="
-                            'shares.takeOff'
-                              | translate: { name: row.nickname ?? ('share.noName' | translate) }
+                            'shares.takeOff' | translate: { name: row.nickname ?? '#' + row.number }
                           "
                           [attr.aria-disabled]="busy() !== null"
                           (click)="asked.set({ share, run: row })"
@@ -186,9 +183,7 @@
   <app-dialog #dialog labelledBy="remove-share" (closed)="asked.set(null)">
     <h2 id="remove-share">
       @if (removal.run; as run) {
-        {{
-          'shares.takeOffTitle' | translate: { name: run.nickname ?? ('share.noName' | translate) }
-        }}
+        {{ 'shares.takeOffTitle' | translate: { name: run.nickname ?? '#' + run.number } }}
       } @else {
         {{ 'shares.removeTitle' | translate }}
       }

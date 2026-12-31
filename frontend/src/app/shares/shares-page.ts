@@ -18,6 +18,7 @@ import { Confirm } from '../admin/confirm';
 import { LoadError } from '../api/load-error';
 import { Problem, toProblem } from '../api/problem';
 import { When } from '../history/when';
+import { Points } from '../game/format';
 import { joinAddress } from '../host/address';
 import { QrCode } from '../host/qr-code';
 import { QuizApi } from '../quizzes/quiz-api';
@@ -51,6 +52,7 @@ interface Removal {
     LoadError,
     LoginLink,
     LoginPrompt,
+    Points,
     QrCode,
     RouterLink,
     Shell,

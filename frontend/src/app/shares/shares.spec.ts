@@ -71,9 +71,9 @@ describe('shared links', () => {
     expect(words()).toContain('Closed to new players');
   });
 
-  it('takes a run off the scoreboard after asking', async () => {
+  it('takes a run off the leaderboard after asking', async () => {
     await show('/shares');
-    await press('Scoreboard');
+    await press('Leaderboard');
     await until(() =>
       request('GET', '/api/shares/s1/board').flush({
         title: 'Huvudstäder',
@@ -84,7 +84,7 @@ describe('shared links', () => {
       }),
     );
     await until(() => expect(words()).toContain('Bo'));
-    page.querySelector<HTMLElement>('[aria-label="Take Bo off the scoreboard"]')!.click();
+    page.querySelector<HTMLElement>('[aria-label="Take Bo off the leaderboard"]')!.click();
     await render();
     await press('Take off');
     request('DELETE', '/api/shares/s1/runs/7').flush(null);
