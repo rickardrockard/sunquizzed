@@ -73,6 +73,17 @@ class AccessTest extends AdminTest {
 		PATHS.put("POST /api/practice/check", Needs.LOGIN);
 		PATHS.put("POST /api/practice/results", Needs.LOGIN);
 		PATHS.put("GET /api/practice/best", Needs.LOGIN);
+		PATHS.put("POST /api/shares", Needs.LOGIN);
+		PATHS.put("GET /api/shares", Needs.LOGIN);
+		PATHS.put("PATCH /api/shares/{id}", Needs.LOGIN);
+		PATHS.put("DELETE /api/shares/{id}", Needs.LOGIN);
+		PATHS.put("DELETE /api/shares/{id}/runs/{number}", Needs.LOGIN);
+		PATHS.put("GET /api/shares/{id}/board", Needs.NOTHING);
+		PATHS.put("POST /api/shares/{id}/runs", Needs.NOTHING);
+		PATHS.put("GET /api/shares/{id}/run", Needs.NOTHING);
+		PATHS.put("PUT /api/shares/{id}/run/draft", Needs.NOTHING);
+		PATHS.put("POST /api/shares/{id}/run/answers", Needs.NOTHING);
+		PATHS.put("POST /api/shares/{id}/run/advance", Needs.NOTHING);
 		PATHS.put("GET /api/results/played", Needs.LOGIN);
 		PATHS.put("GET /api/results/played/{gameId}", Needs.LOGIN);
 		PATHS.put("GET /api/results/hosted", Needs.LOGIN);
@@ -209,7 +220,7 @@ class AccessTest extends AdminTest {
 				.replace("{version}", map.version())
 				.replace("{name}", "water.json")
 				.replace("{country}", "SE.json")
-				.replaceAll("\\{(quizId|questionId|playerId|gameId|file|id)}", ID);
+				.replaceAll("\\{(quizId|questionId|playerId|gameId|file|id|number)}", ID);
 	}
 
 	/** Sends the administrator's cookie also where a browser would not, as someone could. */

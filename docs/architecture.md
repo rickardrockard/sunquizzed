@@ -67,13 +67,13 @@ Always `application/problem+json`; without `code`, not from the backend.
 - 400 `validation_failed`, `malformed_request` (bad JSON, wrong type)
 - 401 `login_required`, `admin_login_required`
 - 403 `not_allowed` (wrong role), `player_removed`, `csrf_failed`, `registration_closed`, `invite_needed`, `wrong_password`
-- 404 `quiz_not_found`, `question_not_found`, `question_type_not_found`, `result_not_found`, `user_not_found`, `invite_not_found`, `not_found` (path), `game_not_found` (unknown PIN, or missing or wrong token)
+- 404 `quiz_not_found`, `question_not_found`, `question_type_not_found`, `result_not_found`, `share_not_found`, `user_not_found`, `invite_not_found`, `not_found` (path), `game_not_found` (unknown PIN, or missing or wrong token)
 - 405 `method_not_allowed`
-- 409 `quiz_changed`, `media_in_use`, `invite_exists`, `no_invites_left`, `too_many_question_types`, `too_many_quizzes`, `too_many_links`, `server_full`, and for games `too_many_games` (unfinished ones of the host), `answers_waiting`, `no_players` (starting), `quiz_not_playable` (no questions, or an unknown block), `nickname_taken`, `game_full`, `game_finished` (joining), `game_moved_on`, `question_closed`, `already_answered`, `not_playing`
+- 409 `quiz_changed`, `media_in_use`, `invite_exists`, `no_invites_left`, `too_many_question_types`, `too_many_quizzes`, `too_many_links`, `too_many_shares`, `quiz_not_shareable`, `share_closed`, `share_full`, `server_full`, and for games `too_many_games` (unfinished ones of the host), `answers_waiting`, `no_players` (starting), `quiz_not_playable` (no questions, or an unknown block), `nickname_taken`, `game_full`, `game_finished` (joining), `game_moved_on`, `question_closed`, `already_answered`, `not_playing`
 - 413 `file_too_large`, `question_too_large`, `quiz_too_large`, 415 `unsupported_file`, 507 `storage_full`, `own_storage_full`
 - 429 `too_many_attempts` (wrong PINs or administrator passwords, invite requests), `too_many_uploads` (10 at once), `too_many_connections` (live, per token), `too_many_joins`. All limits: ADR 0020
 - 500 `internal_error`, 503 `database_unavailable`, `login_unavailable`
 
-A backend 5xx has an `id`, also in its log line.
+A backend 5xx has an `id`, also logged.
 
 `errors` lists all faults that need no missing or unknown value. `pointer` is a JSON Pointer into the request body. Field codes: `required` (also null or only whitespace), `too_long` `{max}`, `out_of_range` `{min,max}`, `too_few` `{min}` and `too_many` `{max}` (list items; an empty pointer means a full quiz), `duplicate` (at the later one), `unknown` (type, option or file), `invalid` (format or characters), `mismatch` (not every question exactly once, or lists of unequal length).

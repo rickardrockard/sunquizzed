@@ -153,6 +153,18 @@ class SecurityConfiguration {
 				login(POST, "/api/practice/check"),
 				login(POST, "/api/practice/results"),
 				login(GET, "/api/practice/best"),
+				login(POST, "/api/shares"),
+				login(GET, "/api/shares"),
+				login(PATCH, "/api/shares/{id}"),
+				login(DELETE, "/api/shares/{id}"),
+				login(DELETE, "/api/shares/{id}/runs/{number}"),
+				// Anyone with the link; a run's token is the proof of being its player.
+				open(GET, "/api/shares/{id}/board"),
+				open(POST, "/api/shares/{id}/runs"),
+				open(GET, "/api/shares/{id}/run"),
+				open(PUT, "/api/shares/{id}/run/draft"),
+				open(POST, "/api/shares/{id}/run/answers"),
+				open(POST, "/api/shares/{id}/run/advance"),
 				// Any method: the controller decides which exist.
 				login(null, "/api/quizzes/**"));
 	}

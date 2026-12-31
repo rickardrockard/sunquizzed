@@ -1,6 +1,5 @@
 package sunquizzed.error;
 
-import java.util.List;
 
 import org.apache.catalina.connector.ClientAbortException;
 import org.apache.tomcat.util.http.InvalidParameterException;
@@ -26,10 +25,8 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler
 	ResponseEntity<Object> refused(ApiException exception) {
-		List<FieldError> errors = exception instanceof ValidationFailedException validation
-				? validation.errors()
-				: List.of();
-		return ApiError.response(exception.code().status(), exception.code(), errors, new HttpHeaders(), exception);
+		return ApiError.response(exception.code().status(), exception.code(), exception.errors(), new HttpHeaders(),
+				exception);
 	}
 
 	/** A query string or form that Tomcat cannot decode, found when a parameter is first read. */

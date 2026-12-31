@@ -15,23 +15,16 @@ import java.util.List;
  */
 public class ValidationFailedException extends ApiException {
 
-	private final List<FieldError> errors;
-
 	public ValidationFailedException(List<FieldError> errors) {
-		super(ErrorCode.VALIDATION_FAILED);
+		super(ErrorCode.VALIDATION_FAILED, errors);
 		if (errors.isEmpty()) {
 			throw new IllegalArgumentException("A validation failure needs at least one field error");
 		}
-		this.errors = List.copyOf(errors);
 	}
 
 	public static void throwIfAny(List<FieldError> errors) {
 		if (!errors.isEmpty()) {
 			throw new ValidationFailedException(errors);
 		}
-	}
-
-	public List<FieldError> errors() {
-		return errors;
 	}
 }

@@ -1,5 +1,6 @@
 package sunquizzed.practice;
 
+import sunquizzed.quiz.Which;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
@@ -21,12 +22,11 @@ import sunquizzed.error.ApiException;
 import sunquizzed.error.ErrorCode;
 import sunquizzed.error.FieldError;
 import sunquizzed.error.ValidationFailedException;
-import sunquizzed.questiontype.Answer;
 import sunquizzed.questiontype.Asks;
+import sunquizzed.questiontype.Judging;
+import sunquizzed.questiontype.Judging.Judged;
 import sunquizzed.questiontype.QuestionTypes;
-import sunquizzed.questiontype.Tally;
 import sunquizzed.questiontype.Timing;
-import sunquizzed.questiontype.Verdict;
 import sunquizzed.quiz.QuizCopies;
 import sunquizzed.quiz.QuizCopy;
 import tools.jackson.databind.JsonNode;
@@ -48,12 +48,6 @@ class PracticeService {
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record Quiz(int version, String title, Result best, List<Question> questions) {
-	}
-
-	/** As the result of a player in a live game. */
-	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Judged(double share, int points, Integer right, Integer wrong, Integer missed, JsonNode shares,
-			int maxPoints) {
 	}
 
 	/** With {@code result}, or with {@code unruled}: the asks whose typed text is to be ruled on. */
@@ -243,7 +237,7 @@ class PracticeService {
 
 	/** What a right part, or a right answer, gives at a step. */
 	private static int maxPoints(QuizCopy.Question question, int step) {
-		return step > 1 ? question.design().path("stepPoints").path(step - 2).asInt() : question.maxPoints();
+		return Judging.maxPoints(question.design(), question.maxPoints(), step);
 	}
 
 	/**
@@ -311,18 +305,8 @@ class PracticeService {
 
 	/** As a live game judges (ADR 0029), with the timing {@code none}. Every text must be ruled on. */
 	private Judged judge(QuizCopy.Question question, Given given) {
-		JsonNode design = question.design();
-		Verdict verdict = types.asks()
-				.judge(design, List.of(new Answer(given.value(), Duration.ZERO, 0, null)), given.rulings())
-				.getFirst();
-		int maxPoints = maxPoints(question, given.step());
-		Tally tally = verdict.tally();
-		if (tally == null) {
-			return new Judged(verdict.share(), types.points(maxPoints, verdict.share(), Timing.NONE, Duration.ZERO,
-					Duration.ofSeconds(question.timeLimitSeconds()), 0), null, null, null, null, maxPoints);
-		}
-		return new Judged(verdict.share(), types.points(maxPoints, tally, design.path("minus")), tally.right(),
-				tally.wrong(), tally.missed(), types.asks().shares(design, given.value(), given.rulings()),
-				maxPoints);
+		return Judging.judge(types, question.design(), given.value(), given.rulings(), Timing.NONE,
+				maxPoints(question, given.step()), Duration.ZERO,
+				Duration.ofSeconds(question.timeLimitSeconds()));
 	}
 }
