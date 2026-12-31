@@ -62,7 +62,7 @@ interface Trial {
               : ('trial.heading' | translate)
           }}
         </h1>
-        <app-language-choice class="push-end" />
+        <app-language-choice class="push-end" [docs]="false" />
         <button
           type="button"
           class="button"

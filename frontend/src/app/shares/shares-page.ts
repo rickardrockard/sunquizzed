@@ -30,6 +30,7 @@ import { Icon } from '../ui/icon';
 import { Shell } from '../ui/shell';
 import { Share, SharesApi } from './shares-api';
 import { useSharesTexts } from './texts';
+import { Help } from '../help/help';
 
 /** What is about to be removed, if the user says so. */
 interface Removal {
@@ -45,6 +46,7 @@ interface Removal {
 @Component({
   selector: 'app-shares-page',
   imports: [
+    Help,
     AccountGuard,
     Confirm,
     Dialog,
@@ -61,6 +63,11 @@ interface Removal {
   ],
   templateUrl: './shares-page.html',
   styles: `
+    .heading {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
     .address {
       overflow-wrap: anywhere;
     }

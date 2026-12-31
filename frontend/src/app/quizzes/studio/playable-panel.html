@@ -191,6 +191,7 @@
       >
         <app-icon name="plus" />{{ 'studio.playable.addPart' | translate }}
       </button>
+      <app-help topic="clips" />
       @if (parts().length > 1) {
         <button type="button" class="button play-all" (click)="playAll(shown)">
           <app-icon [name]="shown.playing() ? 'pause' : 'play'" />{{

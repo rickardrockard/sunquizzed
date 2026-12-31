@@ -27,6 +27,7 @@ import { AdminUserFiles } from './admin-user-files';
 import { AdminUserInvites } from './admin-user-invites';
 import { Confirm } from './confirm';
 import { Address } from './address';
+import { Help } from '../help/help';
 
 /** What is shown of one user: the facts, a question about them, a new password, or a quiz. */
 type Step = 'facts' | 'reset' | 'password' | 'delete' | 'quiz';
@@ -41,6 +42,7 @@ export type Owned = Pick<User, 'quizzes' | 'files' | 'bytes'>;
 @Component({
   selector: 'app-admin-user-dialog',
   imports: [
+    Help,
     Address,
     AdminQuiz,
     AdminUserFiles,
@@ -152,6 +154,9 @@ export type Owned = Pick<User, 'quizzes' | 'files' | 'bytes'>;
                       ) | translate
                     }}
                   </button>
+                  @if (!detail.administrator) {
+                    <app-help topic="administrator" />
+                  }
                 }
               }
               <button

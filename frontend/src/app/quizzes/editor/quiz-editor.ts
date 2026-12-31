@@ -33,6 +33,7 @@ import { PlaybackChoice } from './playback-choice';
 import { VideoSizeNote, videosOf } from './video-size-note';
 import { QuestionSummary } from './question-summary';
 import { TimingChoice, defaultPoints } from './timing-choice';
+import { Help } from '../../help/help';
 
 const MAX_QUESTIONS = 100;
 
@@ -67,6 +68,7 @@ interface Deletion {
 @Component({
   selector: 'app-quiz-editor',
   imports: [
+    Help,
     AccountGuard,
     FormRoot,
     Icon,
