@@ -3,14 +3,20 @@ import { Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Points } from '../format';
 import { Ask, Design } from './design';
-import { askParts, fieldName, ownPoints } from './parts';
+import { askParts, fieldName, groupsOf, ownPoints } from './parts';
 import { useDesignTexts } from './texts';
 
 /**
- * What the list calls an ask: a field by the host's words where there are any, else by its kind,
- * with its number among them.
+ * What the list calls an ask: a field, or one of several groups of choices, by the host's words
+ * where there are any, else by its kind, with its number among them.
  */
 function nameOf(design: Design, ask: Ask): { key: string; number: number; name: string | null } {
+  const group = groupsOf(design).get(ask.id);
+  if (group) {
+    // The list puts a colon of its own after the name, which a question mark would stand before.
+    const name = group.name?.replace(/[\s?]+$/, '') || null;
+    return { key: 'worth.group', number: group.number, name };
+  }
   const areas = design.rows.flat();
   const sorts = (ask: Ask) => !!ask.to?.some((id) => areas.some((area) => area.id === id));
   const kind = (ask: Ask) => (ask.do === 'drag' && sorts(ask) ? 'sort' : ask.do);

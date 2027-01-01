@@ -50,6 +50,7 @@
     "count": "{{count}} right",
     "type": "Field",
     "click": "The choice",
+    "group": "Choice",
     "pin": "The pin",
     "name": "The names on the map",
     "place": "The line",

@@ -1,0 +1,29 @@
+{
+  "design": {
+    "rows": [
+      [{"id": "a1", "blocks": [
+         {"id": "q", "block": "text", "text": "Which country, which capital, which language?"}]}],
+      [{"id": "a2", "blocks": [
+         {"id": "t1", "block": "text", "text": "Which country?"}]}],
+      [{"id": "a3", "blocks": [
+         {"id": "b1", "block": "text", "text": "Norway"},
+         {"id": "b2", "block": "text", "text": "Sweden"}]}],
+      [{"id": "a4", "blocks": [
+         {"id": "t2", "block": "text", "text": "Which capital?"}]}],
+      [{"id": "a5", "blocks": [
+         {"id": "c1", "block": "text", "text": "Oslo"},
+         {"id": "c2", "block": "text", "text": "Bergen"}]}],
+      [{"id": "a6", "blocks": [
+         {"id": "t3", "block": "text", "text": "Which languages are spoken?"},
+         {"id": "d1", "block": "text", "text": "Norwegian"},
+         {"id": "d2", "block": "text", "text": "Sami"},
+         {"id": "d3", "block": "text", "text": "Latvian"}]}]
+    ],
+    "asks": [
+      {"id": "k1", "do": "click", "blocks": ["b1", "b2"], "pick": "one", "right": ["b1"]},
+      {"id": "k2", "do": "click", "blocks": ["c1", "c2"], "pick": "one", "right": ["c1"]},
+      {"id": "k3", "do": "click", "blocks": ["d1", "d2", "d3"], "pick": "many", "right": ["d1", "d2"]}
+    ]
+  },
+  "answer": {"k1": ["b1"], "k2": ["c1"], "k3": ["d1", "d2"]}
+}

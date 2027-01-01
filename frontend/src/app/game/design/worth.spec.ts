@@ -184,4 +184,34 @@ describe('What the answers can give', () => {
     const asks = two.asks.map((ask) => ({ ...ask, points: undefined }));
     expect(await told({ ...two, asks }, 3)).toEqual([]);
   });
+
+  it('calls several groups of choices by their texts, else by their numbers', async () => {
+    const block = (id: string, text: string) => ({ id, block: 'text', text });
+    const groups: Design = {
+      rows: [
+        [
+          {
+            id: 'a1',
+            blocks: [
+              block('t', 'Which country?'),
+              block('b1', 'Norway'),
+              block('b2', 'Sweden'),
+              block('c1', 'Oslo'),
+              block('c2', 'Bergen'),
+            ],
+          },
+        ],
+      ],
+      asks: [
+        { id: 'k1', do: 'click', blocks: ['b1', 'b2'], points: 2 },
+        { id: 'k2', do: 'click', blocks: ['c1', 'c2'] },
+      ],
+    };
+
+    expect(await told(groups, 3)).toEqual([
+      'Each answer gives:',
+      'Which country: 2 points',
+      'Choice 2: 3 points',
+    ]);
+  });
 });

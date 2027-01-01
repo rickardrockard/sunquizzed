@@ -505,4 +505,39 @@ describe('practising a quiz alone', () => {
       expect(instant()).not.toBeNull();
     });
   });
+
+  it('judges each group of choices when it is pressed', async () => {
+    const groups = {
+      ...quiz.questions[0],
+      design: {
+        rows: [[options('a1', 'Oslo', 'Bergen'), options('a2', 'Rom', 'Paris')]],
+        asks: [ask('k1', 'oslo', 'bergen'), ask('k2', 'rom', 'paris')],
+      },
+    };
+    signedIn({ kind: 'user', username: 'asa' });
+    await open('/quizzes/q1/practice');
+    await until(() => request('GET', QUIZ).flush({ ...quiz, questions: [groups] }));
+    await until(() => expect(page.querySelector('app-design-view')).not.toBeNull());
+    // The button that sends them all is there: a press on an answer does not.
+    await until(() => expect(words()).toContain('Done, 0 of 2'));
+    later();
+
+    const pressed = [...page.querySelectorAll<HTMLButtonElement>('.d-press')];
+    pressed[1].click();
+    await render();
+
+    const sent = request('POST', `${URL}/check`);
+    // Only the group that was pressed is asked about.
+    expect(sent.request.body).toMatchObject({ part: true, answer: { k1: ['bergen'] } });
+    sent.flush({ solution: { k1: ['oslo'] }, shares: { k1: 0 } });
+    await render();
+    expect(words()).toContain('Wrong answer');
+    // The other group is still open.
+    expect(pressed.map((each) => each.getAttribute('aria-disabled'))).toEqual([
+      'true',
+      'true',
+      'false',
+      'false',
+    ]);
+  });
 });
