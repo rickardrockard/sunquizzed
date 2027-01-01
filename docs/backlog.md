@@ -106,13 +106,13 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 
 ## M18: flags, and several choices
 
-Approved by the user on 2027-01-01, all five, for the version after 1.9.0. To be split into tasks.
+Approved by the user on 2027-01-01, all five, for the version after 1.9.0. Tasks: M18-02 to M18-10.
 
 1. **Flags of all countries.** The flags of the map's 197 countries come with the app.
    - In the studio, "Flagga" beside a picture finds one by the country's name, in any question: to look at, click on, drag or place. No upload, and no space used.
    - The address of a flag never tells its country, as `SE.svg` would.
    - Ready-made quizzes "Flags of Europe" and so on, one for each continent: a flag and four countries to choose from.
-   - Source: `hjnilsson/country-flags` (public domain) or `flag-icons` 7.10.0 (MIT). Check first that recent changes of flags are in it, and that it has the right proportions: a flag squeezed to 4:3 is wrong.
+   - Source: ADR 0037.
 2. **Several groups of answers to choose from in one question.** Today the studio makes one group of all answers to click on. "Which country, which capital, which flag", each with its own options, shall be possible.
 3. **Players are told of minus points before they answer.**
 4. **A stricter default for typed years.** A year as "ett tal" gives points up to 1000 years off unless the host changes it: for 1974, 1975 gave 299 of 300, and 1500 would give about 158. Questions already made keep what they have.
