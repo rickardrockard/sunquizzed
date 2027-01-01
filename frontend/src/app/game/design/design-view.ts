@@ -804,7 +804,22 @@ export class DesignView {
       language();
       fit();
     });
-    // The box, not the window: the studio's preview changes size by itself.
+    // Closing adds what is right and the nearest answers, and each ruling after it may add more.
+    // Where texts have the whole height, that may be more than there is room for: only then are
+    // they fitted again, so that what fits keeps its size and nothing moves.
+    afterRenderEffect(() => {
+      this.solution();
+      this.given();
+      this.lists();
+      const view = this.view().nativeElement;
+      if (
+        this.screen() === 'stage' &&
+        view.scrollHeight > view.clientHeight + 1 &&
+        !view.querySelector('.dr.d-answers, .dr.d-pictured')
+      ) {
+        fit();
+      }
+    });
     const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
     afterRenderEffect(() => sized?.observe(this.view().nativeElement.parentElement!));
     inject(DestroyRef).onDestroy(() => sized?.disconnect());
@@ -1117,12 +1132,13 @@ export class DesignView {
 
   /**
    * Shrinks text until all is in its room: first the texts that are not answers, which are there
-   * from the start and must not change later, then the answers. What does not fit even then makes
-   * the view scroll, and nothing is cut.
+   * from the start and must not change later, then the answers. Those texts have half of the height
+   * where something below takes the rest, as options, a picture or a map, and otherwise all of it.
+   * What does not fit even then makes the view scroll, and nothing is cut.
    */
   private fit(): void {
     const view = this.view().nativeElement;
-    view.classList.remove('d-loose');
+    view.classList.remove('d-loose', 'd-named');
     view.style.removeProperty('--k');
     view.style.removeProperty('--a');
     if (this.tall()) {
@@ -1143,12 +1159,26 @@ export class DesignView {
       }
       return false;
     };
-    const plain = shrink(
-      '--k',
-      () =>
-        all('.dr:not(.d-answers, .d-pictured)').reduce((sum, row) => sum + row.offsetHeight, 0) >
-          view.clientHeight * 0.5 || all('.dr.d-pictured:not(.d-answers)').some(over),
-    );
+    const high = (rows: HTMLElement[]) => rows.reduce((sum, row) => sum + row.offsetHeight, 0);
+    const rows = all('.dr');
+    let tooHigh = () =>
+      high(all('.dr:not(.d-answers, .d-pictured)')) > view.clientHeight * 0.5 ||
+      all('.dr.d-pictured:not(.d-answers)').some(over);
+    if (!all('.dr.d-answers, .dr.d-pictured').length) {
+      const fields = all('app-design-field').length;
+      // Several fields are set closer to their names, and closing adds beside them, not under.
+      view.classList.toggle('d-named', fields > 1);
+      const style = getComputedStyle(view);
+      // Under a single field, closing may add a line, of the nearest numbers.
+      const line = fields === 1 && !all('.d-nearest').length;
+      const besides =
+        (line ? parseFloat(style.fontSize) * 1.5 : 0) +
+        (rows.length - 1) * parseFloat(style.rowGap) +
+        parseFloat(style.paddingTop) +
+        parseFloat(style.paddingBottom);
+      tooHigh = () => high(rows) + besides > view.clientHeight;
+    }
+    const plain = shrink('--k', tooHigh);
     const answers = shrink('--a', () => all('.dr.d-answers, .dc').some(over));
     if (!plain || !answers) {
       view.classList.add('d-loose');

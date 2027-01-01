@@ -24,6 +24,10 @@
   min-height: 0;
   gap: 0.6em;
 }
+/* A field's name stands close to its field. */
+.ds.d-named .da > .di:not(.dc):has(+ .di > app-design-field) {
+  margin-bottom: -0.4em;
+}
 .ds .di:not(.dc) .d-words {
   font-size: calc(var(--size, 1.75em) * var(--k, 1));
   text-align: center;

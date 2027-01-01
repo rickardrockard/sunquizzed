@@ -222,6 +222,16 @@ import { MAX_ANSWER, couldBeMisread, formatNumber, numberOf, shareOf } from './v
     .d-nearest {
       text-align: center;
     }
+    /* Several fields on the big screen: the nearest stand beside what is right, if there is room. */
+    :host-context(.d-named) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 0.75em;
+    }
+    :host-context(.d-named) .d-answer {
+      flex: 1 1 12em;
+    }
     .d-one:not(:last-child)::after {
       content: ' · ';
     }
