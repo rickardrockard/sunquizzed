@@ -1,4 +1,5 @@
 import { Ask, Design, DesignBlock, DesignSolution, TypedRight } from '../../game/design/design';
+import { groupsOf } from '../../game/design/parts';
 import { numberOf } from '../../game/design/values';
 import { MapBlock, Target, markId } from '../../map/map';
 import { randomUuid } from '../../uuid';
@@ -345,43 +346,19 @@ export function belongsWith(model: Model, areaId: string, to: string): void {
   follow(model, area.group);
 }
 
-/** A text as it names a group: on one line, and without the colon that led on to it. */
-export const written = (text = '') =>
-  text
-    .replace(/\s+/g, ' ')
-    .replace(/[\s:]+$/, '')
-    .trim();
-
 /**
- * What a group is called: what the last text before it says, if that is no answer to anything,
- * is there from the start, and no other ask stands between. Otherwise null.
+ * What the groups are called on the screens, by the id of each: with one group, none. Of the model
+ * as it will be saved, which leaves out the empty texts that name nothing.
  */
-export function groupName(model: Model, { blocks: [first] }: Group): string | null {
-  if (!first) {
-    return null;
-  }
-  const asked = new Set<Block>([
-    ...clicks(model),
-    ...askedMaps(model),
-    ...fields(model),
-    ...scales(model).flatMap(({ block, things }) => [block, ...things]),
-    ...drags(model).flatMap(({ things, goals }) => [
-      ...things,
-      ...goals.flatMap((goal) => goal.blocks),
-    ]),
-  ]);
-  const all = blocks(model);
-  for (let i = all.indexOf(first) - 1; i >= 0; i--) {
-    const block = all[i];
-    if (asked.has(block)) {
-      return null;
-    }
-    // An empty text is left out when saved: it names nothing.
-    if (block.block === 'text' && block.text.trim()) {
-      return model.clues && (block.step ?? 1) > 1 ? null : written(block.text) || null;
-    }
-  }
-  return null;
+export function groupNames(model: Model) {
+  const answered = new Set(clicks(model));
+  return groupsOf(
+    design(
+      model,
+      (block) => block.block !== 'text' || !!block.text.trim() || answered.has(block),
+      (block) => stored(block, 'en'),
+    ),
+  );
 }
 
 /** How many things the question asks for. */

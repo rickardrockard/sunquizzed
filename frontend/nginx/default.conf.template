@@ -161,6 +161,19 @@ server {
         max_ranges 1;
         try_files $uri =404;
     }
+    # The flags come with the app (ADR 0037): among its own files, under names as random as those of
+    # uploads, and served as uploads are.
+    location ~ "^/media/[0-9a-f-]{36}\.webp$" {
+        types {
+            image/webp webp;
+        }
+        add_header Cache-Control "private, max-age=86400, immutable";
+        add_header X-Content-Type-Options nosniff;
+        add_header Content-Security-Policy "default-src 'none'; sandbox";
+        add_header Cross-Origin-Resource-Policy same-origin;
+        max_ranges 1;
+        try_files $uri =404;
+    }
     # The build puts the app's fonts under /media/ as well. Nothing else there, and no uploaded file
     # by another name, is served.
     location /media/ {
@@ -245,6 +258,12 @@ server {
         # Those of a whole school may be one address. Refused is a handshake, with no error code.
         limit_conn live_address 500;
         limit_conn live_total 1000;
+    }
+
+    # Only flags are .webp: any other is missing, not the app. After the other regular expressions,
+    # of which the first wins.
+    location ~ \.webp$ {
+        return 404;
     }
 
     # Client routes: the app decides what to show.

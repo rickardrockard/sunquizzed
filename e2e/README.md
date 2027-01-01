@@ -46,6 +46,7 @@ Tests that write quizzes are a logged-in host's (`host.ts`): each worker registe
 | `live-connection.spec.ts` | Creates a quiz and a game by IP address, and removes the quiz |
 | `quiz-authoring.spec.ts` | Creates a quiz in the browser, edits it and deletes it |
 | `studio.spec.ts` | Makes a question in the studio with a picture, opens it again, plays it, and removes the quiz and the picture |
+| `groups.spec.ts` | Makes a quiz with a question of three groups of answers by request, plays it with the host's screen and a phone, and removes the quiz |
 | `several-groups.spec.ts` | Makes a question with three groups of answers in the studio, opens it again, plays it on a phone, and removes the quiz |
 | `design-game.spec.ts` | Creates a quiz of five questions with a design and a picture, plays it through with a host and three players, one in Swedish, with a reload and a lost connection, checks that no phone is sent what is right too early, and removes the quiz and the picture |
 | `clues.spec.ts` | Creates a quiz with clues, plays it on two phones with a reload, changes it in the studio, and removes the quiz |

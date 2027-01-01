@@ -376,7 +376,11 @@
               </option>
               @for (other of joinable(area); track other.id) {
                 <option [value]="other.id" [selected]="joined(area) === other.id">
-                  {{ 'studio.group.option' | translate: other }}
+                  {{
+                    other.name
+                      ? ('studio.group.option' | translate: other)
+                      : ('studio.area' | translate: { number: other.area })
+                  }}
                 </option>
               }
             </select>

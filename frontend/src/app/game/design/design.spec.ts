@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import en from '../../../../public/i18n/en.json';
 import { provideTranslations } from '../../i18n/provide-translations';
-import { close, open, page, render, request, until } from '../../testing/harness';
+import { close, http, open, page, render, request, until } from '../../testing/harness';
 import { accept, send, useFakeSockets } from '../../testing/live-server';
 import { GameState, LiveQuestion } from '../game-state';
 import { GLANCE } from '../settle';
@@ -157,6 +157,86 @@ describe('A design on a phone', () => {
     expect(words(cards()[1])).toContain(en.result.wrong);
     expect(words(cards()[1])).toContain(en.answer.yours);
     expect(words(cards()[2])).toBe('C Riga');
+  });
+});
+
+/** Which country, and which capitals: two groups to choose from. */
+function groups(): Design {
+  return {
+    rows: [
+      [{ id: 'a1', blocks: [text('t1', 'Which country?')] }],
+      [{ id: 'a2', blocks: [text('b1', 'Norway'), text('b2', 'Sweden')] }],
+      [
+        {
+          id: 'a3',
+          blocks: [
+            text('c1', 'Oslo'),
+            text('c2', 'Bergen'),
+            text('c3', 'A city far too long to stand beside another'),
+          ],
+        },
+      ],
+    ],
+    asks: [
+      { id: 'k1', do: 'click', blocks: ['b1', 'b2'], pick: 'one' },
+      { id: 'k2', do: 'click', blocks: ['c1', 'c2', 'c3'], pick: 'many' },
+    ],
+  };
+}
+
+describe('Several groups of choices', () => {
+  afterEach(() => close());
+
+  const named = () =>
+    [...page.querySelectorAll('[role="group"][aria-label]')].filter((group) =>
+      group.closest('app-design-view'),
+    );
+  const send = () => page.querySelector<HTMLButtonElement>('button.big')!;
+  const pressed = () => answers().map((answer) => answer.getAttribute('aria-pressed'));
+
+  it('names each group, and begins its letters at A', async () => {
+    await taking('player', { question: question(groups()) });
+
+    expect(named().map((group) => group.getAttribute('aria-label'))).toEqual([
+      'Which country?',
+      'Choice 2',
+    ]);
+    expect(named().map((group) => [...group.querySelectorAll('.d-press')].map(words))).toEqual([
+      ['A Norway', 'B Sweden'],
+      ['A Oslo', 'B Bergen', 'C A city far too long to stand beside another'],
+    ]);
+    // Two by two only where all in the group are short.
+    expect(named().map((group) => group.className.includes('d-cols-2'))).toEqual([true, false]);
+  });
+
+  it('leaves the other groups at a press, and asks before one is left out', async () => {
+    await taking('player', { question: question(groups()) });
+    await press(2);
+    await press(3);
+    expect(pressed()).toEqual(['false', 'false', 'true', 'true', 'false']);
+
+    skipped += GLANCE;
+    send().click();
+    await render();
+    expect(words(send())).toBe('Send with 1 missing?');
+
+    await press(1);
+    expect(pressed()).toEqual(['false', 'true', 'true', 'true', 'false']);
+    skipped += GLANCE;
+    send().click();
+    await render();
+    const sent = request('POST', ANSWERS);
+    expect(sent.request.body).toMatchObject({ answer: { k1: ['b2'], k2: ['c1', 'c2'] } });
+    sent.flush(null, { status: 204, statusText: 'No Content' });
+    // What was not sent yet is also kept on the server.
+    http.match((r) => r.method === 'PUT').forEach((draft) => draft.flush(null));
+    await render();
+  });
+
+  it('leaves one group as it was: no name, and no two by two', async () => {
+    await taking('player');
+    expect(named()).toEqual([]);
+    expect(page.querySelector('.d-groups, .d-cols-2')).toBeNull();
   });
 });
 

@@ -1679,6 +1679,7 @@
     "count": "{{count}} rätt",
     "type": "Fält",
     "click": "Valet",
+    "group": "Val",
     "pin": "Nålen",
     "name": "Namnen på kartan",
     "place": "Linjen",

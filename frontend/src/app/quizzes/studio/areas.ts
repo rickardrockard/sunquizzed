@@ -35,7 +35,7 @@ import {
   blocks,
   follow,
   Group,
-  groupName,
+  groupNames,
   groups,
   rightOf,
   Dragging,
@@ -132,17 +132,22 @@ export class StudioAreas {
   protected lastOf(area: StudioArea): boolean {
     return this.groupOf(area)?.areas.at(-1)?.id === area.id;
   }
-  /** The other areas' groups that an area can be joined to, and the one it is joined to. */
+  private readonly names = computed(() => groupNames(this.design()));
+  /**
+   * The other areas' groups that an area can be joined to, and the one it is joined to. With one
+   * group there is no name to call it by, only where it is.
+   */
   protected joinable(area: StudioArea): { id: string; name: string | null; area: number }[] {
-    return this.grouped().flatMap((group, i) => {
+    return this.grouped().flatMap((group) => {
       const other = group.areas.find((each) => each.id !== area.id);
       if (!other) {
         return [];
       }
-      const name =
-        groupName(this.design(), group) ??
-        this.translate.instant('studio.group.choice', { number: i + 1 });
-      return [{ id: group.id, name: name.slice(0, 40), area: this.areaNumber(other) }];
+      const called = this.names().get(group.id);
+      const name = called
+        ? (called.name ?? this.translate.instant('studio.group.choice', called))
+        : null;
+      return [{ id: group.id, name, area: this.areaNumber(other) }];
     });
   }
   protected joined(area: StudioArea): string {

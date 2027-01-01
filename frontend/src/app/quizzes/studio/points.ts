@@ -1,5 +1,5 @@
 import { Design } from '../../game/design/design';
-import { cut } from '../../game/design/parts';
+import { Group, cut } from '../../game/design/parts';
 import { wholeNumber } from '../validators';
 import {
   Block,
@@ -11,7 +11,7 @@ import {
   fields,
   lines,
   parts,
-  groupName,
+  groupNames,
   groups,
   rightOf,
   rowsOf,
@@ -103,7 +103,7 @@ export interface AskedPart {
   /** Whether it has several parts. */
   many: boolean;
   /** With several groups of choices: what this one is called, if by anything, and its number. */
-  group?: { name: string | null; number: number };
+  group?: Group;
 }
 
 const hintOf = (texts: string[]) =>
@@ -121,19 +121,18 @@ export function askedParts(model: Model, expand: Expand): AskedPart[] {
   const found: AskedPart[] = [];
   const add = (block: Block, ask: Omit<AskedPart, 'area' | 'many'>, count = 1) =>
     found.push({ ...ask, area: areaOf(block), many: count > 1 });
-  const picked = groups(model);
-  picked.forEach((group, i) => {
+  const names = groupNames(model);
+  for (const group of groups(model)) {
     const [first] = group.blocks;
     if (first) {
       const chosen = rightOf(model, group);
       const hint = hintOf(
         group.blocks.filter((block) => chosen.includes(block.id)).map((block) => block.text),
       );
-      const name = groupName(model, group);
-      const called = picked.length > 1 ? { group: { name: name && cut(name), number: i + 1 } } : {};
-      add(first, { id: group.id, kind: 'click', hint, ...called });
+      const called = names.get(group.id);
+      add(first, { id: group.id, kind: 'click', hint, ...(called ? { group: called } : {}) });
     }
-  });
+  }
   for (const block of askedMaps(model)) {
     const { ask, map } = block;
     const name = ask!.right && 'name' in ask!.right ? (ask!.right.name ?? '') : '';

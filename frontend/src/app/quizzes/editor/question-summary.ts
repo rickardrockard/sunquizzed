@@ -9,9 +9,9 @@ import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
 import { MediaPreview } from '../media/media-preview';
 import { Question } from '../quiz-api';
-import { MapSet, MapSettings, fromDesign, groupName, groups, written } from '../studio/model';
+import { MapSet, MapSettings } from '../studio/model';
 import { Sets } from '../studio/sets';
-import { askParts, mostPoints, ownPoints } from '../../game/design/parts';
+import { Group, askParts, groupsOf, mostPoints, ownPoints } from '../../game/design/parts';
 
 type SummaryBlock = DesignBlock & { set?: MapSet };
 interface Listed {
@@ -19,6 +19,13 @@ interface Listed {
   text: string;
   file?: string;
   correct: boolean;
+}
+interface List {
+  id: string;
+  group?: Group;
+  /** Its name is the question's heading. */
+  titled?: boolean;
+  answers: Listed[];
 }
 
 /** A question as it is stored, with the correct answers named in words. */
@@ -72,7 +79,7 @@ interface Listed {
       @let name =
         list.group ? (list.group.name ?? ('studio.group.choice' | translate: list.group)) : null;
       <!-- The first text is said above already. -->
-      @if (name && list.group!.name !== written(texts()[0])) {
+      @if (name && !list.titled) {
         <p class="group verbatim" aria-hidden="true">{{ name }}</p>
       }
       <ul [attr.aria-label]="name">
@@ -155,7 +162,6 @@ export class QuestionSummary {
   readonly number = input<number | null>(null);
   readonly textId = input<string>();
 
-  protected readonly written = written;
   private readonly language = inject(TranslateService).currentLang;
   /** With points of their own, the most that all of it gives. */
   protected readonly most = computed(() => {
@@ -226,44 +232,37 @@ export class QuestionSummary {
   }
 
   /** With several groups of choices, what each is called on the screens, by its ask. */
-  private readonly groupNames = computed(() => {
-    const { clicks } = this.parts();
-    if (clicks.length < 2) {
-      return [];
-    }
-    const model = fromDesign(this.question().design);
-    const found = groups(model);
-    return clicks.map((ask, i) => {
-      const group = found.find((other) => other.id === ask.id);
-      const name = group ? groupName(model, group) : null;
-      return { ask, name, number: i + 1 };
-    });
-  });
+  private readonly groups = computed(() => groupsOf(this.question().design));
 
   /** The answers as they are listed: together, or with several groups of choices by group. */
-  protected readonly lists = computed(
-    (): { id: string; group?: { name: string | null; number: number }; answers: Listed[] }[] => {
-      const all = this.answers();
-      const named = this.groupNames();
-      if (!named.length) {
-        return [{ id: '', answers: all }];
-      }
-      const grouped = named.map(({ ask, name, number }) => ({
+  protected readonly lists = computed((): List[] => {
+    const all = this.answers();
+    const groups = this.groups();
+    if (!groups.size) {
+      return [{ id: '', answers: all }];
+    }
+    const title = this.parts().shown.find((block) => block.text)?.id;
+    const { clicks } = this.parts();
+    const grouped = clicks.map((ask) => {
+      const group = groups.get(ask.id)!;
+      return {
         id: ask.id,
-        group: { name, number },
+        group,
+        titled: group.textId === title,
         answers: all.filter((answer) => ask.blocks.includes(answer.id)),
-      }));
-      const rest = all.filter((answer) => !named.some(({ ask }) => ask.blocks.includes(answer.id)));
-      return rest.length ? [{ id: '', answers: rest }, ...grouped] : grouped;
-    },
-  );
+      };
+    });
+    const rest = all.filter((answer) => !clicks.some((ask) => ask.blocks.includes(answer.id)));
+    return rest.length ? [{ id: '', answers: rest }, ...grouped] : grouped;
+  });
 
   protected readonly texts = computed(() => {
     // A text that names a group stands at its group; the first is the question's heading.
-    const names = new Set(this.groupNames().map(({ name }) => name));
+    const names = new Set([...this.groups().values()].map(({ textId }) => textId));
     return this.parts()
-      .shown.flatMap((block) => block.text ?? [])
-      .filter((text, i) => !i || !names.has(written(text)));
+      .shown.filter((block) => block.text)
+      .filter((block, i) => !i || !names.has(block.id))
+      .map((block) => block.text!);
   });
 
   protected readonly files = computed(() =>
