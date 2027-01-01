@@ -1160,12 +1160,12 @@ describe('Typing and naming in the studio', () => {
     await write(0, 'How high is it?');
     button(studio.field.number).click();
     await render();
-    await input('.value', '2,000');
+    await input('.value', '2,500');
     await input('.unit', 'm');
     expect(page.querySelector<HTMLInputElement>('.none')!.value).toBe('1000');
     expect(todo()).toContain(studio.ready);
 
-    phone().choose.emit({ [phone().design().asks[0].id]: 1500 });
+    phone().choose.emit({ [phone().design().asks[0].id]: 2000 });
     await render();
     page.querySelector<HTMLButtonElement>('.mob .send')!.click();
     await render();
@@ -1183,7 +1183,67 @@ describe('Typing and naming in the studio', () => {
       number: true,
       unit: 'm',
     });
-    expect(asks[0].right).toEqual({ value: 2000, full: 0, none: 1000 });
+    expect(asks[0].right).toEqual({ value: 2500, full: 0, none: 1000 });
+    await saved(sent);
+  });
+
+  it('suggests ten years for a number that may be a year, until the host writes a distance', async () => {
+    await start('new', [writeType]);
+    await begin(texts.questionType[WRITE].name);
+    await write(0, 'Which year?');
+    button(studio.field.number).click();
+    await render();
+    // No type of the host's own is saved along with the question.
+    share().click();
+    const none = () => page.querySelector<HTMLInputElement>('.none')!.value;
+    for (const [value, suggested] of [
+      ['999', '500'],
+      ['1000', '10'],
+      ['2100', '10'],
+      ['2101', '1000'],
+      ['1974.5', '1000'],
+      ['-1974', '1000'],
+      ['1,974', '10'],
+    ]) {
+      await input('.value', value);
+      expect(none(), value).toBe(suggested);
+    }
+    // Never a suggestion that stops the saving: the host may allow more than ten.
+    await input('.full', '10');
+    expect(none()).toBe('10');
+    await input('.full', '15');
+    expect(none()).toBe('30');
+    expect(todo()).toContain(studio.ready);
+
+    await input('.full', '0');
+    await input('.none', '25');
+    await input('.value', '1969');
+    expect(none()).toBe('25');
+    const sent = await sentQuestion();
+    expect(sent.request.body.design.asks[0].right).toEqual({ value: 1969, full: 0, none: 25 });
+    await saved(sent);
+  });
+
+  it('keeps the distances of a year saved with the old suggestion', async () => {
+    const right = { value: 1974, full: 0, none: 1000 };
+    await start('one', [writeType], {
+      id: 'one',
+      timeLimitSeconds: 20,
+      readingTimeSeconds: 3,
+      maxPoints: 300,
+      design: {
+        rows: [
+          [{ id: 'a1', blocks: [{ id: 't1', block: 'text', text: 'Which year?' }] }],
+          [{ id: 'a2', blocks: [{ id: 'f1', block: 'field', number: true }] }],
+        ],
+        asks: [{ id: 'k1', do: 'type', blocks: ['f1'], right }],
+      },
+    });
+    expect(page.querySelector<HTMLInputElement>('.none')!.value).toBe('1000');
+
+    await write(0, 'Which year was it?');
+    const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+    expect(sent.request.body.design.asks[0].right).toEqual(right);
     await saved(sent);
   });
 

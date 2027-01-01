@@ -2,6 +2,14 @@
 
 What someone who runs the app should know, and what to do at an upgrade. The upgrade itself is [step 13](docs/going-online.md#13-upgrade), on Unraid [this](docs/examples/unraid.md#upgrade), and with Docker Compose [this](README.md#run-the-game).
 
+## 1.10.0
+
+Nothing new to do at the upgrade.
+
+New:
+
+- A typed number that may be a year, a whole one from 1000 to 2100, now suggests no points from 10 off instead of about half of the number. Questions saved before are judged as before; change the distance in the studio to make one stricter.
+
 ## 1.9.0
 
 Nothing new to do at the upgrade.
