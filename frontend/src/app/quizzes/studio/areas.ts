@@ -122,6 +122,8 @@ export class StudioAreas {
   protected groupOf(area: StudioArea): Group | undefined {
     return this.groupsByArea().get(area.id);
   }
+  /** Nothing else is asked for: then a press on the one answer sends it. */
+  protected readonly alone = computed(() => askCount(this.design()) < 2);
   /** With several, letters say nothing without their area. */
   protected readonly several = computed(() => this.grouped().length > 1);
   /** How many areas are picked in: with one there is nothing to join it to. */
@@ -252,12 +254,12 @@ export class StudioAreas {
     const marked = group.blocks.filter((block) => this.marked(block.id));
     return rightOf(this.design(), group).length || marked.length;
   }
-  /** Room for a name and two answers, and one more thing to ask for. */
+  /** Room for two answers, and one more thing to ask for. */
   protected readonly noGroup = computed(
     () =>
-      this.all().length > MAX.areas - 2 ||
-      blocks(this.design()).length > MAX.blocks - 3 ||
-      askCount(this.design()) >= MAX_ASKS,
+      askCount(this.design()) >= MAX_ASKS ||
+      (this.all().length >= MAX.areas && !spare(this.design())) ||
+      blocks(this.design()).length > MAX.blocks - 2,
   );
   private readonly mapsAsked = computed(
     () => new Set(askedMaps(this.design()).map((block) => block.id)),
@@ -521,15 +523,36 @@ export class StudioAreas {
     this.focus(`[data-area="${area.id}"] .add`);
   }
 
-  /** A name and two answers to choose from below what is there. */
+  /**
+   * A name and two answers to choose from below what is there. An empty last area takes the name;
+   * where there is room for one area only, the group goes without.
+   */
   protected newGroup(): void {
     if (this.noGroup()) {
       return;
     }
     const name = newBlock('text');
     const answers = [newBlock('text'), newBlock('text')];
-    this.change((design) => design.rows.push([newArea([name])], [newArea(answers, true)]));
-    this.focus(`[data-block="${name.id}"] textarea`);
+    const empty = spare(this.design());
+    const free = MAX.areas - this.all().length + (empty ? 1 : 0);
+    const named = free > 1 && blocks(this.design()).length <= MAX.blocks - 3;
+    this.change((design) => {
+      const last = empty && areas(design).find((area) => area.id === empty.id)!;
+      if (named) {
+        if (last) {
+          last.blocks.push(name);
+        } else {
+          design.rows.push([newArea([name])]);
+        }
+        design.rows.push([newArea(answers, true)]);
+      } else if (last) {
+        last.answers = true;
+        last.blocks.push(...answers);
+      } else {
+        design.rows.push([newArea(answers, true)]);
+      }
+    });
+    this.focus(`[data-block="${(named ? name : answers[0]).id}"] textarea`);
   }
 
   protected allowed(event: DragEvent): void {
@@ -556,6 +579,13 @@ export class StudioAreas {
       injector: this.injector,
     });
   }
+}
+
+/** The last area, if it is on a row of its own with nothing in it: nothing of it is saved. */
+function spare(design: Model): StudioArea | undefined {
+  const row = design.rows.at(-1)!;
+  const [area] = row;
+  return row.length === 1 && !area.blocks.length && !area.answers ? area : undefined;
 }
 
 function find(design: Model, id: string) {

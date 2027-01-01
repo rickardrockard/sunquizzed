@@ -141,6 +141,8 @@ describe('Several groups of choices in the studio', () => {
 
     expect(letters(1)).toEqual(['A', 'B']);
     expect(letters(3)).toEqual(['A', 'B']);
+    expect(page.textContent).toContain(studio.group.sayOne);
+    expect(page.textContent).not.toContain(studio.sayOne);
     expect(todo()).toContain(filled(studio.todo.group.right, { number: 1 }));
     await mark('A', 1);
     expect(todo()).toContain(filled(studio.todo.group.right, { number: 3 }));
@@ -236,14 +238,35 @@ describe('Several groups of choices in the studio', () => {
     expect(areasShown()).toHaveLength(5);
   });
 
-  it('cannot add a group without room for its two areas', async () => {
-    const design = {
-      rows: [...[1, 2, 3, 4].map((n) => [area(`e${n}`, text(`e${n}t`, 'Look'))]), ...TWO.rows],
-      asks: TWO.asks,
-    };
-    await start('one', question(design));
-    expect(areasShown().length).toBeGreaterThan(6);
+  const looks = (count: number) =>
+    Array.from({ length: count }, (_, n) => [area(`e${n}`, text(`e${n}t`, 'Look'))]);
+
+  it('gives four groups from an empty question, whose empty area takes the first name', async () => {
+    await start();
+    for (let i = 0; i < 4; i++) {
+      addGroup().click();
+      await render();
+    }
+
+    expect(areasShown()).toHaveLength(8);
+    expect([2, 4, 6, 8].map((n) => letters(n))).toEqual(Array(4).fill(['A', 'B']));
     expect(addGroup().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('adds the answers alone where only one area is free, and none where none is', async () => {
+    await start('one', question({ rows: [...looks(3), ...TWO.rows], asks: TWO.asks }));
+    // Three texts to look at and the four of the two groups: one area is free.
+    expect(areasShown()).toHaveLength(7);
+    addGroup().click();
+    await render();
+
+    expect(areasShown()).toHaveLength(8);
+    expect(letters(8)).toEqual(['A', 'B']);
+    expect(document.activeElement).toBe(areasShown()[7].querySelector('textarea'));
+    expect(addGroup().getAttribute('aria-disabled')).toBe('true');
+    addGroup().click();
+    await render();
+    expect(areasShown()).toHaveLength(8);
   });
 
   it('says nothing new of a question with one group', async () => {

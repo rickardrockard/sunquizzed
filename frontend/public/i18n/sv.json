@@ -1456,7 +1456,8 @@
       "choice": "Val {{number}}",
       "rightNamed": "Rätt: svar {{letter}}, område {{number}}",
       "answerUp": "Flytta upp svar {{letter}} i område {{number}}",
-      "answerRemove": "Ta bort svar {{letter}} i område {{number}}"
+      "answerRemove": "Ta bort svar {{letter}} i område {{number}}",
+      "sayOne": "Ett klick väljer; en knapp skickar alla svar."
     }
   },
   "trial": {

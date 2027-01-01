@@ -345,6 +345,13 @@ export function belongsWith(model: Model, areaId: string, to: string): void {
   follow(model, area.group);
 }
 
+/** A text as it names a group: on one line, and without the colon that led on to it. */
+export const written = (text = '') =>
+  text
+    .replace(/\s+/g, ' ')
+    .replace(/[\s:]+$/, '')
+    .trim();
+
 /**
  * What a group is called: what the last text before it says, if that is no answer to anything,
  * is there from the start, and no other ask stands between. Otherwise null.
@@ -371,7 +378,7 @@ export function groupName(model: Model, { blocks: [first] }: Group): string | nu
     }
     // An empty text is left out when saved: it names nothing.
     if (block.block === 'text' && block.text.trim()) {
-      return model.clues && (block.step ?? 1) > 1 ? null : block.text.trim();
+      return model.clues && (block.step ?? 1) > 1 ? null : written(block.text) || null;
     }
   }
   return null;

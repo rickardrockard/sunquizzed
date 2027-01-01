@@ -634,7 +634,8 @@
       "choice": "Choice {{number}}",
       "rightNamed": "Right: answer {{letter}}, area {{number}}",
       "answerUp": "Move answer {{letter}} in area {{number}} up",
-      "answerRemove": "Remove answer {{letter}} in area {{number}}"
+      "answerRemove": "Remove answer {{letter}} in area {{number}}",
+      "sayOne": "One click chooses; one button sends all the answers."
     }
   },
   "trial": {

@@ -44,7 +44,7 @@ M18. Each `click` is a group with its own blocks, `pick` and `right`, and is one
 **In the studio**
 
 - An area where players pick is a group of its own. "Hör ihop med" / "Belongs with" in its panel joins it to another group, as for answers in two columns. One or several answers, and what is right, are set for each group.
-- "Lägg till en grupp svar" / "Add a group of answers", beside the buttons for areas, adds an area with an empty text and below it one with two empty answers. It is off when there is no room, or are 4 asks.
+- "Lägg till en grupp svar" / "Add a group of answers", beside the buttons for areas, adds an area with an empty text and below it one with two empty answers; an empty last area takes the text. With room for one area only (a design has at most 8), it adds the answers alone, and the group goes by its number. It is off when there is no room for the answers, or are 4 asks.
 - A stored ask over several areas opens as one group, and is saved with the same ids. Two `click` in one area cannot be opened, as today.
 - What is left to do names the area.
 

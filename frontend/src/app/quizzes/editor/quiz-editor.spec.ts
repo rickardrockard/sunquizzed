@@ -125,6 +125,56 @@ describe('A quiz’s page', () => {
     ]);
   });
 
+  it('lists each group of choices by itself, with its name and letters from A', async () => {
+    const answers = (ids: string[]) => ids.map((id) => ({ id, block: 'text', text: id }));
+    const group = (id: string, blocks: string[]) => ({
+      id,
+      do: 'click',
+      blocks,
+      pick: 'one',
+      right: [blocks[0]],
+    });
+    await start({
+      ...capitals,
+      design: {
+        rows: [
+          [{ id: 't1', blocks: answers(['Which country?']) }],
+          [{ id: 'a1', blocks: answers(['Norway', 'Sweden']) }],
+          [{ id: 't2', blocks: answers(['Which capital:']) }],
+          [{ id: 'a2', blocks: answers(['Oslo', 'Bergen']) }],
+          [{ id: 'a3', blocks: answers(['Glomma', 'Dal']) }],
+        ],
+        asks: [
+          group('k1', ['Norway', 'Sweden']),
+          group('k2', ['Oslo', 'Bergen']),
+          group('k3', ['Glomma', 'Dal']),
+        ],
+      },
+    });
+
+    const letters = [...page.querySelectorAll('.questions app-answer-mark')].map((mark) =>
+      mark.textContent!.trim(),
+    );
+    expect(letters).toEqual(['A', 'B', 'A', 'B', 'A', 'B']);
+    const lists = [...page.querySelectorAll('.questions ul')].map((list) =>
+      list.getAttribute('aria-label'),
+    );
+    expect(lists).toEqual(['Which country?', 'Which capital', 'Choice 3']);
+    // A name is not said twice: the first is the heading, the others stand at their groups.
+    const said = page.querySelector('.questions')!.textContent!;
+    expect(said.match(/Which country\?/g)).toHaveLength(1);
+    expect(said.match(/Which capital/g)).toHaveLength(1);
+    expect(said).toContain('Choice 3');
+    expect(shownAnswers(page.querySelector('.questions')!)).toEqual([
+      `Norway (${editorTexts.editor.correct})`,
+      'Sweden',
+      `Oslo (${editorTexts.editor.correct})`,
+      'Bergen',
+      `Glomma (${editorTexts.editor.correct})`,
+      'Dal',
+    ]);
+  });
+
   it('shows each thing of a scale with where it belongs', async () => {
     const scaled = (id: string, scale: object, rule: string, values: Record<string, number>) => ({
       ...capitals,

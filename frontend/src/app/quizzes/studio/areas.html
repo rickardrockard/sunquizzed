@@ -432,7 +432,9 @@
                   ? 'studio.sayMany'
                   : rightCount(group) > 1
                     ? 'studio.sayAny'
-                    : 'studio.sayOne'
+                    : alone()
+                      ? 'studio.sayOne'
+                      : 'studio.group.sayOne'
                 ) | translate
               }}</span>
             }
