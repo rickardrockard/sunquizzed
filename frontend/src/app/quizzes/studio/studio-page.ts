@@ -25,6 +25,7 @@ import { LoginPrompt } from '../../account/login-prompt';
 import { LoadError } from '../../api/load-error';
 import { FieldError, Problem, asksForReload, fieldErrorKey, toProblem } from '../../api/problem';
 import { Design, DesignBlock } from '../../game/design/design';
+import { mostPoints } from '../../game/design/parts';
 import { Timing } from '../../game/game-state';
 import { Dialog } from '../../ui/dialog';
 import { Icon } from '../../ui/icon';
@@ -69,6 +70,16 @@ import {
   todo,
   typeDesign,
 } from './model';
+import {
+  Scoring,
+  askPoints,
+  askedParts,
+  blocked,
+  countPoints,
+  falls,
+  scoringOf,
+  worthAt,
+} from './points';
 import { StudioPreview } from './preview';
 import { Sets } from './sets';
 import { StudioFiles } from './playable-panel';
@@ -149,13 +160,22 @@ export function bodyOf(
   const number = (text: string, { min, max, suggested }: typeof TIME) =>
     // Without a limit a time is hidden, and what is wrong in it must not stop the save.
     numberFaults(text, min, max) && settings.timing === 'none' ? suggested : wholeNumber(text);
-  const points = wholeNumber(settings.maxPoints);
+  const how = scoringOf(model, expand);
+  const written = wholeNumber(settings.maxPoints);
+  // With points of their own the field is not shown, and what is wrong in it must not stop a save.
+  const basis = written ?? (how === 'each' ? 0 : defaultPoints('speed'));
+  const points =
+    how === 'count'
+      ? wholeNumber(countPoints(model, basis, parts(model, expand)).at(-1)!)
+      : how === 'asks'
+        ? basis
+        : written;
   const minus = {
     wrong: wholeNumber(settings.minusWrong) ?? 0,
     missed: wholeNumber(settings.minusMissed) ?? 0,
   };
   return {
-    design: questionDesign(model, points ?? 0, minus, expand, language),
+    design: questionDesign(model, basis, minus, expand, language),
     timing: settings.timing === 'quiz' ? null : settings.timing,
     timeLimitSeconds: number(settings.timeLimitSeconds, TIME),
     readingTimeSeconds: number(settings.readingTimeSeconds, READING),
@@ -230,6 +250,10 @@ export class StudioPage {
     validate(path.readingTimeSeconds, ({ value }) =>
       numberFaults(value(), READING.min, READING.max),
     );
+    hidden(path.maxPoints, { when: () => scoringOf(this.design(), this.expand) !== 'each' });
+    for (const minus of [path.minusWrong, path.minusMissed]) {
+      hidden(minus, { when: () => scoringOf(this.design(), this.expand) === 'count' });
+    }
     for (const points of [path.maxPoints, path.minusWrong, path.minusMissed]) {
       validate(points, ({ value }) => numberFaults(value(), POINTS.min, POINTS.max));
     }
@@ -314,7 +338,7 @@ export class StudioPage {
         {
           rule: ruleOf(scale),
           growing: grows(scale),
-          ...(scaleJudging(scale, this.points(), this.read()) ?? { full: 0, none: 0 }),
+          ...(scaleJudging(scale, this.worth()(scale.ask), this.read()) ?? { full: 0, none: 0 }),
         },
       ]),
     ),
@@ -322,10 +346,69 @@ export class StudioPage {
   /** How many things are judged by themselves. */
   protected readonly partCount = computed(() => parts(this.design(), this.expand));
   protected readonly many = computed(() => this.partCount() > 1);
-  protected readonly minus = computed(() => ({
-    wrong: Number(this.settings().minusWrong) || 0,
-    missed: Number(this.settings().minusMissed) || 0,
-  }));
+  protected readonly minus = computed(() =>
+    this.scoring() === 'count'
+      ? { wrong: 0, missed: 0 }
+      : {
+          wrong: Number(this.settings().minusWrong) || 0,
+          missed: Number(this.settings().minusMissed) || 0,
+        },
+  );
+  /** How points are given, as it applies, and what was chosen. */
+  protected readonly scoring = computed(() => scoringOf(this.design(), this.expand));
+  protected readonly chosen = computed(() => this.design().scoring ?? 'each');
+  protected readonly noAsks = computed(() => blocked(this.design(), this.expand, 'asks'));
+  protected readonly noCount = computed(() => blocked(this.design(), this.expand, 'count'));
+  /** The choices that can be had, and one that was made and no longer can: none is checked then. */
+  protected readonly choices = computed(() => {
+    const offered: Scoring[] = [
+      'each',
+      ...(this.noAsks() ? [] : ['asks' as const]),
+      ...(this.noCount() ? [] : ['count' as const]),
+    ];
+    return offered.length > 1 || this.chosen() !== 'each' ? offered : [];
+  });
+  /** Why a choice is missing. */
+  protected readonly whyNot = computed(() => this.noAsks() ?? this.noCount());
+  protected readonly checked = computed(() =>
+    this.chosen() === this.scoring() ? this.scoring() : null,
+  );
+  protected readonly worth = computed(() => worthAt(this.design(), this.expand, this.points()));
+  protected readonly askRows = computed(() =>
+    askedParts(this.design(), this.expand).map((ask) => {
+      const value = askPoints(this.design(), ask.id, this.points());
+      return { ...ask, value, errors: this.pointFaults(value) };
+    }),
+  );
+  protected readonly countRows = computed(() =>
+    countPoints(this.design(), this.points(), this.partCount()).map((value) => ({
+      value,
+      errors: this.pointFaults(value),
+    })),
+  );
+  protected readonly falling = computed(() => falls(this.countRows().map(({ value }) => value)));
+  /** The most that the question gives, as the summary says it. */
+  protected readonly most = computed(() => {
+    const how = this.scoring();
+    if (how === 'count') {
+      return wholeNumber(this.countRows().at(-1)?.value ?? '') ?? 0;
+    }
+    return how === 'asks' ? mostPoints(this.preview(), this.points()) : null;
+  });
+  /** Something is written that the points by number right leave out. */
+  protected readonly minusDropped = computed(() =>
+    [this.settings().minusWrong, this.settings().minusMissed].some((text) => Number(text) > 0),
+  );
+  /** Only the distance that is near enough counts where a part is right or not. */
+  protected readonly oneDistance = computed(
+    () =>
+      this.scoring() === 'count' &&
+      (scales(this.design()).some(({ scale }) => ruleOf(scale) === 'near') ||
+        askedMaps(this.design()).some(
+          ({ ask }) => ask!.do === 'pin' && !!ask!.right && 'lat' in ask!.right,
+        ) ||
+        fields(this.design()).some(({ field }) => field!.how === 'number')),
+  );
   protected readonly steps = computed(() => stepsOf(this.preview()));
   private readonly suggestedPoints = computed(() => {
     const points = defaultPoints(this.quizTiming());
@@ -852,6 +935,29 @@ export class StudioPage {
 
   protected readonly asksForReload = asksForReload;
   protected readonly faultKey = (fault: FieldError) => fieldErrorKey(fault.kind);
+  private pointFaults(value: string) {
+    const fault = numberFaults(value, POINTS.min, POINTS.max);
+    return fault ? [fault] : [];
+  }
+
+  protected choose(how: Scoring): void {
+    this.changed({ ...this.design(), scoring: how === 'each' ? undefined : how });
+  }
+
+  protected writeAsk(ask: string, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.changed({ ...this.design(), askPoints: { ...this.design().askPoints, [ask]: value } });
+  }
+
+  protected writeCount(at: number, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    const model = this.design();
+    const counts = [...(model.countPoints ?? [])];
+    // Those before it that are not written stay unwritten, and go on following.
+    counts[at] = value;
+    this.changed({ ...model, countPoints: counts });
+  }
+
   protected readonly errorsOf = (
     field: 'timeLimitSeconds' | 'readingTimeSeconds' | 'maxPoints' | 'minusWrong' | 'minusMissed',
   ) => this.settingsForm[field]().errors();

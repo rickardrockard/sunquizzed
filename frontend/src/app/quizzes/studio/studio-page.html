@@ -141,7 +141,7 @@
             [design]="design()"
             (designChange)="changed($event)"
             [uploads]="uploads()"
-            [points]="points()"
+            [worth]="worth()"
             (picture)="picturing.set($event)"
             (dropped)="upload($event.block, $event.file, $event.limits)"
             (removed)="removed($event)"
@@ -172,14 +172,16 @@
                   {{ 'editor.noLimit' | translate }},
                 }
                 {{
-                  (many()
-                    ? points() === 1
-                      ? 'studio.points.sumOne'
-                      : 'studio.points.sum'
-                    : points() === 1
-                      ? 'editor.pointOne'
-                      : 'editor.pointsOf'
-                  ) | translate: { points: points().toLocaleString(language() ?? 'en') }
+                  most() !== null
+                    ? ('studio.points.most' | translate: { points: most() })
+                    : ((many()
+                        ? points() === 1
+                          ? 'studio.points.sumOne'
+                          : 'studio.points.sum'
+                        : points() === 1
+                          ? 'editor.pointOne'
+                          : 'editor.pointsOf'
+                      ) | translate: { points: points().toLocaleString(language() ?? 'en') })
                 }}
               </span>
             </summary>
@@ -233,27 +235,133 @@
                     />
                   </div>
                 }
-                <div class="field">
-                  <span class="labelled">
-                    <label for="points">{{
-                      (many() ? 'studio.points.right' : 'editor.points') | translate
-                    }}</label>
-                    @if (many()) {
-                      <app-help topic="parts" />
-                    }
-                  </span>
-                  <input
-                    class="input"
-                    id="points"
-                    inputmode="numeric"
-                    [value]="settingsForm.maxPoints().value()"
-                    (input)="typed('maxPoints', $event)"
-                    [attr.aria-invalid]="errorsOf('maxPoints').length > 0"
-                    [attr.aria-describedby]="errorsOf('maxPoints').length ? 'points-error' : null"
-                  />
-                  <app-field-errors [errors]="errorsOf('maxPoints')" errorId="points-error" />
+              </div>
+              @if (choices().length) {
+                <fieldset class="scoring">
+                  <legend class="label">
+                    {{ 'editor.points' | translate }}
+                    <app-help topic="parts" />
+                  </legend>
+                  @for (how of choices(); track how) {
+                    <label class="check">
+                      <input
+                        type="radio"
+                        name="scoring"
+                        [value]="how"
+                        [checked]="checked() === how"
+                        (change)="choose(how)"
+                      />
+                      <span>{{ 'studio.points.how.' + how | translate }}</span>
+                    </label>
+                  }
+                </fieldset>
+              }
+              @if ((many() || chosen() !== 'each') && whyNot(); as why) {
+                <p class="small soft why">{{ 'studio.points.not.' + why | translate }}</p>
+              } @else if (whyNot() === 'onePart') {
+                <p class="small soft why">{{ 'studio.points.not.onePart' | translate }}</p>
+              }
+              @if (scoring() === 'count') {
+                <div class="row numbers counts">
+                  @for (row of countRows(); track $index) {
+                    <div class="field">
+                      <label [for]="'count-' + $index">{{
+                        'studio.points.counted' | translate: { count: $index + 1 }
+                      }}</label>
+                      <input
+                        class="input"
+                        [id]="'count-' + $index"
+                        inputmode="numeric"
+                        [value]="row.value"
+                        (input)="writeCount($index, $event)"
+                        [attr.aria-invalid]="row.errors.length > 0"
+                        [attr.aria-describedby]="
+                          row.errors.length ? 'count-' + $index + '-error' : null
+                        "
+                      />
+                      <app-field-errors
+                        [errors]="row.errors"
+                        [errorId]="'count-' + $index + '-error'"
+                      />
+                    </div>
+                  }
                 </div>
-                @if (many()) {
+                <div role="status">
+                  @if (falling()) {
+                    <p class="field-error">
+                      <app-icon name="alert" />
+                      <span>{{ 'studio.todo.countFalls' | translate }}</span>
+                    </p>
+                  }
+                </div>
+                @if (minusDropped()) {
+                  <p class="small soft">{{ 'studio.points.noMinus' | translate }}</p>
+                }
+                @if (oneDistance()) {
+                  <p class="small soft">{{ 'studio.points.oneDistance' | translate }}</p>
+                }
+              } @else {
+                @if (scoring() === 'asks') {
+                  <div class="stack tight asked">
+                    @for (ask of askRows(); track ask.id) {
+                      <div class="field one-ask">
+                        <label [for]="'ask-' + $index">
+                          <span class="strong">{{
+                            'studio.points.ask.' + ask.kind | translate: ask
+                          }}</span>
+                          @if (ask.hint) {
+                            &ngsp;<span class="verbatim">{{ ask.hint }}</span>
+                          }
+                          @if (ask.many) {
+                            &ngsp;<span class="soft small">{{
+                              'studio.points.perRight' | translate
+                            }}</span>
+                          }
+                        </label>
+                        <input
+                          class="input"
+                          [id]="'ask-' + $index"
+                          inputmode="numeric"
+                          [value]="ask.value"
+                          (input)="writeAsk(ask.id, $event)"
+                          [attr.aria-invalid]="ask.errors.length > 0"
+                          [attr.aria-describedby]="
+                            ask.errors.length ? 'ask-' + $index + '-error' : null
+                          "
+                        />
+                        <app-field-errors
+                          [errors]="ask.errors"
+                          [errorId]="'ask-' + $index + '-error'"
+                        />
+                      </div>
+                    }
+                  </div>
+                }
+              }
+              <div class="row numbers">
+                @if (scoring() === 'each') {
+                  <div class="field">
+                    <span class="labelled">
+                      <label for="points">{{
+                        (many() ? 'studio.points.right' : 'editor.points') | translate
+                      }}</label>
+                      @if (many() && !choices().length) {
+                        <app-help topic="parts" />
+                      }
+                    </span>
+                    <input
+                      class="input"
+                      id="points"
+                      inputmode="numeric"
+                      [value]="settingsForm.maxPoints().value()"
+                      (input)="typed('maxPoints', $event)"
+                      [attr.aria-invalid]="errorsOf('maxPoints').length > 0"
+                      [attr.aria-describedby]="errorsOf('maxPoints').length ? 'points-error' : null"
+                    />
+                    <app-field-errors [errors]="errorsOf('maxPoints')" errorId="points-error" />
+                  </div>
+                }
+                @if (many() && scoring() !== 'count') {
                   @for (minus of minusSettings; track minus) {
                     <div class="field">
                       <label [for]="minus">{{ 'studio.points.' + minus | translate }}</label>

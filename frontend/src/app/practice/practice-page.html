@@ -103,6 +103,13 @@
               </label>
             }
           </div>
+          <!-- Of the first clue: with clues there are no points of their own. -->
+          @if (question(); as question) {
+            <app-worth
+              [design]="check()?.design ?? question.design"
+              [maxPoints]="question.maxPoints"
+            />
+          }
           @if (question()?.stepCount) {
             <app-clue-status
               [step]="entry()!.step"

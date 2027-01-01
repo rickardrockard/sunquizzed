@@ -26,6 +26,8 @@ import { Shell } from '../ui/shell';
 import { GameDetail, HistoryApi, HostedQuestion, Kind, PlayedQuestion } from './history-api';
 import { When } from './when';
 import { whoIsHere } from './who-is-here';
+import { askParts, ownPoints } from '../game/design/parts';
+import { Worth } from '../game/design/worth';
 
 /**
  * A question's row and what it opens to: the row says the question's text, which is then left out
@@ -53,6 +55,7 @@ function headed(design: Design): { title: string | undefined; below: Design } {
 @Component({
   selector: 'app-game-page',
   imports: [
+    Worth,
     AccountGuard,
     DesignView,
     Icon,
@@ -167,6 +170,20 @@ export class GamePage implements OnInit {
       .flat()
       .flatMap((area) => area.blocks)
       .find((block) => block.text)?.text;
+  }
+
+  /** With points of their own: how many of the parts were right. */
+  protected tally({ design, shares, answer }: PlayedQuestion) {
+    if (!ownPoints(design) || answer === undefined) {
+      return null;
+    }
+    // By ask, and by block where the ask has several parts; a number where it is one value.
+    // A missed one is left out.
+    const right = Object.values(shares ?? {})
+      .flatMap((share) => (typeof share === 'number' ? [share] : Object.values(share)))
+      .filter((share) => share > 0).length;
+    const count = design.asks.reduce((sum, ask) => sum + askParts(design, ask), 0);
+    return { right, count };
   }
 
   protected answered(question: PlayedQuestion) {

@@ -171,6 +171,13 @@ const composed = [
       'Of',
     ]),
   ],
+  ["'studio.points.how.' + how", each('studio.points.how.', ['each', 'asks', 'count'])],
+  ["'studio.points.not.' + why", each('studio.points.not.', ['onePart', 'clues', 'tooMany'])],
+  [
+    "'studio.points.ask.' + ask.kind",
+    each('studio.points.ask.', ['click', 'pin', 'name', 'type', 'place', 'pairs', 'sort']),
+  ],
+  ['`worth.${', each('worth.', ['type', 'click', 'pin', 'name', 'place', 'drag', 'sort'])],
   [
     "'studio.field.' + how",
     each('studio.field.', quoted(part('quizzes/studio/field-panel.ts', /hows = \[([^\]]*)\]/))),

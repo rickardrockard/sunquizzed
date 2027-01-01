@@ -1,0 +1,79 @@
+import { TestBed } from '@angular/core/testing';
+import { provideTranslations } from '../../i18n/provide-translations';
+import { Design } from './design';
+import { mostPoints } from './parts';
+import { Worth } from './worth';
+
+const two: Design = {
+  rows: [
+    [
+      {
+        id: 'a1',
+        blocks: [
+          { id: 'f', block: 'field' },
+          { id: 'g', block: 'field' },
+          { id: 'x', block: 'text', text: 'One' },
+          { id: 'y', block: 'text', text: 'Two' },
+        ],
+      },
+    ],
+  ],
+  asks: [
+    { id: 'k1', do: 'type', blocks: ['f'], points: 1 },
+    { id: 'k2', do: 'type', blocks: ['g'] },
+    { id: 'k3', do: 'place', blocks: ['x', 'y'], points: 5 },
+  ],
+};
+
+async function told(design: Design, maxPoints: number) {
+  const fixture = TestBed.createComponent(Worth);
+  fixture.componentRef.setInput('design', design);
+  fixture.componentRef.setInput('maxPoints', maxPoints);
+  await fixture.whenStable();
+  const page = fixture.nativeElement as HTMLElement;
+  return [...page.querySelectorAll('p, li')].map((each) =>
+    each.textContent!.replace(/\s+/g, ' ').trim(),
+  );
+}
+
+describe('What the answers can give', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideTranslations()] }));
+
+  it('says the points of each answer, and which are for each right one', async () => {
+    expect(await told(two, 3)).toEqual([
+      'Each answer gives:',
+      'Field 1: 1 point',
+      'Field 2: 3 points',
+      'The line: 5 points for each right one',
+    ]);
+    expect(mostPoints(two, 3)).toBe(14);
+  });
+
+  it('says the points by how many are right', async () => {
+    const counted: Design = { ...two, pointsByCount: [1, 3, 5, 7] };
+    expect(await told(counted, 7)).toEqual([
+      'Points by how many are right:',
+      '1 right: 1 point',
+      '2 right: 3 points',
+      '3 right: 5 points',
+      '4 right: 7 points',
+    ]);
+    expect(mostPoints(counted, 7)).toBe(7);
+  });
+
+  it('folds a long list, which then says the most it can give', async () => {
+    const counted: Design = { ...two, pointsByCount: [1, 2, 3, 4, 5, 6, 7] };
+    const fixture = TestBed.createComponent(Worth);
+    fixture.componentRef.setInput('design', counted);
+    fixture.componentRef.setInput('maxPoints', 7);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('summary')!.textContent).toContain('up to 7');
+    expect(page.querySelector('details')!.open).toBe(false);
+  });
+
+  it('says nothing where each right part gives the same', async () => {
+    const asks = two.asks.map((ask) => ({ ...ask, points: undefined }));
+    expect(await told({ ...two, asks }, 3)).toEqual([]);
+  });
+});

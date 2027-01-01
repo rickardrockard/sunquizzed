@@ -85,8 +85,8 @@ export class StudioAreas {
   readonly design = model.required<Model>();
   /** The uploads under way, by the block they are for. */
   readonly uploads = input.required<ReadonlyMap<string, Upload>>();
-  /** What a full answer is worth: with few points a place has one distance. */
-  readonly points = input.required<number>();
+  /** What a full answer to an ask is worth: with few points a place has one distance. */
+  readonly worth = input.required<(ask: string) => number>();
   /** A picture is to be chosen for a block. */
   readonly picture = output<string>();
   /** Whether the quiz plays sound and video on the players' phones. */

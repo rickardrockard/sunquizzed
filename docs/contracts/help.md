@@ -196,11 +196,15 @@ Drafts: whoever builds may improve them, keeping what they say. "Värden" and "s
 
 > Frågan har flera saker att få rätt, som 47 länder att namnge. ”Poäng för varje rätt” ges för var och en av dem.
 >
+> Under ”Poäng” kan svaren vara värda olika mycket. Valet ”olika för varje svar” ger varje svar sina egna poäng, och ”efter antal rätt” ger poäng för hur många som blev rätt, till exempel 1 poäng för ett rätt, 3 för två och 5 för alla tre. Då finns inget minus, och för nästan rätt bara ett avstånd.
+>
 > ”Minus för varje fel” och ”Minus för varje missad” är 0 från början. Med minus för fel lönar det sig inte att chansa. Missad betyder att spelaren inte svarade på den delen.
 >
 > Exempel: 10 poäng för rätt och 5 minus för fel. Åtta rätt och två fel ger 70. En fråga ger aldrig mindre än 0.
 
 > The question has several things to get right, such as 47 countries to name. “Points for each right” are given for every one of them.
+>
+> Under “Points”, answers can be worth different amounts. The choice “different for each answer” gives each answer points of its own, and “by how many are right” gives points for the number of right ones, such as 1 point for one right, 3 for two and 5 for all three. Then there is no minus, and nearly right has one distance.
 >
 > “Minus for each wrong” and “Minus for each missed” begin at 0. With a minus for wrong answers, guessing does not pay. Missed means that the player gave no answer to that part.
 >

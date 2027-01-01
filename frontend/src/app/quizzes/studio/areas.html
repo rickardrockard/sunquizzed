@@ -139,21 +139,21 @@
                   (designChange)="design.set($event)"
                   [blockId]="block.id"
                   [asked]="asked(block.id)"
-                  [points]="points()"
+                  [points]="worth()(block.ask!.id)"
                 />
               } @else if (block.block === 'scale') {
                 <app-studio-scale
                   [design]="design()"
                   (designChange)="design.set($event)"
                   [blockId]="block.id"
-                  [points]="points()"
+                  [points]="worth()(block.scale!.ask)"
                 />
               } @else if (block.block === 'field') {
                 <app-studio-field
                   [design]="design()"
                   (designChange)="design.set($event)"
                   [blockId]="block.id"
-                  [points]="points()"
+                  [points]="worth()(block.field!.ask)"
                 />
               } @else if (playable(block)) {
                 <app-studio-playable

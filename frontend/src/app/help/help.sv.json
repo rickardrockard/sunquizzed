@@ -131,6 +131,7 @@
     "title": "Frågor med flera delar",
     "text": [
       "Frågan har flera saker att få rätt, som 47 länder att namnge. ”Poäng för varje rätt” ges för var och en av dem.",
+      "Under ”Poäng” kan svaren vara värda olika mycket. Valet ”olika för varje svar” ger varje svar sina egna poäng, och ”efter antal rätt” ger poäng för hur många som blev rätt, till exempel 1 poäng för ett rätt, 3 för två och 5 för alla tre. Då finns inget minus, och för nästan rätt bara ett avstånd.",
       "”Minus för varje fel” och ”Minus för varje missad” är 0 från början. Med minus för fel lönar det sig inte att chansa. Missad betyder att spelaren inte svarade på den delen.",
       "Exempel: 10 poäng för rätt och 5 minus för fel. Åtta rätt och två fel ger 70. En fråga ger aldrig mindre än 0."
     ]

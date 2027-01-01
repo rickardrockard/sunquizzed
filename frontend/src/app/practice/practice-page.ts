@@ -53,6 +53,7 @@ import {
 } from './progress';
 import { usePracticeTexts } from './texts';
 import { Help } from '../help/help';
+import { Worth } from '../game/design/worth';
 
 /**
  * `/quizzes/:quizId/practice` and `/practice/:readyId`: one user plays a quiz alone, without a
@@ -62,6 +63,7 @@ import { Help } from '../help/help';
 @Component({
   selector: 'app-practice-page',
   imports: [
+    Worth,
     Help,
     AccountGuard,
     ClueStatus,

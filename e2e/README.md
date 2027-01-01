@@ -53,6 +53,7 @@ Tests that write quizzes are a logged-in host's (`host.ts`): each worker registe
 | `question-types.spec.ts` | Makes a question type in the browser, uses it in a quiz that it removes, and leaves the type hidden, as types cannot be deleted |
 | `media-editor.spec.ts` | Creates a quiz with a picture in the browser, deletes a file on “Your files”, and removes the quiz |
 | `quiz-layout.spec.ts` | Creates a long quiz, moves its questions and removes it: what is in view, scrolling, messages, typing and large text |
+| `points-count.spec.ts` | Uploads three pictures, sets points by number right for a question in the studio, plays it on a phone, and removes the quiz and the pictures |
 | `scale-years.spec.ts` | Makes a question with a year before Christ in the studio, plays it on a phone, and removes the quiz |
 | `share.spec.ts` | Creates a quiz, shares it by a link, plays it as a guest, takes the guest off the leaderboard, and removes the link and the quiz |
 

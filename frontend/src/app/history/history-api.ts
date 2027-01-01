@@ -32,6 +32,8 @@ export interface PlayedQuestion {
   /** Missing without an answer; `share` and `points` also if the player was not in the question. */
   answer?: unknown;
   share?: number;
+  /** With several parts: how right each is, by ask, and then by block where it has several. */
+  shares?: Record<string, Record<string, number>>;
   points?: number;
 }
 

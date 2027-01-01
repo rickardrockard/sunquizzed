@@ -11,6 +11,7 @@ New:
 - A scale can ask for years before and after Christ.
 - The larger end of a scale of numbers may be written first, such as 5000 to 0.
 - A new scale starts with one thing to place, whose text may be left empty.
+- In a question with several things to get right, each answer can be worth its own points, or the points can be by how many are right, such as 1, 3 and 5.
 
 ## 1.8.0
 
