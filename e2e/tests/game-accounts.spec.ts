@@ -2,6 +2,7 @@ import { expect, type Browser, type Page } from '@playwright/test';
 import { test } from '../host';
 import { createGame, subscribe, type TestGame } from '../live-game';
 import { account, deleteUsers, logOut, newUser, register } from '../login';
+import { expectJoined } from '../joined';
 
 // How a player with an account gets into a game: the pages and the backend together.
 const base = new URL(process.env.BASE_URL!).origin;
@@ -28,9 +29,6 @@ async function join(page: Page, nickname: string) {
   await page.getByLabel('Nickname').fill(nickname);
   await page.getByRole('button', { name: 'Join', exact: true }).click();
 }
-
-const inTheGame = (page: Page) =>
-  expect(page.getByRole('heading', { level: 1 })).toHaveText('You’re in!');
 
 /** The next answer to a join never arrives, although the server has done what was asked. */
 const loseNextAnswer = (page: Page) =>
@@ -71,7 +69,7 @@ test('a player with an account has one place, whatever is lost and from every br
   await join(first, 'Anna');
   await expect(first.getByText('You will not be added twice.')).toBeVisible();
   await first.getByRole('button', { name: 'Join', exact: true }).click();
-  await inTheGame(first);
+  await expectJoined(first, 'Anna');
   expect(await players(host)).toBe(1);
   expect(await running(first)).toEqual([[game.pin, 'player']]);
 
@@ -84,7 +82,7 @@ test('a player with an account has one place, whatever is lost and from every br
   await second.locator('[type=submit]').click();
   await expect(second.getByText(`Logged in as ${user.username}.`)).toBeVisible();
   await join(second, 'Else');
-  await inTheGame(second);
+  await expectJoined(second, 'Anna');
   await expect(second.getByText('Anna', { exact: true })).toBeVisible();
   expect(await players(host)).toBe(1);
 
@@ -141,7 +139,7 @@ test('a guest who logs in after a lost answer keeps the place, now as the accoun
   await expect(page.getByLabel('Nickname')).toHaveValue('Bosse');
   await page.getByRole('button', { name: 'Join', exact: true }).click();
 
-  await inTheGame(page);
+  await expectJoined(page, 'Bosse');
   expect(await players(host)).toBe(1);
   expect(await running(elsewhere)).toEqual([[game.pin, 'player']]);
 });
@@ -163,7 +161,7 @@ test('a login that has ended gives no guest’s place unless the player chooses 
   await expect(page.getByText('Your login has ended, so you have not joined yet.')).toBeVisible();
   expect(await players(host)).toBe(0);
   await page.getByRole('button', { name: 'Play as a guest' }).click();
-  await inTheGame(page);
+  await expectJoined(page, 'Cy');
   expect(await players(host)).toBe(1);
 });
 
@@ -178,7 +176,7 @@ test('logging in gives back the game, the nickname and the history', async ({
   await register(phonePage.request, base, user);
   await phonePage.goto(`/play/${game.pin}`);
   await join(phonePage, 'Dee');
-  await inTheGame(phonePage);
+  await expectJoined(phonePage, 'Dee');
 
   // The host on another computer, which has nothing of the game: on the start page it is there, and
   // it comes without moving the PIN field.

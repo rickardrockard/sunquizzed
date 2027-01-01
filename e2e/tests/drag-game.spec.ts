@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { deflateSync } from 'node:zlib';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from '../host';
+import { expectJoined } from '../joined';
 
 // A game of pairs and of sorting: dragged by a finger on a small phone, pressed and keyed on
 // another, kept through a reload, and shown once closed on the phones and on the big screen.
@@ -189,7 +190,7 @@ test('things are paired and sorted by dragging in a game', async ({ browser, pag
     await phone.goto(`/play/${pin}`);
     await phone.getByLabel('Nickname').fill(nickname);
     await phone.getByRole('button', { name: 'Join', exact: true }).click();
-    await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+    await expectJoined(phone, nickname);
     return phone;
   };
   const anna = await join('Anna', 360, 640);

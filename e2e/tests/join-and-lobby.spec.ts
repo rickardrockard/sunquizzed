@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
 import { choice } from '../questions';
+import { expectJoined } from '../joined';
 
 const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true };
 
@@ -35,7 +36,7 @@ test.afterEach(async ({ request }) => {
 async function join(page: Page, nickname: string): Promise<void> {
   await page.getByLabel('Nickname').fill(nickname);
   await page.getByRole('button', { name: 'Join' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('You’re in!');
+  await expectJoined(page, nickname);
 }
 
 test('a host opens a game, players join, and both find their way back', async ({
@@ -76,7 +77,7 @@ test('a host opens a game, players join, and both find their way back', async ({
   await test.step('a reload is the same participant, and so is a second tab', async () => {
     await host.reload();
     await anna.reload();
-    await expect(anna.getByRole('heading', { level: 1 })).toHaveText('You’re in!');
+    await expectJoined(anna, 'Anna');
     const secondTab = await annaContext.newPage();
     await secondTab.goto(`/play/${pin}`);
     await expect(secondTab.getByText('Anna', { exact: true })).toBeVisible();
@@ -89,7 +90,7 @@ test('a host opens a game, players join, and both find their way back', async ({
     await expect(anna.getByText('Connection lost. Trying again…')).toBeVisible();
     await annaContext.setOffline(false);
     await expect(anna.getByText('Connection lost. Trying again…')).toBeHidden();
-    await expect(anna.getByRole('heading', { level: 1 })).toHaveText('You’re in!');
+    await expectJoined(anna, 'Anna');
   });
 
   await test.step('the host removes a player, who can join again', async () => {

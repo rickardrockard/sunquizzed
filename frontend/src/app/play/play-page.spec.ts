@@ -4,7 +4,17 @@ import { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import en from '../../../public/i18n/en.json';
 import sv from '../../../public/i18n/sv.json';
-import { answer, close, open, page, press, render, request, type } from '../testing/harness';
+import {
+  answer,
+  close,
+  filled,
+  open,
+  page,
+  press,
+  render,
+  request,
+  type,
+} from '../testing/harness';
 import {
   FakeSocket,
   accept,
@@ -21,6 +31,7 @@ const JOIN = `/api/games/${PIN}/players`;
 const me = { nickname: 'Åsa', points: 0, rank: 1 };
 
 const heading = () => page.querySelector('h1')?.textContent?.trim();
+const welcome = () => filled(en.player.lobby.title, { name: me.nickname });
 const submit = async () => {
   page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
   await render();
@@ -116,7 +127,7 @@ describe('Joining', () => {
     expect(socket().sent.join()).toContain('destination:/user/queue/game');
     await send({ me, playerCount: 3 });
 
-    expect(heading()).toBe(en.player.lobby.title);
+    expect(heading()).toBe(welcome());
     expect(page.textContent).toContain('Åsa');
     expect(page.textContent).toContain('482 913');
     expect(page.textContent).toContain('3 players in the game');
@@ -216,7 +227,7 @@ describe('Joining', () => {
     await answer('POST', JOIN, { token: 'secret' }, 201);
     await accept();
     await send({ me, playerCount: 1 });
-    expect(heading()).toBe(en.player.lobby.title);
+    expect(heading()).toBe(welcome());
   });
 
   it('keeps a wrong PIN refused without asking again', async () => {
@@ -297,7 +308,7 @@ describe('Joining', () => {
       await accept();
       await send({ me });
       expect(socket().header('passcode')).toBe('secret');
-      expect(heading()).toBe(en.player.lobby.title);
+      expect(heading()).toBe(welcome());
     },
   );
 });
@@ -312,7 +323,7 @@ describe('A player in a game', () => {
     await send({ me });
 
     expect(page.querySelector('form')).toBeNull();
-    expect(heading()).toBe(en.player.lobby.title);
+    expect(heading()).toBe(welcome());
   });
 
   it('follows when another tab joins the same game', async () => {
@@ -324,8 +335,24 @@ describe('A player in a game', () => {
     await accept();
     await send({ me });
 
-    expect(heading()).toBe(en.player.lobby.title);
+    expect(heading()).toBe(welcome());
   });
+
+  it.each(['<b>x</b>', '{{name}}', 'Bo  {{pin}}'])(
+    'welcomes the player by the nickname as it is written (%s)',
+    async (nickname) => {
+      await joinedAndWaiting();
+      for (const state of ['LOBBY', 'QUESTION_OPEN'] as const) {
+        const own = { ...me, nickname };
+        await send({ revision: state === 'LOBBY' ? 2 : 3, state, playing: false, me: own });
+
+        const shown = page.querySelector('h1')!;
+        expect(shown.textContent).toBe(en.player.lobby.title.replace('{{name}}', () => nickname));
+        expect(shown.children).toHaveLength(0);
+        expect(shown.classList).toContain('verbatim');
+      }
+    },
+  );
 
   it('shows each newer state and ignores an older one', async () => {
     await joinedAndWaiting();
@@ -335,7 +362,7 @@ describe('A player in a game', () => {
     expect(page.textContent).toContain('4 players in the game');
 
     await send({ revision: 6, state: 'QUESTION_OPEN', playing: false, me });
-    expect(heading()).toBe(en.player.late.title);
+    expect(heading()).toBe(filled(en.player.late.title, { name: me.nickname }));
     await send({ revision: 7, state: 'FINISHED', me });
     expect(heading()).toBe(en.final.over);
   });
@@ -346,7 +373,7 @@ describe('A player in a game', () => {
     socket().close();
     await render();
     expect(page.textContent).toContain(en.game.lost);
-    expect(heading()).toBe(en.player.lobby.title);
+    expect(heading()).toBe(welcome());
 
     await vi.waitFor(() => expect(FakeSocket.all.length).toBe(2), { timeout: 3000 });
     await accept();
@@ -402,7 +429,7 @@ describe('A player in a game', () => {
     await send({ me });
 
     expect(socket().header('passcode')).toBe('second');
-    expect(heading()).toBe(en.player.lobby.title);
+    expect(heading()).toBe(welcome());
   });
 
   it('takes up the game rather than the form if another tab has joined again', async () => {
@@ -430,7 +457,7 @@ describe('A player in a game', () => {
     await vi.waitFor(() => expect(FakeSocket.all.length).toBe(2), { timeout: 3000 });
     await accept();
     await send({ me });
-    expect(heading()).toBe(en.player.lobby.title);
+    expect(heading()).toBe(welcome());
   });
 
   it('gets the form, and is told, when the token is of a game that is over', async () => {

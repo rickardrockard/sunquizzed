@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { createGame, type TestGame } from "../live-game";
 import { test } from "../host";
+import { expectJoined } from "../joined";
 
 // The host locks the game: nobody new gets in, and those who are in are not affected.
 
@@ -22,9 +23,6 @@ async function enter(page: Page, nickname: string) {
   await page.getByRole("button", { name: "Join" }).click();
 }
 
-const inside = (page: Page) =>
-  expect(page.getByRole("heading", { level: 1 })).toHaveText("You’re in!");
-
 test("a locked game takes nobody new, and keeps those who are in", async ({
   browser,
   page: host,
@@ -39,7 +37,7 @@ test("a locked game takes nobody new, and keeps those who are in", async ({
 
   const anna = await (await browser.newContext(PHONE)).newPage();
   await enter(anna, "Anna");
-  await inside(anna);
+  await expectJoined(anna, "Anna");
 
   // The button keeps its place and size under the finger.
   const lock = host.locator("button.lock");
@@ -58,7 +56,7 @@ test("a locked game takes nobody new, and keeps those who are in", async ({
   );
 
   await anna.reload();
-  await inside(anna);
+  await expectJoined(anna, "Anna");
 
   // The host's page remembers, also after a reload.
   await host.reload();
@@ -68,7 +66,7 @@ test("a locked game takes nobody new, and keeps those who are in", async ({
   ).toBeVisible();
 
   await bo.getByRole("button", { name: "Join" }).click();
-  await inside(bo);
+  await expectJoined(bo, "Bo");
   await expect(
     host.getByRole("heading", { name: "2 players have joined" }),
   ).toBeVisible();

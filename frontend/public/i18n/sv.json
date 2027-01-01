@@ -411,8 +411,8 @@
       "text": "Det tar bara en liten stund."
     },
     "lobby": {
-      "title": "Du är med!",
-      "text": "Ser du ditt namn på värdens skärm? Spelet börjar strax."
+      "title": "Välkommen, {{name}}!",
+      "text": "Ditt namn står nu på värdens skärm. Spelet börjar snart."
     },
     "removed": {
       "title": "Värden har tagit bort dig ur spelet",
@@ -425,7 +425,7 @@
       "home": "Till startsidan"
     },
     "late": {
-      "title": "Du är med!",
+      "title": "Välkommen, {{name}}!",
       "text": "Spelet har redan börjat. Du spelar från nästa fråga.",
       "note": "Frågan som pågår räknas inte för dig."
     }

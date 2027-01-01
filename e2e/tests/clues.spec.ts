@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
+import { expectJoined } from '../joined';
 
 // A question with clues, for fewer and fewer points: one brought by the host, one by the time, on
 // two phones, with a reload in between, and nothing of a clue sent before it comes. Then changed.
@@ -91,7 +92,7 @@ test('clues come one after another, for fewer points', async ({ browser, page })
     await phone.goto(`/play/${pin}`);
     await phone.getByLabel('Nickname').fill(nickname);
     await phone.getByRole('button', { name: 'Join', exact: true }).click();
-    await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+    await expectJoined(phone, nickname);
     return { phone, seen };
   };
   const anna = await join('Anna', 390, 844);
@@ -175,7 +176,7 @@ test('a new clue may take the place of the one before, and nothing moves', async
   await phone.goto(`/play/${pin}`);
   await phone.getByLabel('Nickname').fill('Anna');
   await phone.getByRole('button', { name: 'Join', exact: true }).click();
-  await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+  await expectJoined(phone, 'Anna');
   await page.getByRole('button', { name: 'Start the game' }).click();
 
   const screens = [page, phone];

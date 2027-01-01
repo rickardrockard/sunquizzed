@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page, type WebSocketRoute } from '@playwright/test';
 import { test } from '../host';
 import { png, remove, upload } from '../media';
+import { expectJoined } from '../joined';
 
 // A whole game of questions with a design: three players on different screens, one in Swedish, a
 // reload and a lost connection on the way, and nothing secret sent to a phone before its time.
@@ -175,9 +176,7 @@ test('a game of questions with a design is played to the end', async ({ browser,
     const swedish = locale === 'sv-SE';
     await phone.getByLabel(swedish ? 'Smeknamn' : 'Nickname').fill(nickname);
     await phone.getByRole('button', { name: swedish ? 'Gå med' : 'Join', exact: true }).click();
-    await expect(
-      phone.getByRole('heading', { name: swedish ? 'Du är med!' : 'You’re in!' }),
-    ).toBeVisible();
+    await expectJoined(phone, nickname, swedish);
     players.push({
       phone,
       seen,

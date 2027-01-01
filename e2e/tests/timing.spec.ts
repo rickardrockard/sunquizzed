@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
 import { choice } from '../questions';
+import { expectJoined } from '../joined';
 
 const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true };
 const BONUS = 'Speed gives no extra points';
@@ -92,7 +93,7 @@ test('a quiz is played with all three timings', async ({ browser, page: host }) 
     await phone.goto(`/play/${pin}`);
     await phone.locator('#nickname').fill(nickname);
     await phone.locator('button[type=submit]').click();
-    await expect(heading(phone)).toHaveText('You’re in!');
+    await expectJoined(phone, nickname);
   }
   await host.getByRole('button', { name: 'Start the game' }).click();
 

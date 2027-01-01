@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { test } from '../host';
 import { choice } from '../questions';
+import { expectJoined } from '../joined';
 
 /** The bar that fills while a question is read, before its options appear. */
 
@@ -85,8 +86,8 @@ test('fills while the question is read, and stands where it should after a reloa
     viewport: { width: 390, height: 844 },
     reducedMotion: 'reduce',
   });
-  await expect(phone.page.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
-  await expect(still.page.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+  await expectJoined(phone.page, 'Anna');
+  await expectJoined(still.page, 'Anna');
 
   const started = Date.now();
   const advanced = await request.post(`/api/games/${pin}/advance`, {

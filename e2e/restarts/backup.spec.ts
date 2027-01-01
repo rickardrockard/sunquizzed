@@ -5,6 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { fillLogin, logIn } from '../login';
 import { png, upload } from '../media';
 import { choice } from '../questions';
+import { expectJoined } from '../joined';
 
 const base = new URL(process.env.BASE_URL!).origin;
 const username = process.env.TEST_USER!;
@@ -63,7 +64,7 @@ test('after the restore the user logs in and plays it @restored', async ({ brows
   await phone.goto(`/play/${pin}`);
   await phone.locator('#nickname').fill('Bo');
   await phone.getByRole('button', { name: 'Join' }).click();
-  await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+  await expectJoined(phone, 'Bo');
 
   await advance('LOBBY', 0);
   for (const shown of [page, phone]) {

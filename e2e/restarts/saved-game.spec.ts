@@ -5,6 +5,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
 import { choice } from '../questions';
+import { expectJoined } from '../joined';
 
 async function killBackend() {
   writeFileSync('/state/restart', '');
@@ -55,7 +56,7 @@ test('a game goes on after the backend was killed @saved-game', async ({
     await phone.goto(`/play/${pin}`);
     await phone.locator('#nickname').fill(nickname);
     await phone.locator('button[type=submit]').click();
-    await expect(heading(phone)).toHaveText('You’re in!');
+    await expectJoined(phone, nickname);
     phones.push(phone);
   }
   const [anna, bo] = phones;

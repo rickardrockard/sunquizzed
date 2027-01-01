@@ -139,7 +139,14 @@ const ICONS: Partial<Record<View, string>> = {
                   <!-- What to do is said by the connection's message. -->
                   <h1 tabindex="-1">{{ 'game.notConnected' | translate }}</h1>
                 } @else {
-                  <h1 tabindex="-1">{{ 'player.' + view() + '.title' | translate }}</h1>
+                  <!-- The nickname as it is written: no space of the template's own. -->
+                  <h1
+                    tabindex="-1"
+                    class="verbatim"
+                    [textContent]="
+                      'player.' + view() + '.title' | translate: { name: me()?.nickname }
+                    "
+                  ></h1>
                   <p class="soft">{{ 'player.' + view() + '.text' | translate }}</p>
                 }
               </div>

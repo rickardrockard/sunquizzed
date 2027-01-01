@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from '../host';
+import { expectJoined } from '../joined';
 
 // A game of one question with a scale: placed by a finger on a phone, kept through a reload, sent by
 // one player and left to run out by another.
@@ -118,7 +119,7 @@ test('things are placed on a scale in a game', async ({ browser, page }) => {
     await phone.goto(`/play/${pin}`);
     await phone.getByLabel('Nickname').fill(nickname);
     await phone.getByRole('button', { name: 'Join', exact: true }).click();
-    await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+    await expectJoined(phone, nickname);
     return phone;
   };
   const anna = await join('Anna', 360, 640);

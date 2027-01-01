@@ -250,8 +250,8 @@
       "text": "This takes a moment."
     },
     "lobby": {
-      "title": "You’re in!",
-      "text": "Do you see your name on the host’s screen? The game starts soon."
+      "title": "Welcome, {{name}}!",
+      "text": "Your name is now on the host’s screen. The game starts soon."
     },
     "removed": {
       "title": "The host removed you from the game",
@@ -264,7 +264,7 @@
       "home": "Go to the start page"
     },
     "late": {
-      "title": "You’re in!",
+      "title": "Welcome, {{name}}!",
       "text": "The game has already started. You play from the next question.",
       "note": "The question in progress does not count for you."
     }

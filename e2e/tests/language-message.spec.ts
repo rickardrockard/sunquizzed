@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { test } from '../host';
 import { choice } from '../questions';
+import { expectJoined } from '../joined';
 
 /** The message about a language that could not be fetched, on a screen where a game is played. */
 
@@ -90,7 +91,7 @@ for (const [width, height] of [
     await phone.page.goto(`/play/${pin}`);
     await phone.page.getByLabel('Nickname').fill('Anna');
     await phone.page.getByRole('button', { name: 'Join' }).click();
-    await expect(phone.page.getByRole('heading', { level: 1 })).toHaveText('You’re in!');
+    await expectJoined(phone.page, 'Anna');
     const data = { state: 'LOBBY', questionNumber: 0 };
     const headers = { 'Game-Token': token };
     await request.post(`/api/games/${pin}/advance`, { data, headers });

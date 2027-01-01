@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
 import { typed } from '../questions';
+import { expectJoined } from '../joined';
 
 const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true };
 const QUESTION = 'Capital of Norway?';
@@ -69,7 +70,7 @@ test('a free text question is judged on the host’s phone', async ({
     await phone.goto(`/play/${pin}`);
     await phone.locator('#nickname').fill(nickname);
     await phone.locator('button[type=submit]').click();
-    await expect(heading(phone)).toHaveText('You’re in!');
+    await expectJoined(phone, nickname);
   }
   // The host's phone is logged in, and has no token of the game.
   await asHost(contexts[2]);
@@ -181,7 +182,7 @@ test('a free text question is judged on the big screen, with no second device', 
     await phone.goto(`/play/${pin}`);
     await phone.locator('#nickname').fill(nickname);
     await phone.locator('button[type=submit]').click();
-    await expect(heading(phone)).toHaveText('You’re in!');
+    await expectJoined(phone, nickname);
   }
   await host.getByRole('button', { name: 'Start the game' }).click();
   await send(anna, 'Christiania');

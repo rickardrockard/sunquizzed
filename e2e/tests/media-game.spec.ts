@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
 import { choice } from '../questions';
 import { png, remove, sound, upload } from '../media';
+import { expectJoined } from '../joined';
 
 /** Questions with a picture and with a sound, on the host's screen and a phone. */
 
@@ -76,7 +77,7 @@ test('a question with a picture and one with a sound are played', async ({
     await phone.goto(`/play/${pin}`);
     await phone.getByLabel('Nickname').fill('Anna');
     await phone.getByRole('button', { name: 'Join' }).click();
-    await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+    await expectJoined(phone, 'Anna');
 
     // The picture is held back: nothing may move when it arrives.
     let arrive!: () => void;
@@ -219,7 +220,7 @@ test('a question with two pictures shows them side by side', async ({
     await phone.goto(`/play/${pin}`);
     await phone.getByLabel('Nickname').fill('Anna');
     await phone.getByRole('button', { name: 'Join' }).click();
-    await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+    await expectJoined(phone, 'Anna');
     const advanced = await request.post(`/api/games/${pin}/advance`, {
       headers: { 'Game-Token': token },
       data: { state: 'LOBBY', questionNumber: 0 },
