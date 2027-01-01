@@ -9,6 +9,7 @@ Nothing new to do at the upgrade.
 New:
 
 - A typed number that may be a year, a whole one from 1000 to 2100, now suggests no points from 10 off instead of about half of the number. Questions saved before are judged as before; change the distance in the studio to make one stricter.
+- Where a wrong or a missed part takes points away, players are told how many before they answer: on the phone, on the big screen, in practice, in a shared quiz and in the studio's preview.
 
 ## 1.9.0
 

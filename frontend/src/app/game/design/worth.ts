@@ -21,50 +21,82 @@ function nameOf(design: Design, ask: Ask): { key: string; number: number; name: 
 }
 
 /**
- * What the answers of a question with points of its own can give, as players are told before they
- * answer (ADR 0036). Nothing for any other question.
+ * What a wrong and a missed part take away, each only where it takes something: nothing with one
+ * part, where the server looks at neither, nor with points by the number right.
+ */
+function costsOf(design: Design) {
+  const { asks, minus, pointsByCount } = design;
+  // A map that is still hidden has no marks yet, and is not taken for one part.
+  const onePart = asks.length === 1 && askParts(design, asks[0]) === 1;
+  if (pointsByCount || !minus || onePart) {
+    return [];
+  }
+  const { wrong, missed } = minus;
+  return [
+    { key: wrong === 1 ? 'worth.wrongCostOne' : 'worth.wrongCost', points: wrong ?? 0 },
+    { key: missed === 1 ? 'worth.missedCostOne' : 'worth.missedCost', points: missed ?? 0 },
+  ].filter((cost) => cost.points);
+}
+
+/**
+ * What players are told about points before they answer: what the answers of a question with points
+ * of its own can give (ADR 0036), and what a wrong and a missed part take away. Nothing for a
+ * question with neither.
  */
 @Component({
   selector: 'app-worth',
   imports: [NgTemplateOutlet, Points, TranslatePipe],
   template: `
-    @if (list(); as list) {
-      @if (list.items.length > folds && !whole()) {
-        <!-- A long list would push the question off a small screen. -->
-        <details>
-          <summary class="strong">
-            {{ 'worth.upTo' | translate: { points: (list.most | points) } }}
-          </summary>
-          <ng-container [ngTemplateOutlet]="items" />
-        </details>
-      } @else {
-        <div class="line">
+    @let list = this.list();
+    @let costs = this.costs();
+    @if (list && list.items.length > folds && !whole()) {
+      <!-- A long list would push the question off a small screen. -->
+      <details>
+        <summary class="strong">
+          {{ 'worth.upTo' | translate: { points: (list.most | points) } }}
+        </summary>
+        <ng-container [ngTemplateOutlet]="items" />
+      </details>
+      <ng-container [ngTemplateOutlet]="takes" />
+    } @else if (list || costs.length) {
+      <div class="line">
+        @if (list) {
           <p class="strong">{{ list.head | translate }}</p>
           <ng-container [ngTemplateOutlet]="items" />
-        </div>
-      }
-      <ng-template #items>
-        <!-- The role, as some browsers drop it from a list that is not drawn as one. -->
-        <ul role="list">
-          @for (item of list.items; track $index) {
-            <li>
-              @if (item.name) {
-                <span class="verbatim">{{ item.name }}</span>:
-              } @else {
-                {{ item.key | translate: item }}{{ item.number ? ' ' + item.number : '' }}:
-              }
-              <strong>{{
-                (item.points === 1 ? 'worth.pointOne' : 'worth.points')
-                  | translate: { points: (item.points | points) }
-              }}</strong>
-              @if (item.each) {
-                {{ 'worth.each' | translate }}
-              }
-            </li>
+        }
+        <ng-container [ngTemplateOutlet]="takes" />
+      </div>
+    }
+    <ng-template #takes>
+      @if (costs.length) {
+        <ul role="list" class="costs">
+          @for (cost of costs; track cost.key) {
+            <li>{{ cost.key | translate: { points: (cost.points | points) } }}</li>
           }
         </ul>
-      </ng-template>
-    }
+      }
+    </ng-template>
+    <ng-template #items>
+      <!-- The role, as some browsers drop it from a list that is not drawn as one. -->
+      <ul role="list">
+        @for (item of list!.items; track $index) {
+          <li>
+            @if (item.name) {
+              <span class="verbatim">{{ item.name }}</span>:
+            } @else {
+              {{ item.key | translate: item }}{{ item.number ? ' ' + item.number : '' }}:
+            }
+            <strong>{{
+              (item.points === 1 ? 'worth.pointOne' : 'worth.points')
+                | translate: { points: (item.points | points) }
+            }}</strong>
+            @if (item.each) {
+              {{ 'worth.each' | translate }}
+            }
+          </li>
+        }
+      </ul>
+    </ng-template>
   `,
   styles: `
     :host {
@@ -76,6 +108,9 @@ function nameOf(design: Design, ask: Ask): { key: string; number: number; name: 
     }
     li {
       overflow-wrap: anywhere;
+    }
+    .costs li {
+      white-space: nowrap;
     }
     li strong {
       white-space: nowrap;
@@ -115,7 +150,11 @@ export class Worth {
   readonly maxPoints = input.required<number>();
   /** All of a long list at once: on the big screen, which nobody presses. */
   readonly whole = input(false);
+  /** Whether a minus takes anything here: not in a round that gives no points. */
+  readonly counted = input(true);
   protected readonly folds = 6;
+
+  protected readonly costs = computed(() => (this.counted() ? costsOf(this.design()) : []));
 
   protected readonly list = computed(() => {
     const design = this.design();

@@ -140,6 +140,46 @@ describe('What the answers can give', () => {
     expect(page.querySelector('details')!.open).toBe(false);
   });
 
+  const plain = two.asks.map((ask) => ({ ...ask, points: undefined }));
+
+  it.each([
+    ['wrong only', { wrong: 5 }, ['Each wrong: −5 points']],
+    ['missed only', { wrong: 0, missed: 1 }, ['Each missed: −1 point']],
+    ['both', { wrong: 1, missed: 2 }, ['Each wrong: −1 point', 'Each missed: −2 points']],
+    ['none', { wrong: 0, missed: 0 }, []],
+  ])('says what is taken away: %s', async (_, minus, lines) => {
+    expect(await told({ ...two, asks: plain, minus }, 3)).toEqual(lines);
+  });
+
+  it('says what is taken away after the points of each answer, also under a folded list', async () => {
+    const minus = { wrong: 2 };
+    expect((await told({ ...two, minus }, 3)).at(-1)).toBe('Each wrong: −2 points');
+
+    const long = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ ...plain[0], id: `k${n}`, points: n }));
+    const fixture = TestBed.createComponent(Worth);
+    fixture.componentRef.setInput('design', { ...two, asks: long, minus });
+    fixture.componentRef.setInput('maxPoints', 3);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    const folded = page.querySelector('details')!;
+    expect(folded.textContent).not.toContain('Each wrong');
+    expect(page.textContent).toContain('Each wrong: −2 points');
+  });
+
+  it('takes nothing away with one part, by number right, or where no points count', async () => {
+    const minus = { wrong: 2, missed: 2 };
+    expect(await told({ ...two, asks: [plain[0]], minus }, 3)).toEqual([]);
+    const counted = { ...two, asks: plain, pointsByCount: [1, 3], minus };
+    expect((await told(counted, 3)).some((line) => line.startsWith('Each wrong'))).toBe(false);
+
+    const fixture = TestBed.createComponent(Worth);
+    fixture.componentRef.setInput('design', { ...two, asks: plain, minus });
+    fixture.componentRef.setInput('maxPoints', 3);
+    fixture.componentRef.setInput('counted', false);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).textContent!.trim()).toBe('');
+  });
+
   it('says nothing where each right part gives the same', async () => {
     const asks = two.asks.map((ask) => ({ ...ask, points: undefined }));
     expect(await told({ ...two, asks }, 3)).toEqual([]);

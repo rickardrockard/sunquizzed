@@ -11,6 +11,7 @@
         <span class="clock">{{ seconds() }}</span>
       </div>
       <div class="main">
+        <app-worth [design]="priced()" [maxPoints]="points()" [whole]="true" />
         <app-design-view
           screen="stage"
           [design]="seen()"
