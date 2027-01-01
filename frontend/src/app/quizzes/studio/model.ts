@@ -785,11 +785,19 @@ function nice(value: number): number {
 
 /** A number field's distances as they are shown: the host's, or good ones. */
 export function limits({ value, full, none }: Field, language: string) {
-  const right = numberOf(value, language);
-  return {
-    full: full ?? '0',
-    none: none ?? String(right ? Math.max(1, nice(Math.abs(right) * 0.5)) : 1),
-  };
+  const near = full ?? '0';
+  return { full: near, none: none ?? String(noneFrom(numberOf(value, language), near, language)) };
+}
+
+/** From how far off a number gives nothing, if the host has not said. */
+function noneFrom(right: number | null, full: string, language: string): number {
+  // Most likely a year, where half of the number would count almost any guess (M18). It is never
+  // less than what the host lets give all the points.
+  if (right !== null && Number.isInteger(right) && right >= 1000 && right <= 2100) {
+    const near = numberOf(full, language) ?? 0;
+    return near > 10 ? near * 2 : 10;
+  }
+  return right ? Math.max(1, nice(Math.abs(right) * 0.5)) : 1;
 }
 
 const distance = (text: string, language: string, min: number, max: number) => {
