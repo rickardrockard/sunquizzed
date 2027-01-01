@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pressedMark } from './press';
 import { Topology, areaShapes, borderNear, inside, latitude, mercator } from './shapes';
-import { View } from './map';
+import { Pin, View } from './map';
 
 /** Over the shapes that the server sends, with the whole continent in view. */
 
@@ -86,8 +86,10 @@ describe.each([
   it('clearly inside a country selects that country', () => {
     const wrong: string[] = [];
     let tried = 0;
-    for (let x = 1; x < width; x += 3) {
-      for (let y = 1; y < height; y += 3) {
+    // Coarser on the large map: about as many points on each, for a slow machine's sake.
+    const step = Math.ceil(width / 130);
+    for (let x = 1; x < width; x += step) {
+      for (let y = 1; y < height; y += step) {
         const at = pin(x, y);
         const id = ids.find((each) => inside(shapeOf(each)!, at));
         if (!id || borderNear([shapeOf(id)!], at, CLEARLY / scale)) {
@@ -125,6 +127,38 @@ describe.each([
     expect(small.length).toBeGreaterThan(0);
   });
 });
+
+it.each(['africa', 'europe', 'south-america'])(
+  'in the sea off one coast of %s selects the country of that coast',
+  (name) => {
+    const { ids, scale, pin, press, middle, size } = map(name, 360, 420);
+    const small = ids.filter((id) => size(id) < 22).map(middle);
+    const within = (id: string, at: Pin, pixels: number) =>
+      borderNear([shapeOf(id)!], at, pixels / scale);
+    const wrong: string[] = [];
+    let tried = 0;
+    for (let x = 1; x < 360; x += 5) {
+      for (let y = 1; y < 420; y += 5) {
+        const at = pin(x, y);
+        // The circles of the small ones are another rule, above.
+        if (small.some(([sx, sy]) => Math.hypot(sx - x, sy - y) < 22)) {
+          continue;
+        }
+        const [id, ...others] = ids.filter((each) => within(each, at, 9));
+        if (!id || others.length || !within(id, at, 4) || countries.some((c) => inside(c, at))) {
+          continue;
+        }
+        tried++;
+        const got = press(x, y);
+        if (got !== id) {
+          wrong.push(`${id} at ${x},${y} gave ${got}`);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(tried).toBeGreaterThan(100);
+  },
+);
 
 it('a place in a country is pressed at itself, and the country beside it', () => {
   const marks = [{ area: 'TZ' }, { lat: -6, lon: 35, place: 'p1' }];

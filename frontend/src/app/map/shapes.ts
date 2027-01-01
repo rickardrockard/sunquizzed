@@ -164,28 +164,30 @@ export function inside(shape: Shape, { lat, lon }: Pin): boolean {
 
 /** Whether an outline passes within `reach` of the pin, in degrees of longitude. */
 export function borderNear(shapes: Shape[], pin: Pin, reach: number): boolean {
+  return shapes.some((shape) => borderAway(shape, pin, reach) <= reach);
+}
+
+/** How far the pin is from the outline, in degrees of longitude; Infinity beyond `reach`. */
+export function borderAway(shape: Shape, pin: Pin, reach: number): number {
   const x = pin.lon;
   const y = mercator(pin.lat);
   const south = latitude(y + reach);
   const north = latitude(y - reach);
-  return shapes.some((shape) =>
-    shape.rings.some((ring, k) => {
-      const box = shape.boxes[k];
-      if (x + reach < box[0] || x - reach > box[2] || north < box[1] || south > box[3]) {
-        return false;
-      }
-      for (let i = 0; i + 3 < ring.length; i += 2) {
-        const ax = ring[i] - x;
-        const ay = mercator(ring[i + 1]) - y;
-        const dx = ring[i + 2] - x - ax;
-        const dy = mercator(ring[i + 3]) - y - ay;
-        const length = dx * dx + dy * dy;
-        const t = length ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length)) : 0;
-        if (Math.hypot(ax + t * dx, ay + t * dy) <= reach) {
-          return true;
-        }
-      }
-      return false;
-    }),
-  );
+  let least = Infinity;
+  shape.rings.forEach((ring, k) => {
+    const box = shape.boxes[k];
+    if (x + reach < box[0] || x - reach > box[2] || north < box[1] || south > box[3]) {
+      return;
+    }
+    for (let i = 0; i + 3 < ring.length; i += 2) {
+      const ax = ring[i] - x;
+      const ay = mercator(ring[i + 1]) - y;
+      const dx = ring[i + 2] - x - ax;
+      const dy = mercator(ring[i + 3]) - y - ay;
+      const length = dx * dx + dy * dy;
+      const t = length ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / length)) : 0;
+      least = Math.min(least, Math.hypot(ax + t * dx, ay + t * dy));
+    }
+  });
+  return least <= reach ? least : Infinity;
 }

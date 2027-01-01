@@ -1,6 +1,6 @@
 /** Which mark a press means. */
 import { Pin, Target, markId } from './map';
-import { Shape, borderNear, inside, mercator } from './shapes';
+import { Shape, borderAway, inside, mercator } from './shapes';
 
 /** A mark smaller than this across, in pixels, is hard to hit: it can also be pressed beside. */
 const SMALL = 22;
@@ -27,7 +27,8 @@ interface Spot {
  * 1. a small one that the press is inside;
  * 2. else the small one with the nearest middle, if within 22 pixels, or within 12 when the press
  *    is inside a large one;
- * 3. else the one that the press is inside, and then the first with a border near.
+ * 3. else the large one that the press is inside, and else the one with the nearest border, if
+ *    within 24 pixels.
  */
 export function pressedMark(
   marks: Target[],
@@ -61,7 +62,20 @@ export function pressedMark(
   const large = spots.find((spot) => spot.size >= SMALL && within(spot));
   const reach = large ? WITHIN : REACH;
   const near = small.filter((spot) => spot.far < reach).sort((a, b) => a.far - b.far)[0];
-  const hit =
-    near ?? large ?? spots.find(({ shape }) => shape && borderNear([shape], pin, FINGER / scale));
+  const hit = near ?? large ?? nearest(spots, pin, FINGER / scale);
   return hit?.id ?? null;
+}
+
+/** The one whose border is nearest, if within `reach`: as off a coast. */
+function nearest(spots: Spot[], pin: Pin, reach: number): Spot | undefined {
+  let found: Spot | undefined;
+  let least = reach;
+  for (const spot of spots) {
+    const away = spot.shape ? borderAway(spot.shape, pin, least) : Infinity;
+    if (away <= least) {
+      found = spot;
+      least = away;
+    }
+  }
+  return found;
 }
