@@ -14,6 +14,11 @@ New:
 - A new scale starts with one thing to place, whose text may be left empty.
 - In a question with several things to get right, each answer can be worth its own points, or the points can be by how many are right, such as 1, 3 and 5.
 
+Mended:
+
+- The card of a question with a scale shows what is right.
+- The history of a hosted game can be read on a phone also for a scale with long ends, and no longer says that nobody placed anything when players did.
+
 ## 1.8.0
 
 Nothing new to do at the upgrade.
