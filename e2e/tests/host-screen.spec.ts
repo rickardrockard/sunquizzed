@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import { test } from '../host';
+import { sound, upload } from '../media';
 import { choice } from '../questions';
 
 /**
@@ -160,3 +161,100 @@ test('six options under a question of two lines do not make the screen scroll', 
     await context.close();
   }
 });
+
+/** A question with three named fields, the last for a number, under a sound if one is given. */
+function song(file?: string) {
+  const names = ['Artist', 'Låtens titel', 'År'];
+  const rows: object[][] = [
+    [{ id: 'a0', blocks: [{ id: 'q', block: 'text', text: 'Vilken låt?' }] }],
+  ];
+  if (file) {
+    rows.push([{ id: 'a1', blocks: [{ id: 's', block: 'media', file }] }]);
+  }
+  for (const [i, text] of names.entries()) {
+    const field = { id: `f${i}`, block: 'field', number: i === 2 };
+    rows.push([{ id: `r${i}`, blocks: [{ id: `n${i}`, block: 'text', text }, field] }]);
+  }
+  const asks = names.map((_, i) => ({
+    id: `k${i}`,
+    do: 'type',
+    blocks: [`f${i}`],
+    right: i === 2 ? { value: 1974, full: 0, none: 10 } : { texts: ['Abba'] },
+  }));
+  return { rows, asks };
+}
+
+for (const heard of [false, true]) {
+  test(`three named fields ${heard ? 'under a sound ' : ''}are read across a room`, async ({
+    browser,
+    request,
+    baseURL,
+  }) => {
+    const file = heard
+      ? (await (await upload(request, baseURL!, sound(200))).json()).name
+      : undefined;
+    const { version } = await (await request.get(`/api/quizzes/${quiz}`)).json();
+    const added = await request.post(`/api/quizzes/${quiz}/questions?version=${version}`, {
+      data: {
+        id: randomUUID(),
+        timeLimitSeconds: 60,
+        readingTimeSeconds: 0,
+        maxPoints: 1000,
+        design: song(file),
+      },
+    });
+    expect(added.status()).toBe(201);
+    const { hosts, advance } = await hostGame(browser, request, [
+      { locale: 'sv-SE', width: 1920, height: 1080 },
+      { locale: 'sv-SE', width: 1280, height: 720 },
+    ]);
+    const pin = hosts[0].page.url().split('/').at(-1);
+    // A second player, who answers the year: the nearest is then told once closed.
+    const joined = await request.post(`/api/games/${pin}/players`, {
+      data: { joinId: randomUUID(), nickname: 'Bo' },
+    });
+    expect(joined.status()).toBe(201);
+    const player: string = (await joined.json()).token;
+    await advance('LOBBY');
+
+    const sizes = (page: Page) =>
+      page
+        .locator('app-design-view .d-words')
+        .evaluateAll((all) => all.map((text) => parseFloat(getComputedStyle(text).fontSize)));
+    const read = async (page: Page, width: number) => {
+      const share = width / 1920;
+      // The texts take their size once all is there, which may take a moment.
+      await expect(async () => {
+        const [question, ...names] = await sizes(page);
+        expect(names).toHaveLength(3);
+        expect(question).toBeGreaterThanOrEqual(40 * share);
+        for (const name of names) {
+          expect(name).toBeGreaterThanOrEqual(28 * share);
+        }
+        expect(await hidden(page)).toBe(0);
+        const view = page.locator('app-design-view .d');
+        expect(await view.evaluate((all) => all.scrollHeight - all.clientHeight)).toBe(0);
+      }).toPass();
+      return sizes(page);
+    };
+    const open = [];
+    for (const { page } of hosts) {
+      await expect(page.locator('app-design-field')).toHaveCount(3);
+      open.push(await read(page, page.viewportSize()!.width));
+    }
+
+    // Closed, with what is right and the nearest answer under the fields: the same sizes, and the
+    // room for that line was there.
+    const answered = await request.post(`/api/games/${pin}/answers`, {
+      data: { questionNumber: 1, answer: { k2: 1980 } },
+      headers: { 'Game-Token': player },
+    });
+    expect(answered.status()).toBe(204);
+    await advance('QUESTION_OPEN');
+    for (const [index, { context, page }] of hosts.entries()) {
+      await expect(page.locator('.d-nearest')).toContainText('Bo');
+      expect(await read(page, page.viewportSize()!.width)).toEqual(open[index]);
+      await context.close();
+    }
+  });
+}
