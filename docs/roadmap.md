@@ -22,14 +22,11 @@ A multiplayer quiz game that anyone can host on their own server, and that frien
 
 ## Milestones
 
-Current: M17
+Current: M18
 
 | Id | Milestone | Done when | State |
 |---|---|---|---|
-| M1 | Walking skeleton | `docker compose up` serves a page | done 2026-12-27 |
-| M2 | Quiz authoring | A host writes a quiz | done 2026-12-27 |
-| M3 | Live game | Separate devices play a quiz, in Swedish or English | done 2026-12-28 |
-| M4 | Accounts | Users log in, host and play, with a history | done 2026-12-29 |
+| M1-M4 | The base | Separate devices play a quiz that a host wrote; users log in and have a history | done 2026-12-29 |
 | M5 | Free text and media | Optional timing, free text, uploaded media | done 2026-12-29 |
 | M6 | Host-defined questions | A host makes a question type that others reuse | done 2026-12-29 |
 | M7 | Production readiness | Metrics, logs, backup, limits, security review, load test | done 2026-12-30 |
@@ -41,7 +38,8 @@ Current: M17
 | M14 | Play on your own | A user practises a quiz alone, or shares one by a link | in 1.6.0, user tries it |
 | M15 | Help, and Google | The app and a manual explain hard choices; login with Google can be turned on | in 1.7.0, user tries it |
 | M16 | What the first use showed | Results per question, winners on phones, clear errors, quicker practice | in 1.8.0, user tries it |
-| M17 | Scales and points | A scale shows when Cleopatra died; the host sets what each answer, or number right, gives | built, for 1.9.0 |
+| M17 | Scales and points | A scale shows when Cleopatra died; the host sets what each answer, or number right, gives | in 1.9.0, user tries it |
+| M18 | Flags, and several choices | A host plays a flag quiz, and one question asks for country, capital and flag, each with options | planned |
 
 Later milestones and ideas (also M8): `docs/backlog.md`.
 

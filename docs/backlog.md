@@ -81,20 +81,10 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 - Backend memory crept 5-10 MB a run over 40 runs of four games with pictures, and answers in the last four runs took up to 420 ms instead of about 100. Run longer if a server with much traffic grows.
 
 - From the final test of M17 (2027-01-01), small:
-  - Players are not told of a minus before they answer. Asked of the user.
-  - A year typed as "ett tal" gives points up to 1000 years off unless the host changes the distance: 1975 for 1974 gave 299 of 300, and 1500 would give about 158. Found in the song question; asked of the user.
-  - On the big screen at 1080p, a question with three named fields has texts of about 20 px, smaller than the line of points.
   - With a map, a field and three pictures, the map is a low strip on the big screen, and the north of Norway is cut off.
   - Only typed fields are called by the host's words in the line of points: a choice is "Valet".
   - Phones write "Fält 1" at a field that has the host's word above it.
   - Two own types can get the same name, such as "Text, skala, 1 svar".
-- From M17-09 (2027-01-01), about presses on a map (`frontend/src/app/map/press.ts`):
-  - Inside a narrow country, the circle of a small neighbour can take the press, on phones and computers: Croatia gives Slovenia, Switzerland gives Liechtenstein. A smaller circle would make Rwanda and Burundi harder to press. On the map of the world, Romania may need zooming.
-  - The same circle takes presses in southern Senegal (Gambia) and near Rome (Vatican City). The chosen one is shown before a name is typed.
-  - On a phone, the ring of Seychelles lies mostly under "Visa allt" until one zooms.
-  - Of two places almost on the same spot, such as Wien and Bratislava, a second press opens the one already named, and typing replaces its name.
-  - The unit tests catch a mirrored position, but not one 15 pixels too low.
-  - In `e2e/tests/practice.spec.ts` the pattern `^(Correct|Wrong answer)$` never matches "Correct answer".
   - After "efter antal rätt" with 1, 3, 5, "olika för varje svar" begins with 5 for each.
   - "Lyssna och svara" says "Frågan är klar." before a sound is uploaded.
   - A year in a number field is written "1 974".
@@ -104,8 +94,29 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - With all rows of a suggested scale empty and "efter antal rätt" chosen, writing the first row hides the points until the second is written. Nothing is lost.
   - Points by number right for 20 parts take five lines on a big screen of 1280x720, and the map gets lower.
   - `KeycloakDiagnosisTest.noAnswer` failed once, as the lookup of a name took too long.
+- From M17-09 (2027-01-01), about presses on a map (`frontend/src/app/map/press.ts`):
+  - Inside a narrow country, the circle of a small neighbour can take the press, on phones and computers: Croatia gives Slovenia, Switzerland gives Liechtenstein. A smaller circle would make Rwanda and Burundi harder to press. On the map of the world, Romania may need zooming.
+  - The same circle takes presses in southern Senegal (Gambia) and near Rome (Vatican City). The chosen one is shown before a name is typed.
+  - On a phone, the ring of Seychelles lies mostly under "Visa allt" until one zooms.
+  - Of two places almost on the same spot, such as Wien and Bratislava, a second press opens the one already named, and typing replaces its name.
+  - The unit tests catch a mirrored position, but not one 15 pixels too low.
+  - In `e2e/tests/practice.spec.ts` the pattern `^(Correct|Wrong answer)$` never matches "Correct answer".
 - From the review of M17-01 (2027-01-01), about scales:
   - At 320 px, three things with long names and years touch each other once closed (`gap` in `scale/scale-line.ts`).
+
+## M18: flags, and several choices
+
+Approved by the user on 2027-01-01, all five, for the version after 1.9.0. To be split into tasks.
+
+1. **Flags of all countries.** The flags of the map's 197 countries come with the app.
+   - In the studio, "Flagga" beside a picture finds one by the country's name, in any question: to look at, click on, drag or place. No upload, and no space used.
+   - The address of a flag never tells its country, as `SE.svg` would.
+   - Ready-made quizzes "Flags of Europe" and so on, one for each continent: a flag and four countries to choose from.
+   - Source: `hjnilsson/country-flags` (public domain) or `flag-icons` 7.10.0 (MIT). Check first that recent changes of flags are in it, and that it has the right proportions: a flag squeezed to 4:3 is wrong.
+2. **Several groups of answers to choose from in one question.** Today the studio makes one group of all answers to click on. "Which country, which capital, which flag", each with its own options, shall be possible.
+3. **Players are told of minus points before they answer.**
+4. **A stricter default for typed years.** A year as "ett tal" gives points up to 1000 years off unless the host changes it: for 1974, 1975 gave 299 of 300, and 1500 would give about 158. Questions already made keep what they have.
+5. **Larger texts on the big screen** for questions with several fields: about 20 px at 1080p today, smaller than the line of points.
 
 ## A design studio for question types
 
