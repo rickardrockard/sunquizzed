@@ -69,7 +69,9 @@ type SummaryBlock = DesignBlock & { set?: MapSet };
           }
           @if (answer.file) {
             <span class="picture"><app-media-preview [file]="answer.file" preload="none" /></span>
-          } @else {
+          }
+          <!-- Beside a picture on a scale: its value, or its place in the order. -->
+          @if (answer.text || !answer.file) {
             <span class="verbatim">{{ answer.text }}</span>
           }
           @if (answer.correct) {

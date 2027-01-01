@@ -1419,6 +1419,53 @@ describe('A scale in the studio', () => {
     await saved(sent);
   });
 
+  it('takes an erased year, or only before Christ, as nothing written', async () => {
+    await start('new', [scaleType]);
+    await begin(texts.questionType[SCALE].name);
+    await write(0, 'When?');
+    button(studio.scale.years).click();
+    await render();
+    // The first two year inputs are the ends of the scale.
+    const box = (row: number) =>
+      page.querySelectorAll<HTMLInputElement>('app-year-input input')[row + 1];
+    const era = (row: number) =>
+      page.querySelectorAll<HTMLSelectElement>('app-year-input select')[row + 1];
+    const beforeChrist = async (row: number) => {
+      era(row).value = 'bc';
+      era(row).dispatchEvent(new Event('change'));
+      await render();
+    };
+    await type(box(1), '30');
+    await type(box(2), '5');
+    await type(box(2), '');
+    await beforeChrist(3);
+
+    expect(todo()).toContain(studio.ready);
+    expect([box(2).value, box(3).value, era(3).value]).toEqual(['', '', 'bc']);
+    const { rows } = (await sentQuestion()).request.body.design;
+    expect(rows[1][0].blocks).toHaveLength(2);
+  });
+
+  it('does not say for each right one of a scale with one written row', async () => {
+    // The field reads lists from the map's files.
+    TestBed.overrideProvider(MapData, { useValue: mapData });
+    await start('new', [scaleType]);
+    await begin(texts.questionType[SCALE].name);
+    await add(studio.addField, 0);
+    await type(where()[0], '10');
+    [...page.querySelectorAll<HTMLInputElement>('fieldset.scoring input')]
+      .find((input) => input.parentElement!.textContent!.trim() === studio.points.how.asks)!
+      .click();
+    await render();
+    const labels = () => page.textContent!.replace(/\s+/g, ' ');
+    expect(labels()).toContain(filled(studio.points.ask.place, { area: 2 }));
+    expect(labels()).not.toContain(studio.points.perRight);
+
+    await write(1, 'The second');
+    await type(where()[1], '20');
+    expect(labels()).toContain(studio.points.perRight);
+  });
+
   it('says which of several things has a value and no text', async () => {
     await start('new', [scaleType]);
     await begin(texts.questionType[SCALE].name);

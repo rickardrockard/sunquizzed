@@ -883,12 +883,15 @@ function scaleValues(scale: Scale, things: Block[], language: string): Record<st
 const YOUR_ANSWER: Record<string, string> = { sv: 'Ditt svar', en: 'Your answer' };
 export const yourAnswer = (language: string) => YOUR_ANSWER[language] ?? YOUR_ANSWER['en'];
 
+/** A year that is erased leaves the minus that says before Christ: nothing is written then. */
+const hasValue = ({ value }: Block) => !/^\s*[-−]?\s*$/.test(value ?? '');
+
 /**
  * The rows of a scale that count: those that anything is written in, as the others are left out
  * when saved; all of them while none is.
  */
-function rowsOf(scale: Scale, things: Block[]): Block[] {
-  const written = things.filter((thing) => full(thing) || (!scale.words && thing.value?.trim()));
+export function rowsOf(scale: Scale, things: Block[]): Block[] {
+  const written = things.filter((thing) => full(thing) || (!scale.words && hasValue(thing)));
   return written.length ? written : things;
 }
 
@@ -925,7 +928,7 @@ function named(model: Model, language: string): Model {
 }
 
 /** A row of a scale with a value, and nothing that the value could belong to. */
-const orphan = (thing: Block) => !full(thing) && !!thing.value?.trim();
+const orphan = (thing: Block) => !full(thing) && hasValue(thing);
 
 /** Which row the message "thingText" is about, by the numbers that the studio shows. */
 export function orphanAt(

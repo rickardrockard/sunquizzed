@@ -170,6 +170,40 @@ describe('A quiz’s page', () => {
     expect(cards[2].textContent).toContain('Small → Large');
   });
 
+  it('shows the value or the place of a picture on a scale beside the picture', async () => {
+    const pictured = (id: string, scale: object, rule: string, value: number) => ({
+      ...capitals,
+      id,
+      design: {
+        rows: [
+          [
+            {
+              id: 'a1',
+              blocks: [
+                { id: 's', block: 'scale', ...scale },
+                { id: 'p', block: 'media', file: 'f.jpg', width: 4, height: 3 },
+              ],
+            },
+          ],
+        ],
+        asks: [
+          { id: 'k1', do: 'place', blocks: ['p'], on: 's', rule, right: { values: { p: value } } },
+        ],
+      },
+    });
+    await start(
+      pictured('near', { min: 0, max: 100 }, 'near', 40),
+      pictured('order', { low: 'Small', high: 'Large' }, 'order', 2),
+    );
+
+    const items = [...page.querySelectorAll('.questions app-question-summary li')];
+    expect(items.map((li) => !!li.querySelector('app-media-preview'))).toEqual([true, true]);
+    expect(items.map((li) => li.querySelector('.verbatim')?.textContent?.trim())).toEqual([
+      '40',
+      '2.',
+    ]);
+  });
+
   it('adds and changes a question in the studio', async () => {
     await start(capitals);
     await press(editorTexts.editor.add);

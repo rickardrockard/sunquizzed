@@ -15,6 +15,7 @@ import {
   parts,
   picking,
   right,
+  rowsOf,
   scales,
 } from './model';
 
@@ -140,7 +141,7 @@ export function askedParts(model: Model, expand: Expand): AskedPart[] {
   }
   for (const { scale, block, things } of scales(model)) {
     const hint = hintOf(things.map((thing) => thing.text));
-    add(block, { id: scale.ask, kind: 'place', hint }, things.length);
+    add(block, { id: scale.ask, kind: 'place', hint }, rowsOf(scale, things).length);
   }
   for (const { drag, things } of drags(model)) {
     if (things.length) {
