@@ -1087,7 +1087,7 @@
       "partStep": "Minst en del måste komma med sitt ljud eller sin video: från början eller vid samma ledtråd.",
       "partner": "Skriv en partner till varje sak.",
       "thing": "Skriv det som ska placeras på skalan.",
-      "thingText": "Ett värde saknar text eller bild. Fyll i, eller ta bort raden.",
+      "thingText": "Sak {{thing}} i område {{number}} har ett värde men saknar text eller bild. Fyll i, eller ta bort raden.",
       "yearEnds": "Skriv två hela årtal för skalan, det tidigaste först.",
       "yearValues": "Ge varje sak ett helt årtal på skalan.",
       "pointsChoice": "Välj ”lika för varje rätt” under Poäng: det du valde går inte med den här frågan.",

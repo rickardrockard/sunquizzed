@@ -183,7 +183,7 @@
                   rows="1"
                   [maxLength]="max.text"
                   [value]="block.text"
-                  [placeholder]="unnamed(area) ?? (hint | translate: at)"
+                  [placeholder]="unnamed(area, block) ?? (hint | translate: at)"
                   [attr.aria-label]="hint | translate: at"
                   (input)="write(block.id, $any($event.target).value)"
                   (keydown.enter)="next($event, area, block)"

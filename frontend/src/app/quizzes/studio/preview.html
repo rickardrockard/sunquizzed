@@ -67,7 +67,7 @@
         @if (todo(); as left) {
           <p class="banner" role="status">
             <app-icon name="alert" /><span
-              >{{ 'studio.preview.first' | translate }} {{ left | translate }}</span
+              >{{ 'studio.preview.first' | translate }} {{ left | translate: todoAt() }}</span
             >
           </p>
         }

@@ -6,6 +6,7 @@ import {
   fromDesign,
   newBlock,
   questionDesign,
+  shape,
   todo,
   typeDesign,
 } from './model';
@@ -134,6 +135,17 @@ describe('A scale with one thing, years and falling numbers', () => {
     expect(todo(model, 100, expand, 'en')).toBe('studio.todo.yearValues');
     scaleOf(model).min = '600';
     expect(todo(model, 100, expand, 'en')).toBe('studio.todo.yearEnds');
+  });
+
+  it('tells layouts apart that differ only in years or falling', () => {
+    const { model } = scaled(['30']);
+    const layout = () => shape(typeDesign(model, new Set(), 'en'));
+    const plain = layout();
+
+    scaleOf(model).years = true;
+    expect(layout()).not.toBe(plain);
+    Object.assign(scaleOf(model), { years: false, min: '100', max: '0' });
+    expect(layout()).not.toBe(plain);
   });
 
   it('saves the larger end written first as falling, and opens it the same way', () => {

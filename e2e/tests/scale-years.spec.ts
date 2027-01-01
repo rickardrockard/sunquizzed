@@ -6,8 +6,10 @@ import { test } from '../host';
 // phone.
 
 let quiz: string;
+let typeName: string;
 
 test.beforeEach(async ({ request }) => {
+  typeName = `E2E Years ${randomUUID().slice(0, 8)}`;
   const created = await request.post('/api/quizzes', {
     data: { title: `E2E Years ${randomUUID()}` },
   });
@@ -16,6 +18,11 @@ test.beforeEach(async ({ request }) => {
 });
 
 test.afterEach(async ({ request }) => {
+  // The layout is shared as it is saved: removed again, so that the next run shares it too.
+  const { questionTypes } = await (await request.get('/api/question-types')).json();
+  for (const type of questionTypes.filter(({ name }: { name: string }) => name === typeName)) {
+    expect((await request.delete(`/api/question-types/${type.id}`)).status()).toBe(204);
+  }
   const { version } = await (await request.get(`/api/quizzes/${quiz}`)).json();
   expect((await request.delete(`/api/quizzes/${quiz}?version=${version}`)).status()).toBe(204);
 });
@@ -53,9 +60,17 @@ test('a year before Christ is asked for and shown', async ({ browser, page }) =>
   expect((await year.boundingBox())!.width).toBeGreaterThan(60);
   await shot(page, 'studio-360');
   await page.setViewportSize({ width: 1366, height: 768 });
+  // Left on, as it is; only the name is the test's own.
+  await expect(page.getByRole('switch', { name: 'Share as a question type' })).toBeChecked();
+  await page.getByRole('textbox', { name: 'Name of the question type' }).fill(typeName);
   await page.getByRole('button', { name: 'Save question' }).first().click();
+  const saved = page.getByRole('dialog');
+  await expect(saved).toContainText('The question is saved in your quiz');
+  await expect(saved).toContainText(`“${typeName}” is created.`);
+  await expect(saved).not.toContainText('Only the question type was not');
   await expect(page).toHaveURL(/\/studio\/(?!new)[-0-9a-f]+$/);
   await page.goto(`/quizzes/${quiz}`);
+  await expect(page.locator('app-question-summary li')).toContainText('Your answer: 30 BC');
 
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.getByRole('button', { name: 'Start game', exact: true }).click();
