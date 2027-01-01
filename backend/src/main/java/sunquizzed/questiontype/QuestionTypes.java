@@ -52,8 +52,31 @@ public class QuestionTypes {
 	 * @param minus of the design: {@code wrong} and {@code missed}, each 0 if left out
 	 */
 	public int points(int maxPoints, Tally tally, JsonNode minus) {
+		return lessMinus(tally.sum() * maxPoints, tally, minus);
+	}
+
+	/**
+	 * The points for a judged answer to a design with several parts: by the number of right parts
+	 * where the design lists that (ADR 0036), and otherwise as
+	 * {@link #points(int, Tally, JsonNode)}, where each ask may have points of its own in place of
+	 * {@code maxPoints}.
+	 *
+	 * @param verdict with a tally, of this design
+	 */
+	public int points(int maxPoints, Verdict verdict, JsonNode design) {
+		Tally tally = verdict.tally();
+		JsonNode byCount = design.path("pointsByCount");
+		if (byCount.isArray()) {
+			return tally.right() == 0 ? 0 : byCount.path(tally.right() - 1).asInt();
+		}
+		Verdict.Weighted weighted = verdict.weighted();
+		return weighted == null ? points(maxPoints, tally, design.path("minus"))
+				: lessMinus(weighted.own() + weighted.plain() * maxPoints, tally, design.path("minus"));
+	}
+
+	private static int lessMinus(double gross, Tally tally, JsonNode minus) {
 		// The little added keeps what is whole but for the last bits of a double.
-		long points = (long) Math.floor(tally.sum() * maxPoints + 1e-9)
+		long points = (long) Math.floor(gross + 1e-9)
 				- (long) tally.wrong() * minus.path("wrong").asInt(0)
 				- (long) tally.missed() * minus.path("missed").asInt(0);
 		return Math.toIntExact(Math.max(0, points));

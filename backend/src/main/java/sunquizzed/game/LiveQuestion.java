@@ -71,7 +71,7 @@ record LiveQuestion(Timing timing, Duration timeLimit, Duration readingTime, int
 
 	/** The points for an answer that has been judged, which arrived at {@code step}. */
 	int points(QuestionTypes types, Verdict verdict, Duration elapsed, int step) {
-		return verdict.tally() != null ? types.points(maxPoints(step), verdict.tally(), design.path("minus"))
+		return verdict.tally() != null ? types.points(maxPoints(step), verdict, design)
 				: types.points(maxPoints(step), verdict.share(), timing, elapsed, timeLimit, 0);
 	}
 

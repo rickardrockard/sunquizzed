@@ -324,6 +324,32 @@ class DesignApiTest extends AccountTest {
 		assertThat(hosted.has("right")).isFalse();
 	}
 
+	@Test
+	void pointsByNumberRightAndOfAnAskAreInTheHistory() throws Exception {
+		String quiz = quiz(anna);
+		String several = """
+				{"rows":[[{"id":"a1","blocks":[{"id":"f","block":"field"},{"id":"g","block":"field"}]}]],
+				 "asks":[{"id":"k1","do":"type","points":30,"blocks":["f"],"right":{"texts":["Oslo"]}},
+				   {"id":"k2","do":"type","blocks":["g"],"right":{"texts":["Bergen"]}}]}""";
+		json(add(anna, quiz, 1, question(UUID.randomUUID().toString(), several)
+				.replace("\"readingTimeSeconds\":3", "\"readingTimeSeconds\":0")), 201);
+		String counted = several.replace("\"points\":30,", "").replace("\"asks\"", "\"pointsByCount\":[10,1000],\"asks\"");
+		json(add(anna, quiz, 2, question(UUID.randomUUID().toString(), counted)
+				.replace("\"readingTimeSeconds\":3", "\"readingTimeSeconds\":0")), 201);
+		var game = host(anna, quiz);
+		var bo = loggedIn("bo");
+		String token = join(bo, game, "Bo");
+		game.advance("LOBBY", 0);
+		assertThat(bo.send("POST", "/api/games/" + game.pin() + "/answers",
+				"{\"questionNumber\":1,\"answer\":{\"k1\":\"Oslo\"}}", "Game-Token", token, "X-XSRF-TOKEN",
+				bo.cookie("XSRF-TOKEN")).statusCode()).isEqualTo(204);
+		game.finish();
+
+		var played = history(bo);
+		assertThat(played.path("points").asInt()).isEqualTo(30);
+		assertThat(played.at("/design/asks/0/points").asInt()).isEqualTo(30);
+	}
+
 	private JsonNode history(Browser browser) throws InterruptedException {
 		long until = System.nanoTime() + Duration.ofSeconds(15).toNanos();
 		JsonNode games;
