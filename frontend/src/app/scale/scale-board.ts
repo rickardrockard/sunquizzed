@@ -56,22 +56,29 @@ import { ThingName } from './thing-name';
         </ul>
       }
       <div class="foot" [class.under]="closed()">
-        <div #axis class="axis" role="img" [attr.aria-label]="'scale.line' | translate: ends()">
+        <div
+          #axis
+          class="axis"
+          [class.stacked]="shown().at(-1)?.below"
+          role="img"
+          [attr.aria-label]="'scale.line' | translate: ends()"
+        >
           @for (tick of shown(); track $index) {
             <span
               class="mark"
               [class.first]="$first"
               [class.last]="$last"
+              [class.below]="tick.below"
               [style.left.%]="tick.at"
               >{{ tick.text }}</span
             >
           }
         </div>
       </div>
-      @if (closed()) {
+      @if (closed() && given(); as given) {
         <p class="sum">
-          @if (given().length) {
-            {{ 'scale.allRight' | translate: { right: allRight(), count: given().length } }}
+          @if (given.length) {
+            {{ 'scale.allRight' | translate: { right: allRight(), count: given.length } }}
           } @else {
             {{ 'scale.nobody' | translate }}
           }
@@ -86,8 +93,11 @@ export class ScaleBoard {
   readonly rule = input.required<ScaleRule>();
   readonly things = input.required<ScaleThing[]>();
   readonly closed = input<ScaleClosed>();
-  /** Everyone's places, once closed, with how right each was. */
-  readonly given = input<(ScaleGiven & { share?: number })[]>([]);
+  /**
+   * Everyone's places, once closed, with how right each was; left out where they are not known, as
+   * in the history.
+   */
+  readonly given = input<(ScaleGiven & { share?: number })[]>();
 
   private readonly translate = inject(TranslateService);
   private readonly language = computed(() => this.translate.currentLang() ?? 'en');
@@ -139,7 +149,7 @@ export class ScaleBoard {
           sort: measure.falling ? -right : right,
           right: measure.words ? null : at(right),
           value: measure.words ? '' : measured(right, this.language(), this.scale()),
-          dots: this.given().flatMap((one) =>
+          dots: (this.given() ?? []).flatMap((one) =>
             one.places[thing.id] === undefined ? [] : [at(one.places[thing.id])],
           ),
         };
@@ -148,7 +158,7 @@ export class ScaleBoard {
   });
 
   protected readonly allRight = computed(
-    () => this.given().filter((one) => one.share === 1).length,
+    () => (this.given() ?? []).filter((one) => one.share === 1).length,
   );
 
   constructor() {

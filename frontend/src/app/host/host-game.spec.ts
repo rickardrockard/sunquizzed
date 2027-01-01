@@ -101,6 +101,19 @@ describe('The host during a game', () => {
     expect(button(hostTexts.host.closeNow)).toBeTruthy();
   });
 
+  it('writes what the answers give in the large text of the screen', async () => {
+    const asked = question();
+    const design = { ...asked.design, pointsByCount: [1] };
+    await hosting({ question: { ...asked, design } });
+
+    await until(() => expect(page.querySelector('app-worth p')).not.toBeNull());
+    // The theme is not loaded here.
+    document.documentElement.style.setProperty('--text-stage-body', '32px');
+    const worth = page.querySelector('app-worth')!;
+    expect(getComputedStyle(worth).fontSize).toBe('32px');
+    document.documentElement.style.removeProperty('--text-stage-body');
+  });
+
   it('shows the right answer and how many picked each once it is closed', async () => {
     await hosting(closed);
 

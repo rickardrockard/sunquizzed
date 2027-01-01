@@ -4,6 +4,34 @@ import { Ask, Design, DesignAnswer, DesignBlock } from './design';
 export const blocksOf = (design: Design): DesignBlock[] =>
   design.rows.flat().flatMap((area) => area.blocks);
 
+const MAX_NAME = 40;
+
+/** A name as long as a list has room for: a longer one is cut. */
+export const cut = (text: string) =>
+  text.length > MAX_NAME ? `${text.slice(0, MAX_NAME - 1)}…` : text;
+
+/**
+ * What a typed field is called: the host's own words right before it in its area, or null. Not a
+ * text that is answered with, which could tell what is right, nor a clue, which comes later.
+ */
+export function fieldName(design: Design, ask: Ask): string | null {
+  const area = design.rows.flat().find(({ blocks }) => blocks.some((b) => b.id === ask.blocks[0]));
+  const before = area?.blocks[area.blocks.findIndex((b) => b.id === ask.blocks[0]) - 1];
+  if (!area || before?.block !== 'text' || before.step) {
+    return null;
+  }
+  const answers = design.asks.some(
+    ({ blocks, to }) =>
+      blocks.includes(before.id) || to?.includes(before.id) || to?.includes(area.id),
+  );
+  // The list puts a colon of its own after the name.
+  const words = (before.text ?? '')
+    .replace(/\s+/g, ' ')
+    .replace(/[\s:]+$/, '')
+    .trim();
+  return answers || !words ? null : cut(words);
+}
+
 /** The marks that a `name` ask asks for. */
 export function marksOf(design: Design, ask: Ask) {
   const map = blocksOf(design).find((block) => block.id === ask.blocks[0]);

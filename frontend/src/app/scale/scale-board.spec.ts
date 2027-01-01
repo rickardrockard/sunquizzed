@@ -51,7 +51,34 @@ describe('a scale on the big screen', () => {
   });
 });
 
+describe('what a closed scale says of the answers', () => {
+  const closed = { values: { a: 1989, b: 1969 } };
+
+  it('says that nobody placed anything where that is known', async () => {
+    const page = await show({ closed, given: [] });
+
+    expect(page.querySelector('.sum')!.textContent).toContain('Nobody placed');
+  });
+
+  it('says nothing of it where the answers are not known', async () => {
+    const page = await show({ closed });
+
+    expect(page.querySelector('.sum')).toBeNull();
+  });
+});
+
 describe('a scale on a narrow screen', () => {
+  it('has each end on a line of its own where they have no room beside each other', async () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(110);
+    const page = await show({ scale: { min: -5000, max: 500, years: true } });
+
+    const ends = [...page.querySelectorAll('.mark')];
+    expect(ends[0].classList).not.toContain('below');
+    expect(ends.at(-1)!.classList).toContain('below');
+    expect(page.querySelector('.axis')!.classList).toContain('stacked');
+    width.mockRestore();
+  });
+
   it('writes only the numbers that fit on its axis', async () => {
     // jsdom lays nothing out.
     const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(160);

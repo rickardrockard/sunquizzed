@@ -3,16 +3,21 @@ import { Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Points } from '../format';
 import { Ask, Design } from './design';
-import { askParts, ownPoints } from './parts';
+import { askParts, fieldName, ownPoints } from './parts';
 import { useDesignTexts } from './texts';
 
-/** What the list calls an ask: as the design does where it does, by its number among its kind. */
-function nameOf(design: Design, ask: Ask): { key: string; number: number } {
+/**
+ * What the list calls an ask: a field by the host's words where there are any, else by its kind,
+ * with its number among them.
+ */
+function nameOf(design: Design, ask: Ask): { key: string; number: number; name: string | null } {
   const areas = design.rows.flat();
   const sorts = (ask: Ask) => !!ask.to?.some((id) => areas.some((area) => area.id === id));
   const kind = (ask: Ask) => (ask.do === 'drag' && sorts(ask) ? 'sort' : ask.do);
   const alike = design.asks.filter((other) => kind(other) === kind(ask));
-  return { key: `worth.${kind(ask)}`, number: alike.length > 1 ? alike.indexOf(ask) + 1 : 0 };
+  const number = alike.length > 1 ? alike.indexOf(ask) + 1 : 0;
+  const name = ask.do === 'type' ? fieldName(design, ask) : null;
+  return { key: `worth.${kind(ask)}`, number, name };
 }
 
 /**
@@ -43,7 +48,11 @@ function nameOf(design: Design, ask: Ask): { key: string; number: number } {
         <ul role="list">
           @for (item of list.items; track $index) {
             <li>
-              {{ item.key | translate: item }}{{ item.number ? ' ' + item.number : '' }}:
+              @if (item.name) {
+                <span class="verbatim">{{ item.name }}</span>:
+              } @else {
+                {{ item.key | translate: item }}{{ item.number ? ' ' + item.number : '' }}:
+              }
               <strong>{{
                 (item.points === 1 ? 'worth.pointOne' : 'worth.points')
                   | translate: { points: (item.points | points) }
@@ -64,6 +73,12 @@ function nameOf(design: Design, ask: Ask): { key: string; number: number } {
     }
     :host:empty {
       display: none;
+    }
+    li {
+      overflow-wrap: anywhere;
+    }
+    li strong {
+      white-space: nowrap;
     }
     p {
       margin: 0;
@@ -113,6 +128,7 @@ export class Worth {
           key: 'worth.count',
           count: i + 1,
           number: 0,
+          name: null,
           points,
           each: false,
         }))

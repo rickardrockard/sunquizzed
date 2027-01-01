@@ -1,4 +1,5 @@
 import { Design } from '../../game/design/design';
+import { cut } from '../../game/design/parts';
 import { wholeNumber } from '../validators';
 import {
   Block,
@@ -103,13 +104,13 @@ export interface AskedPart {
   many: boolean;
 }
 
-const MAX_HINT = 40;
-
-const hintOf = (texts: string[]) => {
-  const said = texts.map((text) => text.trim()).filter(Boolean);
-  const all = said.join(', ');
-  return all.length > MAX_HINT ? `${all.slice(0, MAX_HINT - 1)}…` : all;
-};
+const hintOf = (texts: string[]) =>
+  cut(
+    texts
+      .map((text) => text.trim())
+      .filter(Boolean)
+      .join(', '),
+  );
 
 /** The asks of the question, in the order of the areas. */
 export function askedParts(model: Model, expand: Expand): AskedPart[] {

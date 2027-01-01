@@ -174,19 +174,23 @@ export function spread(wanted: number[], gap: number, from: number, to: number):
 
 /**
  * Which numbers of an axis to write, where all do not fit beside each other: the first and the last
- * always, and between them as many as have room. `width` is the axis's, in ems of the numbers, or 0
- * where it is not known.
+ * always, and between them as many as have room. Where not even those two fit, the last is `below`,
+ * on a line of its own. `width` is the axis's, in ems of the numbers, or 0 where it is not known.
  */
-export function fitting<T extends { at: number; text?: string }>(ticks: T[], width: number): T[] {
-  if (!width || ticks.length < 3) {
+export function fitting<T extends { at: number; text?: string }>(
+  ticks: T[],
+  width: number,
+): (T & { below?: boolean })[] {
+  if (!width || ticks.length < 2) {
     return ticks;
   }
   // A digit is at most this wide, and two numbers stand at least a space apart.
   const long = (tick: T) => 0.6 * (tick.text?.length ?? 0);
   const space = 0.5;
   const last = ticks[ticks.length - 1];
-  const limit = width - long(last) - space;
   let end = long(ticks[0]);
+  const below = end + space + long(last) > width;
+  const limit = below ? width - space : width - long(last) - space;
   const inner = ticks.slice(1, -1).filter((tick) => {
     const middle = (tick.at / 100) * width;
     const from = middle - long(tick) / 2;
@@ -197,5 +201,5 @@ export function fitting<T extends { at: number; text?: string }>(ticks: T[], wid
     end = to;
     return true;
   });
-  return [ticks[0], ...inner, last];
+  return [ticks[0], ...inner, below ? { ...last, below } : last];
 }

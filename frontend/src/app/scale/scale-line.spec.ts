@@ -177,6 +177,15 @@ describe('a scale on a phone', () => {
     expect(page.querySelector('.panel')).toBeNull();
   });
 
+  it('says how far off a year is, in years', async () => {
+    await show({ places: { a: 999, b: 1988 }, closed: { values: { a: 1969, b: 1989, c: 1999 } } });
+    fixture.componentRef.setInput('scale', { min: 0, max: 2000, years: true });
+    await fixture.whenStable();
+
+    expect(placed('Moon landing').textContent).toContain('970 years off');
+    expect(placed('Berlin Wall').textContent).toContain('1 year off');
+  });
+
   it('says once closed the right place in an order, and one’s own', async () => {
     await show({
       rule: 'order',

@@ -150,8 +150,8 @@ export class ScaleLine {
           rightText: closed && !words ? this.text(closed.values[thing.id]) : '',
           off:
             closed && !order && value !== undefined && !exact
-              ? distance(value, closed.values[thing.id], this.language(), this.scale())
-              : '',
+              ? this.off(value, closed.values[thing.id])
+              : null,
           exact,
           good: share === undefined ? (exact ? true : null) : share > 0,
           points: closed?.points?.[thing.id] || undefined,
@@ -212,6 +212,16 @@ export class ScaleLine {
           high: this.scale().high,
         })
       : measured(value, this.language(), this.scale());
+  }
+
+  /** How far off, with the years named: between two of them there is a number of years. */
+  private off(placed: number, right: number) {
+    const scale = this.scale();
+    const distanceText = distance(placed, right, this.language(), scale);
+    const years = scale.years && !scale.unit;
+    const one = Math.abs(placed - right) === 1;
+    const key = !years ? 'scale.off' : one ? 'scale.offYear' : 'scale.offYears';
+    return { key, distance: distanceText };
   }
 
   protected number(thing: ScaleThing): number {

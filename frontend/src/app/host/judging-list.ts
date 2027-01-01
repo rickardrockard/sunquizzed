@@ -23,6 +23,7 @@ import { AnswerGroup, Ruling } from '../game/game-state';
 import { SETTLE } from '../game/settle';
 import { Dialog } from '../ui/dialog';
 import { Icon } from '../ui/icon';
+import { fieldName } from '../game/design/parts';
 import { useDesignTexts } from '../game/design/texts';
 import { useHostTexts } from './texts';
 
@@ -55,8 +56,10 @@ const idOf = ({ ask, key }: { ask?: string; key: string }) => `${ask ?? ''}/${ke
           <li [class.waiting]="ruling === undefined">
             <span class="answer">
               <span class="verbatim">{{ row.text }}</span>
-              @if (field(row); as number) {
-                <span class="soft small">{{ 'parts.field' | translate: { number } }}</span>
+              @if (field(row); as field) {
+                &ngsp;<span class="soft small">{{
+                  field.name ?? ('parts.field' | translate: field)
+                }}</span>
               }
             </span>
             <span class="count number">
@@ -183,7 +186,12 @@ const idOf = ({ ask, key }: { ask?: string; key: string }) => `${ask ?? ''}/${ke
       border-style: dashed;
       border-color: var(--color-edge);
     }
+    /* The answer, and under it the field that it is in. */
     .answer {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow-wrap: anywhere;
       font-weight: var(--font-weight-strong);
     }
     .count {
@@ -268,9 +276,13 @@ export class JudgingList {
 
   private readonly pressed = signal<ReadonlyMap<string, Pressed>>(new Map());
   /** Which field the answer is in, when the question has several. */
-  protected field(row: Row): number {
-    const typed = this.session.state()?.question?.design?.asks.filter((ask) => ask.do === 'type');
-    return typed && typed.length > 1 ? typed.findIndex((ask) => ask.id === row.ask) + 1 : 0;
+  protected field(row: Row): { name: string | null; number: number } | null {
+    const design = this.session.state()?.question?.design;
+    const typed = design?.asks.filter((ask) => ask.do === 'type') ?? [];
+    const at = typed.findIndex((ask) => ask.id === row.ask);
+    return typed.length > 1 && at >= 0
+      ? { name: fieldName(design!, typed[at]), number: at + 1 }
+      : null;
   }
 
   /** Keys with a ruling on its way, and what to send after it, if the host has changed it. */

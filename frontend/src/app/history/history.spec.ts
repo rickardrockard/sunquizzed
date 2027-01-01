@@ -509,9 +509,11 @@ describe('A scale in a played game', () => {
     });
     await until(() => expect(page.querySelector('app-scale-line')).not.toBeNull());
 
-    expect(page.querySelector('app-scale-line')!.textContent!.replace(/\s+/g, ' ')).toContain(
-      'Right: 1969 You: 1967 2 off +90',
-    );
+    const line = page.querySelector('app-scale-line')!.textContent!.replace(/\s+/g, ' ');
+    expect(line).toContain('Right: 1969 You: 1967 2 off');
+    // One thing is the whole answer: its points are said once, for the question.
+    expect(line).not.toContain('+90');
+    expect(page.querySelector('.outcome')!.textContent).toContain('90 points');
   });
 
   it('gives each thing the points the server says for the answer', async () => {
@@ -576,6 +578,24 @@ describe('How each question of a hosted game went', () => {
     expect(rows()[3]).not.toContain('0');
     const bars = [...page.querySelectorAll<HTMLElement>('.questions .bar span')];
     expect(bars.map((bar) => bar.style.width)).toEqual(['60%', '60%', '0%']);
+  });
+
+  it('does not say of a scale that nobody placed anything, as that is not known', async () => {
+    const design = {
+      rows: [
+        [{ id: 'a1', blocks: [{ id: 's', block: 'scale', min: 1900, max: 2000 }] }],
+        [{ id: 'a2', blocks: [{ id: 'b1', block: 'text', text: 'Moon landing' }] }],
+      ],
+      asks: [{ id: 'k1', do: 'place', blocks: ['b1'], on: 's', rule: 'near' }],
+    };
+    await hosted([{ number: 1, design, solution: { k1: { b1: 1969 } }, players: 3, right: 1 }]);
+    const details = page.querySelector('details')!;
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    await render();
+
+    expect(page.querySelector('app-scale-board .is')!.textContent).toBe('1969');
+    expect(page.querySelector('app-scale-board')!.textContent).not.toContain('Nobody placed');
   });
 
   it('shows what was right and chosen once a question is opened', async () => {
