@@ -245,10 +245,10 @@
       "own": "Write 2–500 entries in the list, each at most 100 characters.",
       "items": "Choose what is right from the list.",
       "parts": "There are more than 250 parts. Remove some.",
-      "things": "Write what is to be placed on the scale: for an order, at least two things.",
+      "things": "The right order needs at least two things on the scale.",
       "tooManyThings": "A scale holds at most 12 things.",
       "words": "Write the words at both ends of the scale.",
-      "ends": "Write two numbers for the scale, the lower one first; with growing steps above 0.",
+      "ends": "Write two different numbers for the scale; with growing steps both above 0.",
       "values": "Give every thing a value on the scale.",
       "scaleDistances": "Write how near is right.",
       "pairGoals": "Write at least two things to pair with, and at most 12.",
@@ -263,7 +263,11 @@
       "partTimes": "Write a start and an end for every part, at least half a second apart.",
       "playedParts": "A sound or video is played in at most 12 parts.",
       "partStep": "At least one part must come with its sound or video: from the start, or at the same clue.",
-      "partner": "Write the partner of each thing."
+      "partner": "Write the partner of each thing.",
+      "thing": "Write what is to be placed on the scale.",
+      "thingText": "A value has no text or picture. Fill it in, or remove the row.",
+      "yearEnds": "Write two whole years for the scale, the earliest first.",
+      "yearValues": "Give each thing a whole year on the scale."
     },
     "share": "Share as a question type",
     "shareHelp": "You and other hosts can then begin from this layout. Pictures and what is right are never shared.",
@@ -479,7 +483,12 @@
       "nearRule": "near the value",
       "orderRule": "the right order",
       "value": "Value",
-      "where": "Where thing {{thing}} belongs, area {{number}}"
+      "where": "Where thing {{thing}} belongs, area {{number}}",
+      "years": "years",
+      "year": "Year",
+      "era": "Before or after Christ: {{label}}",
+      "bc": "BC",
+      "ad": "AD"
     },
     "scaleUp": "Move the scale up, area {{number}}",
     "drag": {

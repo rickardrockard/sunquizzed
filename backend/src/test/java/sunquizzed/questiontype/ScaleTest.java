@@ -182,4 +182,54 @@ class ScaleTest {
 				.isEqualTo(json("{\"id\":\"k1\",\"do\":\"place\",\"blocks\":[\"b2\",\"b3\",\"b4\"],\"on\":\"b1\","
 						+ "\"rule\":\"near\"}"));
 	}
+
+	private static final String YEARS = DESIGN.replace("\"min\":1900,\"max\":2000,\"unit\":\"\"",
+			"\"min\":-5000,\"max\":2000,\"years\":true");
+
+	@Test
+	void yearsBeforeChristAndAFallingScaleAreJudgedAsAnyNumbers() {
+		assertThat(judged(YEARS.replace("\"t3\":1969", "\"t3\":-30"), "{\"t3\":-40,\"t1\":1989}"))
+				.isEqualTo("0.5 1.0 -");
+		errors.clear();
+		String falling = DESIGN.replace("\"unit\":\"\"", "\"falling\":true");
+		assertThat(judged(falling, "{\"t3\":1969,\"t1\":1979}")).isEqualTo("1.0 0.5 -");
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = ';', quoteCharacter = '`', value = {
+			"\"years\":true;\"years\":true,\"unit\":\"m\";/design/rows/0/0/blocks/0/unit;invalid",
+			"\"years\":true;\"years\":true,\"growing\":true;/design/rows/0/0/blocks/0/growing;invalid",
+			"\"years\":true;\"years\":true,\"falling\":true;/design/rows/0/0/blocks/0/falling;invalid",
+			"-5000;-5000.5;/design/rows/0/0/blocks/0/min;invalid",
+			"\"t3\":1969;\"t3\":-30.5;/design/asks/0/right/values/t3;invalid",
+			"\"min\":-5000,\"max\":2000;\"low\":\"a\",\"high\":\"b\";/design/rows/0/0/blocks/0/years;invalid",
+			"\"min\":-5000,\"max\":2000,\"years\":true;\"low\":\"a\",\"high\":\"b\",\"falling\":true;/design/rows/0/0/blocks/0/falling;invalid" })
+	void aFaultInAScaleOfYearsIsNamedWhereItIs(String from, String to, String pointer, String code) {
+		assertThat(YEARS).contains(from);
+
+		asks.check(json(YEARS.replace(from, to)), errors);
+
+		assertThat(errors).extracting(FieldError::pointer, FieldError::code).contains(tuple(pointer, code));
+	}
+
+	@Test
+	void anAnswerOfPartOfAYearIsRefused() {
+		assertThat(asks.checkAnswer(json(YEARS), json("{\"k1\":{\"t3\":-30.5}}"), errors)).isNull();
+
+		assertThat(errors).extracting(FieldError::pointer).contains("/answer/k1/t3");
+	}
+
+	@Test
+	void aTypeAndWhatPlayersAreShownKeepFallingAndYears() {
+		for (String field : List.of("falling", "years")) {
+			String layout = DESIGN.replace("\"unit\":\"\"", "\"" + field + "\":true")
+					.replace(",\n   \"right\":{\"values\":{\"t3\":1969,\"t1\":1989,\"t2\":1999},\"full\":0,\"none\":20}", "");
+
+			var stored = asks.layout(json(layout), errors);
+
+			assertThat(errors).isEmpty();
+			assertThat(json(stored.design()).at("/rows/0/0/blocks/0/" + field).asBoolean()).isTrue();
+			assertThat(asks.shown(json(layout), false, false, 1).at("/rows/0/0/blocks/0/" + field).asBoolean()).isTrue();
+		}
+	}
 }

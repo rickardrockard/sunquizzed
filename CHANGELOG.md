@@ -2,6 +2,16 @@
 
 What someone who runs the app should know, and what to do at an upgrade. The upgrade itself is [step 13](docs/going-online.md#13-upgrade), on Unraid [this](docs/examples/unraid.md#upgrade), and with Docker Compose [this](README.md#run-the-game).
 
+## 1.9.0
+
+Nothing new to do at the upgrade.
+
+New:
+
+- A scale can ask for years before and after Christ.
+- The larger end of a scale of numbers may be written first, such as 5000 to 0.
+- A new scale starts with one thing to place, whose text may be left empty.
+
 ## 1.8.0
 
 Nothing new to do at the upgrade.

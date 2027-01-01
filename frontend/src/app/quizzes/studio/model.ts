@@ -77,6 +77,9 @@ export interface Scale {
   ask: string;
   /** Between two words instead of two numbers: then only the order counts. */
   words: boolean;
+  /** The numbers are years; one before Christ is written with a minus. */
+  years: boolean;
+  /** The ends as they are drawn: `min` first, which may be the larger number. */
   min: string;
   max: string;
   unit: string;
@@ -184,6 +187,7 @@ export function newScale(ask: string = randomUuid()): Scale {
   return {
     ask,
     words: false,
+    years: false,
     min: '0',
     max: '100',
     unit: '',
@@ -685,8 +689,9 @@ function scaleOf(block: DesignBlock, ask: Ask | undefined, id: string): Scale {
   return {
     ...newScale(id),
     words: block.low !== undefined,
-    min: written(block.min) ?? '0',
-    max: written(block.max) ?? '100',
+    years: !!block.years,
+    min: written(block.falling ? block.max : block.min) ?? '0',
+    max: written(block.falling ? block.min : block.max) ?? '100',
     unit: block.unit ?? '',
     low: block.low ?? '',
     high: block.high ?? '',
@@ -800,20 +805,29 @@ export function numberRight(field: Field, points: number, language: string): Typ
 /** With words only the order counts. */
 export const ruleOf = ({ words, rule }: Scale) => (words ? 'order' : rule);
 
-/** The ends of a scale of numbers, or null while they cannot be. */
-function ends({ min, max, growing }: Scale, language: string): { min: number; max: number } | null {
-  const low = numberOf(min, language);
-  const high = numberOf(max, language);
-  return low !== null && high !== null && low < high && (!growing || low > 0)
-    ? { min: low, max: high }
-    : null;
+/** Years have no growing steps, whatever was chosen for numbers. */
+export const grows = ({ growing, years }: Scale) => growing && !years;
+
+/** The smallest and largest of a scale of numbers, or null while they cannot be. */
+function ends(scale: Scale, language: string): { min: number; max: number } | null {
+  const first = numberOf(scale.min, language);
+  const last = numberOf(scale.max, language);
+  if (first === null || last === null || first === last) {
+    return null;
+  }
+  const [min, max] = [Math.min(first, last), Math.max(first, last)];
+  // Years go from the earlier to the later.
+  if (scale.years && !(Number.isInteger(min) && Number.isInteger(max) && first === min)) {
+    return null;
+  }
+  return !grows(scale) || min > 0 ? { min, max } : null;
 }
 
 /** A scale's distances as they are shown: the host's, or good ones. */
 export function scaleLimits(scale: Scale, points: number, language: string) {
   const { min, max } = ends(scale, language) ?? { min: 0, max: 100 };
   const few = points > 0 && points < PARTLY_FROM;
-  const [full, none] = scale.growing
+  const [full, none] = grows(scale)
     ? [few ? 25 : 10, 100]
     : [few ? nice((max - min) * 0.04) : 0, nice((max - min) * 0.25)];
   const shown = scale.full ?? String(full);
@@ -841,10 +855,39 @@ function scaleValues(scale: Scale, things: Block[], language: string): Record<st
   );
 }
 
+/** What the only thing of a scale is called if the host writes nothing. */
+const YOUR_ANSWER: Record<string, string> = { sv: 'Ditt svar', en: 'Your answer' };
+export const yourAnswer = (language: string) => YOUR_ANSWER[language] ?? YOUR_ANSWER['en'];
+
+/** Whether the text of a scale's only thing may be left out. */
+export const mayBeUnnamed = (scale: Scale, things: Block[]) =>
+  ruleOf(scale) === 'near' && things.length === 1 && things[0].block === 'text';
+
+/** The model with a scale's only thing called something. */
+function named(model: Model, language: string): Model {
+  const unnamed = scales(model).flatMap(({ scale, things }) =>
+    mayBeUnnamed(scale, things) && !things[0].text.trim() ? [things[0].id] : [],
+  );
+  if (!unnamed.length) {
+    return model;
+  }
+  const made = structuredClone(model);
+  for (const block of blocks(made)) {
+    if (unnamed.includes(block.id)) {
+      block.text = yourAnswer(language);
+    }
+  }
+  return made;
+}
+
 function scaleTodo(scale: Scale, things: Block[], points: number, language: string): string | null {
   const filled = things.filter(full);
+  // A value that nothing is written for would be dropped.
+  if (!scale.words && things.some((thing) => !full(thing) && thing.value?.trim())) {
+    return 'studio.todo.thingText';
+  }
   if (filled.length < (ruleOf(scale) === 'order' ? 2 : 1)) {
-    return 'studio.todo.things';
+    return ruleOf(scale) === 'order' ? 'studio.todo.things' : 'studio.todo.thing';
   }
   if (filled.length > MAX_THINGS) {
     return 'studio.todo.tooManyThings';
@@ -854,15 +897,19 @@ function scaleTodo(scale: Scale, things: Block[], points: number, language: stri
   }
   const range = ends(scale, language);
   if (!range) {
-    return 'studio.todo.ends';
+    return scale.years ? 'studio.todo.yearEnds' : 'studio.todo.ends';
   }
   const values = scaleValues(scale, things, language);
   if (
     filled.some(
-      ({ id }) => values[id] === undefined || values[id] < range.min || values[id] > range.max,
+      ({ id }) =>
+        values[id] === undefined ||
+        values[id] < range.min ||
+        values[id] > range.max ||
+        (scale.years && !Number.isInteger(values[id])),
     )
   ) {
-    return 'studio.todo.values';
+    return scale.years ? 'studio.todo.yearValues' : 'studio.todo.values';
   }
   return ruleOf(scale) === 'order' || scaleJudging(scale, points, language)
     ? null
@@ -943,6 +990,7 @@ export function todo(
   expand: Expand,
   language: string,
 ): string | null {
+  model = named(model, language);
   const picks = picking(model);
   const maps = askedMaps(model);
   const typed = fields(model);
@@ -1108,16 +1156,21 @@ function scaleBlock(id: string, scale: Scale, language: string): DesignBlock {
   if (scale.words) {
     return { id, block: 'scale', low: scale.low.trim(), high: scale.high.trim() };
   }
-  const min = numberOf(scale.min, language) ?? 0;
+  const first = numberOf(scale.min, language) ?? 0;
   const written = numberOf(scale.max, language);
-  const unit = scale.unit.trim();
+  const usable = written !== null && (scale.years ? written > first : written !== first);
+  const last = usable ? written : first + 100;
+  const [min, max] = [Math.min(first, last), Math.max(first, last)];
+  const unit = scale.years ? '' : scale.unit.trim();
   return {
     id,
     block: 'scale',
     min,
-    max: written !== null && written > min ? written : min + 100,
+    max,
     ...(unit ? { unit } : {}),
-    ...(scale.growing && min > 0 ? { growing: true } : {}),
+    ...(grows(scale) && min > 0 ? { growing: true } : {}),
+    ...(first > last ? { falling: true } : {}),
+    ...(scale.years ? { years: true } : {}),
   };
 }
 
@@ -1155,6 +1208,7 @@ export function solutionOf(
   expand: Expand,
   language: string,
 ): DesignSolution {
+  model = named(model, language);
   const solution: DesignSolution = {};
   if (right(model).length) {
     solution[model.click.id] = right(model);
@@ -1198,6 +1252,7 @@ export function questionDesign(
   expand: Expand,
   language: string,
 ): Design {
+  model = named(model, language);
   const made = design(model, full, (block) => stored(block, language));
   const solution = solutionOf(model, points, expand, language);
   for (const ask of made.asks) {
@@ -1230,6 +1285,7 @@ export function previewDesign(
   expand: Expand,
   language: string,
 ): Design {
+  model = named(model, language);
   const made = design(
     model,
     () => true,

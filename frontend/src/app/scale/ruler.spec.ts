@@ -37,6 +37,32 @@ describe('the measures of a scale', () => {
     expect(written(1_500_000, 'en', { min: 0, max: 2_000_000 })).toBe('1,500,000');
   });
 
+  it('writes years before Christ, and after where the scale has both', () => {
+    const both = { min: -5000, max: 500, years: true };
+    expect(written(-30, 'sv', both)).toBe('30\u00a0f.Kr.');
+    expect(written(-30, 'en', both)).toBe('30\u00a0BC');
+    expect(written(476, 'sv', both)).toBe('476\u00a0e.Kr.');
+    expect(written(476, 'en', both)).toBe('476\u00a0AD');
+    expect(written(0, 'en', both)).toBe('0');
+    expect(written(1969, 'en', { min: 1900, max: 2000, years: true })).toBe('1969');
+    // Between two years there is only a number.
+    expect(distance(-30, 30, 'sv', both)).toBe('60');
+    // Every year of a long time can be chosen.
+    expect(ruler(both).step(-30, 1)).toBe(-29);
+  });
+
+  it('draws a falling scale with the larger end first', () => {
+    const falling = ruler({ min: 0, max: 5000, falling: true });
+
+    expect(falling.position(5000)).toBe(0);
+    expect(falling.position(0)).toBe(1);
+    expect(falling.at(0.2)).toBe(4000);
+    // Along the line is down in value.
+    expect(falling.step(4000, 1)).toBe(3995);
+    expect(falling.ticks).toEqual([5000, 4000, 3000, 2000, 1000, 0]);
+    expect(ranks({ a: 1, b: 2 }, true)).toEqual({ a: 2, b: 1 });
+  });
+
   it('says how far off in the unit, and in percent on a growing scale', () => {
     expect(distance(1967, 1969, 'en', { min: 1900, max: 2000 })).toBe('2');
     expect(distance(50, 100, 'en', { min: 1, max: 1000, growing: true })).toBe('100\u00a0%');

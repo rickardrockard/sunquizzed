@@ -183,7 +183,7 @@
                   rows="1"
                   [maxLength]="max.text"
                   [value]="block.text"
-                  [placeholder]="hint | translate: at"
+                  [placeholder]="unnamed(area) ?? (hint | translate: at)"
                   [attr.aria-label]="hint | translate: at"
                   (input)="write(block.id, $any($event.target).value)"
                   (keydown.enter)="next($event, area, block)"
@@ -239,14 +239,24 @@
             </div>
             @if (scale && !scale.scale!.words && isThing(block)) {
               @let where = 'studio.scale.where' | translate: params;
-              <input
-                class="input where"
-                inputmode="decimal"
-                [value]="block.value ?? ''"
-                [placeholder]="'studio.scale.value' | translate"
-                [attr.aria-label]="where"
-                (input)="place(block.id, $any($event.target).value)"
-              />
+              @if (scale.scale!.years) {
+                <app-year-input
+                  class="yearly"
+                  [value]="block.value ?? ''"
+                  [label]="where"
+                  [placeholder]="'studio.scale.year' | translate"
+                  (changed)="place(block.id, $event)"
+                />
+              } @else {
+                <input
+                  class="input where"
+                  inputmode="decimal"
+                  [value]="block.value ?? ''"
+                  [placeholder]="'studio.scale.value' | translate"
+                  [attr.aria-label]="where"
+                  (input)="place(block.id, $any($event.target).value)"
+                />
+              }
             }
             @if (picks(area) && block.block !== 'field' && !playable(block)) {
               <button

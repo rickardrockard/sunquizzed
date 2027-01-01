@@ -39,6 +39,7 @@ import {
   Place,
   full,
   isThing,
+  mayBeUnnamed,
   playable,
   newArea,
   newBlock,
@@ -47,11 +48,13 @@ import {
   right,
   scaleIn,
   switchDrag,
+  yourAnswer,
 } from './model';
 import { canComeLater, hasLaterParts, stepsOfBlocks } from './clues';
 import { StepSelect } from './step-select';
 import { StudioField } from './field-panel';
 import { StudioScale } from './scale-panel';
+import { YearInput } from './year-input';
 import { Help } from '../../help/help';
 
 /** What a block is called in the buttons that move and remove it. */
@@ -73,6 +76,7 @@ type What = 'answer' | 'text' | 'picture' | 'playable' | 'map' | 'field' | 'scal
     StudioScale,
     TranslatePipe,
     StepSelect,
+    YearInput,
   ],
   templateUrl: './areas.html',
   styleUrls: ['./areas.css', './seg.css', './switch.css', './modes.css'],
@@ -219,6 +223,13 @@ export class StudioAreas {
     !scaleIn(area) && !area.drag && (area.answers || !area.blocks.some((b) => b.block === 'field'));
   protected readonly scaleIn = scaleIn;
   protected readonly isThing = isThing;
+  /** The placeholder of a scale's only thing, which is saved if nothing is written. */
+  protected unnamed(area: StudioArea): string | null {
+    const scale = scaleIn(area)?.scale;
+    return scale && mayBeUnnamed(scale, area.blocks.filter(isThing))
+      ? yourAnswer(this.language() ?? 'en')
+      : null;
+  }
   protected readonly playable = playable;
   /** A thing's number among those of its scale, from 1. */
   protected thingNumber(area: StudioArea, block: Block): number {
@@ -349,13 +360,13 @@ export class StudioAreas {
         found.blocks.push(block);
         return;
       }
-      // What is there goes on the scale, which stands first; with nothing there, two empty things.
+      // What is there goes on the scale, which stands first; with nothing there, one empty thing.
       delete found.drag;
       removeFrom(design, found.blocks);
       found.answers = false;
       found.blocks.unshift(block);
-      if (!found.blocks.some(isThing) && blocks(design).length + 2 <= MAX.blocks) {
-        found.blocks.push(newBlock('text'), newBlock('text'));
+      if (!found.blocks.some(isThing) && blocks(design).length < MAX.blocks) {
+        found.blocks.push(newBlock('text'));
       }
     });
     this.focus(

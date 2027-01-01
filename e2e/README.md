@@ -53,6 +53,7 @@ Tests that write quizzes are a logged-in host's (`host.ts`): each worker registe
 | `question-types.spec.ts` | Makes a question type in the browser, uses it in a quiz that it removes, and leaves the type hidden, as types cannot be deleted |
 | `media-editor.spec.ts` | Creates a quiz with a picture in the browser, deletes a file on “Your files”, and removes the quiz |
 | `quiz-layout.spec.ts` | Creates a long quiz, moves its questions and removes it: what is in view, scrolling, messages, typing and large text |
+| `scale-years.spec.ts` | Makes a question with a year before Christ in the studio, plays it on a phone, and removes the quiz |
 | `share.spec.ts` | Creates a quiz, shares it by a link, plays it as a guest, takes the guest off the leaderboard, and removes the link and the quiz |
 
 A test that writes names what it makes `E2E … <random id>` and removes it, also when it fails, so tests can run repeatedly and side by side. It changes nothing else, but for the owner of quizzes that had none. A run that is interrupted can leave such a quiz or a test user behind.

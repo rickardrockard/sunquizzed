@@ -4,15 +4,20 @@ import { ScaleBlock } from './scale';
 export interface Ruler {
   words: boolean;
   growing: boolean;
+  /** Drawn with `max` first. */
+  falling: boolean;
   min: number;
   max: number;
-  /** From 0 at `min` to 1 at `max`. */
+  /** The values at the start and at the end of the line. */
+  first: number;
+  last: number;
+  /** From 0 at `first` to 1 at `last`. */
   position(value: number): number;
   /** The nearest value that can be chosen at a position. */
   at(position: number): number;
-  /** `steps` values up or down. */
+  /** `steps` values along the line, towards `last` if above 0. */
   step(value: number, steps: number): number;
-  /** The values that are marked, ends included. None with words. */
+  /** The values that are marked, ends included, as they come on the line. None with words. */
   ticks: number[];
 }
 
@@ -34,30 +39,36 @@ export function ruler(scale: ScaleBlock): Ruler {
   const words = scale.low !== undefined;
   const min = words ? 0 : (scale.min ?? 0);
   const max = words ? 1 : (scale.max ?? 100);
-  const growing = !words && !!scale.growing && min > 0;
+  const growing = !words && !scale.years && !!scale.growing && min > 0;
+  const falling = !words && !!scale.falling;
+  const flipped = (share: number) => (falling ? 1 - share : share);
   const width = max - min;
   const logs = growing ? Math.log(max / min) : 0;
   const places = Math.max(decimals(min), decimals(max));
+  // Any year of a long time can be chosen.
   const unit = words
     ? 0.001
-    : places
-      ? 10 ** -places
-      : width <= 10
-        ? round(width / 100)
-        : width <= 2000
-          ? 1
-          : round(width / 1000);
+    : scale.years
+      ? 1
+      : places
+        ? 10 ** -places
+        : width <= 10
+          ? round(width / 100)
+          : width <= 2000
+            ? 1
+            : round(width / 1000);
 
   const position = (value: number) =>
-    clamp(growing ? Math.log(value / min) / logs : (value - min) / width, 0, 1);
+    flipped(clamp(growing ? Math.log(value / min) / logs : (value - min) / width, 0, 1));
   const at = (where: number) => {
-    const share = clamp(where, 0, 1);
+    const share = flipped(clamp(where, 0, 1));
     const value = growing
       ? +(min * Math.exp(share * logs)).toPrecision(DIGITS)
       : tidy(Math.round((min + share * width) / unit) * unit);
     return clamp(value, min, max);
   };
-  const step = (value: number, steps: number) => {
+  const step = (value: number, along: number) => {
+    const steps = falling ? -along : along;
     if (!growing) {
       return clamp(tidy(value + steps * (words ? 0.02 : unit)), min, max);
     }
@@ -83,22 +94,38 @@ export function ruler(scale: ScaleBlock): Ruler {
   return {
     words,
     growing,
+    falling,
     min,
     max,
+    first: falling ? max : min,
+    last: falling ? min : max,
     position,
     at,
     step,
-    ticks: words ? [] : [min, ...inner, max],
+    ticks: words ? [] : falling ? [max, ...inner.reverse(), min] : [min, ...inner, max],
   };
 }
 
-/** A number as `language` writes it. Years and the like are not split into thousands. */
+/** Before Christ and after, by language. */
+const ERAS: Record<string, [string, string]> = { sv: ['f.Kr.', 'e.Kr.'], en: ['BC', 'AD'] };
+
+/**
+ * A number as `language` writes it. Years and the like are not split into thousands. A year before
+ * Christ says so, and with such years on the scale the others say that they are after.
+ */
 export function written(value: number, language: string, scale: ScaleBlock): string {
   const large = Math.max(Math.abs(scale.min ?? 0), Math.abs(scale.max ?? 0)) >= 10_000;
-  return new Intl.NumberFormat(language, {
+  const number = new Intl.NumberFormat(language, {
     useGrouping: large,
     maximumFractionDigits: 6,
-  }).format(value);
+  }).format(scale.years ? Math.abs(value) : value);
+  if (!scale.years) {
+    return number;
+  }
+  const [before, after] = ERAS[language] ?? ERAS['en'];
+  const both = (scale.min ?? 0) < 0 && (scale.max ?? 0) > 0;
+  const era = value < 0 ? before : value > 0 && both ? after : '';
+  return era ? `${number}\u00a0${era}` : number;
 }
 
 /** With the unit, which never leaves the number's line. */
@@ -118,12 +145,13 @@ export function distance(
     const percent = 100 * (Math.max(placed / right, right / placed) - 1);
     return `${new Intl.NumberFormat(language, { maximumFractionDigits: 0 }).format(percent)}\u00a0%`;
   }
-  return measured(tidy(Math.abs(placed - right)), language, scale);
+  // Between two years there is only a number of years.
+  return measured(tidy(Math.abs(placed - right)), language, { ...scale, years: false });
 }
 
-/** The place of each thing in the order of `values`, from 1. Equal values share one. */
-export function ranks(values: Record<string, number>): Record<string, number> {
-  const sorted = Object.values(values).sort((a, b) => a - b);
+/** The place of each thing in the order of `values` on the line, from 1. Equal values share one. */
+export function ranks(values: Record<string, number>, falling = false): Record<string, number> {
+  const sorted = Object.values(values).sort((a, b) => (falling ? b - a : a - b));
   return Object.fromEntries(
     Object.entries(values).map(([id, value]) => [id, sorted.indexOf(value) + 1]),
   );

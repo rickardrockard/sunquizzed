@@ -40,6 +40,8 @@ export interface DesignBlock {
   min?: number;
   max?: number;
   growing?: boolean;
+  falling?: boolean;
+  years?: boolean;
   low?: string;
   high?: string;
   /** Not shown yet: the block has no text, file or map, but keeps its room. */

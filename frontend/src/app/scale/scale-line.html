@@ -49,11 +49,11 @@
           [attr.aria-label]="
             measure.words
               ? ('scale.toward' | translate: { end: scale().low })
-              : ('scale.lower' | translate)
+              : ((measure.falling ? 'scale.higher' : 'scale.lower') | translate)
           "
           (click)="nudge(-1)"
         >
-          <app-icon name="minus" />
+          <app-icon [name]="measure.falling ? 'plus' : 'minus'" />
         </button>
         <p>
           <strong>{{ chosen.text }}</strong>
@@ -72,11 +72,11 @@
           [attr.aria-label]="
             measure.words
               ? ('scale.toward' | translate: { end: scale().high })
-              : ('scale.higher' | translate)
+              : ((measure.falling ? 'scale.lower' : 'scale.higher') | translate)
           "
           (click)="nudge(1)"
         >
-          <app-icon name="plus" />
+          <app-icon [name]="measure.falling ? 'minus' : 'plus'" />
         </button>
       }
     </div>

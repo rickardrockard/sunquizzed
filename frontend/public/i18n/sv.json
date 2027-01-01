@@ -1067,10 +1067,10 @@
       "own": "Skriv 2–500 val i listan, var och en högst 100 tecken.",
       "items": "Välj ur listan vad som är rätt.",
       "parts": "Det är fler än 250 delar. Ta bort några.",
-      "things": "Skriv det som ska placeras på skalan: för en ordning minst två saker.",
+      "things": "För rätt ordning behövs minst två saker på skalan.",
       "tooManyThings": "En skala rymmer högst 12 saker.",
       "words": "Skriv orden i skalans båda ändar.",
-      "ends": "Skriv två tal för skalan, det lägsta först; med växande steg över 0.",
+      "ends": "Skriv två olika tal för skalan; med växande steg båda över 0.",
       "values": "Ge varje sak ett värde på skalan.",
       "scaleDistances": "Skriv hur nära som är rätt.",
       "pairGoals": "Skriv minst två och högst 12 saker att para ihop med.",
@@ -1085,7 +1085,11 @@
       "partTimes": "Skriv början och slut för varje del, med minst en halv sekund emellan.",
       "playedParts": "Ett ljud eller en video spelas i högst 12 delar.",
       "partStep": "Minst en del måste komma med sitt ljud eller sin video: från början eller vid samma ledtråd.",
-      "partner": "Skriv en partner till varje sak."
+      "partner": "Skriv en partner till varje sak.",
+      "thing": "Skriv det som ska placeras på skalan.",
+      "thingText": "Ett värde saknar text eller bild. Fyll i, eller ta bort raden.",
+      "yearEnds": "Skriv två hela årtal för skalan, det tidigaste först.",
+      "yearValues": "Ge varje sak ett helt årtal på skalan."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1301,7 +1305,12 @@
       "nearRule": "nära värdet",
       "orderRule": "rätt ordning",
       "value": "Värde",
-      "where": "Var sak {{thing}} hör hemma, område {{number}}"
+      "where": "Var sak {{thing}} hör hemma, område {{number}}",
+      "years": "årtal",
+      "year": "Årtal",
+      "era": "Före eller efter Kristus: {{label}}",
+      "bc": "f.Kr.",
+      "ad": "e.Kr."
     },
     "scaleUp": "Flytta upp skalan, område {{number}}",
     "drag": {

@@ -1,5 +1,14 @@
 import { TestBed } from '@angular/core/testing';
-import { Model, canOpen, emptyModel, fromDesign, newBlock, questionDesign, todo } from './model';
+import {
+  Model,
+  canOpen,
+  emptyModel,
+  fromDesign,
+  newBlock,
+  questionDesign,
+  todo,
+  typeDesign,
+} from './model';
 import { placeShares } from './preview';
 
 /** A scale with its things in the first area. */
@@ -74,6 +83,76 @@ describe('A scale as the studio saves it', () => {
       'Thing 1',
       'Thing 2',
     ]);
+  });
+});
+
+describe('A scale with one thing, years and falling numbers', () => {
+  const saved = (model: Model) => questionDesign(model, 100, { wrong: 0, missed: 0 }, expand, 'en');
+
+  it('calls the only thing "Your answer" if nothing is written, near a value', () => {
+    const { model } = scaled(['10']);
+    model.rows[0][0].blocks[1].text = '';
+
+    expect(todo(model, 100, expand, 'en')).toBeNull();
+    expect(saved(model).rows[0][0].blocks[1]).toMatchObject({ text: 'Your answer' });
+    expect(questionDesign(model, 100, { wrong: 0, missed: 0 }, expand, 'sv').asks).toHaveLength(1);
+    // The model keeps the box empty, with its placeholder.
+    expect(model.rows[0][0].blocks[1].text).toBe('');
+  });
+
+  it('says what is missing by a value without text among several', () => {
+    const { model } = scaled(['10', '20']);
+    model.rows[0][0].blocks[2].text = '';
+
+    expect(todo(model, 100, expand, 'en')).toBe('studio.todo.thingText');
+  });
+
+  it('asks for one thing near a value, and for two only in order', () => {
+    const { model } = scaled([]);
+    expect(todo(model, 100, expand, 'en')).toBe('studio.todo.thing');
+    scaleOf(model).rule = 'order';
+    expect(todo(model, 100, expand, 'en')).toBe('studio.todo.things');
+  });
+
+  it('keeps years whole and from the earlier to the later, without unit or growth', () => {
+    const { model } = scaled(['-30']);
+    Object.assign(scaleOf(model), { years: true, min: '-5000', max: '500' });
+    Object.assign(scaleOf(model), { unit: 'km', growing: true });
+
+    const design = saved(model);
+    expect(design.rows[0][0].blocks[0]).toEqual({
+      id: expect.any(String),
+      block: 'scale',
+      min: -5000,
+      max: 500,
+      years: true,
+    });
+    expect(todo(model, 100, expand, 'en')).toBeNull();
+    expect(saved(fromDesign(design))).toEqual(design);
+
+    model.rows[0][0].blocks[1].value = '-30.5';
+    expect(todo(model, 100, expand, 'en')).toBe('studio.todo.yearValues');
+    scaleOf(model).min = '600';
+    expect(todo(model, 100, expand, 'en')).toBe('studio.todo.yearEnds');
+  });
+
+  it('saves the larger end written first as falling, and opens it the same way', () => {
+    const { model } = scaled(['30']);
+    Object.assign(scaleOf(model), { min: '5000', max: '0' });
+
+    const design = saved(model);
+    expect(design.rows[0][0].blocks[0]).toMatchObject({ min: 0, max: 5000, falling: true });
+    expect(todo(model, 100, expand, 'en')).toBeNull();
+    const opened = fromDesign(design);
+    expect(opened.rows[0][0].blocks[0].scale).toMatchObject({ min: '5000', max: '0' });
+    expect(saved(opened)).toEqual(design);
+    // A type keeps it.
+    expect(typeDesign(model, new Set(), 'en').rows[0][0].blocks[0]).toMatchObject({
+      falling: true,
+    });
+
+    scaleOf(model).max = '5000';
+    expect(todo(model, 100, expand, 'en')).toBe('studio.todo.ends');
   });
 });
 
