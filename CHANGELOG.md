@@ -18,6 +18,7 @@ Mended:
 
 - The card of a question with a scale shows what is right.
 - The history of a hosted game can be read on a phone also for a scale with long ends, and no longer says that nobody placed anything when players did.
+- A press on a map where places are named, or countries and regions, selects what is under the finger. Before, a small country could be selected by a press far to the north or south of it, or in a neighbour beside it, and the name that was typed then counted against the small one.
 
 ## 1.8.0
 

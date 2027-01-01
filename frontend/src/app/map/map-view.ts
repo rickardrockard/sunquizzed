@@ -13,10 +13,11 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Icon } from '../ui/icon';
-import { MapBlock, MarkLook, Pin, Target, View, markId } from './map';
+import { MapBlock, MarkLook, Pin, Target, View } from './map';
 import { MapData, countryOf } from './map-data';
 import { Camera, Colours, colours, paint } from './paint';
-import { Shape, borderNear, inside, km, latitude, mercator } from './shapes';
+import { pressedMark } from './press';
+import { borderNear, km, latitude, mercator } from './shapes';
 import { useMapTexts } from './texts';
 
 /** Pixels per degree from which a press places a pin well enough, away from a border. */
@@ -521,48 +522,6 @@ export class MapView {
     return this.limit({ x: spot.lon, y: mercator(spot.lat), s });
   }
 
-  /** What a finger means: a small mark by its ring, then what it is in, then what is near. */
-  private markAt(x: number, y: number): string | null {
-    const camera = this.camera!;
-    const at = (lon: number, lat: number) => [
-      (lon - camera.x) * camera.s + this.width / 2,
-      (camera.y - mercator(lat)) * camera.s + this.height / 2,
-    ];
-    interface Spot {
-      id: string;
-      shape?: Shape;
-      far: number;
-      size: number;
-    }
-    const marks = (this.map().marks ?? []).flatMap((mark): Spot[] => {
-      const id = markId(mark);
-      if (!('area' in mark)) {
-        const [ax, ay] = at(mark.lon, mark.lat);
-        return [{ id, shape: undefined, far: Math.hypot(ax - x, ay - y), size: 0 }];
-      }
-      const shape = this.data.shape(mark.area);
-      if (!shape) {
-        return [];
-      }
-      const [west, south, east, north] = shape.main;
-      const [ax, ay] = at(west, north);
-      const [bx, by] = at(east, south);
-      const far = Math.hypot((ax + bx) / 2 - x, (ay + by) / 2 - y);
-      return [{ id, shape, far, size: Math.max(bx - ax, by - ay) }];
-    });
-    const small = marks
-      .filter(({ size, far }) => size < 22 && far < 22)
-      .sort((a, b) => a.far - b.far)[0];
-    if (small) {
-      return small.id;
-    }
-    const pin = this.geo(x, y);
-    const hit =
-      marks.find(({ shape }) => shape && inside(shape, pin)) ??
-      marks.find(({ shape }) => shape && borderNear([shape], pin, FINGER / camera.s));
-    return hit?.id ?? null;
-  }
-
   /** The camera that shows the box, with room in pixels at its sides, and above and below it. */
   private fit({ west, south, east, north }: View, side = 0, above = 0, below = 0): Camera {
     const top = mercator(north);
@@ -851,7 +810,9 @@ export class MapView {
   /** A press places the pin, and with `pin` comes closer around it while a finger is too wide. */
   private press(x: number, y: number): void {
     if (this.use() === 'name') {
-      this.picked.emit(this.markAt(x, y));
+      const marks = this.map().marks ?? [];
+      const shape = (area: string) => this.data.shape(area);
+      this.picked.emit(pressedMark(marks, shape, this.geo(x, y), this.camera!.s));
       return;
     }
     if (this.use() !== 'pin' && this.use() !== 'press') {

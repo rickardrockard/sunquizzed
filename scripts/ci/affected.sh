@@ -19,8 +19,9 @@ while IFS= read -r path; do
         # The editor of quizzes and question types: no test behind the proxy or of login opens it.
         frontend/src/app/quizzes/editor/* | frontend/src/app/quizzes/types/* | \
             frontend/src/app/quizzes/quiz-page.ts) frontend=true images=true ;;
-        # The frontend's tests read the built-in types and the ready-made quizzes.
-        backend/src/main/resources/db/migration/* | backend/src/main/resources/ready-quizzes/*)
+        # The frontend's tests read the built-in types, the ready-made quizzes and the map.
+        backend/src/main/resources/db/migration/* | backend/src/main/resources/ready-quizzes/* | \
+            backend/src/main/resources/map/*)
             backend=true frontend=true stack=true ;;
         # Not in the image.
         backend/src/test/*) backend=true ;;

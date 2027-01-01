@@ -305,3 +305,16 @@ describe('a place that is named', () => {
     expect(written).not.toContain('Copenhagen');
   });
 });
+
+it('picks a mark where it is drawn, not at its mirror image to the south', async () => {
+  const picked: (string | null)[] = [];
+  // At 1 pixel a degree, and 58 pixels above the middle of the map.
+  await shown({
+    map: { view: WORLD, layers: [], marks: [{ lat: 50, lon: 30, place: 'p1' }] },
+    use: 'name',
+  });
+  fixture.componentInstance.picked.subscribe((id) => picked.push(id));
+  await tap(210, 92);
+  await tap(210, 208);
+  expect(picked).toEqual(['p1', null]);
+});

@@ -73,3 +73,38 @@ test('some countries are named wrong, only those are practised, and the best is 
   await page.getByRole('link', { name: 'Stop practising' }).click();
   await expect(page.getByText(`Best: ${right} of ${count} right`)).toBeVisible();
 });
+
+test('a press on the map of Africa selects the country under it', async ({ page }) => {
+  await page.goto('/quizzes');
+  await page.getByRole('button', { name: 'Practise “Countries of Africa”' }).click();
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  const canvas = page.locator('app-map canvas');
+  const field = page.locator('app-suggest-field input');
+  // The quiz's view, all of it in the map: west -20, south -36, east 53, north 38.
+  const mercator = (lat: number) =>
+    (-Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI;
+  const middle = (mercator(-36) + mercator(38)) / 2;
+  for (const [country, lon, lat, beside] of [
+    // Beside the middle of Burundi, at 29.9 east and 3.4 south.
+    ['Tanzania', 29.9, -3.4, 17],
+    // As far north of the middle of the map as Burundi and Eswatini are south of it.
+    ['South Sudan', 29.9, 5.9, 0],
+    ['Egypt', 31.45, 30, 0],
+  ] as const) {
+    await expect(next).toBeVisible();
+    await settle(page);
+    const box = (await canvas.boundingBox())!;
+    const scale = Math.min(box.width / 73, box.height / (mercator(-36) - mercator(38)));
+    await canvas.click({
+      position: {
+        x: box.width / 2 + (lon - 16.5) * scale + beside,
+        y: box.height / 2 + (mercator(lat) - middle) * scale,
+      },
+    });
+    await field.fill(country);
+    await page.locator('.d-suggestion').getByText(country, { exact: true }).click();
+    await expect(field).toBeHidden();
+    await expect(page.getByRole('status').filter({ hasText: 'Correct answer' })).toBeVisible();
+    await expect(page.getByText(`(you wrote ${country})`)).toBeHidden();
+  }
+});
