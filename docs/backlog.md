@@ -90,6 +90,9 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - Two own types can get the same name, such as "Text, skala, 1 svar".
 - From M17-09 (2027-01-01), about presses on a map (`frontend/src/app/map/press.ts`):
   - Inside a narrow country, the circle of a small neighbour can take the press, on phones and computers: Croatia gives Slovenia, Switzerland gives Liechtenstein. A smaller circle would make Rwanda and Burundi harder to press. On the map of the world, Romania may need zooming.
+  - The same circle takes presses in southern Senegal (Gambia) and near Rome (Vatican City). The chosen one is shown before a name is typed.
+  - On a phone, the ring of Seychelles lies mostly under "Visa allt" until one zooms.
+  - Of two places almost on the same spot, such as Wien and Bratislava, a second press opens the one already named, and typing replaces its name.
   - The unit tests catch a mirrored position, but not one 15 pixels too low.
   - In `e2e/tests/practice.spec.ts` the pattern `^(Correct|Wrong answer)$` never matches "Correct answer".
   - After "efter antal rätt" with 1, 3, 5, "olika för varje svar" begins with 5 for each.
