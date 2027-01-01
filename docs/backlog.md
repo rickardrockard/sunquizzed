@@ -118,6 +118,13 @@ Approved by the user on 2027-01-01, all five, for the version after 1.9.0. Tasks
 4. **A stricter default for typed years.** A year as "ett tal" gives points up to 1000 years off unless the host changes it: for 1974, 1975 gave 299 of 300, and 1500 would give about 158. Questions already made keep what they have.
 5. **Larger texts on the big screen** for questions with several fields: about 20 px at 1080p today, smaller than the line of points.
 
+**From the reviews of M18** (2027-01-02), small, not planned:
+
+- On the big screen, several fields under a picture or beside a map still have texts of 26 px at 1080p. Larger ones need another layout, as fields side by side.
+- All accepted spellings are shown on the big screen once closed, and long lists make the texts small. Showing the first few would help.
+- With clues and several fields, the texts change a step as a clue comes. A right answer that wraps puts its tick on a line of its own.
+- In a practice round of only what was wrong, the points of each answer are listed, though the round gives none.
+
 ## A design studio for question types
 
 **The user's vision for the end product** (2026-12-30, this description confirmed), to be split into milestones. What M6 built works, but is not this.
