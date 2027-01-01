@@ -306,9 +306,21 @@
                     @for (ask of askRows(); track ask.id) {
                       <div class="field one-ask">
                         <label [for]="'ask-' + $index">
-                          <span class="strong">{{
-                            'studio.points.ask.' + ask.kind | translate: ask
-                          }}</span>
+                          <span class="strong">
+                            @if (ask.group; as group) {
+                              {{
+                                'studio.points.ask.group'
+                                  | translate
+                                    : {
+                                        name:
+                                          group.name ?? ('studio.group.choice' | translate: group),
+                                        area: ask.area,
+                                      }
+                              }}
+                            } @else {
+                              {{ 'studio.points.ask.' + ask.kind | translate: ask }}
+                            }
+                          </span>
                           @if (ask.hint) {
                             &ngsp;<span class="verbatim">{{ ask.hint }}</span>
                           }

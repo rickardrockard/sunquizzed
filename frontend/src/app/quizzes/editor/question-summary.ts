@@ -162,7 +162,7 @@ export class QuestionSummary {
   private readonly parts = computed(() => {
     const { design } = this.question();
     const all = design.rows.flat().flatMap((area) => area.blocks as SummaryBlock[]);
-    const click = design.asks.find((ask) => ask.do === 'click');
+    const clicks = design.asks.filter((ask) => ask.do === 'click');
     // What is answered on a map or typed is not a list of blocks.
     const answered = new Set(design.asks.flatMap((ask) => ask.blocks));
     // Where things are dragged to, which is told with what belongs there.
@@ -174,8 +174,8 @@ export class QuestionSummary {
     }
     return {
       shown: all.filter((block) => !answered.has(block.id)),
-      chosen: all.filter((block) => click?.blocks.includes(block.id)),
-      right: (click?.right ?? []) as string[],
+      chosen: all.filter((block) => clicks.some((ask) => ask.blocks.includes(block.id))),
+      right: clicks.flatMap((ask) => (ask.right ?? []) as string[]),
       // Asked on a map, a scale or in a field, each with its block.
       others: design.asks
         .filter((ask) => ask.do !== 'click')

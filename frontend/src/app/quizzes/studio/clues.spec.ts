@@ -20,7 +20,7 @@ function clued(): Model {
         ],
       },
     ],
-    [{ id: 'a2', answers: false, blocks: [field] }],
+    [{ id: 'a2', answers: false, group: 'g', blocks: [field] }],
   ];
   turnOn(model);
   return model;
@@ -69,9 +69,9 @@ describe('Clues in the studio', () => {
     const several = [text(), text(), text(2)];
     const field = model.rows[1];
     model.rows = [
-      [{ id: 'a', answers: false, blocks: several }],
-      [{ id: 'b', answers: false, blocks: [text(), text(2)] }],
-      [{ id: 'c', answers: false, blocks: [text()] }],
+      [{ id: 'a', answers: false, group: 'g', blocks: several }],
+      [{ id: 'b', answers: false, group: 'g', blocks: [text(), text(2)] }],
+      [{ id: 'c', answers: false, group: 'g', blocks: [text()] }],
       field,
     ];
     chooseStays(model);

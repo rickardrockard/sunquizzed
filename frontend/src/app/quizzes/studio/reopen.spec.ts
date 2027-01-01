@@ -6,7 +6,6 @@ import { MAX_STEPS, stepsOf, turnOn } from './clues';
 import {
   Expand,
   Model,
-  answers,
   askedMaps,
   blocks,
   canOpen,
@@ -14,9 +13,10 @@ import {
   emptyModel,
   fields,
   fromDesign,
+  groups,
   newArea,
   newBlock,
-  picking,
+  rightOf,
   scales,
   todo,
 } from './model';
@@ -95,8 +95,10 @@ function fill(model: Model): void {
       things.forEach((thing, i) => (thing.to ||= goals[i % goals.length].id));
     }
   }
-  if (picking(model) && !model.click.right.length) {
-    model.click.right = [answers(model)[0].id];
+  for (const group of groups(model)) {
+    if (!rightOf(model, group).length) {
+      model.right.push(group.blocks[0].id);
+    }
   }
 }
 
@@ -161,6 +163,26 @@ const starts: [string, () => Model][] = [
     `${i}: ${design.asks.map((ask) => ask.do).join(' and ')}`,
     () => fromDesign(design, { copy: true }),
   ]),
+  [
+    'three groups, one of them in two columns',
+    () => {
+      const model = emptyModel();
+      const picture = () => newBlock('media');
+      const [first, second] = [
+        newArea([newBlock('text'), newBlock('text')], true),
+        newArea([newBlock('text'), newBlock('text')], true),
+      ];
+      second.group = first.group;
+      model.rows = [
+        [newArea([newBlock('text', 'Which country?')])],
+        [first, second],
+        [newArea([newBlock('text', 'Which capital?')])],
+        [newArea([newBlock('text'), newBlock('text')], true)],
+        [newArea([picture(), picture(), picture()], true)],
+      ];
+      return model;
+    },
+  ],
   [
     'an empty question with a map and a field',
     () => {
