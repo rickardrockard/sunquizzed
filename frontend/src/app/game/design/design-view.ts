@@ -50,7 +50,7 @@ import { sheet } from './keyboard';
 import { DesignNamer } from './namer';
 import { DesignSoon } from './soon';
 import { listsOf, looksOf, nextMark } from './naming';
-import { blocksOf, marksOf, partsOf, worthOfPart } from './parts';
+import { apart, blocksOf, groupsOf, marksOf, partsOf, worthOfPart } from './parts';
 import { ACTS, BLOCKS } from './registry';
 import { useDesignTexts } from './texts';
 import { Turn, turnsOf } from './turns';
@@ -127,7 +127,7 @@ export { Drafts } from './drafts';
   ],
   template: `
     @let big = screen() === 'stage';
-    <div #view class="d" [class.ds]="big" [class.dp]="!big">
+    <div #view class="d" [class.ds]="big" [class.dp]="!big" [class.d-groups]="grouped()">
       @for (row of rows(); track $index) {
         <!-- Things and their places, wherever they stand in the design. -->
         @if (row.board; as board) {
@@ -163,6 +163,11 @@ export { Drafts } from './drafts';
                 [class.d-turning]="area.tracks"
                 [style.grid-template-rows]="area.tracks"
                 [style.max-height.em]="big && !row.pictured && area.asked ? area.lines * 5.5 : null"
+                [attr.role]="area.group ? 'group' : null"
+                [attr.aria-label]="
+                  area.group &&
+                  (area.group.name ?? ('worth.group' | translate) + ' ' + area.group.number)
+                "
               >
                 @for (item of area.items; track item.block.id) {
                   @let block = item.block;
@@ -175,6 +180,7 @@ export { Drafts } from './drafts';
                     [class.d-scale]="item.kind === 'scale'"
                     [class.d-video]="item.kind === 'video'"
                     [class.d-shot]="item.kind === 'picture' && !item.ask"
+                    [class.d-name]="item.names"
                     [class.d-listed]="item.map?.naming && solution()"
                     [class.d-ghost]="item.empty"
                     [class.d-hidden]="block.hidden && item.kind !== 'soon'"
@@ -491,6 +497,9 @@ export class DesignView {
   private readonly maps = inject(MapData);
 
   private readonly view = viewChild.required<ElementRef<HTMLElement>>('view');
+  /** The groups of choices, where there are several: each then has its letters and name. */
+  private readonly groups = computed(() => groupsOf(this.design()));
+  protected readonly grouped = computed(() => this.groups().size > 0);
   /** What decides how much room all takes: not what is chosen, or what closing adds. */
   private readonly shape = computed(() => JSON.stringify([this.design(), this.ghosts()]));
 
@@ -506,7 +515,15 @@ export class DesignView {
     const held = this.held();
     const judged = this.judged();
     const typed = asks.filter((ask) => ask.do === 'type');
-    let letters = 0;
+    const groups = this.groups();
+    const names = new Set([...groups.values()].map((group) => group.textId));
+    // The letters given so far, by ask: they begin anew in each.
+    const letters = new Map<string, number>();
+    const letterOf = (ask: Ask) => {
+      const next = letters.get(ask.id) ?? 0;
+      letters.set(ask.id, next + 1);
+      return next;
+    };
     // What is placed on a scale is shown by the scale, wherever it stands in the design.
     const places = asks.filter((ask) => ask.do === 'place');
     const onScale = new Set(places.flatMap((ask) => ask.blocks));
@@ -565,7 +582,8 @@ export class DesignView {
                 : null,
             scale: kind === 'scale' ? this.scaleOf(block, places) : null,
             empty: !full(block),
-            letter: ask ? letters++ : 0,
+            letter: ask ? letterOf(ask) : 0,
+            names: names.has(block.id),
           };
         });
       const taking = items.map((item) => turns.get(item.block.id));
@@ -595,9 +613,15 @@ export class DesignView {
         ),
       );
       const many = asked.length;
+      // Short words of several groups stand two by two on a phone, and on the big screen, whose
+      // height is what runs out, beside each other: there whatever their length, so that nothing
+      // moves when hidden words appear.
+      const short = asked.every(
+        ({ kind, block }) => kind === 'words' && (block.text?.length ?? 0) <= 16,
+      );
       const columns = !many
         ? 1
-        : pictured
+        : groups.size && !pictured && (big || short)
           ? !big
             ? Math.min(2, many)
             : alone
@@ -605,13 +629,22 @@ export class DesignView {
                 ? many
                 : Math.ceil(many / 2)
               : Math.min(2, many)
-          : big && alone && many > 1
-            ? 2
-            : 1;
+          : pictured
+            ? !big
+              ? Math.min(2, many)
+              : alone
+                ? many <= 4
+                  ? many
+                  : Math.ceil(many / 2)
+                : Math.min(2, many)
+            : big && alone && many > 1
+              ? 2
+              : 1;
       const longest = Math.max(0, ...items.map((item) => item.block.text?.length ?? 0));
       const length = many ? size(16, 40, longest) : size(50, 120, longest);
       return {
         id: area.id,
+        group: (asked[0] && groups.get(asked[0].ask!.id)) ?? null,
         items: placed,
         tracks,
         asked: !!many,
@@ -621,7 +654,7 @@ export class DesignView {
       };
     };
     // Without the areas that held only what a scale or a board shows.
-    const shown = rows
+    const shown = (groups.size ? apart(rows, asks) : rows)
       .map((row, at) => ({
         at,
         row: row.filter(
@@ -644,7 +677,8 @@ export class DesignView {
         areas,
         pictured,
         lines,
-        grow: big ? (pictured ? 3.5 * pictureLines : lines) : null,
+        // Several groups of answers would else be squeezed by a picture.
+        grow: big ? (pictured ? 3.5 * pictureLines : lines * (groups.size ? 2 : 1)) : null,
       };
     });
     // A board stands where the first of what it shows stood.
@@ -1179,7 +1213,18 @@ export class DesignView {
       tooHigh = () => high(rows) + besides > view.clientHeight;
     }
     const plain = shrink('--k', tooHigh);
-    const answers = shrink('--a', () => all('.dr.d-answers, .dc').some(over));
+    // Words that reach under what is said of an answer make its card no higher. With one group the
+    // cards are as they were.
+    const covered = (card: HTMLElement) => {
+      const words = card.querySelector<HTMLElement>(':scope > .d-words');
+      const { paddingTop, paddingBottom } = getComputedStyle(card);
+      const room = card.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom);
+      return !!words && words.offsetHeight > room + 1;
+    };
+    const answers = shrink(
+      '--a',
+      () => all('.dr.d-answers, .dc').some(over) || (this.grouped() && all('.dc').some(covered)),
+    );
     if (!plain || !answers) {
       view.classList.add('d-loose');
     }
