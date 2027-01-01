@@ -20,6 +20,23 @@ The map
 The outlines and names in the application, made from Natural Earth (https://www.naturalearthdata.com),
 which is in the public domain.
 
+The flags
+---------
+
+The pictures of flags in the application (/usr/share/nginx/html/media/*.webp), made by
+scripts/flags from:
+
+- country-flags, by Hampus Joakim Borgos and contributors
+  (https://github.com/hampusborgos/country-flags), which says that the flags are in the public domain.
+- Wikimedia Commons (https://commons.wikimedia.org), for the flags of Cape Verde, Kyrgyzstan and
+  North Korea, which are in the public domain, and of Oman.
+- The flag of Oman: source the Sultanate of Oman, as drawn on Wikimedia Commons
+  (https://commons.wikimedia.org/wiki/File:Flag_of_Oman.svg), made into a picture of pixels. Licensed
+  under the Open Government Licence - Oman 1.0:
+  https://www.oman.om/en/home-footer-level/faq/open-government-licence-oman
+
+A state may have rules of its own for how its flag or emblem is used.
+
 The pages of the app
 --------------------
 
