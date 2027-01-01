@@ -75,6 +75,10 @@ test('a year before Christ is asked for and shown', async ({ browser, page }) =>
 
   const held = phone.locator('app-scale-line .held .thing');
   await expect(held).toHaveText('Your answer');
+  // Options that have just appeared take no press, and look no different (GLANCE in
+  // frontend/src/app/game/settle.ts). A press on plus or minus then would also make the next one,
+  // on the send button, be taken for drumming: wait as long as a player needs to look.
+  await phone.waitForTimeout(500);
   // The keyboard goes to the start of the line, and plus takes a year at a time.
   await held.press('Home');
   const value = phone.locator('app-scale-line .fine strong');
@@ -86,7 +90,12 @@ test('a year before Christ is asked for and shown', async ({ browser, page }) =>
   await expect(phone.locator('app-scale-line .value').first()).toHaveText('5000 BC');
   await shot(phone, 'open-360');
   await shot(page, 'open-board');
+  // Here and not at the result: a press that is not taken says nothing.
+  const answered = phone.waitForResponse((response) => response.url().endsWith('/answers'), {
+    timeout: 5000,
+  });
   await phone.locator('.bar .button.big').tap();
+  expect((await answered).ok()).toBe(true);
 
   await expect(page.locator('app-scale-board .row .is')).toHaveText('30 BC', { timeout: 40_000 });
   await expect(phone.locator('app-scale-line .detail')).toContainText('Right: 30 BC');
