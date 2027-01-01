@@ -26,7 +26,7 @@ Clients choose new questions' `id` (random UUID). Changes name the quiz's `versi
 
 **Timing** (ADR 0014) is `speed` (faster gives more), `limit` (only a time limit) or `none`; a new quiz has `speed`. A question's is null or missing while it follows the quiz.
 
-**Points:** 1000 with `speed`, else 1; a change moves those.
+**Points:** 1000 with `speed`, else 1; a change moves those, except with `pointsByCount`.
 
 **Playback** of sound and video: `host` (at first) or `players`.
 

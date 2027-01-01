@@ -161,9 +161,14 @@ class QuizRepository {
 		return jdbc.sql("SELECT timing FROM quiz WHERE id = ?").param(id).query((row, number) -> timing(row)).single();
 	}
 
-	/** Gives the questions that are worth {@code from} points {@code to} instead. */
+	/**
+	 * Gives the questions that are worth {@code from} points {@code to} instead. Not those with points
+	 * by number right, whose {@code maxPoints} is the last of those.
+	 */
 	void repoint(UUID quizId, int from, int to) {
-		jdbc.sql("UPDATE question SET max_points = ? WHERE quiz_id = ? AND max_points = ?")
+		jdbc.sql("""
+				UPDATE question SET max_points = ?
+				WHERE quiz_id = ? AND max_points = ? AND design -> 'pointsByCount' IS NULL""")
 				.params(to, quizId, from)
 				.update();
 	}
