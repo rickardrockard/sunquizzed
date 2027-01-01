@@ -82,6 +82,12 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 
 - From the final test of M17 (2027-01-01), small:
   - Players are not told of a minus before they answer. Asked of the user.
+  - A year typed as "ett tal" gives points up to 1000 years off unless the host changes the distance: 1975 for 1974 gave 299 of 300, and 1500 would give about 158. Found in the song question; asked of the user.
+  - On the big screen at 1080p, a question with three named fields has texts of about 20 px, smaller than the line of points.
+  - With a map, a field and three pictures, the map is a low strip on the big screen, and the north of Norway is cut off.
+  - Only typed fields are called by the host's words in the line of points: a choice is "Valet".
+  - Phones write "Fält 1" at a field that has the host's word above it.
+  - Two own types can get the same name, such as "Text, skala, 1 svar".
   - After "efter antal rätt" with 1, 3, 5, "olika för varje svar" begins with 5 for each.
   - "Lyssna och svara" says "Frågan är klar." before a sound is uploaded.
   - A year in a number field is written "1 974".

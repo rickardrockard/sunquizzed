@@ -41,7 +41,7 @@ Current: M17
 | M14 | Play on your own | A user practises a quiz alone, or shares one by a link | in 1.6.0, user tries it |
 | M15 | Help, and Google | The app and a manual explain hard choices; login with Google can be turned on | in 1.7.0, user tries it |
 | M16 | What the first use showed | Results per question, winners on phones, clear errors, quicker practice | in 1.8.0, user tries it |
-| M17 | Scales and points | A scale shows when Cleopatra died; the host sets what each answer, or number right, gives | in progress |
+| M17 | Scales and points | A scale shows when Cleopatra died; the host sets what each answer, or number right, gives | built, for 1.9.0 |
 
 Later milestones and ideas (also M8): `docs/backlog.md`.
 
