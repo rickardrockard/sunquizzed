@@ -108,6 +108,7 @@
             <app-worth
               [design]="check()?.design ?? question.design"
               [maxPoints]="question.maxPoints"
+              [counted]="progress()!.all"
             />
           }
           @if (question()?.stepCount) {

@@ -84,6 +84,12 @@ h2 span {
 .mob .main {
   overflow-y: auto;
 }
+/* As on the big screen, above the question and in the middle. */
+.tv app-worth {
+  font-size: inherit;
+  text-align: center;
+  --worth-justify: center;
+}
 app-design-view {
   flex: 1;
   min-height: 0;

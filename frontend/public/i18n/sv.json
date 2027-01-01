@@ -1667,6 +1667,10 @@
     "sort": "Grupperna",
     "points": "{{points}} poäng",
     "pointOne": "1 poäng",
+    "wrongCostOne": "Varje fel: −1 poäng",
+    "wrongCost": "Varje fel: −{{points}} poäng",
+    "missedCostOne": "Varje missad: −1 poäng",
+    "missedCost": "Varje missad: −{{points}} poäng",
     "each": "för varje rätt",
     "rightOf": "{{right}} av {{count}} rätt",
     "upTo": "Poäng efter antal rätt, upp till {{points}}"

@@ -57,6 +57,10 @@
     "sort": "The groups",
     "points": "{{points}} points",
     "pointOne": "1 point",
+    "wrongCostOne": "Each wrong: −1 point",
+    "wrongCost": "Each wrong: −{{points}} points",
+    "missedCostOne": "Each missed: −1 point",
+    "missedCost": "Each missed: −{{points}} points",
     "each": "for each right one",
     "rightOf": "{{right}} of {{count}} right",
     "upTo": "Points by how many are right, up to {{points}}"
