@@ -80,6 +80,15 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - Not reached by hand: the backend's own limit of 10 uploads at once, and the limit of 200 login pages.
 - Backend memory crept 5-10 MB a run over 40 runs of four games with pictures, and answers in the last four runs took up to 420 ms instead of about 100. Run longer if a server with much traffic grows.
 
+- From the final test of M17 (2027-01-01), small:
+  - Players are not told of a minus before they answer. Asked of the user.
+  - After "efter antal rätt" with 1, 3, 5, "olika för varje svar" begins with 5 for each.
+  - "Lyssna och svara" says "Frågan är klar." before a sound is uploaded.
+  - A year in a number field is written "1 974".
+  - Before anyone answers, the big screen shows "Ditt svar" above the middle of a scale, as if it were a guess.
+  - At 360x640, the last end of an open scale is below the send button until the player scrolls.
+  - Typing "Nor" in a list of countries offers four others before Norge, by alphabet.
+  - `KeycloakDiagnosisTest.noAnswer` failed once, as the lookup of a name took too long.
 - From the review of M17-01 (2027-01-01), about scales:
   - The two ends of a line overlap on a phone when they are long, as "5000 f.Kr." and "500 e.Kr.": in the host's history up to 390 px wide, on the host's live screen at 320. The right year beside each row stays readable. The last one could go on a line of its own (`fitting` in `scale/ruler.ts`).
   - The host's history of a scale says "Ingen placerade något" also when players answered. Older than M17.
