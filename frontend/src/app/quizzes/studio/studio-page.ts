@@ -150,6 +150,16 @@ export function settingsOf(question: Question): Settings {
   };
 }
 
+/**
+ * The common number of points. With points of their own its field is not shown, and what is wrong
+ * in it is not used, so that it cannot stop a save.
+ */
+function basisOf({ maxPoints }: Settings, how: Scoring): number {
+  return how !== 'each' && numberFaults(maxPoints, POINTS.min, POINTS.max)
+    ? defaultPoints('speed')
+    : (wholeNumber(maxPoints) ?? 0);
+}
+
 /** The question as it is sent. */
 export function bodyOf(
   model: Model,
@@ -161,15 +171,13 @@ export function bodyOf(
     // Without a limit a time is hidden, and what is wrong in it must not stop the save.
     numberFaults(text, min, max) && settings.timing === 'none' ? suggested : wholeNumber(text);
   const how = scoringOf(model, expand);
-  const written = wholeNumber(settings.maxPoints);
-  // With points of their own the field is not shown, and what is wrong in it must not stop a save.
-  const basis = written ?? (how === 'each' ? 0 : defaultPoints('speed'));
+  const basis = basisOf(settings, how);
   const points =
     how === 'count'
       ? wholeNumber(countPoints(model, basis, parts(model, expand)).at(-1)!)
       : how === 'asks'
         ? basis
-        : written;
+        : wholeNumber(settings.maxPoints);
   const minus = {
     wrong: wholeNumber(settings.minusWrong) ?? 0,
     missed: wholeNumber(settings.minusMissed) ?? 0,
@@ -264,8 +272,8 @@ export class StudioPage {
   protected readonly target = signal<string | null>(null);
   private newId = randomUuid();
   private version = 0;
-  /** What was opened or last saved, as it would be sent. */
-  private readonly base = signal('');
+  /** What was opened or last saved, as it would be sent; see `asSent`. */
+  private readonly base = signal<() => string>(() => '');
   private readonly openedShape = signal('');
 
   private readonly shareChoice = signal<boolean | null>(null);
@@ -428,7 +436,7 @@ export class StudioPage {
   protected readonly timed = computed(() => this.effective(this.settings().timing) !== 'none');
   protected readonly bonus = computed(() => this.effective(this.settings().timing) === 'speed');
   protected readonly seconds = computed(() => this.settings().timeLimitSeconds);
-  protected readonly points = computed(() => Number(this.settings().maxPoints) || 0);
+  protected readonly points = computed(() => basisOf(this.settings(), this.scoring()));
   protected readonly number = computed(() => {
     const questions = this.quiz.hasValue() ? this.quiz.value().questions : [];
     const at = questions.findIndex((question) => question.id === this.target());
@@ -571,7 +579,7 @@ export class StudioPage {
     settings ??= newSettings(model, this.quizTiming());
     this.design.set(model);
     this.settings.set(settings);
-    this.base.set(JSON.stringify(bodyOf(model, settings, this.expand, this.read())));
+    this.base.set(this.asSent(model, settings));
     this.openedShape.set(shape(typeDesign(model, new Set(), this.read())));
     this.resetSharing();
     this.view.set('build');
@@ -622,10 +630,19 @@ export class StudioPage {
     );
   }
 
+  /**
+   * A question as it would be sent, made anew at each comparison: what the set of a map stands for
+   * arrives later, and then changes both what is compared and what it is compared with.
+   */
+  private asSent(model: Model, settings: Settings): () => string {
+    const language = this.read();
+    return () => JSON.stringify(bodyOf(model, settings, this.expand, language));
+  }
+
   /** A stored question as the studio would send it, so that the two can be compared. */
-  private canonical(question: Question): string {
+  private canonical(question: Question): () => string {
     const model = fromDesign(question.design, { language: this.read() });
-    return JSON.stringify(bodyOf(model, settingsOf(question), this.expand, this.read()));
+    return this.asSent(model, settingsOf(question));
   }
 
   private body(): QuestionBody {
@@ -635,7 +652,7 @@ export class StudioPage {
   private dirty(): boolean {
     return (
       this.view() === 'build' &&
-      (this.pending() || this.busy() || JSON.stringify(this.body()) !== this.base())
+      (this.pending() || this.busy() || JSON.stringify(this.body()) !== this.base()())
     );
   }
 
@@ -804,7 +821,7 @@ export class StudioPage {
       return;
     }
     const body = this.body();
-    const sent = JSON.stringify(body);
+    const sent = this.asSent(this.design(), this.settings());
     const layout = this.layout();
     const target = this.target();
     const request = target
@@ -906,11 +923,11 @@ export class StudioPage {
     }
     this.target.set(current.id);
     const stored = this.canonical(current);
-    if (stored === JSON.stringify(this.body())) {
+    if (stored() === JSON.stringify(this.body())) {
       this.base.set(stored);
       return 'editor.alreadySaved';
     }
-    if (stored === this.base()) {
+    if (stored() === this.base()()) {
       return 'editor.stillUnsaved';
     }
     this.base.set(stored);
@@ -921,7 +938,7 @@ export class StudioPage {
   private detach(): void {
     this.target.set(null);
     this.newId = randomUuid();
-    this.base.set('');
+    this.base.set(() => '');
   }
 
   protected recover(): void {

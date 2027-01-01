@@ -158,7 +158,10 @@ export class QuizEditor {
     }
     const from = defaultPoints(quiz.timing);
     const to = defaultPoints(this.newTiming());
-    const count = quiz.questions.filter((question) => question.maxPoints === from).length;
+    // The server leaves the points by number right as they are.
+    const count = quiz.questions.filter(
+      (question) => question.maxPoints === from && !question.design.pointsByCount,
+    ).length;
     if (from === to || !count) {
       return null;
     }
