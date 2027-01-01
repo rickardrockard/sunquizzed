@@ -1390,6 +1390,65 @@ describe('A scale in the studio', () => {
     expect(thing.text).toBe('Your answer');
     expect(asks[0].right.values).toEqual({ [thing.id]: -30 });
   });
+
+  it('takes a value alone in one of the suggested rows, and leaves the others out', async () => {
+    await start('new', [scaleType]);
+    await begin(texts.questionType[SCALE].name);
+    await write(0, 'When?');
+    await type(where()[1], '30');
+
+    expect(todo()).toContain(studio.ready);
+    // Said in the row that it goes for.
+    expect(textareas().map((box) => box.placeholder)).toEqual([
+      studio.textHint,
+      filled(studio.thingHint, { number: 1 }),
+      'Your answer',
+      filled(studio.thingHint, { number: 3 }),
+    ]);
+    // The rows that will be left out are not in the preview, and give no points.
+    expect(phone().design().asks[0].blocks).toHaveLength(1);
+    expect(page.querySelector<HTMLInputElement>('#points')!.value).toBe('1000');
+
+    const sent = await sentQuestion();
+    const { rows, asks } = sent.request.body.design;
+    expect(sent.request.body.maxPoints).toBe(1000);
+    const [, thing] = rows[1][0].blocks;
+    expect(rows[1][0].blocks).toHaveLength(2);
+    expect(thing.text).toBe('Your answer');
+    expect(asks[0].blocks).toEqual([thing.id]);
+    await saved(sent);
+  });
+
+  it('says which of several things has a value and no text', async () => {
+    await start('new', [scaleType]);
+    await begin(texts.questionType[SCALE].name);
+    await write(0, 'When?');
+    await write(1, 'The first one');
+    await type(where()[0], '10');
+    await type(where()[2], '30');
+
+    const message = filled(studio.todo.thingText, { thing: 3, number: 2 });
+    expect(todo()).toContain(message);
+    // Also on the phone of the preview.
+    expect(page.querySelector('app-studio-preview')!.textContent).toContain(message);
+  });
+
+  it('shares a scale whose one thing has no text, with the thing to place', async () => {
+    await start();
+    await begin(studio.empty);
+    await add(studio.addScale);
+    await type(where()[0], '30');
+    expect(share().checked).toBe(true);
+
+    await saved(await sentQuestion());
+    const { design } = request('POST', '/api/question-types').request.body;
+    const [scale, thing] = design.rows[0][0].blocks;
+    expect(scale.block).toBe('scale');
+    expect(thing).toEqual({ id: thing.id, block: 'text' });
+    expect(design.asks).toEqual([
+      { id: expect.any(String), do: 'place', blocks: [thing.id], on: scale.id, rule: 'near' },
+    ]);
+  });
 });
 
 describe('A list of one’s own, and the order of what is marked', () => {

@@ -495,7 +495,7 @@
                 <p class="banner todo">
                   <app-icon name="alert" /><span
                     ><strong>{{ 'studio.leftToDo' | translate }}</strong>
-                    {{ key | translate }}</span
+                    {{ key | translate: leftAt() }}</span
                   >
                 </p>
               } @else {
@@ -517,6 +517,7 @@
             [judging]="judging()"
             [minus]="minus()"
             [todo]="left()"
+            [todoAt]="leftAt()"
             [seconds]="timed() ? seconds() : '∞'"
             [points]="points()"
             [bonus]="bonus() && !many() && steps() === 1"

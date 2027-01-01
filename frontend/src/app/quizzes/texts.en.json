@@ -265,7 +265,7 @@
       "partStep": "At least one part must come with its sound or video: from the start, or at the same clue.",
       "partner": "Write the partner of each thing.",
       "thing": "Write what is to be placed on the scale.",
-      "thingText": "A value has no text or picture. Fill it in, or remove the row.",
+      "thingText": "Thing {{thing}} in area {{number}} has a value but no text or picture. Fill it in, or remove the row.",
       "yearEnds": "Write two whole years for the scale, the earliest first.",
       "yearValues": "Give each thing a whole year on the scale.",
       "pointsChoice": "Choose “the same for each right one” under Points: your choice does not work with this question.",

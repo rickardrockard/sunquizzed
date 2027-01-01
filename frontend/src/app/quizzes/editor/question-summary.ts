@@ -3,6 +3,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Ask, DesignBlock, TypedRight } from '../../game/design/design';
 import { Target } from '../../map/map';
 import { Timing } from '../../game/game-state';
+import { measured } from '../../scale/ruler';
 import { MapData, countryOf } from '../../map/map-data';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
@@ -52,6 +53,9 @@ type SummaryBlock = DesignBlock & { set?: MapSet };
       }
       @for (text of texts().slice(number() === null ? 0 : 1); track $index) {
         <p class="verbatim">{{ text }}</p>
+      }
+      @for (ends of wordEnds(); track $index) {
+        <p class="soft small verbatim">{{ ends }}</p>
       }
       @for (file of files(); track $index) {
         <div class="media"><app-media-preview [file]="file" preload="none" /></div>
@@ -170,7 +174,7 @@ export class QuestionSummary {
       shown: all.filter((block) => !answered.has(block.id)),
       chosen: all.filter((block) => click?.blocks.includes(block.id)),
       right: (click?.right ?? []) as string[],
-      // Asked on a map or in a field, each with its block.
+      // Asked on a map, a scale or in a field, each with its block.
       others: design.asks
         .filter((ask) => ask.do !== 'click')
         .map((ask) => ({ ask, block: all.find((block) => block.id === ask.blocks[0])! })),
@@ -207,6 +211,14 @@ export class QuestionSummary {
     this.parts().shown.flatMap((block) => block.file ?? []),
   );
 
+  /** A scale between words says which end its order starts at. */
+  protected readonly wordEnds = computed(() =>
+    this.question()
+      .design.rows.flat()
+      .flatMap((area) => area.blocks)
+      .flatMap(({ low, high }) => (low === undefined ? [] : [`${low} → ${high}`])),
+  );
+
   /** A place or a field has no marks of its own, as choices have. */
   protected readonly marked = computed(() => !this.parts().others.length);
 
@@ -214,11 +226,11 @@ export class QuestionSummary {
     (): { id: string; text: string; file?: string; correct: boolean }[] => {
       const { others, chosen, right } = this.parts();
       return [
-        ...others.map(({ ask, block }) => ({
-          id: ask.id,
-          text: this.said(ask, block),
-          correct: true,
-        })),
+        ...others.flatMap(({ ask, block }) =>
+          ask.do === 'place'
+            ? this.placed(ask)
+            : [{ id: ask.id, text: this.said(ask, block), correct: true }],
+        ),
         ...chosen.map(({ id, text, file }) => ({
           id,
           text: text ?? '',
@@ -228,6 +240,31 @@ export class QuestionSummary {
       ];
     },
   );
+
+  /**
+   * Each thing of a scale with where it belongs: its value, or for words its place in the order,
+   * which is also the order of the list when only the order counts.
+   */
+  private placed(ask: Ask) {
+    const language = this.language() ?? 'en';
+    const all = this.question()
+      .design.rows.flat()
+      .flatMap((area) => area.blocks);
+    const scale = all.find((block) => block.id === ask.on)!;
+    const values = (ask.right as { values: Record<string, number> }).values;
+    const things = ask.blocks.map((id) => all.find((block) => block.id === id)!);
+    if (ask.rule === 'order') {
+      things.sort((a, b) => values[a.id] - values[b.id]);
+    }
+    return things.map(({ id, text, file }) => {
+      const value = values[id];
+      const said =
+        scale.low === undefined
+          ? [text, measured(value, language, scale)].filter(Boolean).join(': ')
+          : [`${value}.`, text].filter(Boolean).join(' ');
+      return { id, text: said, file, correct: true };
+    });
+  }
 
   /** In words, what is right on a map or in a field. */
   private said(ask: Ask, block: SummaryBlock): string {

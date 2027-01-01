@@ -123,6 +123,8 @@ export class StudioPreview {
   readonly minus = input.required<{ wrong: number; missed: number }>();
   /** What is left to do, or null: only a finished question can be answered. */
   readonly todo = input.required<string | null>();
+  /** What the text of `todo` names, if it names anything. */
+  readonly todoAt = input<{ thing: number; number: number }>();
   readonly seconds = input.required<string>();
   readonly points = input.required<number>();
   /** Whether a faster answer gives more. */

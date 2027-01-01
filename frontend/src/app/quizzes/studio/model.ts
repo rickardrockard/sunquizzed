@@ -484,7 +484,7 @@ export const parts = (model: Model, expand: Expand) =>
     (sum, { map, ask }) => sum + (ask!.do === 'name' ? expand(map!).length : 1),
     0,
   ) +
-  scales(model).reduce((sum, { things }) => sum + things.length, 0) +
+  scales(model).reduce((sum, { scale, things }) => sum + rowsOf(scale, things).length, 0) +
   drags(model).reduce((sum, { things }) => sum + things.length, 0) +
   fields(model).length;
 
@@ -883,15 +883,35 @@ function scaleValues(scale: Scale, things: Block[], language: string): Record<st
 const YOUR_ANSWER: Record<string, string> = { sv: 'Ditt svar', en: 'Your answer' };
 export const yourAnswer = (language: string) => YOUR_ANSWER[language] ?? YOUR_ANSWER['en'];
 
-/** Whether the text of a scale's only thing may be left out. */
-export const mayBeUnnamed = (scale: Scale, things: Block[]) =>
-  ruleOf(scale) === 'near' && things.length === 1 && things[0].block === 'text';
+/**
+ * The rows of a scale that count: those that anything is written in, as the others are left out
+ * when saved; all of them while none is.
+ */
+function rowsOf(scale: Scale, things: Block[]): Block[] {
+  const written = things.filter((thing) => full(thing) || (!scale.words && thing.value?.trim()));
+  return written.length ? written : things;
+}
+
+/**
+ * The thing of a scale whose text may be left out: a text, near a value, with no other row that
+ * anything is written in.
+ */
+export function soleThing(scale: Scale, things: Block[]): Block | undefined {
+  if (ruleOf(scale) !== 'near') {
+    return undefined;
+  }
+  const [one, another] = rowsOf(scale, things);
+  return !another && one?.block === 'text' ? one : undefined;
+}
+
+const soleThings = (model: Model) =>
+  scales(model).flatMap(({ scale, things }) => soleThing(scale, things) ?? []);
 
 /** The model with a scale's only thing called something. */
 function named(model: Model, language: string): Model {
-  const unnamed = scales(model).flatMap(({ scale, things }) =>
-    mayBeUnnamed(scale, things) && !things[0].text.trim() ? [things[0].id] : [],
-  );
+  const unnamed = soleThings(model)
+    .filter((thing) => !thing.text.trim())
+    .map((thing) => thing.id);
   if (!unnamed.length) {
     return model;
   }
@@ -904,10 +924,29 @@ function named(model: Model, language: string): Model {
   return made;
 }
 
+/** A row of a scale with a value, and nothing that the value could belong to. */
+const orphan = (thing: Block) => !full(thing) && !!thing.value?.trim();
+
+/** Which row the message "thingText" is about, by the numbers that the studio shows. */
+export function orphanAt(
+  model: Model,
+  language: string,
+): { thing: number; number: number } | undefined {
+  model = named(model, language);
+  for (const [at, area] of areas(model).entries()) {
+    const scale = scaleIn(area)?.scale;
+    const thing = scale && !scale.words ? area.blocks.filter(isThing).findIndex(orphan) : -1;
+    if (thing >= 0) {
+      return { thing: thing + 1, number: at + 1 };
+    }
+  }
+  return undefined;
+}
+
 function scaleTodo(scale: Scale, things: Block[], points: number, language: string): string | null {
   const filled = things.filter(full);
   // A value that nothing is written for would be dropped.
-  if (!scale.words && things.some((thing) => !full(thing) && thing.value?.trim())) {
+  if (!scale.words && things.some(orphan)) {
     return 'studio.todo.thingText';
   }
   if (filled.length < (ruleOf(scale) === 'order' ? 2 : 1)) {
@@ -1315,9 +1354,16 @@ export function previewDesign(
   language: string,
 ): Design {
   model = named(model, language);
+  // Rows of a scale that will be left out cannot be placed either.
+  const unused = new Set(
+    scales(model).flatMap(({ scale, things }) => {
+      const rows = rowsOf(scale, things);
+      return things.filter((thing) => !rows.includes(thing));
+    }),
+  );
   const made = design(
     model,
-    () => true,
+    (block) => !unused.has(block),
     (block) => {
       const { id, text, file, width, height } = block;
       if (block.block === 'map') {
@@ -1369,7 +1415,10 @@ const inLayout = (block: Block) => full(block) || (block.block === 'media' && !!
 
 /** The layout to share: no pictures, nothing that says what is right, and only the ticked texts. */
 export function typeDesign(model: Model, ticked: ReadonlySet<string>, language: string): Design {
-  return design(model, inLayout, (block) => {
+  // A scale's only thing is there also without text: an ask needs something to place.
+  const sole = new Set(soleThings(model));
+  const kept = (block: Block) => sole.has(block) || inLayout(block);
+  return design(model, kept, (block) => {
     const { id, text } = block;
     if (block.block === 'map') {
       const { view, country, layers } = mapBlock(block.map!);
@@ -1386,7 +1435,7 @@ export function typeDesign(model: Model, ticked: ReadonlySet<string>, language: 
     if (block.kind) {
       return { id, block: 'media', kind: block.kind };
     }
-    return block.block === 'text' && ticked.has(id)
+    return block.block === 'text' && ticked.has(id) && text.trim()
       ? { id, block: 'text', text: text.trim() }
       : { id, block: block.block };
   });
@@ -1411,7 +1460,17 @@ export function shape({ rows, asks }: Design): string {
                 : block.block === 'field'
                   ? [block.number, block.unit, block.list]
                   : block.block === 'scale'
-                    ? [block.min, block.max, block.unit, block.growing, block.low, block.high]
+                    ? [
+                        block.min,
+                        block.max,
+                        block.unit,
+                        // The server leaves out what is not so.
+                        !!block.growing,
+                        !!block.falling,
+                        !!block.years,
+                        block.low,
+                        block.high,
+                      ]
                     : null;
             const later = [block.step, block.layerSteps, block.kind];
             return JSON.stringify([block.block, ask?.do, ask?.pick, ask?.rule, settings, later]);

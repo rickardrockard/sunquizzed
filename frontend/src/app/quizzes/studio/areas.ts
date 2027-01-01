@@ -39,7 +39,7 @@ import {
   Place,
   full,
   isThing,
-  mayBeUnnamed,
+  soleThing,
   playable,
   newArea,
   newBlock,
@@ -224,9 +224,9 @@ export class StudioAreas {
   protected readonly scaleIn = scaleIn;
   protected readonly isThing = isThing;
   /** The placeholder of a scale's only thing, which is saved if nothing is written. */
-  protected unnamed(area: StudioArea): string | null {
+  protected unnamed(area: StudioArea, block: Block): string | null {
     const scale = scaleIn(area)?.scale;
-    return scale && mayBeUnnamed(scale, area.blocks.filter(isThing))
+    return scale && soleThing(scale, area.blocks.filter(isThing))?.id === block.id
       ? yourAnswer(this.language() ?? 'en')
       : null;
   }
