@@ -88,6 +88,8 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - Before anyone answers, the big screen shows "Ditt svar" above the middle of a scale, as if it were a guess.
   - At 360x640, the last end of an open scale is below the send button until the player scrolls.
   - Typing "Nor" in a list of countries offers four others before Norge, by alphabet.
+  - With all rows of a suggested scale empty and "efter antal rätt" chosen, writing the first row hides the points until the second is written. Nothing is lost.
+  - Points by number right for 20 parts take five lines on a big screen of 1280x720, and the map gets lower.
   - `KeycloakDiagnosisTest.noAnswer` failed once, as the lookup of a name took too long.
 - From the review of M17-01 (2027-01-01), about scales:
   - At 320 px, three things with long names and years touch each other once closed (`gap` in `scale/scale-line.ts`).
