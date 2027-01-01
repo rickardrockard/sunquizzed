@@ -93,6 +93,18 @@ points = max(0, floor(sum of shares × maxPoints) - wrong × minus.wrong - misse
 - `result` and the history have `shares`, by ask: `{"k1":{"b2":1,"b3":0.5},"k2":1}`, the share of each part by what the answer calls it (block or mark), or of an ask that is one value. A missed one is left out. The player's own only, once closed.
 - `timeLimitSeconds` is 5-600.
 
+**Points of their own** (ADR 0036, M17). Any mix of asks can have one of these, in a design with more than one part, otherwise `invalid`:
+
+```json
+"asks":[{"id":"k1","do":"type","points":1, ...},{"id":"k2","do":"click","points":3, ...}]
+"pointsByCount":[1,3,5]
+```
+
+- **For each answer:** `points` of an ask, a whole number 0-2000, is for each right part of that ask, in place of `maxPoints`. An ask without it has `maxPoints`. Shares and `minus` work as above: `floor(sum of share × points of its ask)`, then less the minus.
+- **By number right:** `pointsByCount` has one whole number for each part, 2-20 parts, each 0-2000 and never less than the one before, the last above 0. The points are those at the number of right parts, 0 for none. A part is right with a share above 0, as in `right`; the studio therefore asks for one distance only, `none` = `full`. `maxPoints` is the last number, otherwise `invalid`. Not with `minus` or with `points` of an ask.
+- Neither with clues (`invalid`), nor in a type, which leaves them out.
+- All see them while the question is open, as they see `maxPoints`.
+
 **What is filled in is kept.** `PUT G/draft {"questionNumber":2,"answer":{...}}` gives 204, for players, with an answer as above; the last one counts. A client sends it at most once a second, and at once when it is about to be hidden. The state has it as `draft`, for that player only, so that a reload loses nothing. When the question closes in any way, a draft is the answer of a player who sent none. With one part, or before or after the question: `question_closed`; after an answer: `already_answered`. A draft counts neither as `received` nor for closing early, and is lost in a restart as other open answers are.
 
 ## Typing
@@ -145,12 +157,16 @@ Members are countries with `"state":true` whose `continents` holds `of`. Those w
 
 ```json
 {"id":"s1","block":"scale","min":1900,"max":2000,"unit":"","growing":false}
+{"id":"s1","block":"scale","min":0,"max":5000,"unit":"m","falling":true}
+{"id":"s1","block":"scale","min":-5000,"max":500,"years":true}
 {"id":"s1","block":"scale","low":"few","high":"many"}
 {"id":"k1","do":"place","blocks":["b1","b2"],"on":"s1","rule":"near","right":{"values":{"b1":1969,"b2":1989},"full":0,"none":20}}
 {"id":"k1","do":"place","blocks":["b1","b2"],"on":"s1","rule":"order","right":{"values":{"b1":1,"b2":2}}}
 ```
 
 - A scale has numbers, `min` < `max`, or words, 1-40 characters each. `growing`: each step is as many times larger; `min` is then above 0.
+- `falling` (M17): drawn with `max` first. Only the drawing changes: values, answers and both rules are the same. For numbers only.
+- `years` (M17): the numbers are years, whole ones, those below 0 before Christ: clients write -30 as "30 f.Kr." or "30 BC", and the others as "e.Kr." or "AD" where the scale has both. 0 is allowed and written "0"; distances are plain subtraction. Not with `unit`, `growing`, `falling` or words, otherwise `invalid`.
 - `blocks`: 1-12 texts or pictures, for `order` at least 2. A scale is in exactly one ask.
 - `values`: one for each block, for numbers within the scale. Words only have `order`; their values may be any.
 - **`near`:** the distance is `|a - b|`, or with `growing` in percent, `100 × (max(a/b, b/a) - 1)`: share 1 within `full`, 0 from `none`, evenly between.

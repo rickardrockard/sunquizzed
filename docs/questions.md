@@ -7,3 +7,9 @@ Nothing here blocks work until its milestone: agents use the assumption meanwhil
 - Needed by: M15, the manual
 
 The draft is `privacy` in `docs/contracts/help.md`. It names nobody: "whoever runs this installation". Recommended: read it before it is published, and say whether a contact address shall be shown, set by a variable. Assumed: none.
+
+## Q6: Shall one question hold several groups of answers to choose from?
+
+- Needed by: M17, points of their own
+
+Today a question can mix text fields, maps, scales and things to drag, but the studio makes one group of all answers to click on. So "which country, which capital, which flag", each with its own options, cannot be made; typing two of them and clicking on the flag can. Recommended: yes, as a task of its own in M17. Assumed: not built.
