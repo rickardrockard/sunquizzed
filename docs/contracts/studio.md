@@ -18,7 +18,7 @@ Every question has a `design` (ADR 0027, 0030). [Authoring](authoring.md) and [l
 | `blocks` of an area | at least 1 |
 | `id` | 1-36 from `a-z0-9-`, once in the design; the client makes random ones, as players see them |
 | `text` | 1-300 characters |
-| `file` | an own picture, or as in "Sound and video". The server adds `width` and `height` |
+| `file` | an own picture, a flag (see "Flags"), or as in "Sound and video". The server adds `width` and `height` |
 | `asks` | 1-4; a block is in at most one. More than one: see "Several parts" |
 | `asks[].blocks` | for `click` 2-12 ids of blocks |
 | `pick` | `one` or `many` |
@@ -29,6 +29,48 @@ Every question has a `design` (ADR 0027, 0030). [Authoring](authoring.md) and [l
 Faults have pointers such as `/design/rows/1/0/blocks/0/text`. An id in `asks` that is no block, and any field, `block` or `do` not named here, is `unknown`: nothing in a design is dropped, except `width` and `height`, which the server sets.
 
 Clients leave out empty blocks, and areas without blocks, before they send.
+
+### Several groups of choices
+
+M18. Each `click` is a group with its own blocks, `pick` and `right`, and is one part: "Which country, which capital, which flag" is three. The server has always taken this; points, minus, counts and practice work by ask. Only the studio made one group of everything.
+
+**On all screens**
+
+- Letters begin at A in each group.
+- A group is called what the last text before it in the design says, if that is in no ask or `to`, has no `step` and no other ask stands between; otherwise "Val 2" / "Choice 2". So in the list of points, and for screen readers, where the group is a `group` with that name.
+
+**On a phone** groups stand below one another in the order of the design, each under its text. With several, texts of at most 16 characters stand two by two. A press chooses and can be changed; one button sends all, and asks first if a group is left out, as with other parts. Nothing scrolls by itself.
+
+**In the studio**
+
+- An area where players pick is a group of its own. "Hör ihop med" / "Belongs with" in its panel joins it to another group, as for answers in two columns. One or several answers, and what is right, are set for each group.
+- "Lägg till en grupp svar" / "Add a group of answers", beside the buttons for areas, adds an area with an empty text and below it one with two empty answers. It is off when there is no room, or are 4 asks.
+- A stored ask over several areas opens as one group, and is saved with the same ids. Two `click` in one area cannot be opened, as today.
+- What is left to do names the area.
+
+## Flags
+
+M18, ADR 0037. The flags of the 197 countries with `"state":true` are pictures that come with the app:
+
+```json
+{"id":"b2","block":"media","file":"0b6e3c1a-....webp"}
+```
+
+```
+GET /api/flags       200 {"flags":[{"country":"NO","file":"0b6e3c1a-....webp","width":1600,"height":1164}]}, by file; needs login
+GET /media/{file}    the picture, for anyone, kept for a day
+```
+
+- **Anyone may use a flag,** wherever a picture may be. It is nobody's file: not in "own files", no space used, never `media_in_use`. Only flags end in `.webp`. Another name that does is `unknown`.
+- **The name is random,** made once for a country and never given to another. Live games, shared quizzes, practice, history and copies hold it as it is. A flag that changes keeps its name.
+- **In a type** it is left out, as every `file`.
+- **Its size tells nothing early:** while a flag to answer with is hidden, its `width` and `height` are 3 and 2, whatever it is. Clients give a flag in an ask, or in `to`, a box of 3:2 at all times, with the whole flag in it. Elsewhere it has its own proportions. It is never cut or stretched, and is seen against a page of its own colour.
+- **Clients fetch a flag only when it is shown,** and never say or write which it is, except to the host in the studio.
+- **Once closed,** and in the history and what practice answers, the server adds `"country":"NO"` to the block, never before. It is not stored, and is `unknown` in a request.
+
+**For a screen reader** it is "Flagga" / "Flag", after its letter if it has one. Once closed it is "Flagga: Norge", by [`Intl.DisplayNames`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DisplayNames). Someone who cannot see cannot answer by the flag alone; the help says so to hosts.
+
+**In the studio** "Flagga" / "Flag" stands beside the choice of a picture. It finds countries as a typed answer does ("Suggestions"), each with its flag, and the host is told which flag a block holds.
 
 ## Map
 
@@ -259,6 +301,22 @@ GET  /api/ready-quizzes/{id}?language=sv&smallIslands=false   a quiz as in autho
 POST /api/quizzes {"readyId":"europe-countries","language":"sv","smallIslands":false}   201, an own copy
 POST /api/games {"readyId":"europe-countries","language":"sv","smallIslands":false}     201, played as it is
 ```
+
+**Flags** (M18): `africa-flags`, `asia-flags`, `europe-flags`, `north-america-flags`, `south-america-flags`, `oceania-flags`, listed last.
+
+| Id | sv | en |
+|---|---|---|
+| `africa-flags` | Afrikas flaggor | Flags of Africa |
+| `asia-flags` | Asiens flaggor | Flags of Asia |
+| `europe-flags` | Europas flaggor | Flags of Europe |
+| `north-america-flags` | Nordamerikas flaggor | Flags of North America |
+| `south-america-flags` | Sydamerikas flaggor | Flags of South America |
+| `oceania-flags` | Oceaniens flaggor | Flags of Oceania |
+
+- One question for each country whose `continents` holds it: "Vilket lands flagga är det här?" / "Which country has this flag?", the flag, and four names to pick one from. `speed`, 1000 points, 20 s, 3 s to read.
+- The other three are of the same continent. No two of the four have flags that look alike, by the groups in `scripts/flags/alike.json`. Only a small island country has small island countries among the others.
+- A script draws options and order once, and the files are committed: practice needs them to stay the same. The right answer is as often at each letter, as far as the number allows.
+- Without small islands their questions are left out. None for the whole world: a quiz has at most 100 questions.
 
 They need login. An unknown one is `quiz_not_found`. `smallIslands` is optional, `true` if left out: a set of countries or capitals has the small island countries. `parts` is how many are answered with them; `partsWithoutSmallIslands` is there only if the quiz has any. To take one question into an own quiz, the client reads it and adds it as any other. They are files in the backend with texts in both languages, checked by a test as any quiz is. A new version of the app may change them; copies and history are the host's and never change. An id is never used for another quiz.
 

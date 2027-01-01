@@ -59,4 +59,5 @@ Own files, largest first: `{"file":"5f0c....jpg","name":"beach.jpg","bytes":3120
 - **`name`:** never refused; invisible characters removed, cut to 100, else `file`.
 - **Kind** follows from the bytes; the extension tells it: `jpg`, `mp3`, `m4a`, `mp4`. Others, or broken or fragmented ones, are `unsupported_file`. Images are served upright.
 - **Limits:** bytes as sent; over: `file_too_large`. `used` and `max` count everyone's files, `ownUsed` and `ownMax` the user's. A 413 without `code` is from a proxy.
+- **Flags** (`.webp`) are nobody's: [studio](studio.md#flags).
 - **In a question,** send `{"file":"5f0c....jpg"}`; the server adds an image's size. A missing file, or another's, is `unknown` at `/design/rows/1/0/blocks/0/file`.

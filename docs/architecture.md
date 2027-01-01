@@ -16,7 +16,7 @@ Read only your task's contracts:
 
 ## Overview
 
-A browser (Angular) reaches the backend (Spring Boot, `/api`) and Keycloak (`/auth`, login pages) through nginx; both use PostgreSQL. nginx serves the uploaded files. Containers run as non-root with any user id.
+A browser (Angular) reaches the backend (Spring Boot, `/api`) and Keycloak (`/auth`, login pages) through nginx; both use PostgreSQL. nginx serves the uploaded files, and the flags (ADR 0037). Containers run as non-root with any user id.
 
 **Gone when the backend restarts:** answers to an open question; connections; sessions; logins under way. Games are saved between questions (ADR 0021).
 
