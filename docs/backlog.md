@@ -80,6 +80,10 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
   - Not reached by hand: the backend's own limit of 10 uploads at once, and the limit of 200 login pages.
 - Backend memory crept 5-10 MB a run over 40 runs of four games with pictures, and answers in the last four runs took up to 420 ms instead of about 100. Run longer if a server with much traffic grows.
 
+- From the review of M17-01 (2027-01-01), about scales:
+  - The two ends of a line overlap on a phone when they are long, as "5000 f.Kr." and "500 e.Kr.": in the host's history up to 390 px wide, on the host's live screen at 320. The right year beside each row stays readable. The last one could go on a line of its own (`fitting` in `scale/ruler.ts`).
+  - The host's history of a scale says "Ingen placerade något" also when players answered. Older than M17.
+  - At 320 px, three things with long names and years touch each other once closed (`gap` in `scale/scale-line.ts`).
 
 ## A design studio for question types
 
