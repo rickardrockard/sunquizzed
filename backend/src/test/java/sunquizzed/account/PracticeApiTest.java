@@ -261,6 +261,52 @@ class PracticeApiTest extends AccountTest {
 		}
 	}
 
+	@Test
+	void pointsForEachAnswerAndByNumberRightAreGivenAsInALiveGame() throws Exception {
+		String own = THREE_FIELDS.replace("\"do\":\"type\",\"blocks\":[\"f\"]", "\"do\":\"type\",\"points\":7,\"blocks\":[\"f\"]")
+				.replace("\"do\":\"type\",\"blocks\":[\"l\"]", "\"do\":\"type\",\"points\":2000,\"blocks\":[\"l\"]");
+		String counted = THREE_FIELDS.replace("\"minus\":{\"wrong\":10,\"missed\":5}", "\"pointsByCount\":[1,2,5]");
+		String quiz = quiz(own);
+		String body = question(counted);
+		assertFault(anna.change("POST", "/api/quizzes/" + quiz + "/questions?version=2", body), "/maxPoints",
+				"invalid");
+		json(anna.change("POST", "/api/quizzes/" + quiz + "/questions?version=2",
+				body.replace("\"maxPoints\":1000", "\"maxPoints\":5")), 201);
+		var game = host(anna, quiz);
+		var bo = loggedIn("bo");
+		String token = join(bo, game, "Bo");
+		join(loggedIn("cleo"), game, "Cleo");
+		game.advance("LOBBY", 0);
+		// The number is halfway: 500 of the question's 1000.
+		String answer = "{\"k1\":\"Olso\",\"k2\":4211.5,\"k3\":\"Bergen\"}";
+		var points = List.of(2507, 5);
+		for (int number = 1; number <= 2; number++) {
+			assertThat(bo.send("POST", "/api/games/" + game.pin() + "/answers",
+					"{\"questionNumber\":%d,\"answer\":%s}".formatted(number, answer), "Game-Token", token,
+					"X-XSRF-TOKEN", bo.cookie("XSRF-TOKEN")).statusCode()).isEqualTo(204);
+			game.advance("QUESTION_OPEN", number);
+			assertThat(anna.send("POST", "/api/games/" + game.pin() + "/rulings",
+					"{\"questionNumber\":%d,\"rulings\":[{\"ask\":\"k1\",\"key\":\"olso\",\"correct\":true}]}"
+							.formatted(number),
+					"Game-Token", game.token(), "X-XSRF-TOKEN", anna.cookie("XSRF-TOKEN")).statusCode())
+					.isEqualTo(204);
+			var practised = json(check(anna, quiz, 3, number, ",\"answer\":" + answer + ",\"rulings\":{\"k1\":true}"),
+					200);
+			assertSame(token, number, practised);
+			assertThat(practised.at("/result/points").asInt()).isEqualTo(points.get(number - 1));
+			game.advance("QUESTION_CLOSED", number);
+			if (number < 2) {
+				game.advance("LEADERBOARD", number);
+			}
+		}
+
+		String entry = "{\"answer\":%s,\"rulings\":{\"k1\":true}}".formatted(answer);
+		var kept = json(results(anna, own(quiz), 3, entry, entry), 200).path("latest");
+		assertThat(kept.path("points").asInt()).isEqualTo(2512);
+		// 7, 1000 and 2000 of the first, and the last number of the second.
+		assertThat(kept.path("maxPoints").asInt()).isEqualTo(3012);
+	}
+
 	private void assertSame(String token, int number, JsonNode practised) throws Exception {
 		try (var player = LiveClient.subscribed(port(), token)) {
 			var live = player.stateWhere(state -> state.path("state").asString().equals("QUESTION_CLOSED"));

@@ -200,6 +200,30 @@ class ShareApiTest extends AccountTest {
 	}
 
 	@Test
+	void aSharedQuizGivesPointsForEachAnswerAndByNumberRight() {
+		String two = """
+				{"rows":[[{"id":"a1","blocks":[{"id":"f","block":"field"},{"id":"g","block":"field"}]}]],
+				 "asks":[{"id":"k1","do":"type","blocks":["f"],"right":{"texts":["Ztockholm"]}},
+				   {"id":"k2","do":"type","blocks":["g"],"right":{"texts":["Oslo"]}%s}]%s}""";
+		String quiz = quiz(0, two.formatted(",\"points\":30", ""));
+		json(anna.change("POST", "/api/quizzes/" + quiz + "/questions?version=2", """
+				{"id":"%s","timing":"limit","timeLimitSeconds":60,"readingTimeSeconds":0,"maxPoints":9,
+				 "design":%s}""".formatted(UUID.randomUUID(), two.formatted("", ",\"pointsByCount\":[4,9]"))), 201);
+		String share = json(tryShare(quiz), 201).path("id").asString();
+		String token = start(share, "Bo");
+		String both = "{\"k1\":\"ztockholm\",\"k2\":\"oslo\"}";
+
+		done(answer(share, token, 1, both));
+		assertThat(state(share, token).at("/result/points").asInt()).isEqualTo(1030);
+		assertThat(state(share, token).at("/question/design/asks/1/points").asInt()).isEqualTo(30);
+		done(advance(share, token, "QUESTION_CLOSED", 1, ""));
+		assertThat(state(share, token).at("/question/design/pointsByCount").toString()).isEqualTo("[4,9]");
+		done(answer(share, token, 2, "{\"k2\":\"oslo\"}"));
+		assertThat(state(share, token).at("/result/points").asInt()).isEqualTo(4);
+		assertThat(state(share, token).at("/me/points").asInt()).isEqualTo(1034);
+	}
+
+	@Test
 	void timeGoesOnWhileNoOneLooksAndTheDraftIsTheAnswer() {
 		String share = share(TWO_FIELDS);
 		String token = start(share, "Bo");

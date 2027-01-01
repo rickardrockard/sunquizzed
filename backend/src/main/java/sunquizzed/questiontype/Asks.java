@@ -48,6 +48,9 @@ public final class Asks {
 	static final int MAX_MINUS = 2000;
 	static final int MAX_STEPS = 8;
 	static final int MAX_STEP_POINTS = 2000;
+	/** Of an ask's own points, and of each number of {@code pointsByCount} (ADR 0036). */
+	static final int MAX_OWN_POINTS = 2000;
+	static final int MAX_COUNTED_PARTS = 20;
 
 	/** How many blocks of sound or video a design may hold. */
 	static final int MAX_PLAYABLE = 3;
@@ -294,6 +297,22 @@ public final class Asks {
 	}
 
 	/**
+	 * The most that a checked design can give, at the first step: the last number of
+	 * {@code pointsByCount}, and otherwise for every part the points of its ask, or {@code maxPoints}.
+	 */
+	public int mostPoints(JsonNode design, int maxPoints) {
+		JsonNode byCount = design.path("pointsByCount");
+		if (byCount.isArray()) {
+			return byCount.path(byCount.size() - 1).asInt();
+		}
+		Map<String, JsonNode> content = content(design);
+		return design.path("asks")
+				.valueStream()
+				.mapToInt(ask -> kind(ask).partCount(ask, content) * ask.path("points").asInt(maxPoints))
+				.sum();
+	}
+
+	/**
 	 * Checks what a player answered, adding every fault. With several parts, asks may be left out,
 	 * but not all of them.
 	 *
@@ -355,8 +374,21 @@ public final class Asks {
 	private Verdict verdict(JsonNode design, Map<String, JsonNode> content, JsonNode answer,
 			Map<String, Boolean> rulings) {
 		var parts = new ArrayList<Part>();
+		boolean weighted = false;
+		double own = 0;
+		double plain = 0;
 		for (JsonNode ask : design.path("asks")) {
-			parts.addAll(partsOf(ask, content, answer, rulings));
+			List<Part> of = partsOf(ask, content, answer, rulings);
+			parts.addAll(of);
+			// A part that waits counts for nothing here, as there then is no tally.
+			double shares = of.stream().filter(part -> part.share() != null).mapToDouble(Part::share).sum();
+			if (ask.hasNonNull("points")) {
+				weighted = true;
+				own += shares * ask.path("points").asInt();
+			}
+			else {
+				plain += shares;
+			}
 		}
 		boolean waits = parts.stream().anyMatch(part -> part.share() == null);
 		if (parts.size() == 1) {
@@ -369,7 +401,8 @@ public final class Asks {
 		int missed = (int) parts.stream().filter(part -> !part.filled()).count();
 		double sum = parts.stream().mapToDouble(Part::share).sum();
 		return new Verdict(Math.min(1, sum / parts.size()),
-				new Tally(right, parts.size() - right - missed, missed, sum));
+				new Tally(right, parts.size() - right - missed, missed, sum),
+				weighted ? new Verdict.Weighted(own, plain) : null);
 	}
 
 	private List<Part> partsOf(JsonNode ask, Map<String, JsonNode> content, JsonNode answer,
@@ -601,8 +634,10 @@ public final class Asks {
 			errors.add(FieldError.required("/design"));
 			return;
 		}
-		refuseOthers(design, Set.of("rows", "asks", "minus", "stepPoints", "replaceClues"), "/design", errors);
+		refuseOthers(design, Set.of("rows", "asks", "minus", "pointsByCount", "stepPoints",
+				"replaceClues"), "/design", errors);
 		checkMinus(object(design.get("minus")), errors);
+		checkPointsByCount(array(design.get("pointsByCount")), type, errors);
 		var ids = new LinkedHashSet<String>();
 		checkRows(array(design.get("rows")), type, ids, errors);
 		// Every block as sent, so that a fault in the rows does not make those of an ask unknown.
@@ -668,6 +703,9 @@ public final class Asks {
 			}
 			if (errors.isEmpty() && marks(design) > MAX_MARKS) {
 				errors.add(FieldError.tooMany("/design/rows", MAX_MARKS));
+			}
+			if (!type) {
+				checkOwnPoints(design, errors);
 			}
 		}
 	}
@@ -773,8 +811,14 @@ public final class Asks {
 		}
 	}
 
-	/** The first step after the first may give no more than the question does. */
+	/**
+	 * The points of a checked design against those of its question: the first step after the first may
+	 * give no more, and by number right the question's are the last number.
+	 */
 	public void checkPoints(JsonNode design, int maxPoints, List<FieldError> errors) {
+		if (design.hasNonNull("pointsByCount") && mostPoints(design, maxPoints) != maxPoints) {
+			errors.add(FieldError.invalid("/maxPoints"));
+		}
 		if (design.path("stepPoints").path(0).asInt(0) > maxPoints) {
 			errors.add(FieldError.invalid("/design/stepPoints/0"));
 		}
@@ -867,6 +911,92 @@ public final class Asks {
 					errors.add(FieldError.invalid("/design/minus/" + field));
 				}
 			}
+		}
+	}
+
+	/** A whole number of points, as sent. */
+	private static Double checkWhole(JsonNode value, String pointer, List<FieldError> errors) {
+		Double number = Numbers.check(value, pointer, 0, MAX_OWN_POINTS, errors);
+		if (number != null && number != Math.floor(number)) {
+			errors.add(FieldError.invalid(pointer));
+			return null;
+		}
+		return number;
+	}
+
+	/** The list by itself; how it fits the design is for {@link #checkOwnPoints}. */
+	private static void checkPointsByCount(ArrayNode points, boolean type, List<FieldError> errors) {
+		if (points == null) {
+			return;
+		}
+		String pointer = "/design/pointsByCount";
+		if (type) {
+			errors.add(FieldError.invalid(pointer));
+		}
+		else if (points.isEmpty()) {
+			errors.add(FieldError.tooFew(pointer, 2));
+		}
+		else if (points.size() > MAX_COUNTED_PARTS) {
+			// Too many are not looked at.
+			errors.add(FieldError.tooMany(pointer, MAX_COUNTED_PARTS));
+		}
+		else {
+			double before = 0;
+			for (int i = 0; i < points.size(); i++) {
+				Double value = checkWhole(points.get(i), pointer + "/" + i, errors);
+				if (value != null) {
+					// The last is to be above 0.
+					if (value < before || i == points.size() - 1 && value == 0) {
+						errors.add(FieldError.invalid(pointer + "/" + i));
+					}
+					before = value;
+				}
+			}
+		}
+	}
+
+	/**
+	 * Whether points of their own (ADR 0036) may be where they are: with several parts, without
+	 * clues, and by number right with no other points. What depends on the parts is only told of a
+	 * design without faults.
+	 */
+	private void checkOwnPoints(ObjectNode design, List<FieldError> errors) {
+		boolean byCount = design.hasNonNull("pointsByCount");
+		var ofAsks = new ArrayList<String>();
+		JsonNode asks = design.path("asks");
+		for (int i = 0; i < asks.size(); i++) {
+			if (asks.get(i).hasNonNull("points")) {
+				ofAsks.add("/design/asks/" + i + "/points");
+			}
+		}
+		if (!byCount && ofAsks.isEmpty()) {
+			return;
+		}
+		if (errors.isEmpty()) {
+			int parts = parts(design);
+			boolean refused = parts < 2 || steps(design) > 1;
+			if (byCount) {
+				int size = design.path("pointsByCount").size();
+				String pointer = "/design/pointsByCount";
+				if (refused || parts > MAX_COUNTED_PARTS) {
+					errors.add(FieldError.invalid(pointer));
+				}
+				else if (size < parts) {
+					errors.add(FieldError.tooFew(pointer, parts));
+				}
+				else if (size > parts) {
+					errors.add(FieldError.tooMany(pointer, parts));
+				}
+			}
+			else if (refused) {
+				ofAsks.forEach(pointer -> errors.add(FieldError.invalid(pointer)));
+			}
+		}
+		if (byCount) {
+			if (design.hasNonNull("minus")) {
+				errors.add(FieldError.invalid("/design/minus"));
+			}
+			ofAsks.forEach(pointer -> errors.add(FieldError.invalid(pointer)));
 		}
 	}
 
@@ -1011,6 +1141,16 @@ public final class Asks {
 			var fields = new LinkedHashSet<>(kind.fields());
 			fields.add("id");
 			fields.add("do");
+			// Any ask may have points of its own, but not in a type.
+			fields.add("points");
+			if (ask.hasNonNull("points")) {
+				if (type) {
+					errors.add(FieldError.invalid(pointer + "/points"));
+				}
+				else {
+					checkWhole(ask.get("points"), pointer + "/points", errors);
+				}
+			}
 			refuseOthers(ask, fields, pointer, errors);
 			kind.check(ask, pointer, content, type, errors);
 		}

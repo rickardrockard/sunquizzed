@@ -41,6 +41,7 @@ import sunquizzed.quiz.QuizCopy;
 import sunquizzed.result.FinishedGame;
 import sunquizzed.result.GameResults;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Saving games and loading them in another instance, as a restart does (ADR 0021). */
 @Testcontainers
@@ -300,6 +301,43 @@ class SavedGameTest extends PostgresTest {
 		assertThat(results.saved.getFirst().players().getFirst().answers().getFirst().tally()).isEqualTo(player.result.tally());
 		assertThat(results.saved.getFirst().players().getFirst().answers().getFirst().shares())
 				.isEqualTo(Games.json("{\"k1\":1.0,\"k3\":1.0}"));
+	}
+
+	@Test
+	void pointsOfTheirOwnSurviveARestartAndReachTheHistory() {
+		var own = (ObjectNode) Games.json(PartsGameTest.DESIGN);
+		((ObjectNode) own.path("asks").path(2)).put("points", 40);
+		var counted = (ObjectNode) Games.json(PartsGameTest.DESIGN);
+		counted.remove("minus");
+		counted.putArray("pointsByCount").add(1).add(2).add(5);
+		var questions = List.of(new QuizCopy.Question(Timing.LIMIT, 600, 0, 100, own),
+				new QuizCopy.Question(Timing.LIMIT, 600, 0, 5, counted));
+		var results = new Kept();
+		var first = new Instance(results);
+		Game game = first.games.create(new QuizCopy(UUID.randomUUID(), 1, "Parts", QuizCopy.Playback.HOST, questions),
+				account());
+		String anna = first.games.join(game.pin, UUID.randomUUID(), "Anna", "a");
+		first.games.advance(game.pin, game.host.token, game.phase, 0);
+		first.games.answer(game.pin, anna, 1, Games.json("{\"k1\":\"Olso\",\"k3\":7}"));
+		first.saver.save();
+
+		var second = first.restarted(results);
+		// Judged anew from the saved design: 40 for the number, and 100 for the text, less 5 for the missed one.
+		second.games.rule(game.pin, game.host.token, 1, List.of(new GameService.Ruling("k1", "olso", true)));
+		assertThat(second.game(game.pin).players.values().iterator().next().points).isEqualTo(135);
+		second.games.advance(game.pin, game.host.token, Phase.QUESTION_CLOSED, 1);
+		second.games.advance(game.pin, game.host.token, Phase.LEADERBOARD, 1);
+		second.saver.save();
+		var third = second.restarted(results);
+		// The open question was not saved: it is asked again.
+		third.games.advance(game.pin, game.host.token, Phase.LEADERBOARD, 1);
+		third.games.answer(game.pin, anna, 2, Games.json("{\"k2\":\"Bergen\",\"k3\":7}"));
+		assertThat(third.game(game.pin).players.values().iterator().next().points).isEqualTo(137);
+		third.games.finish(game.pin, game.host.token);
+
+		assertThat(results.saved.getFirst().questions()).extracting(FinishedGame.Question::design)
+				.containsExactly(own, counted);
+		assertThat(results.saved.getFirst().players().getFirst().points()).isEqualTo(137);
 	}
 
 	@Test
