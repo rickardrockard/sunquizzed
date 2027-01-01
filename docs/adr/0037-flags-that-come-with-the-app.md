@@ -21,16 +21,16 @@ Dates and proportions are from Wikipedia's articles on these flags. Right alread
 
 **Licence:** country-flags says public domain, and has no licence file. So are three of the four; Oman's asks for attribution ([OGL-om](https://www.oman.om/en/home-footer-level/faq/open-government-licence-oman)), which `hosting/NOTICE` gives.
 
-**Afghanistan** has the flag of 2013, as the Taliban's government is mostly unrecognised. The user may change this.
+**Afghanistan** has the flag of 2013, as the Taliban's government is mostly unrecognised (the user agreed, 2027-01-02).
 
-**Form:** a script makes each a lossless WebP, 1600 pixels on the longer side: 3.3 MB in all, at most 130 kB each. It is a `media` block whose `file` is a random UUID, made once for each country and then kept. nginx serves it beside the uploads.
+**Form:** a script makes each a lossless WebP, 1600 pixels on the longer side: 3.3 MB in all, at most 130 kB each. For the host it is a block of its own; stored, it is a `media` block of the `kind` `flag`, whose `file` is a random UUID, made once for each country and then kept. nginx serves it beside the uploads.
 
 ## Alternatives
 
 - **flag-icons 7.10.0** (MIT) is newer, but every flag is redrawn to 4:3 or 1:1: Switzerland, Qatar and Belgium are wrong.
 - **All from Commons:** files change daily. Somalia's blue was changed the day before.
 - **SVG:** 1 MB compressed and always sharp, but titles inside name countries, and [Safari draws some wrongly](https://github.com/lipis/flag-icons/issues/1326).
-- **A `flag` block with the country's id:** every way out of the server would have to hide it.
+- **Stored as a `flag` block with the country's id:** every way out of the server would have to hide it.
 - **New addresses for each game:** whoever can look up an address can as well look up the picture.
 
 ## Consequences

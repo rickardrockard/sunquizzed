@@ -7,9 +7,3 @@ Nothing here blocks work until its milestone: agents use the assumption meanwhil
 - Needed by: M15, the manual
 
 The draft is `privacy` in `docs/contracts/help.md`. It names nobody: "whoever runs this installation". Recommended: read it before it is published, and say whether a contact address shall be shown, set by a variable. Assumed: none.
-
-## Q6: Which flag shall Afghanistan have?
-
-- Needed by: M18-05
-
-The one of 2013-2021, black, red and green, or the Taliban's white one, used in the country since 2021-08-15. Recommended and assumed: the one of 2013, as their government is mostly unrecognised (ADR 0037).

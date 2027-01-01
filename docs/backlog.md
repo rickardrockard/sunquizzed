@@ -109,7 +109,7 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 Approved by the user on 2027-01-01, all five, for the version after 1.9.0. Tasks: M18-02 to M18-10.
 
 1. **Flags of all countries.** The flags of the map's 197 countries come with the app.
-   - In the studio, "Flagga" beside a picture finds one by the country's name, in any question: to look at, click on, drag or place. No upload, and no space used.
+   - **A flag is a building block of its own** in the studio, as text, picture and map are (the user, 2027-01-02). It is found by the country's name, in any question: to look at, click on, drag or place. No upload, and no space used.
    - The address of a flag never tells its country, as `SE.svg` would.
    - Ready-made quizzes "Flags of Europe" and so on, one for each continent: a flag and four countries to choose from.
    - Source: ADR 0037.

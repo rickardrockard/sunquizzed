@@ -50,10 +50,10 @@ M18. Each `click` is a group with its own blocks, `pick` and `right`, and is one
 
 ## Flags
 
-M18, ADR 0037. The flags of the 197 countries with `"state":true` are pictures that come with the app:
+M18, ADR 0037. **For the host a flag is a building block of its own,** beside text, picture, map and the others (the user, 2027-01-02). It is stored as a `media` block of the `kind` `flag`, whose picture comes with the app. There is one for each of the 197 countries with `"state":true`:
 
 ```json
-{"id":"b2","block":"media","file":"0b6e3c1a-....webp"}
+{"id":"b2","block":"media","kind":"flag","file":"0b6e3c1a-....webp"}
 ```
 
 ```
@@ -63,14 +63,14 @@ GET /media/{file}    the picture, for anyone, kept for a day
 
 - **Anyone may use a flag,** wherever a picture may be. It is nobody's file: not in "own files", no space used, never `media_in_use`. Only flags end in `.webp`. Another name that does is `unknown`.
 - **The name is random,** made once for a country and never given to another. Live games, shared quizzes, practice, history and copies hold it as it is. A flag that changes keeps its name.
-- **In a type** it is left out, as every `file`.
+- **`kind`** is set by the server from the file, as for a sound. **In a type** `file` is left out, as always, and `kind` may stand without it: the empty place is for a flag. It can be filled with anything.
 - **Its size tells nothing early:** while a flag to answer with is hidden, its `width` and `height` are 3 and 2, whatever it is. Clients give a flag in an ask, or in `to`, a box of 3:2 at all times, with the whole flag in it. Elsewhere it has its own proportions. It is never cut or stretched, and is seen against a page of its own colour.
 - **Clients fetch a flag only when it is shown,** and never say or write which it is, except to the host in the studio.
 - **Once closed,** and in the history and what practice answers, the server adds `"country":"NO"` to the block, never before. It is not stored, and is `unknown` in a request.
 
 **For a screen reader** it is "Flagga" / "Flag", after its letter if it has one. Once closed it is "Flagga: Norge", by [`Intl.DisplayNames`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DisplayNames). Someone who cannot see cannot answer by the flag alone; the help says so to hosts.
 
-**In the studio** "Flagga" / "Flag" stands beside the choice of a picture. It finds countries as a typed answer does ("Suggestions"), each with its flag, and the host is told which flag a block holds.
+**In the studio** "Flagga" / "Flag" is in the menu "Lägg till" of every area, with a line that says what it is for, and in "Annat". The new block has a field that finds countries as a typed answer does ("Suggestions"), each with its flag; the host is told which flag a block holds, and can change it. In an area with flags to answer with, the button for one more answer adds a flag. An empty flag block is left out on saving, as an empty picture.
 
 ## Map
 
@@ -261,7 +261,7 @@ ADR 0033. Not built yet: M13.
 | Value | Limits |
 |---|---|
 | `file` | an own sound or video; at most 3 such blocks in a design, none in an ask, `to` or `on` |
-| `kind` | `sound` or `video`, set by the server; a picture has none |
+| `kind` | `sound`, `video` or `flag` ("Flags"), set by the server; a picture has none |
 | `parts` | left out: all of the file. 1-12, played in this order, which need not be that of the file. Not on a picture |
 | `from`, `to` | seconds with at most 2 decimals, 0 to 14,400, at least 0.5 apart. After the end of the file is no fault: it is played to its end |
 | `step` of a part | as in "Clues", and not before the block's own. At least one part comes with the block |
