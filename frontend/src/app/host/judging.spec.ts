@@ -350,6 +350,8 @@ describe('Judging plain fields of a design', () => {
     );
     expect(page.querySelector('h1')!.textContent).toContain('Two towns');
     expect(rows()).toHaveLength(2);
+    // By the host's words where there are any, and not written together with the answer.
+    expect(shown()[0]!.replace(/\s+/g, ' ').trim()).toBe('OSLO Two towns');
     expect(rows()[1].textContent).toContain('Field 2');
 
     await rule(1, 'right');

@@ -49,6 +49,74 @@ describe('What the answers can give', () => {
     expect(mostPoints(two, 3)).toBe(14);
   });
 
+  it('calls a field by the host’s words right before it, cut where they are long', async () => {
+    const long = 'The year in which the song was first released';
+    const named: Design = {
+      rows: [
+        [
+          {
+            id: 'a1',
+            blocks: [
+              { id: 't1', block: 'text', text: 'Artist: ' },
+              { id: 'f', block: 'field' },
+              { id: 't2', block: 'text', text: long },
+              { id: 'g', block: 'field' },
+              { id: 'h', block: 'field' },
+            ],
+          },
+        ],
+      ],
+      asks: ['f', 'g', 'h'].map((id) => ({ id: `k-${id}`, do: 'type', blocks: [id], points: 5 })),
+    };
+
+    expect(await told(named, 5)).toEqual([
+      'Each answer gives:',
+      'Artist: 5 points',
+      `${long.slice(0, 39)}…: 5 points`,
+      'Field 3: 5 points',
+    ]);
+  });
+
+  it('does not call a field by what is answered with, nor by a clue', async () => {
+    const telling: Design = {
+      rows: [
+        [
+          {
+            id: 'pick',
+            blocks: [
+              { id: 'o', block: 'text', text: 'Abba' },
+              { id: 'f', block: 'field' },
+              { id: 'm', block: 'text', text: 'Moon landing' },
+              { id: 'g', block: 'field' },
+              { id: 'd', block: 'text', text: 'Paris' },
+              { id: 'h', block: 'field' },
+              { id: 'c', block: 'text', text: 'A clue', step: 2 },
+              { id: 'i', block: 'field' },
+            ],
+          },
+          {
+            id: 'group',
+            blocks: [
+              { id: 'n', block: 'text', text: 'Fruit' },
+              { id: 'j', block: 'field' },
+            ],
+          },
+        ],
+      ],
+      asks: [
+        { id: 'k0', do: 'click', blocks: ['o'], points: 1 },
+        { id: 'k1', do: 'place', blocks: ['m'] },
+        { id: 'k2', do: 'drag', blocks: ['x'], to: ['d'] },
+        { id: 'k3', do: 'drag', blocks: ['y'], to: ['group'] },
+        ...['f', 'g', 'h', 'i', 'j'].map((id) => ({ id: `k-${id}`, do: 'type', blocks: [id] })),
+      ],
+    };
+
+    expect((await told(telling, 3)).filter((line) => line.startsWith('Field'))).toEqual(
+      [1, 2, 3, 4, 5].map((number) => `Field ${number}: 3 points`),
+    );
+  });
+
   it('says the points by how many are right', async () => {
     const counted: Design = { ...two, pointsByCount: [1, 3, 5, 7] };
     expect(await told(counted, 7)).toEqual([

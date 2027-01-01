@@ -116,6 +116,9 @@ ul {
   height: 2.2em;
   border-top: 0.2em solid var(--color-ink);
 }
+.axis.stacked {
+  height: 3.6em;
+}
 .mark {
   position: absolute;
   top: 0.3em;
@@ -141,6 +144,14 @@ ul {
 }
 .mark.last::before {
   left: 100%;
+}
+/* Where the two ends have no room beside each other, the last has a line of its own. */
+.mark.below {
+  top: 1.7em;
+}
+/* Its tick stays on the axis: a longer one would cross the first. */
+.mark.below::before {
+  top: -1.7em;
 }
 .sum {
   text-align: center;

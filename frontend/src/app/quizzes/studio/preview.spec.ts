@@ -10,7 +10,7 @@ describe('Trying a question with clues and several things', () => {
       providers: [provideTranslateService(), provideHttpClient()],
     });
     const translate = TestBed.inject(TranslateService);
-    translate.setTranslation('en', { scale: { points: '+{{points}}' } });
+    translate.setTranslation('en', { studio: { preview: { award: '+{{points}}' } } });
     translate.use('en');
     const fixture = TestBed.createComponent(StudioPreview);
     const inputs = {
@@ -64,7 +64,8 @@ describe('Trying a question with clues and several things', () => {
     // Another clue is brought before the trial has closed.
     await press('button.clue');
 
-    await vi.waitFor(() => expect(page.textContent).toContain('+50'), {
+    // Once closed, the trial says the points of the one thing in one place.
+    await vi.waitFor(() => expect(page.querySelector('.banner')!.textContent).toContain('50'), {
       timeout: 3000,
     });
   });

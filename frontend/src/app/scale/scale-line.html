@@ -203,7 +203,9 @@
                 &ngsp;<span>{{ 'scale.exact' | translate }}</span>
               } @else {
                 &ngsp;<span>{{ 'scale.yours' | translate: { value: mark.text } }}</span>
-                &ngsp;<span>{{ 'scale.off' | translate: { distance: mark.off } }}</span>
+                @if (mark.off; as off) {
+                  &ngsp;<span>{{ off.key | translate: off }}</span>
+                }
               }
             }
             @if (mark.points !== undefined) {

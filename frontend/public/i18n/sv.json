@@ -1520,6 +1520,8 @@
     "yours": "Du: {{value}}",
     "right": "Rätt: {{value}}",
     "off": "{{distance}} fel",
+    "offYear": "1 år fel",
+    "offYears": "{{distance}} år fel",
     "exact": "Helt rätt",
     "missed": "Missad",
     "points": "+{{points}}",

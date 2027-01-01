@@ -117,7 +117,7 @@ import { Worth } from '../game/design/worth';
     }
     /* Read from across the room. */
     app-worth {
-      font-size: var(--text-body);
+      font-size: var(--text-stage-body);
       text-align: center;
       --worth-justify: center;
     }

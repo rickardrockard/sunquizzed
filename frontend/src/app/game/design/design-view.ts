@@ -896,8 +896,9 @@ export class DesignView {
         : undefined);
     const given = this.maxPoints();
     const max = given === undefined ? null : worthOfPart(this.design(), ask, given);
+    // Of a question with one part, the answer's points say it, with what speed took of them.
     const points =
-      shares && max !== null
+      shares && max !== null && partsOf(this.design(), null).count > 1
         ? Object.fromEntries(
             Object.entries(shares).map(([id, share]) => [id, Math.floor(share * max)]),
           )
@@ -909,7 +910,8 @@ export class DesignView {
       fixed: fixedOf(this.fixed(), ask),
       places: (this.answer()?.[ask.id] as Places | undefined) ?? null,
       closed: values ? { values, shares, points } : undefined,
-      given: (this.given()?.[ask.id] ?? []).map(({ answer, nickname, share }) => ({
+      // Unknown in the history, which is not the same as none.
+      given: this.given()?.[ask.id]?.map(({ answer, nickname, share }) => ({
         nickname,
         share,
         places: answer as Places,

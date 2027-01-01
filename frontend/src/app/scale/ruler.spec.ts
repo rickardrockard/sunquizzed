@@ -94,4 +94,15 @@ describe('the numbers of a narrow axis', () => {
     expect(written(14)).toEqual(['1900', '1940', '2000']);
     expect(written(3)).toEqual(['1900', '2000']);
   });
+
+  it('puts the last on a line of its own where the two ends have no room', () => {
+    const ends = [
+      { at: 0, text: '5000\u00a0f.Kr.' },
+      { at: 100, text: '500\u00a0e.Kr.' },
+    ];
+
+    expect(fitting(ends, 20).map((tick) => tick.below)).toEqual([undefined, undefined]);
+    expect(fitting(ends, 11).map((tick) => tick.below)).toEqual([undefined, true]);
+    expect(fitting(ticks, 3).at(-1)!.below).toBe(true);
+  });
 });
