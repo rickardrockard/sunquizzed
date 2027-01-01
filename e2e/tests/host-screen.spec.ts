@@ -258,3 +258,129 @@ for (const heard of [false, true]) {
     }
   });
 }
+
+test('every right answer stays in view, however long, also as the host rules more', async ({
+  browser,
+  request,
+  baseURL,
+}) => {
+  const file = (await (await upload(request, baseURL!, sound(200))).json()).name;
+  // Four named fields under a sound: one accepts six names, and each is shown once closed.
+  const writers = [
+    'Björn Ulvaeus',
+    'Benny Andersson',
+    'Björn och Benny',
+    'Benny och Björn',
+    'Ulvaeus och Andersson',
+    'Andersson och Ulvaeus',
+  ];
+  const fields = [
+    { name: 'Artist', texts: ['Abba'] },
+    { name: 'Låtens titel', texts: ['Dancing Queen'] },
+    { name: 'Låtskrivare', texts: writers },
+    { name: 'Album', texts: ['Arrival'] },
+  ];
+  const design = {
+    rows: [
+      [{ id: 'a', blocks: [{ id: 'q', block: 'text', text: 'Vilken låt är det?' }] }],
+      [{ id: 'b', blocks: [{ id: 's', block: 'media', file }] }],
+      ...fields.map(({ name }, i) => [
+        {
+          id: `r${i}`,
+          blocks: [
+            { id: `n${i}`, block: 'text', text: name },
+            { id: `f${i}`, block: 'field' },
+          ],
+        },
+      ]),
+    ],
+    asks: fields.map(({ texts }, i) => ({
+      id: `k${i}`,
+      do: 'type',
+      blocks: [`f${i}`],
+      right: { texts },
+    })),
+  };
+  const { version } = await (await request.get(`/api/quizzes/${quiz}`)).json();
+  const added = await request.post(`/api/quizzes/${quiz}/questions?version=${version}`, {
+    data: {
+      id: randomUUID(),
+      timeLimitSeconds: 60,
+      readingTimeSeconds: 0,
+      maxPoints: 1000,
+      design,
+    },
+  });
+  expect(added.status()).toBe(201);
+  const created = await request.post('/api/games', { data: { quizId: quiz } });
+  const { pin, token } = await created.json();
+  const headers = { 'Game-Token': token };
+  const players: string[] = [];
+  for (const nickname of ['Anna', 'Bo', 'Cy']) {
+    const joined = await request.post(`/api/games/${pin}/players`, {
+      data: { joinId: randomUUID(), nickname },
+    });
+    expect(joined.status()).toBe(201);
+    players.push((await joined.json()).token);
+  }
+  const pages: Page[] = [];
+  for (const [width, height] of [
+    [1920, 1080],
+    [1280, 720],
+  ]) {
+    const context = await browser.newContext({ locale: 'sv-SE', viewport: { width, height } });
+    const page = await context.newPage();
+    await page.addInitScript(
+      ([key, value]) => localStorage.setItem(key, value),
+      [`sunquizzed.token.host.${pin}`, token],
+    );
+    await page.goto(`/host/${pin}`);
+    pages.push(page);
+  }
+  const advance = async (state: string, questionNumber: number) => {
+    const advanced = await request.post(`/api/games/${pin}/advance`, {
+      data: { state, questionNumber },
+      headers,
+    });
+    expect(advanced.status()).toBe(204);
+  };
+  await advance('LOBBY', 0);
+  for (const page of pages) {
+    await expect(page.locator('app-design-field')).toHaveCount(4);
+  }
+  const misspelled = ['Dansing Queen', 'Dancin Queen, the song from the album Arrival'];
+  for (const [i, player] of players.slice(0, misspelled.length).entries()) {
+    const answered = await request.post(`/api/games/${pin}/answers`, {
+      data: { questionNumber: 1, answer: { k1: misspelled[i] } },
+      headers: { 'Game-Token': player },
+    });
+    expect(answered.status()).toBe(204);
+  }
+
+  const inView = async (title: RegExp) => {
+    for (const page of pages) {
+      const right = page.locator('app-design-view .d-answer.d-right');
+      await expect(right).toHaveCount(4);
+      await expect(right.nth(1)).toContainText(title);
+      for (const answer of await right.all()) {
+        await expect(answer).toBeInViewport({ ratio: 1 });
+      }
+      const view = page.locator('app-design-view .d');
+      await expect.poll(() => view.evaluate((all) => all.scrollHeight - all.clientHeight)).toBe(0);
+    }
+  };
+  await advance('QUESTION_OPEN', 1);
+  await inView(/Dancing Queen/);
+  // One ruling after another, each adding to what is shown.
+  for (const [i, text] of misspelled.entries()) {
+    const ruled = await request.post(`/api/games/${pin}/rulings`, {
+      data: { questionNumber: 1, rulings: [{ ask: 'k1', key: text.toLowerCase(), correct: true }] },
+      headers,
+    });
+    expect(ruled.status()).toBe(204);
+    await inView(new RegExp(misspelled[i], 'i'));
+  }
+  for (const page of pages) {
+    await page.context().close();
+  }
+});

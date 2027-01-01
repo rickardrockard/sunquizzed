@@ -804,7 +804,22 @@ export class DesignView {
       language();
       fit();
     });
-    // The box, not the window: the studio's preview changes size by itself.
+    // Closing adds what is right and the nearest answers, and each ruling after it may add more.
+    // Where texts have the whole height, that may be more than there is room for: only then are
+    // they fitted again, so that what fits keeps its size and nothing moves.
+    afterRenderEffect(() => {
+      this.solution();
+      this.given();
+      this.lists();
+      const view = this.view().nativeElement;
+      if (
+        this.screen() === 'stage' &&
+        view.scrollHeight > view.clientHeight + 1 &&
+        !view.querySelector('.dr.d-answers, .dr.d-pictured')
+      ) {
+        fit();
+      }
+    });
     const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
     afterRenderEffect(() => sized?.observe(this.view().nativeElement.parentElement!));
     inject(DestroyRef).onDestroy(() => sized?.disconnect());
