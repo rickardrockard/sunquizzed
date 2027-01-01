@@ -76,6 +76,8 @@ export interface Ask {
    * `place`: the values; `drag`: each thing's place.
    * Missing in a live game and in a type.
    */
+  /** With points of their own (ADR 0036): what each right part of this ask gives. */
+  points?: number;
   right?:
     | string[]
     | Target
@@ -90,6 +92,8 @@ export interface Design {
   asks: Ask[];
   /** With several parts: the points that a wrong and a missed one cost. */
   minus?: { wrong?: number; missed?: number };
+  /** Points by how many parts are right, from 1: then there are no points by part. */
+  pointsByCount?: number[];
   /** With clues: the points from step 2 on. */
   stepPoints?: number[];
   /** With clues: a new one takes the place of the one before, see `turnsOf`. */

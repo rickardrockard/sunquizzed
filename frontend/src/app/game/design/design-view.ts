@@ -50,7 +50,7 @@ import { sheet } from './keyboard';
 import { DesignNamer } from './namer';
 import { DesignSoon } from './soon';
 import { listsOf, looksOf, nextMark } from './naming';
-import { blocksOf, marksOf, partsOf } from './parts';
+import { blocksOf, marksOf, partsOf, worthOfPart } from './parts';
 import { ACTS, BLOCKS } from './registry';
 import { useDesignTexts } from './texts';
 import { Turn, turnsOf } from './turns';
@@ -143,7 +143,7 @@ export { Drafts } from './drafts';
               [shares]="board.shares"
               [fixed]="board.fixed"
               [judged]="board.judged"
-              [maxPoints]="maxPoints() ?? 1"
+              [maxPoints]="board.worth"
               [minus]="design().minus ?? {}"
               [counts]="counts()?.[board.ask.id]"
               [total]="total()"
@@ -688,6 +688,9 @@ export class DesignView {
   private boardRow(board: ReturnType<DesignView['boardOf']>, big: boolean) {
     const { id } = board.ask;
     const solution = this.solution()?.[id] as Placing | undefined;
+    const max = this.maxPoints();
+    // By the number right, no thing has points of its own.
+    const worth = max === undefined ? null : worthOfPart(this.design(), board.ask, max);
     return {
       at: board.at,
       board: {
@@ -698,7 +701,8 @@ export class DesignView {
         // While the question is read, the things are not there yet.
         locked: this.locked() || this.sent() || board.things.some((block) => block.hidden),
         solution,
-        shares: this.maxPoints() !== undefined ? this.thingShares(board.ask) : undefined,
+        shares: worth !== null ? this.thingShares(board.ask) : undefined,
+        worth: worth ?? 0,
       },
       areas: [],
       pictured: false,
@@ -890,9 +894,10 @@ export class DesignView {
       (partsOf(this.design(), null).count === 1 && result?.share !== undefined
         ? { [ask.blocks[0]]: result.share }
         : undefined);
-    const max = this.maxPoints();
+    const given = this.maxPoints();
+    const max = given === undefined ? null : worthOfPart(this.design(), ask, given);
     const points =
-      shares && max !== undefined
+      shares && max !== null
         ? Object.fromEntries(
             Object.entries(shares).map(([id, share]) => [id, Math.floor(share * max)]),
           )

@@ -10,6 +10,7 @@ import { MediaPreview } from '../media/media-preview';
 import { Question } from '../quiz-api';
 import { MapSet, MapSettings } from '../studio/model';
 import { Sets } from '../studio/sets';
+import { askParts, mostPoints, ownPoints } from '../../game/design/parts';
 
 type SummaryBlock = DesignBlock & { set?: MapSet };
 
@@ -35,7 +36,12 @@ type SummaryBlock = DesignBlock & { set?: MapSet };
       }
       ·
       {{
-        (question().maxPoints === 1 ? 'editor.pointOne' : 'editor.pointsOf') | translate: points()
+        (most() !== null
+          ? 'studio.points.most'
+          : question().maxPoints === 1
+            ? 'editor.pointOne'
+            : 'editor.pointsOf'
+        ) | translate: points()
       }}
     </p>
     <div class="stack tight" [id]="textId()">
@@ -126,8 +132,24 @@ export class QuestionSummary {
   readonly textId = input<string>();
 
   private readonly language = inject(TranslateService).currentLang;
+  /** With points of their own, the most that all of it gives. */
+  protected readonly most = computed(() => {
+    const { design, maxPoints } = this.question();
+    this.arrived();
+    return ownPoints(design)
+      ? mostPoints(design, maxPoints, (ask) => {
+          const map = design.rows
+            .flat()
+            .flatMap((area) => area.blocks)
+            .find((block) => block.id === ask.blocks[0]);
+          return ask.do === 'name'
+            ? this.sets.expand(map as MapSettings).length
+            : askParts(design, ask);
+        })
+      : null;
+  });
   protected readonly points = computed(() => ({
-    points: this.question().maxPoints.toLocaleString(this.language() ?? 'en'),
+    points: (this.most() ?? this.question().maxPoints).toLocaleString(this.language() ?? 'en'),
   }));
 
   /** The blocks of a design: those that are answers, and the others. */

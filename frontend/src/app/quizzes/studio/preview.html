@@ -44,6 +44,7 @@
         <span>{{ 'studio.preview.number' | translate: { number: number(), total: total() } }}</span>
       </div>
       <div class="main">
+        <app-worth [design]="priced()" [maxPoints]="points()" />
         <app-design-view
           screen="phone"
           [design]="priced()"

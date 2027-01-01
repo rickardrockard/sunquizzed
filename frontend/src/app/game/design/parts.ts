@@ -53,3 +53,31 @@ export function partsOf(design: Design, answer: DesignAnswer | null | undefined)
   }
   return { count, done };
 }
+
+/** How many parts an ask has; the marks of a set are told by whoever can expand it. */
+export function askParts(design: Design, ask: Ask): number {
+  if (ask.do === 'name') {
+    return marksOf(design, ask).length;
+  }
+  return ask.do === 'place' || ask.do === 'drag' ? ask.blocks.length : 1;
+}
+
+/** Whether the question gives points of its own: by ask, or by the number right (ADR 0036). */
+export const ownPoints = (design: Design): boolean =>
+  !!design.pointsByCount || design.asks.some((ask) => ask.points !== undefined);
+
+/** What a right part of an ask gives; null where only the number right counts. */
+export const worthOfPart = (design: Design, ask: Ask, maxPoints: number): number | null =>
+  design.pointsByCount ? null : (ask.points ?? maxPoints);
+
+/** The most that all of a question with several parts gives. */
+export function mostPoints(
+  design: Design,
+  maxPoints: number,
+  partsOfAsk = (ask: Ask) => askParts(design, ask),
+): number {
+  return (
+    design.pointsByCount?.at(-1) ??
+    design.asks.reduce((sum, ask) => sum + (ask.points ?? maxPoints) * partsOfAsk(ask), 0)
+  );
+}

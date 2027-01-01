@@ -43,5 +43,22 @@
     "clue": "Clue {{step}}",
     "stop": "Stop",
     "onStage": "Plays on the big screen"
+  },
+  "worth": {
+    "byAsk": "Each answer gives:",
+    "byCount": "Points by how many are right:",
+    "count": "{{count}} right",
+    "type": "Field",
+    "click": "The choice",
+    "pin": "The pin",
+    "name": "The names on the map",
+    "place": "The line",
+    "drag": "The pairs",
+    "sort": "The groups",
+    "points": "{{points}} points",
+    "pointOne": "1 point",
+    "each": "for each right one",
+    "rightOf": "{{right}} of {{count}} right",
+    "upTo": "Points by how many are right, up to {{points}}"
   }
 }

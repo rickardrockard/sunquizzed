@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
+  Ask,
   Design,
   DesignAnswer,
   DesignCounts,
@@ -25,6 +26,7 @@ import type { DesignButton } from '../../game/design/button';
 import { ClueStatus } from '../../game/clue-status';
 import { marksOf } from '../../game/design/parts';
 import { shareOf } from '../../game/design/values';
+import { Worth } from '../../game/design/worth';
 import { DesignView } from '../../game/design/design-view';
 import { Pin, Target, markId } from '../../map/map';
 import type { Places } from '../../scale/scale';
@@ -105,7 +107,7 @@ export class Scaled {
 /** The question on the host's screen and on a player's phone, where it can be answered. */
 @Component({
   selector: 'app-studio-preview',
-  imports: [ClueStatus, DesignView, Icon, Scaled, TranslatePipe],
+  imports: [Worth, ClueStatus, DesignView, Icon, Scaled, TranslatePipe],
   templateUrl: './preview.html',
   styleUrl: './preview.css',
 })
@@ -212,45 +214,46 @@ export class StudioPreview {
   }));
 
   /** Each thing that is judged by itself: how right it is, or null when it is not filled in. */
-  private readonly parts = computed((): (number | null)[] => {
+  private readonly parts = computed(() =>
+    this.design().asks.flatMap((ask) => this.sharesOf(ask).map((share) => ({ ask, share }))),
+  );
+  private sharesOf(ask: Ask): (number | null)[] {
     const answer = this.answer();
-    return this.design().asks.flatMap((ask): (number | null)[] => {
-      const value = answer?.[ask.id];
-      if (ask.do === 'name') {
-        const named = (value ?? {}) as Record<string, string>;
-        return marksOf(this.design(), ask).map((mark) => {
-          const id = markId(mark);
-          return named[id] === undefined ? null : Number(named[id] === id);
-        });
-      }
-      const right = this.right()[ask.id];
-      if (ask.do === 'place' || ask.do === 'drag') {
-        const shares = this.result().shares[ask.id] ?? {};
-        return ask.blocks.map((id) => shares[id] ?? null);
-      }
-      if (value === undefined || !right) {
-        return [null];
-      }
-      if (ask.do === 'click') {
-        const picked = value as string[];
-        const correct = right as string[];
-        const won =
-          ask.pick === 'many'
-            ? picked.length === correct.length && picked.every((id) => correct.includes(id))
-            : correct.includes(picked[0]);
-        return [picked.length ? Number(won) : null];
-      }
-      if (ask.do === 'type') {
-        return [shareOf(value as string | number, right as TypedRight)];
-      }
-      return [this.pinShare(value as Pin, right as Target)];
-    });
-  });
+    const value = answer?.[ask.id];
+    if (ask.do === 'name') {
+      const named = (value ?? {}) as Record<string, string>;
+      return marksOf(this.design(), ask).map((mark) => {
+        const id = markId(mark);
+        return named[id] === undefined ? null : Number(named[id] === id);
+      });
+    }
+    const right = this.right()[ask.id];
+    if (ask.do === 'place' || ask.do === 'drag') {
+      const shares = this.result().shares[ask.id] ?? {};
+      return ask.blocks.map((id) => shares[id] ?? null);
+    }
+    if (value === undefined || !right) {
+      return [null];
+    }
+    if (ask.do === 'click') {
+      const picked = value as string[];
+      const correct = right as string[];
+      const won =
+        ask.pick === 'many'
+          ? picked.length === correct.length && picked.every((id) => correct.includes(id))
+          : correct.includes(picked[0]);
+      return [picked.length ? Number(won) : null];
+    }
+    if (ask.do === 'type') {
+      return [shareOf(value as string | number, right as TypedRight)];
+    }
+    return [this.pinShare(value as Pin, right as Target)];
+  }
   protected readonly several = computed(() => this.parts().length > 1);
   protected readonly tally = computed(() => ({
-    right: this.parts().filter((share) => share !== null && share > 0).length,
-    wrong: this.parts().filter((share) => share === 0).length,
-    missed: this.parts().filter((share) => share === null).length,
+    right: this.parts().filter(({ share }) => share !== null && share > 0).length,
+    wrong: this.parts().filter(({ share }) => share === 0).length,
+    missed: this.parts().filter(({ share }) => share === null).length,
   }));
 
   private readonly pinned = computed(() => {
@@ -327,7 +330,7 @@ export class StudioPreview {
   });
   /** How right all of it is: with one part 0 to 1. */
   private readonly share = computed(() =>
-    this.parts().reduce((sum: number, share) => sum + (share ?? 0), 0),
+    this.parts().reduce((sum: number, { share }) => sum + (share ?? 0), 0),
   );
   protected readonly won = computed(() => this.share() > 0);
   protected readonly close = computed(() => this.share() < 1);
@@ -337,12 +340,17 @@ export class StudioPreview {
    */
   private readonly awarded = computed(() => {
     if (this.several()) {
-      const { wrong, missed } = this.tally();
+      const { right, wrong, missed } = this.tally();
+      const byCount = this.design().pointsByCount;
+      if (byCount) {
+        return right ? byCount[right - 1] : 0;
+      }
       const cost = this.minus();
-      return Math.max(
+      const sum = this.parts().reduce(
+        (sum, { ask, share }) => sum + (share ?? 0) * (ask.points ?? this.worth()),
         0,
-        Math.floor(this.share() * this.worth()) - wrong * cost.wrong - missed * cost.missed,
       );
+      return Math.max(0, Math.floor(sum) - wrong * cost.wrong - missed * cost.missed);
     }
     const full = this.worth() * (this.bonus() ? 0.86 : 1);
     return this.share() === 1 ? Math.round(full) : Math.floor(full * this.share());

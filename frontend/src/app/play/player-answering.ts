@@ -26,6 +26,7 @@ import { keyDistance } from '../ui/scroll';
 import { useMapTexts } from '../map/texts';
 import { AnswerSender } from './answer-sender';
 import { LanguageChoice } from '../ui/language-choice';
+import { Worth } from '../game/design/worth';
 
 /**
  * The player's open question. Everything that says how it goes is in the bar at the bottom, so that
@@ -34,6 +35,7 @@ import { LanguageChoice } from '../ui/language-choice';
 @Component({
   selector: 'app-player-answering',
   imports: [
+    Worth,
     AnswersComing,
     ClueStatus,
     LanguageChoice,
@@ -80,6 +82,8 @@ import { LanguageChoice } from '../ui/language-choice';
           @if (question.timing === 'limit') {
             <p class="small soft bonus">{{ 'game.noSpeedBonus' | translate }}</p>
           }
+          <!-- There from the start as well. -->
+          <app-worth [design]="question.design" [maxPoints]="question.maxPoints" />
           <!-- From the start too: only its numbers change. -->
           @if (question.stepCount) {
             <app-clue-status

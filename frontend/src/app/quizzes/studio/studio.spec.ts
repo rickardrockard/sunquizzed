@@ -1476,3 +1476,148 @@ describe('A stored question with clues', () => {
     await saved(sent);
   });
 });
+
+describe('Points of their own in the studio', () => {
+  beforeEach(() => TestBed.overrideProvider(MapData, { useValue: mapData }));
+
+  const text = (id: string, words: string) => ({ id, block: 'text', text: words });
+  const typed = (id: string, ask: string, right: string) => ({
+    area: {
+      id: `a-${id}`,
+      blocks: [text(`t-${id}`, ask), { id, block: 'field' }],
+    },
+    ask: { id: `k-${id}`, do: 'type', blocks: [id], right: { texts: [right] } },
+  });
+  const song = (names: string[], more: object = {}) => {
+    const fields = names.map((name, i) => typed(`f${i}`, name, name.toLowerCase()));
+    return {
+      id: 'one',
+      timeLimitSeconds: 30,
+      readingTimeSeconds: 3,
+      maxPoints: 500,
+      design: {
+        rows: fields.map(({ area }) => [area]),
+        asks: fields.map(({ ask }) => ask),
+        ...more,
+      },
+    };
+  };
+  const three = () => song(['Artist', 'Title', 'Year']);
+
+  const how = (choice: string) =>
+    [...page.querySelectorAll<HTMLInputElement>('fieldset.scoring input')].find(
+      (input) => input.parentElement!.textContent!.trim() === choice,
+    )!;
+  const values = (prefix: string) =>
+    [...page.querySelectorAll<HTMLInputElement>(`input[id^="${prefix}"]`)].map(
+      ({ value }) => value,
+    );
+  async function choose(choice: string) {
+    how(choice).click();
+    await render();
+  }
+  /** Writes an answer in each field of the preview, sends it and waits for the question to close. */
+  async function tryOut(...answers: string[]) {
+    const design = phone().design();
+    phone().choose.emit(Object.fromEntries(answers.map((text, i) => [design.asks[i].id, text])));
+    await render();
+    const send = () => page.querySelector<HTMLButtonElement>('.mob .send')!;
+    send().click();
+    await render();
+    // With a part missing, the button asks first, and is not answered by a double press.
+    if (answers.length < design.asks.length) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      send().click();
+      await render();
+    }
+    await new Promise((resolve) => setTimeout(resolve, CLOSES_AFTER + 50));
+    await render();
+    return page.querySelector('.mob .banner')!.textContent!.replace(/\s+/g, ' ');
+  }
+
+  it('gives points by how many are right, and keeps them through a save', async () => {
+    await start('one', [writeType], three());
+    expect(how(studio.points.how.each).checked).toBe(true);
+    await input('#minusWrong', '2');
+    await choose(studio.points.how.count);
+    // What is written for a minus is not dropped without a word.
+    expect(page.textContent).toContain(studio.points.noMinus);
+    // One field for each number, from what each right one gave.
+    expect(values('count-')).toEqual(['500', '1000', '1500']);
+    expect(page.querySelector('#points')).toBeNull();
+    expect(page.querySelector('#minusWrong')).toBeNull();
+
+    await input('#count-0', '1');
+    await input('#count-1', '3');
+    expect(values('count-')).toEqual(['1', '3', '5']);
+    expect(page.querySelector('summary .soft')!.textContent).toContain('up to 5 points');
+    expect(page.querySelector('.mob app-worth')!.textContent).toContain('2 right');
+    expect(await tryOut('artist', 'title', 'no')).toContain('3 points');
+
+    const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+    expect(sent.request.body.design.pointsByCount).toEqual([1, 3, 5]);
+    expect(sent.request.body.design.minus).toBeUndefined();
+    expect(sent.request.body.design.asks.some((ask: object) => 'points' in ask)).toBe(false);
+    expect(sent.request.body.maxPoints).toBe(5);
+    await saved(sent);
+  });
+
+  it('opens points by number right as they were saved', async () => {
+    await start('one', [writeType], {
+      ...song(['Artist', 'Title', 'Year'], { pointsByCount: [1, 2, 5] }),
+      maxPoints: 5,
+    });
+    expect(how(studio.points.how.count).checked).toBe(true);
+    expect(values('count-')).toEqual(['1', '2', '5']);
+  });
+
+  it('says that the points must not fall, and keeps them when parts go and come', async () => {
+    await start('one', [writeType], three());
+    await choose(studio.points.how.count);
+    await input('#count-0', '3');
+    await input('#count-1', '2');
+    await input('#count-2', '5');
+    expect(todo()).toContain(studio.todo.countFalls);
+    await input('#count-1', '4');
+    expect(todo()).toContain(studio.ready);
+
+    // Down to one part: the choice cannot be had, and that is said before anything is dropped.
+    button(filled(studio.removeArea, { number: 3 })).click();
+    await render();
+    expect(values('count-')).toEqual(['3', '4']);
+    button(filled(studio.removeArea, { number: 2 })).click();
+    await render();
+    expect(how(studio.points.how.count)).toBeUndefined();
+    expect(how(studio.points.how.each).checked).toBe(false);
+    expect(page.textContent).toContain(studio.points.not.onePart);
+    expect(todo()).toContain(studio.todo.pointsChoice);
+  });
+
+  it('gives each answer points of its own, named, with minus, and keeps them', async () => {
+    await start('one', [writeType], three());
+    await choose(studio.points.how.asks);
+    expect(values('ask-')).toEqual(['500', '500', '500']);
+    const labels = [...page.querySelectorAll('.one-ask label')].map((label) =>
+      label.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(labels[1]).toBe('Field, area 2 Title');
+    await input('#ask-0', '1');
+    await input('#ask-1', '2');
+    await input('#ask-2', '4');
+    await input('#minusWrong', '1');
+    expect(await tryOut('artist', 'title', 'no')).toContain('2 points');
+
+    const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+    const { asks, minus, pointsByCount } = sent.request.body.design;
+    expect(asks.map((ask: { points: number }) => ask.points)).toEqual([1, 2, 4]);
+    expect(minus).toEqual({ wrong: 1, missed: 0 });
+    expect(pointsByCount).toBeUndefined();
+    await saved(sent);
+  });
+
+  it('offers neither with one thing to get right, and says why', async () => {
+    await start('one', [writeType], song(['Artist']));
+    expect(page.querySelector('fieldset.scoring')).toBeNull();
+    expect(page.textContent).toContain(studio.points.not.onePart);
+  });
+});

@@ -7,11 +7,12 @@ import { DesignView } from '../game/design/design-view';
 import { GameSession, moment } from '../game/game-session';
 import { Timer } from '../game/timer';
 import { QrCode } from './qr-code';
+import { Worth } from '../game/design/worth';
 
 /** A question on the host's screen, open or closed. */
 @Component({
   selector: 'app-host-question',
-  imports: [AnswersComing, ClueStatus, DesignView, QrCode, Timer, TranslatePipe],
+  imports: [Worth, AnswersComing, ClueStatus, DesignView, QrCode, Timer, TranslatePipe],
   template: `
     @let state = session.state()!;
     @let question = state.question!;
@@ -25,6 +26,8 @@ import { QrCode } from './qr-code';
               | translate: { number: state.questionNumber, count: state.questionCount }
           }}
         </h1>
+        <!-- Above the question, where there is room for it: the side is full on a low screen. -->
+        <app-worth [design]="question.design" [maxPoints]="question.maxPoints" [whole]="true" />
         <!-- Each question gets its own, so that nothing of the last one stays. -->
         @for (number of [state.questionNumber]; track number) {
           <app-design-view
@@ -111,6 +114,12 @@ import { QrCode } from './qr-code';
       flex: 1 0 auto;
       flex-direction: column;
       margin-block: 1vh 0;
+    }
+    /* Read from across the room. */
+    app-worth {
+      font-size: var(--text-body);
+      text-align: center;
+      --worth-justify: center;
     }
     .play {
       display: grid;

@@ -3,6 +3,7 @@ import { numberOf } from '../../game/design/values';
 import { MapBlock, Target, markId } from '../../map/map';
 import { randomUuid } from '../../uuid';
 import { clueTodo, stepPointsOf, stepsOf, withClues } from './clues';
+import { pointsTodo, withPoints, worthAt } from './points';
 import { SHORTEST, formatTime, parseTime } from './times';
 
 /** The limits of a design (docs/contracts/studio.md). */
@@ -164,6 +165,12 @@ export interface Model {
   replace?: boolean;
   /** The points that the host has written for a step, by the step from 2. */
   cluePoints?: Record<number, string>;
+  /** Points of their own, if chosen: by ask, or by the number right. */
+  scoring?: 'asks' | 'count';
+  /** What the host has written for a right part of each ask, by its id. */
+  askPoints?: Record<string, string>;
+  /** What the host has written for 1 right, 2 right and so on; missing ones follow. */
+  countPoints?: string[];
 }
 
 export function newMapAsk(id: string = randomUuid()): MapAsk {
@@ -571,7 +578,16 @@ export function fromDesign(
     return kept;
   };
   const askOf = (block: string) => design.asks.find((ask) => ask.blocks.includes(block));
-  const askId = (ask: Ask | undefined) => (ask && !copy ? ask.id : randomUuid());
+  // The ids that the asks with points of their own get.
+  const own: Record<string, string> = {};
+  const askId = (ask: Ask | undefined) => {
+    const kept = ask && !copy ? ask.id : randomUuid();
+    if (ask?.points !== undefined) {
+      own[kept] = String(ask.points);
+    }
+    return kept;
+  };
+  const byCount = design.pointsByCount?.map(String);
   const places = design.asks.filter((ask) => ask.do === 'place');
   const values = (ask: Ask | undefined) =>
     (ask?.right as { values?: Record<string, number> } | undefined)?.values ?? {};
@@ -652,16 +668,24 @@ export function fromDesign(
               }),
         }
       : {};
+  const scored = (): Partial<Model> =>
+    byCount
+      ? { scoring: 'count', countPoints: byCount }
+      : Object.keys(own).length
+        ? { scoring: 'asks', askPoints: own }
+        : {};
   const click = design.asks.find((ask) => ask.do === 'click');
   if (!click) {
-    return { rows, click: newClick(), ...clues };
+    return { rows, click: newClick(), ...clues, ...scored() };
   }
   const right = ((click.right ?? []) as string[]).map((old) => ids.get(old)!);
+  const clickId = askId(click);
   return {
     rows,
     ...clues,
+    ...scored(),
     click: {
-      id: askId(click),
+      id: clickId,
       pick: click.pick ?? 'one',
       // A stored choice is the host's, and so is a type's "several": marking must not change it.
       touched: click.pick === 'many' || (!copy && right.length > 0),
@@ -991,6 +1015,7 @@ export function todo(
   language: string,
 ): string | null {
   model = named(model, language);
+  const worth = worthAt(model, expand, points);
   const picks = picking(model);
   const maps = askedMaps(model);
   const typed = fields(model);
@@ -1030,12 +1055,12 @@ export function todo(
       return 'studio.todo.pin';
     } else if ('lat' in ask!.right && !ask!.right.name?.trim()) {
       return 'studio.todo.placeName';
-    } else if (!pinRight(ask!, points, language)) {
+    } else if (!pinRight(ask!, worth(ask!.id), language)) {
       return 'studio.todo.distances';
     }
   }
   for (const { scale, things } of placed) {
-    const left = scaleTodo(scale, things, points, language);
+    const left = scaleTodo(scale, things, worth(scale.ask), language);
     if (left) {
       return left;
     }
@@ -1047,7 +1072,7 @@ export function todo(
     }
   }
   for (const { field } of typed) {
-    const left = fieldTodo(field!, points, language);
+    const left = fieldTodo(field!, worth(field!.ask), language);
     if (left) {
       return left;
     }
@@ -1065,10 +1090,12 @@ export function todo(
       return left;
     }
   }
-  return clueTodo(
-    model,
-    design(model, full, (block) => stored(block, language)),
-    points,
+  return (
+    clueTodo(
+      model,
+      design(model, full, (block) => stored(block, language)),
+      points,
+    ) ?? pointsTodo(model, points, expand)
   );
 }
 
@@ -1209,6 +1236,7 @@ export function solutionOf(
   language: string,
 ): DesignSolution {
   model = named(model, language);
+  const worth = worthAt(model, expand, points);
   const solution: DesignSolution = {};
   if (right(model).length) {
     solution[model.click.id] = right(model);
@@ -1217,7 +1245,7 @@ export function solutionOf(
     if (ask!.do === 'name') {
       solution[ask!.id] = expand(map!).map(markId);
     } else {
-      const target = pinRight(ask!, points, language);
+      const target = pinRight(ask!, worth(ask!.id), language);
       if (target) {
         solution[ask!.id] = target;
       }
@@ -1236,7 +1264,7 @@ export function solutionOf(
     }
   }
   for (const { field } of fields(model)) {
-    const typed = typedRight(field!, points, language);
+    const typed = typedRight(field!, worth(field!.ask), language);
     if (typed) {
       solution[field!.ask] = typed;
     }
@@ -1259,13 +1287,14 @@ export function questionDesign(
     if (ask.do === 'place') {
       const { scale } = scales(model).find((each) => each.scale.ask === ask.id)!;
       const values = (solution[ask.id] ?? {}) as Record<string, number>;
-      ask.right =
-        ask.rule === 'near' ? { values, ...scaleJudging(scale, points, language)! } : { values };
+      const judging = () => scaleJudging(scale, worthAt(model, expand, points)(ask.id), language)!;
+      ask.right = ask.rule === 'near' ? { values, ...judging() } : { values };
     } else if (ask.do !== 'name') {
       ask.right = solution[ask.id] ?? (ask.do === 'click' ? [] : undefined);
     }
   }
-  if (parts(model, expand) > 1 && (minus.wrong || minus.missed)) {
+  withPoints(made, model, points, expand);
+  if (!made.pointsByCount && parts(model, expand) > 1 && (minus.wrong || minus.missed)) {
     made.minus = minus;
   }
   const steps = stepsOf(made);
@@ -1329,7 +1358,7 @@ export function previewDesign(
       made.replaceClues = true;
     }
   }
-  return made;
+  return withPoints(made, model, points, expand);
 }
 
 /**

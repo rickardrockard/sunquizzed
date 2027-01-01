@@ -1089,7 +1089,11 @@
       "thing": "Skriv det som ska placeras på skalan.",
       "thingText": "Ett värde saknar text eller bild. Fyll i, eller ta bort raden.",
       "yearEnds": "Skriv två hela årtal för skalan, det tidigaste först.",
-      "yearValues": "Ge varje sak ett helt årtal på skalan."
+      "yearValues": "Ge varje sak ett helt årtal på skalan.",
+      "pointsChoice": "Välj ”lika för varje rätt” under Poäng: det du valde går inte med den här frågan.",
+      "points": "Skriv poängen som hela tal från 0 till 2000.",
+      "countFalls": "Poängen får inte bli färre när fler är rätt.",
+      "countZero": "Alla rätt måste ge mer än 0 poäng."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1242,7 +1246,31 @@
       "minusMissed": "Minus för varje missad",
       "say": "Frågan har {{count}} delar. Hur snabbt man svarar ger inga extra poäng, och frågan ger aldrig mindre än 0.",
       "sum": "{{points}} poäng för varje rätt",
-      "sumOne": "1 poäng för varje rätt"
+      "sumOne": "1 poäng för varje rätt",
+      "most": "upp till {{points}} poäng",
+      "how": {
+        "each": "lika för varje rätt",
+        "asks": "olika för varje svar",
+        "count": "efter antal rätt"
+      },
+      "not": {
+        "onePart": "Olika poäng går att välja när frågan har flera saker att få rätt.",
+        "clues": "Med ledtrådar ger varje rätt lika många poäng.",
+        "tooMany": "Poäng efter antal rätt går med högst 20 saker att få rätt."
+      },
+      "counted": "{{count}} rätt",
+      "oneDistance": "Efter antal rätt är ett svar rätt eller fel: för nästan rätt finns bara ett avstånd.",
+      "perRight": "poäng för varje rätt",
+      "ask": {
+        "click": "Välja, område {{area}}",
+        "pin": "Nål på kartan, område {{area}}",
+        "name": "Namnge på kartan, område {{area}}",
+        "type": "Skrivruta, område {{area}}",
+        "place": "Skala, område {{area}}",
+        "pairs": "Para ihop, område {{area}}",
+        "sort": "Sortera, område {{area}}"
+      },
+      "noMinus": "Efter antal rätt finns inget minus: det som står där sparas inte."
     },
     "set": {
       "label": "Markera en hel grupp",
@@ -1623,5 +1651,22 @@
     "success": "Google är nu kopplat.",
     "cancelled": "Google kopplades inte.",
     "error": "Det gick inte att koppla Google. Google-kontot kan redan vara kopplat till ett annat konto."
+  },
+  "worth": {
+    "byAsk": "Så här många poäng ger svaren:",
+    "byCount": "Poäng efter antal rätt:",
+    "count": "{{count}} rätt",
+    "type": "Fält",
+    "click": "Valet",
+    "pin": "Nålen",
+    "name": "Namnen på kartan",
+    "place": "Linjen",
+    "drag": "Paren",
+    "sort": "Grupperna",
+    "points": "{{points}} poäng",
+    "pointOne": "1 poäng",
+    "each": "för varje rätt",
+    "rightOf": "{{right}} av {{count}} rätt",
+    "upTo": "Poäng efter antal rätt, upp till {{points}}"
   }
 }

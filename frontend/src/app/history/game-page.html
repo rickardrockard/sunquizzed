@@ -69,6 +69,7 @@
                       | translate: { number: question.number, count: game.questionCount })
                 }}
               </h2>
+              <app-worth [design]="question.design" [maxPoints]="question.maxPoints" />
               <app-design-view
                 screen="phone"
                 [design]="question.design"
@@ -98,6 +99,9 @@
                   } @else {
                     <app-icon class="wrong" name="cross" />
                     <span>{{ 'result.wrong' | translate }}</span>
+                  }
+                  @if (tally(question); as tally) {
+                    <span>{{ 'worth.rightOf' | translate: tally }}</span>
                   }
                   <span class="push-end">{{
                     (question.points === 1 ? 'game.pointOne' : 'game.points')

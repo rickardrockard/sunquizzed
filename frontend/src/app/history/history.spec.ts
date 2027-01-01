@@ -370,6 +370,34 @@ describe('One game that was played', () => {
     ]);
   });
 
+  it('says what the answers could give, and how many of them were right', async () => {
+    const design = {
+      rows: [
+        [
+          {
+            id: 'a1',
+            blocks: [
+              { id: 'f', block: 'field' },
+              { id: 'g', block: 'field' },
+            ],
+          },
+        ],
+      ],
+      asks: [
+        { id: 'k1', do: 'type', blocks: ['f'] },
+        { id: 'k2', do: 'type', blocks: ['g'] },
+      ],
+      pointsByCount: [1, 3],
+    };
+    const answered = { answer: { k1: 'Oslo', k2: 'no' }, shares: { k1: 1, k2: 0 }, share: 0.5 };
+    await opened(
+      detail({ questions: [{ number: 1, maxPoints: 3, design, points: 1, ...answered }] }),
+    );
+    await until(() => expect(page.querySelectorAll('app-worth li')).toHaveLength(2));
+
+    expect(outcomes()[0]).toContain('1 of 2 right');
+  });
+
   it('says when the game is not among the user’s', async () => {
     await open('/history/played/other');
     await answer('GET', '/api/results/played/other', { code: 'result_not_found' }, 404);

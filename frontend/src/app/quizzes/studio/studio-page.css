@@ -75,6 +75,27 @@ fieldset {
   border: 0;
   min-width: 0;
 }
+fieldset.scoring .check {
+  display: flex;
+}
+fieldset.scoring legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Each ask on a line of its own: what it is, and its points at the end. */
+.one-ask label {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.one-ask .input {
+  width: 9rem;
+}
+.counts .field {
+  width: 7rem;
+}
 .status-line {
   position: sticky;
   bottom: calc(-1 * var(--space-5));

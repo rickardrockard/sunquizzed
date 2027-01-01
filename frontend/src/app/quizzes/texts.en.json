@@ -267,7 +267,11 @@
       "thing": "Write what is to be placed on the scale.",
       "thingText": "A value has no text or picture. Fill it in, or remove the row.",
       "yearEnds": "Write two whole years for the scale, the earliest first.",
-      "yearValues": "Give each thing a whole year on the scale."
+      "yearValues": "Give each thing a whole year on the scale.",
+      "pointsChoice": "Choose “the same for each right one” under Points: your choice does not work with this question.",
+      "points": "Write the points as whole numbers from 0 to 2000.",
+      "countFalls": "The points cannot be fewer when more are right.",
+      "countZero": "All right must give more than 0 points."
     },
     "share": "Share as a question type",
     "shareHelp": "You and other hosts can then begin from this layout. Pictures and what is right are never shared.",
@@ -420,7 +424,31 @@
       "minusMissed": "Minus for each missed",
       "say": "The question has {{count}} parts. A faster answer gives no more, and the question never gives less than 0 points.",
       "sum": "{{points}} points for each right",
-      "sumOne": "1 point for each right"
+      "sumOne": "1 point for each right",
+      "most": "up to {{points}} points",
+      "how": {
+        "each": "the same for each right one",
+        "asks": "different for each answer",
+        "count": "by how many are right"
+      },
+      "not": {
+        "onePart": "Points can differ when the question has several things to get right.",
+        "clues": "With clues, each right one gives the same points.",
+        "tooMany": "Points by how many are right take at most 20 things to get right."
+      },
+      "counted": "{{count}} right",
+      "oneDistance": "By how many are right, an answer is right or wrong: nearly right has one distance.",
+      "perRight": "points for each right one",
+      "ask": {
+        "click": "Pick, area {{area}}",
+        "pin": "Pin, area {{area}}",
+        "name": "Name on the map, area {{area}}",
+        "type": "Field, area {{area}}",
+        "place": "Scale, area {{area}}",
+        "pairs": "Pairs, area {{area}}",
+        "sort": "Groups, area {{area}}"
+      },
+      "noMinus": "By how many are right there is no minus: what is written for it is not saved."
     },
     "set": {
       "label": "Mark a whole group",

@@ -131,6 +131,7 @@
     "title": "Questions with several parts",
     "text": [
       "The question has several things to get right, such as 47 countries to name. “Points for each right” are given for every one of them.",
+      "Under “Points”, answers can be worth different amounts. The choice “different for each answer” gives each answer points of its own, and “by how many are right” gives points for the number of right ones, such as 1 point for one right, 3 for two and 5 for all three. Then there is no minus, and nearly right has one distance.",
       "“Minus for each wrong” and “Minus for each missed” begin at 0. With a minus for wrong answers, guessing does not pay. Missed means that the player gave no answer to that part.",
       "Example: 10 points for right and minus 5 for wrong. Eight right and two wrong give 70. A question never gives less than 0."
     ]
