@@ -127,7 +127,7 @@ export class ScaleBoard {
     }
     const measure = this.ruler();
     const order = this.rule() === 'order';
-    const rank = order ? ranks(closed.values) : {};
+    const rank = order ? ranks(closed.values, measure.falling) : {};
     const at = (value: number) => 100 * measure.position(value);
     return this.things()
       .map((thing, index) => {
@@ -136,7 +136,7 @@ export class ScaleBoard {
           thing,
           number: index + 1,
           rank: rank[thing.id],
-          sort: right,
+          sort: measure.falling ? -right : right,
           right: measure.words ? null : at(right),
           value: measure.words ? '' : measured(right, this.language(), this.scale()),
           dots: this.given().flatMap((one) =>

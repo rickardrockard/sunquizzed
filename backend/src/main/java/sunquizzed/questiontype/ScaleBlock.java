@@ -28,7 +28,7 @@ class ScaleBlock implements ContentBlock {
 
 	@Override
 	public Set<String> fields() {
-		return Set.of("min", "max", "low", "high", "unit", "growing");
+		return Set.of("min", "max", "low", "high", "unit", "growing", "falling", "years");
 	}
 
 	@Override
@@ -44,11 +44,9 @@ class ScaleBlock implements ContentBlock {
 	@Override
 	public void checkDesign(ObjectNode block, String pointer, boolean type, ValueReader reader,
 			List<FieldError> errors) {
-		JsonNode growing = block.get("growing");
-		if (growing != null && !growing.isNull() && !growing.isBoolean()) {
-			throw new ApiException(ErrorCode.MALFORMED_REQUEST);
-		}
-		boolean grows = block.path("growing").asBoolean(false);
+		boolean grows = flag(block, "growing");
+		boolean falls = flag(block, "falling");
+		boolean years = flag(block, "years");
 		String unit = string(block.get("unit"));
 		boolean numbers = block.hasNonNull("min") || block.hasNonNull("max");
 		if (words(block)) {
@@ -63,12 +61,29 @@ class ScaleBlock implements ContentBlock {
 			if (!TextChecks.isBlank(unit)) {
 				errors.add(FieldError.invalid(pointer + "/unit"));
 			}
+			if (falls) {
+				errors.add(FieldError.invalid(pointer + "/falling"));
+			}
+			if (years) {
+				errors.add(FieldError.invalid(pointer + "/years"));
+			}
 			for (String end : List.of("low", "high")) {
 				TextChecks.check(string(block.get(end)), pointer + "/" + end, MAX_WORD, errors);
 			}
 			return;
 		}
-		if (!TextChecks.isBlank(unit)) {
+		if (years) {
+			if (!TextChecks.isBlank(unit)) {
+				errors.add(FieldError.invalid(pointer + "/unit"));
+			}
+			if (grows) {
+				errors.add(FieldError.invalid(pointer + "/growing"));
+			}
+			if (falls) {
+				errors.add(FieldError.invalid(pointer + "/falling"));
+			}
+		}
+		else if (!TextChecks.isBlank(unit)) {
 			TextChecks.check(unit, pointer + "/unit", MAX_UNIT, errors);
 		}
 		if (type && !numbers) {
@@ -79,8 +94,31 @@ class ScaleBlock implements ContentBlock {
 		if (min != null && max != null && !(min < max)) {
 			errors.add(FieldError.invalid(pointer + "/max"));
 		}
-		if (grows && min != null && !(min > 0)) {
+		if (years) {
+			checkWhole(min, pointer + "/min", errors);
+			checkWhole(max, pointer + "/max", errors);
+		}
+		if (grows && !years && min != null && !(min > 0)) {
 			errors.add(FieldError.invalid(pointer + "/min"));
+		}
+	}
+
+	private static boolean flag(JsonNode block, String field) {
+		JsonNode value = block.get(field);
+		if (value != null && !value.isNull() && !value.isBoolean()) {
+			throw new ApiException(ErrorCode.MALFORMED_REQUEST);
+		}
+		return block.path(field).asBoolean(false);
+	}
+
+	static boolean years(JsonNode scale) {
+		return scale.path("years").asBoolean(false);
+	}
+
+	/** Years are whole numbers. */
+	static void checkWhole(Double year, String pointer, List<FieldError> errors) {
+		if (year != null && year != Math.rint(year)) {
+			errors.add(FieldError.invalid(pointer));
 		}
 	}
 
@@ -99,8 +137,10 @@ class ScaleBlock implements ContentBlock {
 		if (!TextChecks.isBlank(block.path("unit").asString(""))) {
 			layout.set("unit", block.get("unit"));
 		}
-		if (block.path("growing").asBoolean(false)) {
-			layout.put("growing", true);
+		for (String field : List.of("growing", "falling", "years")) {
+			if (block.path(field).asBoolean(false)) {
+				layout.put(field, true);
+			}
 		}
 	}
 }

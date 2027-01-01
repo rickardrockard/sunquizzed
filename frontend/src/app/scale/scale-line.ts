@@ -121,8 +121,9 @@ export class ScaleLine {
     const { y, gap, pad, height } = this.layout();
     const words = this.ruler().words;
     const order = this.rule() === 'order';
-    const rights = closed && order ? ranks(closed.values) : {};
-    const yours = closed && order ? ranks(current) : {};
+    const { falling } = this.ruler();
+    const rights = closed && order ? ranks(closed.values, falling) : {};
+    const yours = closed && order ? ranks(current, falling) : {};
     const list = things.flatMap((thing, index) => {
       const value = current[thing.id];
       // Where the label belongs: at what is right, where that is a value of the scale.
@@ -327,7 +328,7 @@ export class ScaleLine {
     const sign = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
     let next: number;
     if (event.key === 'Home' || event.key === 'End') {
-      next = event.key === 'Home' ? ruler.min : ruler.max;
+      next = event.key === 'Home' ? ruler.first : ruler.last;
     } else if (sign) {
       if (value === undefined) {
         next = ruler.at(0.5);

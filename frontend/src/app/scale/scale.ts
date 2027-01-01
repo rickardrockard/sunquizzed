@@ -7,6 +7,10 @@ export interface ScaleBlock {
   unit?: string;
   /** Each step is as many times larger. */
   growing?: boolean;
+  /** Drawn with `max` first. Values are the same. */
+  falling?: boolean;
+  /** Whole years, those below 0 before Christ. */
+  years?: boolean;
   low?: string;
   high?: string;
 }

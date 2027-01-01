@@ -212,11 +212,15 @@ Drafts: whoever builds may improve them, keeping what they say. "Värden" and "s
 > - ”rätt ordning”: bara ordningen räknas, inte var på linjen. Exempel: planeterna från minst till störst.
 >
 > ”Varje steg är lika många gånger större” är för tal som skiljer sig mycket, som folkmängder: 1 miljon, 10 miljoner och 100 miljoner får då lika långt mellan sig. Avstånden anges i procent.
+>
+> Skalan mellan ”årtal” är för år före och efter Kristus, som när Kleopatra dog: bredvid varje år väljs ”f.Kr.” eller ”e.Kr.”.
 
 > - “near the value”: each thing belongs near its number. Example: when the moon landing was, on a scale of years.
 > - “the right order”: only the order counts, not where on the line. Example: the planets from smallest to largest.
 >
 > “Each step is so many times larger” is for numbers that differ a lot, such as populations: 1 million, 10 million and 100 million then stand equally far apart. The distances are given in percent.
+>
+> A scale of “years” is for years before and after Christ, such as when Cleopatra died: “BC” or “AD” is chosen beside each year.
 
 **`typing`** Hur text rättas / How typed answers are judged. Opened at "Spelarna skriver".
 

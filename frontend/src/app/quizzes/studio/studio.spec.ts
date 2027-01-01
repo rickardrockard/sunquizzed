@@ -1336,11 +1336,12 @@ describe('A scale in the studio', () => {
     await saved(sent);
   });
 
-  it('is added from the menu with two things to fill in, and only once in an area', async () => {
+  it('is added from the menu with one thing to fill in, and only once in an area', async () => {
     await start();
     await begin(studio.empty);
     await add(studio.addScale);
-    expect(where()).toHaveLength(2);
+    expect(where()).toHaveLength(1);
+    expect(page.querySelector('textarea[placeholder="Your answer"]')).not.toBeNull();
     expect(page.querySelector('.area .switch')).toBeNull();
     page.querySelector<HTMLButtonElement>('app-block-menu .add')!.click();
     await render();
@@ -1354,6 +1355,40 @@ describe('A scale in the studio', () => {
     await render();
     expect(where()).toHaveLength(0);
     expect(todo()).toContain(studio.todo.things);
+  });
+
+  it('has a choice of before Christ beside each year, as a phone has no minus', async () => {
+    await start();
+    await begin(studio.empty);
+    await add(studio.addScale);
+    button(studio.scale.years).click();
+    await render();
+    const boxes = () => [...page.querySelectorAll<HTMLInputElement>('app-year-input input')];
+    const eras = () => [...page.querySelectorAll<HTMLSelectElement>('app-year-input select')];
+    expect(boxes()).toHaveLength(3);
+    // No unit and no growing steps.
+    expect(page.querySelector('app-studio-scale')!.textContent).not.toContain(studio.field.unit);
+    expect(page.querySelector('app-studio-scale')!.textContent).not.toContain(studio.scale.growing);
+    const choose = async (select: HTMLSelectElement, era: string) => {
+      select.value = era;
+      select.dispatchEvent(new Event('change'));
+      await render();
+    };
+
+    await type(boxes()[0], '5000');
+    await choose(eras()[0], 'bc');
+    await type(boxes()[1], '500');
+    await type(boxes()[2], '30');
+    await choose(eras()[2], 'bc');
+
+    expect(boxes().map((box) => box.value)).toEqual(['5000', '500', '30']);
+    expect(eras().map((era) => era.value)).toEqual(['bc', 'ad', 'bc']);
+    expect(todo()).toContain(studio.ready);
+    const { rows, asks } = (await sentQuestion()).request.body.design;
+    const [scale, thing] = rows[0][0].blocks;
+    expect(scale).toEqual({ id: scale.id, block: 'scale', min: -5000, max: 500, years: true });
+    expect(thing.text).toBe('Your answer');
+    expect(asks[0].right.values).toEqual({ [thing.id]: -30 });
   });
 });
 

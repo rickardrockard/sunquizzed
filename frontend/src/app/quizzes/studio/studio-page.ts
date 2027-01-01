@@ -53,6 +53,7 @@ import {
   emptyModel,
   fields,
   fromDesign,
+  grows,
   lines,
   playable,
   playedParts,
@@ -312,7 +313,7 @@ export class StudioPage {
         scale.ask,
         {
           rule: ruleOf(scale),
-          growing: scale.growing,
+          growing: grows(scale),
           ...(scaleJudging(scale, this.points(), this.read()) ?? { full: 0, none: 0 }),
         },
       ]),

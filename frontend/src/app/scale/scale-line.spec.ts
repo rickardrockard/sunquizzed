@@ -189,3 +189,25 @@ describe('a scale on a phone', () => {
     );
   });
 });
+
+describe('a falling scale on a phone', () => {
+  it('moves as it is seen by keys and buttons, and says what the button does', async () => {
+    await show({});
+    fixture.componentRef.setInput('scale', { min: 0, max: 5000, falling: true });
+    await fixture.whenStable();
+    await pressAt(0.2);
+    expect(sent.at(-1)).toEqual({ a: 4000 });
+
+    // Down and right are towards the end of the line, where the numbers are small.
+    await key(placed('Moon landing'), 'ArrowRight');
+    expect(sent.at(-1)!['a']).toBeLessThan(4000);
+    await key(placed('Moon landing'), 'Home');
+    expect(sent.at(-1)).toEqual({ a: 5000 });
+
+    const buttons = [...page.querySelectorAll<HTMLButtonElement>('.fine .step')];
+    expect(buttons.map((each) => each.getAttribute('aria-label'))).toEqual(['Higher', 'Lower']);
+    buttons[1].click();
+    await fixture.whenStable();
+    expect(sent.at(-1)!['a']).toBeLessThan(5000);
+  });
+});

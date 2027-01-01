@@ -159,7 +159,13 @@ class PlaceAsk implements AskKind {
 		double min = ends ? scale.path("min").numberValue().doubleValue() : -Numbers.MAX;
 		double max = ends ? scale.path("max").numberValue().doubleValue() : Numbers.MAX;
 		refuseOthers(values, Set.copyOf(things), pointer, errors);
-		things.forEach(id -> Numbers.check(values.get(id), pointer + "/" + id, min, max, errors));
+		boolean years = ScaleBlock.years(scale);
+		things.forEach(id -> {
+			Double value = Numbers.check(values.get(id), pointer + "/" + id, min, max, errors);
+			if (years) {
+				ScaleBlock.checkWhole(value, pointer + "/" + id, errors);
+			}
+		});
 	}
 
 	@Override
@@ -203,6 +209,9 @@ class PlaceAsk implements AskKind {
 			things.add(id);
 			if (sent.hasNonNull(id)) {
 				Double number = Numbers.within(sent.get(id), pointer + "/" + id, min, max, errors);
+				if (ScaleBlock.years(scale)) {
+					ScaleBlock.checkWhole(number, pointer + "/" + id, errors);
+				}
 				if (number != null) {
 					kept.set(id, Numbers.node(number));
 				}

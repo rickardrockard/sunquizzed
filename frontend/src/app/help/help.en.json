@@ -142,7 +142,8 @@
         "“near the value”: each thing belongs near its number. Example: when the moon landing was, on a scale of years.",
         "“the right order”: only the order counts, not where on the line. Example: the planets from smallest to largest."
       ],
-      "“Each step is so many times larger” is for numbers that differ a lot, such as populations: 1 million, 10 million and 100 million then stand equally far apart. The distances are given in percent."
+      "“Each step is so many times larger” is for numbers that differ a lot, such as populations: 1 million, 10 million and 100 million then stand equally far apart. The distances are given in percent.",
+      "A scale of “years” is for years before and after Christ, such as when Cleopatra died: “BC” or “AD” is chosen beside each year."
     ]
   },
   "typing": {

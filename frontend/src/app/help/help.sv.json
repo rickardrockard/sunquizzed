@@ -142,7 +142,8 @@
         "”nära värdet”: varje sak ska hamna nära sitt tal. Exempel: när månlandningen var, på en skala med årtal.",
         "”rätt ordning”: bara ordningen räknas, inte var på linjen. Exempel: planeterna från minst till störst."
       ],
-      "”Varje steg är lika många gånger större” är för tal som skiljer sig mycket, som folkmängder: 1 miljon, 10 miljoner och 100 miljoner får då lika långt mellan sig. Avstånden anges i procent."
+      "”Varje steg är lika många gånger större” är för tal som skiljer sig mycket, som folkmängder: 1 miljon, 10 miljoner och 100 miljoner får då lika långt mellan sig. Avstånden anges i procent.",
+      "Skalan mellan ”årtal” är för år före och efter Kristus, som när Kleopatra dog: bredvid varje år väljs ”f.Kr.” eller ”e.Kr.”."
     ]
   },
   "typing": {
