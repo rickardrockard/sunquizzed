@@ -3,6 +3,7 @@ import { expect, type APIRequestContext, type Locator, type Page } from '@playwr
 import { test } from '../host';
 import { subscribe } from '../live-game';
 import { choice } from '../questions';
+import { expectJoined } from '../joined';
 
 /** The host's list of players during a game, and what it is for: a phone that dies. */
 
@@ -441,7 +442,7 @@ test('a phone dies, the host removes the player, who joins on another', async ({
   await expect(dialog.getByRole('button', { name: 'Bo is removed' })).toBeVisible();
 
   await spare.page.getByRole('button', { name: 'Join' }).tap();
-  await expect(spare.page.getByRole('heading', { level: 1 })).toHaveText('You’re in!');
+  await expectJoined(spare.page, 'Bo');
   await dialog.getByRole('button', { name: 'Close' }).tap();
 
   // Anna's answer closes the question, since the new player plays from the next one.

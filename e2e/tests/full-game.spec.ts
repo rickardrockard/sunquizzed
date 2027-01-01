@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { test } from '../host';
 import { choice } from '../questions';
+import { expectJoined } from '../joined';
 
 const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true };
 
@@ -83,7 +84,7 @@ async function startGame(browser: Browser, host: Page, nicknames = ['Anna', 'Bo'
     await page.goto(`/play/${pin}`);
     await page.locator('#nickname').fill(nickname);
     await page.locator('button[type=submit]').click();
-    await expect(heading(page)).toHaveText(nickname === 'Dan' ? 'Du är med!' : 'You’re in!');
+    await expectJoined(page, nickname, nickname === 'Dan');
     contexts.push(context);
     phones.push(page);
   }

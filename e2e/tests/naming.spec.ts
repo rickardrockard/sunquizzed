@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { test } from '../host';
+import { expectJoined } from '../joined';
 
 // Naming on the map and typing, on two phones pressed with a finger: a ready-made quiz as it is, a
 // changed copy of it, and typed answers. Nothing here depends on how many countries the quiz has.
@@ -42,7 +43,7 @@ async function join(browser: Browser, pin: string, nickname: string, width = 360
   await phone.goto(`/play/${pin}`);
   await phone.getByLabel('Nickname').fill(nickname);
   await phone.getByRole('button', { name: 'Join', exact: true }).click();
-  await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+  await expectJoined(phone, nickname);
   return { phone, seen };
 }
 

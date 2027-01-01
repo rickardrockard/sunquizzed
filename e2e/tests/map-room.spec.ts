@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { test } from "../host";
 import { join } from "../live-game";
+import { expectJoined } from "../joined";
 
 // A map leaves room: what is written about it lies under it, not over it, and a map above four
 // answers leaves them in view on a phone. Long lists under a closed map do not squeeze it.
@@ -135,9 +136,7 @@ test("a map leaves room for its caption and for the answers under it", async ({
   await phone.goto(`/play/${pin}`);
   await phone.getByLabel("Nickname").fill("Anna");
   await phone.getByRole("button", { name: "Join", exact: true }).click();
-  await expect(
-    phone.getByRole("heading", { name: "You’re in!" }),
-  ).toBeVisible();
+  await expectJoined(phone, "Anna");
   // A second player, so that a question closes only when the host says so.
   await join(request, pin, "Bo");
   await page.getByRole("button", { name: "Start the game" }).click();

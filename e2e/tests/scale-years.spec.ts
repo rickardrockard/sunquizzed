@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
+import { expectJoined } from '../joined';
 
 // "When did Cleopatra die?", made in the studio on a scale from 5000 BC to 500 AD and played on a
 // phone.
@@ -70,7 +71,7 @@ test('a year before Christ is asked for and shown', async ({ browser, page }) =>
   await phone.goto(`/play/${pin}`);
   await phone.getByLabel('Nickname').fill('Anna');
   await phone.getByRole('button', { name: 'Join', exact: true }).click();
-  await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+  await expectJoined(phone, 'Anna');
   await page.getByRole('button', { name: 'Start the game' }).click();
 
   const held = phone.locator('app-scale-line .held .thing');

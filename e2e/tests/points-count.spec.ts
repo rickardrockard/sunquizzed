@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
 import { png, remove, upload } from '../media';
+import { expectJoined } from '../joined';
 
 // A map with a country marked, whose name and capital are typed and whose flag is clicked, worth
 // 1, 3 and 5 points by how many are right: set in the studio and played on a phone.
@@ -106,7 +107,7 @@ test('two right of three give 3 of 1, 3 and 5 points', async ({
     await phone.goto(`/play/${pin}`);
     await phone.getByLabel('Nickname').fill('Anna');
     await phone.getByRole('button', { name: 'Join', exact: true }).click();
-    await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+    await expectJoined(phone, 'Anna');
     await page.getByRole('button', { name: 'Start the game' }).click();
 
     // Told before anything is answered.

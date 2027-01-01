@@ -121,7 +121,10 @@ test('a guest plays a shared quiz from its link and is on the leaderboard', asyn
   await guest.getByRole('button', { name: 'Done, 2 of 2' }).click();
   await expect(guest.getByText('+2,000')).toBeVisible();
   await settle();
+  // The total is on the screen before the run is finished, so wait for the server.
+  const finished = guest.waitForResponse((response) => response.url().endsWith('/run/advance'));
   await guest.getByRole('button', { name: 'See the result' }).click();
+  expect((await finished).status()).toBe(204);
   await expect(guest.getByText('2,600').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Leaderboard' }).click();

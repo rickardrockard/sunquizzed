@@ -8,6 +8,7 @@ Nothing new to do at the upgrade.
 
 New:
 
+- The screen after joining welcomes the player by nickname.
 - A scale can ask for years before and after Christ.
 - The larger end of a scale of numbers may be written first, such as 5000 to 0.
 - A new scale starts with one thing to place, whose text may be left empty.

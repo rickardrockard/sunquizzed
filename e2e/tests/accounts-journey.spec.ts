@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { deleteUsers, fillRegistration, newUser, refuseToTakeQuizzes } from '../login';
+import { expectJoined } from '../joined';
 
 // Milestone 4 as people use it, from the first visit to the histories: through the pages only.
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true };
@@ -26,7 +27,7 @@ async function join(page: Page, pin: string, nickname: string) {
   await page.goto(`/play/${pin}`);
   await page.getByLabel('Nickname').fill(nickname);
   await page.getByRole('button', { name: 'Join', exact: true }).click();
-  await expect(heading(page)).toHaveText('You’re in!');
+  await expectJoined(page, nickname);
 }
 
 /** Options that have just appeared take no press: a moment, as a player needs to read them. */

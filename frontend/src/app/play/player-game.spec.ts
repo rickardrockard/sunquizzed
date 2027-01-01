@@ -729,7 +729,7 @@ describe('After a question', () => {
   it('tells a player who joined late to wait for the next question', async () => {
     await playing({ playing: false });
 
-    expect(heading()).toBe(en.player.late.title);
+    expect(heading()).toBe(filled(en.player.late.title, { name: me.nickname }));
     expect(page.textContent).toContain(en.player.late.text);
     expect(options()).toEqual([]);
   });
