@@ -71,13 +71,13 @@ export interface Ask {
   to?: string[];
   blocks: string[];
   pick?: 'one' | 'many';
+  /** With points of their own (ADR 0036): what each right part of this ask gives. */
+  points?: number;
   /**
    * `click`: the ids of the blocks; `pin`: a target; `type`: what is typed; `name` has none;
    * `place`: the values; `drag`: each thing's place.
    * Missing in a live game and in a type.
    */
-  /** With points of their own (ADR 0036): what each right part of this ask gives. */
-  points?: number;
   right?:
     | string[]
     | Target

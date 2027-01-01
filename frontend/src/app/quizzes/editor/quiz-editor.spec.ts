@@ -623,6 +623,28 @@ describe('Timing', () => {
     expect(summaries()[1]).toContain(editorTexts.editor.pointOne);
   });
 
+  it('leaves questions with points by number right out of the points that change', async () => {
+    const counted = (id: string) => ({
+      ...norway,
+      id,
+      maxPoints: 1000,
+      design: { ...norway.design, pointsByCount: [500, 1000] },
+    });
+    await start(capitals, counted('c'));
+    await press(editorTexts.editor.changeTimingNamed);
+    await check(choice('.changing', 'limit'));
+    expect(page.querySelector('.changing [role=status]')!.textContent!.trim()).toBe('');
+    await press(en.quizzes.cancel);
+    close();
+
+    await start(norway, counted('c'));
+    await press(editorTexts.editor.changeTimingNamed);
+    await check(choice('.changing', 'limit'));
+    expect(page.querySelector('.changing [role=status]')!.textContent!.trim()).toBe(
+      filled(editorTexts.editor.pointsChange.toOneOne, { points: '1,000' }),
+    );
+  });
+
   it('keeps one thing at a time while the quiz’s choice is open', async () => {
     await start(capitals);
     await press(editorTexts.editor.changeTimingNamed);

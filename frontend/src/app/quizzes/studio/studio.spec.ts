@@ -1615,6 +1615,54 @@ describe('Points of their own in the studio', () => {
     await saved(sent);
   });
 
+  it.each(['asks', 'count'] as const)(
+    'saves with a wrong number in the common field, which is hidden (%s)',
+    async (choice) => {
+      await start('one', [writeType], three());
+      await input('#points', '5000');
+      await choose(studio.points.how[choice]);
+      expect(todo()).toContain(studio.ready);
+      await choose(studio.points.how.each);
+      expect(page.querySelector<HTMLInputElement>('#points')!.value).toBe('5000');
+      await choose(studio.points.how[choice]);
+
+      const sent = await sentQuestion('PUT', `${QUESTIONS}/one?version=7`);
+      expect(sent.request.body.maxPoints).toBe(choice === 'asks' ? 1000 : 2000);
+      await saved(sent);
+    },
+  );
+
+  it.each([
+    ['for each answer', { points: 3 }, {}],
+    ['by number right', {}, { pointsByCount: [1, 5] }],
+  ])('leaves a saved group on a map with points %s without asking', async (_, ofAsk, ofDesign) => {
+    const [map] = pinType.design.rows[1][0].blocks;
+    const design = {
+      rows: [
+        [
+          {
+            id: 'a2',
+            blocks: [{ ...map, set: { what: 'countries', of: 'africa' } }],
+          },
+        ],
+      ],
+      asks: [{ id: 'k1', do: 'name', blocks: ['b2'], ...ofAsk }],
+      ...ofDesign,
+    };
+    await start('one', [], { ...stored, maxPoints: 5, design });
+    await sendsFacts();
+    await render();
+    expect(todo()).toContain(studio.ready);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const router = TestBed.inject(Router);
+
+    await router.navigateByUrl('/quizzes/q1');
+    await until(() => request('GET', QUIZ).flush(quiz(7, { ...stored, design })));
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.url).toBe('/quizzes/q1');
+  });
+
   it('offers neither with one thing to get right, and says why', async () => {
     await start('one', [writeType], song(['Artist']));
     expect(page.querySelector('fieldset.scoring')).toBeNull();
