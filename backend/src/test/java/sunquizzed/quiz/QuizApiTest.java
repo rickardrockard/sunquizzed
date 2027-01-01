@@ -352,6 +352,39 @@ class QuizApiTest extends PostgresTest {
 				.containsExactly(1000, 500, 1000, 1000);
 	}
 
+	@Test
+	void aChangeOfTheTimeBonusLeavesTheQuestionsWithPointsByNumberRight() throws Exception {
+		String quiz = create("q");
+		String path = "/api/quizzes/" + quiz;
+		// What each is worth is both defaults, by number right and with points of an ask.
+		add(quiz, 1, twoParts("\"pointsByCount\":[10,1000],", "", 1000));
+		add(quiz, 2, twoParts("\"pointsByCount\":[0,1],", "", 1));
+		add(quiz, 3, twoParts("", "\"points\":30,", 1000));
+		add(quiz, 4, twoParts("", "\"points\":30,", 1));
+		var added = json(get(path));
+		assertThat(added.path("questions")).hasSize(4);
+
+		var limited = call("PATCH", path + "?version=5", "{\"timing\":\"limit\"}");
+		assertThat(points(limited)).containsExactly(1000, 1, 1, 1);
+		var bonus = call("PATCH", path + "?version=6", "{\"timing\":\"speed\"}");
+		assertThat(points(bonus)).containsExactly(1000, 1, 1000, 1000);
+		assertThat(designs(json(limited))).isEqualTo(designs(added));
+		assertThat(designs(json(bonus))).isEqualTo(designs(added));
+	}
+
+	private static String twoParts(String ofDesign, String ofAsk, int maxPoints) {
+		return """
+				{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":%d,
+				 "design":{"rows":[[{"id":"a1","blocks":[{"id":"f","block":"field"},{"id":"g","block":"field"}]}]],%s
+				   "asks":[{"id":"k1","do":"type",%s"blocks":["f"],"right":{"texts":["Oslo"]}},
+				     {"id":"k2","do":"type","blocks":["g"],"right":{"texts":["Bergen"]}}]}}"""
+				.formatted(UUID.randomUUID(), maxPoints, ofDesign, ofAsk);
+	}
+
+	private static List<JsonNode> designs(JsonNode quiz) {
+		return quiz.path("questions").valueStream().map(question -> question.path("design")).toList();
+	}
+
 	private static List<Integer> points(HttpResponse<String> response) {
 		return json(response).path("questions").valueStream().map(question -> question.path("maxPoints").asInt()).toList();
 	}
