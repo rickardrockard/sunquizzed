@@ -22,25 +22,26 @@ A multiplayer quiz game that anyone can host on their own server, and that frien
 
 ## Milestones
 
-Current: M16
+Current: M17
 
 | Id | Milestone | Done when | State |
 |---|---|---|---|
 | M1 | Walking skeleton | `docker compose up` serves a page | done 2026-12-27 |
-| M2 | Quiz authoring | A host writes a quiz in the browser | done 2026-12-27 |
-| M3 | Live game | Host and players on separate devices play a quiz, in Swedish or English | done 2026-12-28 |
-| M4 | Accounts | Users log in through Keycloak, host and play, with a history | done 2026-12-29 |
-| M5 | Free text and media | Optional timing, free text that the host judges, and uploaded media | done 2026-12-29 |
-| M6 | Host-defined questions | A host combines blocks into a question type that any host can reuse | done 2026-12-29 |
+| M2 | Quiz authoring | A host writes a quiz | done 2026-12-27 |
+| M3 | Live game | Separate devices play a quiz, in Swedish or English | done 2026-12-28 |
+| M4 | Accounts | Users log in, host and play, with a history | done 2026-12-29 |
+| M5 | Free text and media | Optional timing, free text, uploaded media | done 2026-12-29 |
+| M6 | Host-defined questions | A host makes a question type that others reuse | done 2026-12-29 |
 | M7 | Production readiness | Metrics, logs, backup, limits, security review, load test | done 2026-12-30 |
-| M9 | Online at home | Works behind any HTTPS proxy; an administrator manages invites, users and quizzes | done 2026-12-30 |
+| M9 | Online at home | Works behind any HTTPS proxy; an administrator manages it | done 2026-12-30 |
 | M10 | Easy to host | From finished images on a home server, friends play over the internet | built, waits for a game with friends |
 | M11 | Question studio | A host designs, tries and plays a question made of areas | done 2026-12-30 |
-| M12 | More building blocks | Maps with pins, scales, dragging, typing, and clues for fewer points work in any design | done 2026-12-30 |
+| M12 | More building blocks | Maps, scales, dragging, typing and clues work in any design | done 2026-12-30 |
 | M13 | One kind of question | Sound and video, also by link, work in any design | in 1.6.0, user tries it |
 | M14 | Play on your own | A user practises a quiz alone, or shares one by a link | in 1.6.0, user tries it |
 | M15 | Help, and Google | The app and a manual explain hard choices; login with Google can be turned on | in 1.7.0, user tries it |
 | M16 | What the first use showed | Results per question, winners on phones, clear errors, quicker practice | in 1.8.0, user tries it |
+| M17 | Scales and points | A scale shows when Cleopatra died; the host sets what each answer, or number right, gives | in progress |
 
 Later milestones and ideas (also M8): `docs/backlog.md`.
 
