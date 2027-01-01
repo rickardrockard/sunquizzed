@@ -45,7 +45,7 @@ public final class Judging {
 					types.points(maxPoints, verdict.share(), timing, elapsed, timeLimit, 0), null, null, null, null,
 					maxPoints);
 		}
-		return new Judged(verdict.share(), types.points(maxPoints, tally, design.path("minus")), tally.right(),
+		return new Judged(verdict.share(), types.points(maxPoints, verdict, design), tally.right(),
 				tally.wrong(), tally.missed(), types.asks().shares(design, value, rulings), maxPoints);
 	}
 

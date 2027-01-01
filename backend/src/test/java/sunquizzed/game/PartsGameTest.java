@@ -16,6 +16,7 @@ import sunquizzed.questiontype.TestQuestionTypes;
 import sunquizzed.questiontype.Timing;
 import sunquizzed.quiz.QuizCopy;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Drafts, and a question of several parts that the host rules on. */
 class PartsGameTest {
@@ -141,6 +142,54 @@ class PartsGameTest {
 		assertThat(view(game, game.host).at("/solution/k2/texts").toString()).isEqualTo("[\"Bergen\"]");
 		assertThat(view(game, game.host).at("/answers/given/k1/0/share").asDouble()).isEqualTo(1);
 		games.advance(game.pin, game.host.token, game.phase, 1);
+	}
+
+	@Test
+	void pointsOfTheirOwnAreSeenAndFollowTheHostsRuling() {
+		var own = Games.json(DESIGN);
+		((ObjectNode) own.path("asks").path(0)).put("points", 7);
+		((ObjectNode) own.path("asks").path(2)).put("points", 40);
+		var counted = (ObjectNode) Games.json(DESIGN);
+		counted.remove("minus");
+		counted.putArray("pointsByCount").add(1).add(2).add(5);
+		var questions = List.of(new QuizCopy.Question(Timing.LIMIT, 20, 0, 100, own),
+				new QuizCopy.Question(Timing.LIMIT, 20, 0, 5, counted));
+		Game game = games.create(new QuizCopy(UUID.randomUUID(), 1, "Parts", QuizCopy.Playback.HOST, questions));
+		Player anna = join(game, "Anna");
+		games.advance(game.pin, game.host.token, game.phase, 0);
+
+		for (Participant who : List.of(anna, game.host)) {
+			assertThat(view(game, who).at("/question/design/asks/0/points").asInt()).isEqualTo(7);
+			assertThat(view(game, who).at("/question/design/asks/1").has("points")).isFalse();
+			assertThat(view(game, who).at("/question/design/asks/2/points").asInt()).isEqualTo(40);
+		}
+		String sent = "{\"k1\":\"Olso\",\"k2\":\"Bergen\",\"k3\":7}";
+		answer(game, anna, sent);
+		rule(game, 1, true);
+		assertThat(view(game, anna).at("/result/points").asInt()).isEqualTo(147);
+		rule(game, 1, false);
+		assertThat(view(game, anna).at("/result/points").asInt()).isEqualTo(130);
+		assertThat(anna.points).isEqualTo(130);
+		rule(game, 1, true);
+		assertThat(anna.points).isEqualTo(147);
+
+		games.advance(game.pin, game.host.token, game.phase, 1);
+		games.advance(game.pin, game.host.token, game.phase, 1);
+		for (Participant who : List.of(anna, game.host)) {
+			assertThat(view(game, who).at("/question/design/pointsByCount").toString()).isEqualTo("[1,2,5]");
+		}
+		games.answer(game.pin, anna.token, 2, Games.json(sent));
+		rule(game, 2, true);
+		assertThat(view(game, anna).at("/result/points").asInt()).isEqualTo(5);
+		rule(game, 2, false);
+		assertThat(view(game, anna).at("/result/points").asInt()).isEqualTo(2);
+		assertThat(anna.points).isEqualTo(149);
+		rule(game, 2, true);
+		assertThat(anna.points).isEqualTo(152);
+	}
+
+	private void rule(Game game, int question, boolean correct) {
+		games.rule(game.pin, game.host.token, question, List.of(new GameService.Ruling("k1", "olso", correct)));
 	}
 
 	@Test

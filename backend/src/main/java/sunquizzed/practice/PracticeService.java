@@ -167,8 +167,7 @@ class PracticeService {
 			PracticeController.Entry entry = answers.get(i);
 			int count = types.asks().parts(question.design());
 			parts += count;
-			// Every part can give the question's points, at the first step.
-			maxPoints += count * question.maxPoints();
+			maxPoints += types.asks().mostPoints(question.design(), question.maxPoints());
 			if (entry == null) {
 				continue;
 			}
