@@ -1,0 +1,60 @@
+/* The big screen reads from far away, and all of it follows the size of the text. */
+:host(.stage) {
+  gap: 0.5em;
+}
+:host(.stage) .thing,
+:host(.stage) .name {
+  font-size: 1.3em;
+}
+:host(.stage) .thing {
+  min-height: 0;
+}
+:host(.stage) .slot {
+  min-height: 2.5em;
+}
+:host(.stage) app-media-image {
+  --media-height: 3em;
+}
+:host(.stage) .pool {
+  justify-content: center;
+}
+/*
+ * With its country a flag is higher. On the big screen, which does not scroll, the name stands
+ * beside it where a place for several has room, and a pair's place gives the name all its width.
+ */
+:host(.stage) .goal {
+  container-type: inline-size;
+}
+@container (min-width: 13em) {
+  :host(.stage) .slot:not(.one) .thing:has(.country) {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: var(--space-2);
+  }
+  :host(.stage) .slot:not(.one) .thing:has(.country) img {
+    grid-row: span 2;
+  }
+}
+:host(.stage) .slot.one .thing:has(.country) {
+  padding-inline: var(--space-1);
+}
+:host(.stage) .slot.one .country {
+  max-width: 100%;
+  font-size: 0.8em;
+}
+/*
+ * The big screen's look in a narrow box, as in the history on a phone: two places beside each other
+ * at most, and text of the page's size, or a flag's country has no room.
+ */
+:host(.stage) {
+  container-type: inline-size;
+}
+@container (max-width: 28rem) {
+  :host(.stage) .goals {
+    --cols: 2;
+  }
+  :host(.stage) .thing,
+  :host(.stage) .name {
+    font-size: 1em;
+  }
+}

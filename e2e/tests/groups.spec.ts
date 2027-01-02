@@ -128,6 +128,50 @@ test('each group has its letters and name, and one button sends them all', async
   await context.close();
 });
 
+test('a word that lacks less than a pixel is not broken', async ({ browser, page, request }) => {
+  // Groups without names, of which one answer can be picked: "Stockholm" then has all but a part
+  // of a pixel of its room two by two, on a phone of 320.
+  const { version, questions } = await (await request.get(`/api/quizzes/${quiz}`)).json();
+  const { id } = questions[0];
+  const cities = ['Oslo', 'Bergen', 'Stockholm', 'Malmö'];
+  const changed = await request.put(`/api/quizzes/${quiz}/questions/${id}?version=${version}`, {
+    data: {
+      id,
+      timeLimitSeconds: 90,
+      readingTimeSeconds: 2,
+      maxPoints: 1000,
+      design: {
+        rows: [
+          row('a1', text('q', 'Which country and capital?')),
+          row('a2', text('b1', 'Norway'), text('b2', 'Sweden')),
+          row('a3', ...cities.map((name, i) => text(`c${i}`, name))),
+        ],
+        asks: [
+          { id: 'k1', do: 'click', blocks: ['b1', 'b2'], pick: 'one', right: ['b1'] },
+          { id: 'k2', do: 'click', blocks: ['c0', 'c1', 'c2', 'c3'], pick: 'one', right: ['c0'] },
+        ],
+      },
+    },
+  });
+  expect(changed.status(), await changed.text()).toBe(200);
+  const game = await (await request.post('/api/games', { data: { quizId: quiz } })).json();
+  await page.goto(`/host/${game.pin}`);
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const phone = await context.newPage();
+  await phone.goto(`/play/${game.pin}`);
+  await phone.getByLabel('Nickname').fill('Anna');
+  await phone.getByRole('button', { name: 'Join', exact: true }).click();
+  await expectJoined(phone, 'Anna');
+  await page.getByRole('button', { name: 'Start the game' }).click();
+  await expect(phone.getByRole('button', { name: /Stockholm/ })).toBeVisible({ timeout: 10_000 });
+  expect(await brokenWords(phone.locator('app-design-view .dc .d-words'))).toEqual([]);
+  await context.close();
+});
+
 test('a group whose words have no room two by two stands one below the other', async ({
   browser,
   page,

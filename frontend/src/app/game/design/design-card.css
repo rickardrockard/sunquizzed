@@ -144,9 +144,6 @@
 .dp.d-groups .da.d-below {
   grid-template-columns: minmax(0, 1fr);
 }
-.dp.d-groups .da.d-whole .d-words {
-  overflow-wrap: normal;
-}
 .dp.d-groups .dc {
   min-height: var(--size-target);
   padding: var(--space-1) var(--space-2) var(--space-4);
@@ -216,7 +213,7 @@
  * of several answers, stand over it, and what closing writes under it.
  */
 .dp .dc.d-flag {
-  padding-top: 2.75em;
+  padding-top: 3rem;
   padding-bottom: var(--space-6);
 }
 .dp .dc.d-flag .d-badge {
@@ -225,4 +222,40 @@
   row-gap: 0;
   max-width: calc(100% - 1em);
   line-height: var(--line-tight);
+}
+/*
+ * A flag's country, once closed. Its room is there from the start, so that no flag moves or changes
+ * size when it comes: under a flag that is looked at, two lines where its place is narrow.
+ */
+.di:has(> .d-country):not(.dc) {
+  container-type: inline-size;
+}
+.d-country {
+  display: block;
+  min-width: 0;
+  height: 1lh;
+  font-size: 0.875em;
+  font-weight: var(--font-weight-strong);
+  line-height: var(--line-tight);
+  text-align: center;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+@container (max-width: 20em) {
+  .di > .d-country {
+    height: 2lh;
+  }
+}
+/* Of an answer it stands beside the letter, over the flag, where there is room already. */
+.dc > .d-country {
+  position: absolute;
+  top: 0;
+  right: 0.25rem;
+  left: 2.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 3rem;
+  font-size: 0.8125rem;
 }

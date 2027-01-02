@@ -20,7 +20,7 @@ import { MapView } from '../../map/map-view';
 import { ListItem } from '../../map/suggest';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
-import { isFlag, mediaKind } from '../media/media';
+import { countryName, isFlag, mediaKind } from '../media/media';
 import { MediaImage } from '../media/media-image';
 import type { Places } from '../../scale/scale';
 import { ScaleBoard } from '../../scale/scale-board';
@@ -154,6 +154,25 @@ const clipOf = ({ block, kind, file }: DesignBlock) => {
   const found = block === 'media' ? (kind ?? mediaKind(file ?? '')) : null;
   return found === 'sound' || found === 'video' ? found : null;
 };
+
+/**
+ * Whether a word stands on two lines; a hyphen is a place to break. The widths, which are whole
+ * pixels, miss a word that lacks less than one.
+ */
+function broken(element: Element): boolean {
+  const range = document.createRange();
+  return [...element.childNodes].some(
+    (node) =>
+      node.nodeType === Node.TEXT_NODE &&
+      [...node.textContent!.matchAll(/[^\s-]+/g)].some((word) => {
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        // Where there is no layout, there are no boxes.
+        const tops = [...(range.getClientRects?.() ?? [])].map((box) => Math.round(box.top));
+        return new Set(tops).size > 1;
+      }),
+  );
+}
 
 // Comes with this view, so that nothing has to be fetched when there is something to keep.
 export { Drafts } from './drafts';
@@ -295,6 +314,15 @@ export { Drafts } from './drafts';
                           ></span>
                         }
                       </div>
+                      <!--
+                        The name of the flag's country, once closed. A screen reader has it from
+                        the picture's text.
+                      -->
+                      @if (item.flag) {
+                        <span class="d-country" aria-hidden="true">
+                          <span>{{ item.country }}</span>
+                        </span>
+                      }
                     } @else if (item.kind === 'sound' || item.kind === 'video') {
                       @if (big && playback() === 'players') {
                         <p class="soft d-elsewhere">
@@ -432,7 +460,7 @@ export { Drafts } from './drafts';
                         }
                         @if (item.chosen && (sent() || solution())) {
                           <span>&ngsp;{{ 'answer.yours' | translate }}</span>
-                        } @else if (item.chosen && item.right === null) {
+                        } @else if (item.chosen && item.right === null && !item.fixed) {
                           <span>&ngsp;{{ 'answer.notSent' | translate }}</span>
                         }
                         @if (item.count !== null) {
@@ -565,12 +593,21 @@ export class DesignView {
   private readonly changes = inject(ChangeDetectorRef);
   private readonly maps = inject(MapData);
 
+  private readonly language = inject(TranslateService).currentLang;
+
   private readonly view = viewChild.required<ElementRef<HTMLElement>>('view');
   /** The groups of choices, where there are several: each then has its letters and name. */
   private readonly groups = computed(() => groupsOf(this.design()));
   protected readonly grouped = computed(() => this.groups().size > 0);
-  /** What decides how much room all takes: not what is chosen, or what closing adds. */
-  private readonly shape = computed(() => JSON.stringify([this.design(), this.ghosts()]));
+  /**
+   * What decides how much room all takes: not what is chosen, or what closing adds, as the
+   * countries of flags, whose names have their room from the start.
+   */
+  private readonly shape = computed(() =>
+    JSON.stringify([this.design(), this.ghosts()], function (this: DesignBlock, key, value) {
+      return key === 'country' && this.block === 'media' ? undefined : value;
+    }),
+  );
 
   protected readonly rows = computed(() => {
     const { rows, asks } = this.design();
@@ -584,6 +621,7 @@ export class DesignView {
     const held = this.held();
     const judged = this.judged();
     const typed = asks.filter((ask) => ask.do === 'type');
+    const language = this.language() ?? 'en';
     const groups = this.groups();
     const names = new Set([...groups.values()].map((group) => group.textId));
     // The letters given so far, by ask: they begin anew in each.
@@ -628,6 +666,7 @@ export class DesignView {
                 !block.kind &&
                 block.width === 3 &&
                 block.height === 2),
+            country: block.country ? countryName(block.country, language) : '',
             ask,
             fixed: !!ask && whole,
             done: !!ask && before && chosen && !solution,
@@ -878,7 +917,7 @@ export class DesignView {
   }
 
   constructor() {
-    const language = inject(TranslateService).currentLang;
+    const language = this.language;
     const fit = () => this.fit();
     useDesignTexts();
     const maps = this.maps;
@@ -1253,16 +1292,7 @@ export class DesignView {
       if (!this.solution()) {
         area.classList.remove('d-below');
       }
-      if (!this.grouped()) {
-        continue;
-      }
-      // With words kept whole, one that has no room reaches out of its line.
-      area.classList.add('d-whole');
-      const broken = [...area.querySelectorAll<HTMLElement>('.dc .d-words')].some(
-        (words) => words.scrollWidth > words.clientWidth,
-      );
-      area.classList.remove('d-whole');
-      if (broken) {
+      if (this.grouped() && [...area.querySelectorAll('.dc .d-words')].some(broken)) {
         area.classList.add('d-below');
       }
     }

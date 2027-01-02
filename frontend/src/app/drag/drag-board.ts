@@ -73,7 +73,7 @@ function scrollerAround(chip: HTMLElement): Element | null {
   selector: 'app-drag-board',
   imports: [Icon, MediaImage, NgTemplateOutlet, Points, TranslatePipe],
   templateUrl: './drag-board.html',
-  styleUrl: './drag-board.css',
+  styleUrls: ['./drag-board.css', './drag-board-stage.css'],
   host: {
     '[class.stage]': "screen() === 'stage'",
     '(pointerdown)': 'down($event)',
@@ -167,7 +167,8 @@ export class DragBoard {
       const done = !solution && this.fixed().includes(block.id);
       const url = block.file ? mediaUrl(block.file) : null;
       const told = this.judged()[block.id];
-      return { block, given, verdict, points, done, told, url, flag: isFlag(block) };
+      const country = this.countryOf(block);
+      return { block, given, verdict, points, done, told, url, country, flag: isFlag(block) };
     });
   });
 
@@ -203,9 +204,13 @@ export class DragBoard {
     });
   }
 
+  /** The name of a flag's country, once closed. */
+  protected countryOf({ country }: DesignBlock): string {
+    return country ? countryName(country, this.language() ?? 'en') : '';
+  }
+
   /** A text, or "Picture 2": pictures have no words of their own. */
   protected nameOf(blocks: DesignBlock[]): string {
-    const language = this.language() ?? 'en';
     return blocks
       .map((block) => {
         if (block.block !== 'media') {
@@ -215,7 +220,7 @@ export class DragBoard {
         if (!isFlag(block)) {
           return this.translate.instant('drag.picture', { number });
         }
-        const country = block.country ? countryName(block.country, language) : '';
+        const country = this.countryOf(block);
         return this.translate.instant(country ? 'drag.flagOf' : 'drag.flag', { number, country });
       })
       .join(', ');

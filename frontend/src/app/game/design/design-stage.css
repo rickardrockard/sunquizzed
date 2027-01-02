@@ -53,6 +53,24 @@
 .ds .dc.d-flag {
   padding-top: 2.25em;
 }
+/* A flag's country (design-card.css). */
+/* Read across a room. */
+.ds .di:not(.dc) > .d-country {
+  /* Its letters are a little higher than its line, which must not count as too much to show. */
+  overflow: hidden;
+  font-size: calc(1.2em * var(--k, 1));
+  line-height: 1.3;
+}
+/* Sized as the card, whose strip above the flag it fills; the name is no wider than that holds. */
+.ds .dc > .d-country {
+  left: 2.25em;
+  height: 2.25em;
+  font-size: inherit;
+}
+.ds .dc > .d-country > span {
+  max-width: 100%;
+  font-size: min(0.75em, 9cqi);
+}
 /* What closing writes stays inside a narrow card of a picture, as with four beside each other. */
 .ds .dc:has(.d-picture) {
   container-type: inline-size;

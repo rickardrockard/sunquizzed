@@ -13,6 +13,10 @@
   } @else {
     <span class="words">{{ chip.block.text }}</span>
   }
+  @if (chip.country) {
+    <!-- The picture's text has it for a screen reader. -->
+    <span class="country" aria-hidden="true">{{ chip.country }}</span>
+  }
 </ng-template>
 
 @if (!solution()) {
@@ -62,6 +66,9 @@
               [boxed]="true"
               [country]="block.country"
             />
+            @if (block.country) {
+              <span class="country" aria-hidden="true">{{ countryOf(block) }}</span>
+            }
           } @else {
             <span class="words">{{ block.text }}</span>
           }

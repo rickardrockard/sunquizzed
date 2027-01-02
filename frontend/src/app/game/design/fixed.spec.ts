@@ -67,6 +67,8 @@ describe('parts that are fixed', () => {
     expect(button('Red').textContent).toContain('Red');
     expect(button('Green').getAttribute('aria-disabled')).toBe('true');
     expect(button('Red').closest('.di')!.textContent).toContain('Already right');
+    // It was sent before: nothing waits to be.
+    expect(words()).not.toContain('Not sent');
     expect(page.querySelector('input')).toBeNull();
     expect(words()).toMatch(/Oslo ?Already right/);
 
