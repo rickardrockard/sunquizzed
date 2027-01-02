@@ -147,7 +147,7 @@ class RunService {
 			JsonNode value = types.asks().checkAnswer(asked.design(), sent, errors);
 			ValidationFailedException.throwIfAny(errors);
 			run.answer = new Run.Sent(value, elapsed(run, now), run.step);
-			course.close(run, asked);
+			course.close(run, asked, now);
 			return null;
 		});
 	}
@@ -159,8 +159,7 @@ class RunService {
 			if (run.question == questionNumber && run.answer != null) {
 				throw new ApiException(ErrorCode.ALREADY_ANSWERED);
 			}
-			if (run.question != questionNumber || run.phase != Run.Phase.QUESTION_OPEN
-					|| types.asks().parts(asked.design()) < 2) {
+			if (run.question != questionNumber || run.phase != Run.Phase.QUESTION_OPEN) {
 				throw new ApiException(ErrorCode.QUESTION_CLOSED);
 			}
 			var errors = new ArrayList<FieldError>();
@@ -171,7 +170,7 @@ class RunService {
 				throw new ApiException(ErrorCode.TOO_MANY_ATTEMPTS);
 			}
 			run.draftAfter = after.plus(DRAFT_EVERY);
-			run.draft = value.isEmpty() ? null : new Run.Sent(value, elapsed(run, now), run.step);
+			run.draft = value.isEmpty() ? null : value;
 			return null;
 		});
 	}
@@ -202,6 +201,7 @@ class RunService {
 						run.phase = Run.Phase.FINISHED;
 						run.finishedAt = now;
 						run.answer = null;
+						run.draft = null;
 						run.result = null;
 					}
 				}
@@ -252,7 +252,7 @@ class RunService {
 		var me = new RunState.Me(run.nickname, run.points, rank);
 		if (run.phase == Run.Phase.FINISHED) {
 			return new RunState("player", run.phase, share.title(), run.question, share.questionCount(), null, null, me,
-					null, null, null, null);
+					null, null, null, null, null);
 		}
 		var design = asked.design();
 		boolean reading = run.phase == Run.Phase.QUESTION_READING;
@@ -268,7 +268,8 @@ class RunService {
 				Judging.maxPoints(design, asked.maxPoints(), step), steps > 1 ? step : null,
 				steps > 1 ? steps : null, "players", types.asks().shown(design, reading, closed, step));
 		JsonNode answer = run.answer == null ? null : run.answer.value();
-		JsonNode draft = run.draft == null || run.phase != Run.Phase.QUESTION_OPEN ? null : run.draft.value();
+		JsonNode draft = run.phase != Run.Phase.QUESTION_OPEN ? null : run.draft;
+		Boolean fromDraft = closed && run.draft != null ? true : null;
 		JsonNode solution = null;
 		if (closed) {
 			solution = types.asks().solution(design);
@@ -279,7 +280,8 @@ class RunService {
 			draft = types.asks().shownAnswer(design, draft);
 		}
 		return new RunState("player", run.phase, share.title(), run.question, share.questionCount(), question, solution,
-				me, true, answer, draft, closed ? run.result : null);
+				me, true, answer, draft, fromDraft,
+				closed ? run.result : null);
 	}
 
 	private ShareRepository.Share share(UUID id) {

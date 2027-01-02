@@ -356,7 +356,7 @@ public final class Asks {
 	 * not empty afterwards
 	 */
 	public JsonNode checkAnswer(JsonNode design, JsonNode answer, List<FieldError> errors) {
-		ObjectNode kept = checkDraft(design, answer, errors);
+		ObjectNode kept = check(design, answer, parts(design) > 1, errors);
 		if (kept != null && kept.isEmpty()) {
 			errors.add(FieldError.required("/answer"));
 			return null;
@@ -366,19 +366,22 @@ public final class Asks {
 
 	/** As {@link #checkAnswer}, for what is filled in so far, which may be nothing. */
 	public ObjectNode checkDraft(JsonNode design, JsonNode answer, List<FieldError> errors) {
+		return check(design, answer, true, errors);
+	}
+
+	private ObjectNode check(JsonNode design, JsonNode answer, boolean mayBeLeftOut, List<FieldError> errors) {
 		ObjectNode sent = object(answer);
 		if (sent == null) {
 			errors.add(FieldError.required("/answer"));
 			return null;
 		}
 		Map<String, JsonNode> content = content(design);
-		boolean several = parts(design) > 1;
 		ObjectNode kept = json.createObjectNode();
 		var ids = new LinkedHashSet<String>();
 		for (JsonNode ask : design.path("asks")) {
 			String id = ask.path("id").asString();
 			ids.add(id);
-			if (several && !sent.hasNonNull(id)) {
+			if (mayBeLeftOut && !sent.hasNonNull(id)) {
 				continue;
 			}
 			JsonNode value = kind(ask).checkAnswer(ask, content, sent.get(id), "/answer/" + id, errors);

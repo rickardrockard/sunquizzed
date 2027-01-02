@@ -184,6 +184,7 @@ class GameViews {
 		Boolean playing = null;
 		JsonNode answer = null;
 		JsonNode draft = null;
+		Boolean fromDraft = null;
 		GameState.Result result = null;
 		List<GameState.PlayerEntry> players = null;
 		if (participant instanceof Player player) {
@@ -192,6 +193,8 @@ class GameViews {
 				playing = player.playing();
 				Player.Submitted sent = player.answers.get(game.questionNumber);
 				answer = sent == null ? null : sent.value();
+				// Only once closed has a draft become an answer.
+				fromDraft = sent == null ? null : sent.fromDraft();
 				// Their own only, so that a reload of the page loses nothing.
 				if (sent == null && game.phase == GameState.Phase.QUESTION_OPEN && player.draft != null
 						&& player.draft.question() == game.questionNumber) {
@@ -224,7 +227,8 @@ class GameViews {
 		return new GameState(game.revision, host ? "host" : "player", game.phase, game.quiz.title(),
 				game.questionNumber, game.questions.size(), game.players.size(),
 				participant instanceof Player ? playerQuestion : question,
-				solution, me, playing, answer, draft, result, host ? answers : null,
+				solution, me, playing, answer, draft, fromDraft, result,
+				host ? answers : null,
 				players, leaderboard, game.trial ? true : null, host && game.locked ? true : null);
 	}
 }

@@ -75,7 +75,7 @@ class RunClockTest {
 		var asked = asked(Timing.LIMIT, 5, ONE_FIELD);
 		var run = begun(asked);
 		at(run, asked, 6);
-		run.draft = new Run.Sent(JSON.readTree("{\"k1\":\"oslo\"}"), 1000, 1);
+		run.draft = JSON.readTree("{\"k1\":\"oslo\"}");
 
 		at(run, asked, 3600);
 
@@ -91,7 +91,7 @@ class RunClockTest {
 	void eachClueHasTheTimeAndADraftGetsThePointsOfTheLast() {
 		var asked = asked(Timing.LIMIT, 0, CLUES);
 		var run = begun(asked);
-		run.draft = new Run.Sent(JSON.readTree("{\"k1\":\"Oslo\"}"), 1000, 1);
+		run.draft = JSON.readTree("{\"k1\":\"Oslo\"}");
 
 		assertThat(at(run, asked, 20.9).step).isEqualTo(1);
 		assertThat(at(run, asked, 21).step).isEqualTo(2);
@@ -135,5 +135,28 @@ class RunClockTest {
 		assertThat(run.step).isEqualTo(2);
 		course.onward(run, asked, START.plusSeconds(86401));
 		assertThat(run.phase).isEqualTo(Run.Phase.QUESTION_CLOSED);
+	}
+
+	@Test
+	void aDraftIsAsFastAsTheClosingAndNotAsTheChoice() {
+		var asked = asked(Timing.SPEED, 0, ONE_FIELD);
+		var timedOut = begun(asked);
+		timedOut.draft = JSON.readTree("{\"k1\":\"Oslo\"}");
+		at(timedOut, asked, 3600);
+		assertThat(timedOut.points).isEqualTo(500);
+		// Kept, as it says that it was never sent.
+		assertThat(timedOut.draft).isNotNull();
+
+		var movedOn = begun(asked);
+		movedOn.draft = JSON.readTree("{\"k1\":\"Oslo\"}");
+		course.close(movedOn, asked, START.plusSeconds(10));
+		assertThat(movedOn.points).isEqualTo(750);
+
+		var sent = begun(asked);
+		sent.draft = JSON.readTree("{\"k1\":\"Oslo\"}");
+		sent.answer = new Run.Sent(sent.draft, 1000, 1);
+		course.close(sent, asked, START.plusSeconds(1));
+		assertThat(sent.points).isEqualTo(975);
+		assertThat(sent.draft).isNull();
 	}
 }

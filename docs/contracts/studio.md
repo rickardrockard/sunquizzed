@@ -148,7 +148,12 @@ points = max(0, floor(sum of shares × maxPoints) - wrong × minus.wrong - misse
 - **Faults** point at `/design/asks/0/points` or `/design/pointsByCount` (also `/design/pointsByCount/0`). A list with a number too few or many for the parts is `too_few` or `too_many`, with the number of parts. Beside `pointsByCount`, `minus` and the points of an ask are `invalid` where they are. A wrong `maxPoints` is at `/maxPoints`.
 - All see them while the question is open, as they see `maxPoints`.
 
-**What is filled in is kept.** `PUT G/draft {"questionNumber":2,"answer":{...}}` gives 204, for players, with an answer as above; the last one counts. A client sends it at most once a second, and at once when it is about to be hidden. The state has it as `draft`, for that player only, so that a reload loses nothing. When the question closes in any way, a draft is the answer of a player who sent none. With one part, or before or after the question: `question_closed`; after an answer: `already_answered`. A draft counts neither as `received` nor for closing early, and is lost in a restart as other open answers are.
+**What is filled in is kept,** in every question, also with one part (ADR 0038). `PUT G/draft {"questionNumber":2,"answer":{...}}` gives 204, for players, with an answer as above, except that every ask may be left out: `{}` forgets the draft, as when all is unchosen. The last one counts. A client sends it at most once a second, and at once when it is about to be hidden. While the question is open the state has it as `draft`, for that player only, so that a reload loses nothing.
+
+- **When the question closes** in any way, a draft is the answer of a player who sent none, judged as any other; a typed text that is not listed goes to the host. It is timed as an answer sent at that moment, so that not sending never gives more than sending. With clues it has the points of the last step.
+- **That player's state** then has it as `answer`, and `"fromDraft":true` beside it, until the next question. Without a draft both are missing. Sending the same answer again is 204.
+- **Errors:** before or after the question `question_closed`; with an answer, one from a draft too, `already_answered`; also `not_playing` and `validation_failed`, which keeps the draft before it.
+- A draft counts neither as `received` nor for closing early, and is lost in a restart as other open answers are.
 
 ## Typing
 

@@ -61,7 +61,7 @@ DELETE /api/shares/{id}/runs/{number}   204, off the scoreboard
 GET    /api/shares/{id}/board   200, for anyone with the link
 POST   /api/shares/{id}/runs    {"joinId":"5f0c...","nickname":"Åsa","asAccount":true}   201 {"token":"..."}
 GET    /api/shares/{id}/run     200 the state         with Game-Token, as the three below
-PUT    /api/shares/{id}/run/draft     as in several parts
+PUT    /api/shares/{id}/run/draft     as in the live game
 POST   /api/shares/{id}/run/answers   as in the live game
 POST   /api/shares/{id}/run/advance   {"state":"QUESTION_CLOSED","questionNumber":2}
 ```
@@ -73,6 +73,7 @@ POST   /api/shares/{id}/run/advance   {"state":"QUESTION_CLOSED","questionNumber
 - **One run each:** an account, or a `joinId`, that has one gets a token to the same run. Guests can start again in another browser; nothing can prevent that.
 - **The state** is that of a player in a live game, without `LOBBY` and `LEADERBOARD`, `revision` and `playerCount`; the player advances. `me` has `rank` once finished. After each question its right answer is shown.
 - **The clock** is the quiz's own timing, with reading, clues and points for speed. It is only times in the row: each request first brings the run to where it should be now, so an open question also closes for someone who has left, with the draft as the answer. The page asks again when its clock runs out. Between questions one may pause.
+- **A draft** is as in [studio](studio.md#several-parts), in every question: one that is filled in but not sent counts at closing, timed as sent then, and `fromDraft` says so. For a run that was left, that is when the clock closed the question.
 - **Plain fields:** what is not in `texts` is wrong. One without any `texts` cannot be judged: sharing is `quiz_not_shareable`, with a pointer to the question.
 - **Kept of a run:** nickname, account, points, share and points per question, and the answer to the current question only. An unfinished run goes 30 days after it was last used.
 - **Files** in a share are `media_in_use` until it is deleted.

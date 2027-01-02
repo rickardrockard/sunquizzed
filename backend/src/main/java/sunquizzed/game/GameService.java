@@ -763,7 +763,7 @@ class GameService implements MediaHolders {
 		var errors = new ArrayList<FieldError>();
 		JsonNode value = game.question().checkAnswer(types, sent, errors);
 		ValidationFailedException.throwIfAny(errors);
-		keep(game, player, value, elapsed(game, arrived), step);
+		keep(game, player, value, elapsed(game, arrived), step, null);
 		if (closeIfDue(game, arrived)) {
 			changed(game);
 			return;
@@ -778,9 +778,9 @@ class GameService implements MediaHolders {
 	}
 
 	/**
-	 * Takes what a player has filled in so far of a question with several parts, which is the answer
-	 * if none has been sent when the question closes. The last one counts, and nothing is sent to
-	 * anyone for it.
+	 * Takes what a player has filled in so far, which is the answer if none has been sent when the
+	 * question closes, timed as one sent then. The last one counts, and nothing is sent to anyone
+	 * for it.
 	 */
 	void draft(String pin, String token, int questionNumber, JsonNode sent) {
 		// Before the lock, as for an answer.
@@ -802,7 +802,7 @@ class GameService implements MediaHolders {
 				throw new ApiException(ErrorCode.ALREADY_ANSWERED);
 			}
 			if (game.phase != GameState.Phase.QUESTION_OPEN || game.questionNumber != questionNumber
-					|| optionsShownFor < questionNumber || !game.question().several(types)) {
+					|| optionsShownFor < questionNumber) {
 				throw new ApiException(ErrorCode.QUESTION_CLOSED);
 			}
 			if (!player.playing()) {
@@ -811,7 +811,7 @@ class GameService implements MediaHolders {
 			var errors = new ArrayList<FieldError>();
 			JsonNode value = types.asks().checkDraft(game.question().design(), sent, errors);
 			ValidationFailedException.throwIfAny(errors);
-			player.draft = value.isEmpty() ? null : new Player.Draft(questionNumber, value, elapsed(game, arrived));
+			player.draft = value.isEmpty() ? null : new Player.Draft(questionNumber, value);
 		}
 		finally {
 			game.lock.unlock();
@@ -825,10 +825,10 @@ class GameService implements MediaHolders {
 	}
 
 	/** Stores the answer to the current question. */
-	private void keep(Game game, Player player, JsonNode value, Duration elapsed, int step) {
+	private void keep(Game game, Player player, JsonNode value, Duration elapsed, int step, Boolean fromDraft) {
 		String key = game.question().key(types, value);
 		player.answers.put(game.questionNumber,
-				new Player.Submitted(value, elapsed, key, step > 1 ? step : null));
+				new Player.Submitted(value, elapsed, key, step > 1 ? step : null, fromDraft));
 		LiveQuestion.keys(key).forEach(each -> game.distinctAnswers.putIfAbsent(each, value));
 	}
 
@@ -898,18 +898,21 @@ class GameService implements MediaHolders {
 
 	/** Judges the open question and gives the points. Changes nothing if that fails. */
 	private void close(Game game) {
-		// What a player has filled in is the answer of one who sent none.
+		// What a player has filled in is the answer of one who sent none. It is timed as one sent now,
+		// so that not sending never gives more than sending (ADR 0038).
+		Instant now = clock.instant();
+		Duration atClosing = elapsed(game, now);
 		game.players.values()
 				.stream()
 				.filter(player -> player.playing() && !player.answers.containsKey(game.questionNumber)
 						&& player.draft != null && player.draft.question() == game.questionNumber)
 				// A draft has the last step (ADR 0029).
-				.forEach(player -> keep(game, player, player.draft.value(), player.draft.elapsed(),
-						game.question().steps(types)));
+				.forEach(player -> keep(game, player, player.draft.value(), atClosing,
+						game.question().steps(types), true));
 		Map<Player, Player.Result> judged = judge(game);
 		game.phase = GameState.Phase.QUESTION_CLOSED;
 		game.questionsClosed = game.questionNumber;
-		game.lastClosedAt = clock.instant();
+		game.lastClosedAt = now;
 		give(game, judged);
 	}
 

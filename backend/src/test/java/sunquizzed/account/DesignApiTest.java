@@ -264,6 +264,44 @@ class DesignApiTest extends AccountTest {
 		assertThat(played.path("answer").toString()).isEqualTo("{\"k1\":{\"lat\":7.0,\"lon\":-1.0}}");
 	}
 
+	/**
+	 * No limit is in the way of a full game: 200 players who each change their choice five times, all
+	 * at once, through the server as it runs.
+	 */
+	@Test
+	void twoHundredPlayersWhoChangeTheirChoiceAreNotRefused() throws Exception {
+		String quiz = quiz(anna);
+		json(add(anna, quiz, 1, question(UUID.randomUUID().toString(), design(null))
+				.replace("\"readingTimeSeconds\":3", "\"readingTimeSeconds\":0")), 201);
+		var game = host(anna, quiz);
+		var guest = browser();
+		List<String> tokens = IntStream.range(0, 200).mapToObj(i -> join(guest, game, "p" + i)).toList();
+		game.advance("LOBBY", 0);
+		String proof = guest.cookie("XSRF-TOKEN");
+
+		try (var threads = Executors.newFixedThreadPool(200)) {
+			for (int change = 0; change < 5; change++) {
+				String choice = change % 2 == 0 ? "b1" : "b2";
+				var sent = tokens.stream()
+						.map(token -> threads.submit(() -> guest.send("PUT", "/api/games/" + game.pin() + "/draft",
+								"{\"questionNumber\":1,\"answer\":{\"k1\":[\"%s\"]}}".formatted(choice),
+								"Game-Token", token, "X-XSRF-TOKEN", proof).statusCode()))
+						.toList();
+				for (var status : sent) {
+					assertThat(status.get()).isEqualTo(204);
+				}
+			}
+		}
+		game.advance("QUESTION_OPEN", 1);
+
+		try (var player = LiveClient.subscribed(port(), tokens.getLast())) {
+			var closed = player.state();
+			assertThat(closed.at("/answer/k1/0").asString()).isEqualTo("b1");
+			assertThat(closed.path("fromDraft").asBoolean()).isTrue();
+			assertThat(closed.at("/result/share").asDouble()).isEqualTo(1);
+		}
+	}
+
 	@Test
 	void aTrialGameHoldsAMapAndItsMarks() throws Exception {
 		String quiz = quiz(anna);

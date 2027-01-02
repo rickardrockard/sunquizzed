@@ -193,20 +193,6 @@ class PartsGameTest {
 	}
 
 	@Test
-	void aQuestionOfOnePartTakesNoDraft() {
-		Game game = started("""
-				{"rows":[[{"id":"a1","blocks":[{"id":"f","block":"field"}]}]],
-				 "asks":[{"id":"k1","do":"type","blocks":["f"],"right":{"texts":["Oslo"]}}]}""");
-		Player anna = join(game, "Anna");
-		games.advance(game.pin, game.host.token, game.phase, 0);
-
-		assertRefused(() -> draft(game, anna, "{\"k1\":\"Oslo\"}"), ErrorCode.QUESTION_CLOSED);
-		answer(game, anna, "{\"k1\":\"Oslo\"}");
-
-		assertThat(view(game, anna).path("result")).isEqualTo(Games.json("{\"share\":1.0,\"points\":100,\"maxPoints\":100}"));
-	}
-
-	@Test
 	void theStateOfAnOpenNamingQuestionTellsWhereItsPlacesAre() {
 		Game game = started("""
 				{"rows":[[{"id":"a1","blocks":[{"id":"m","block":"map",

@@ -64,7 +64,7 @@ Sent whole on subscribing and changes; ignore a lower `revision`. Inapplicable f
 
 ## Answers
 
-They are final, and timed on arrival, also if judged later. What an `answer` holds for each ask: [studio](studio.md). A typed text is 1-100 characters, trimmed, NFC, runs of spaces made one, not all invisible. Checks run in this order:
+They are final, and timed on arrival, also if judged later ([drafts](studio.md#several-parts): at closing). What an `answer` holds for each ask: [studio](studio.md). A typed text is 1-100 characters, trimmed, NFC, runs of spaces made one, not all invisible. Checks run in this order:
 
 1. The same answer, for text also in another case, is stored for that question: 204 in any state, for retries
 2. Another one is stored: `already_answered`

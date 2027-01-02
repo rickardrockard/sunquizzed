@@ -1,6 +1,6 @@
 # 0029: Several parts, clues and lists in a question
 
-Status: accepted (user, 2026-12-30). Adds to [ADR 0027](0027-questions-of-areas-and-blocks.md), changes its "all asks must be right"
+Status: accepted (user, 2026-12-30). Adds to [ADR 0027](0027-questions-of-areas-and-blocks.md), changes "all asks must be right"; drafts: [0038](0038-every-answer-is-confirmed.md)
 
 ## Context
 
