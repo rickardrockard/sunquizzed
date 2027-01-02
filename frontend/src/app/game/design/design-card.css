@@ -141,6 +141,12 @@
 .dp.d-groups .da {
   gap: var(--space-2);
 }
+.dp.d-groups .da.d-below {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dp.d-groups .da.d-whole .d-words {
+  overflow-wrap: normal;
+}
 .dp.d-groups .dc {
   min-height: var(--size-target);
   padding: var(--space-1) var(--space-2) var(--space-4);

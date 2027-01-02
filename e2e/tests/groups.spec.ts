@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
 import { expectJoined } from '../joined';
+import { join } from '../live-game';
+import { brokenWords } from '../words';
 
 // A question with several groups of answers to choose from, made through the API, played with the
 // host's screen and a phone.
@@ -123,5 +125,111 @@ test('each group has its letters and name, and one button sends them all', async
   const view = await stage.locator('.d').evaluate((d) => d.scrollHeight - d.clientHeight);
   expect(view).toBeLessThanOrEqual(1);
 
+  await context.close();
+});
+
+test('a group whose words have no room two by two stands one below the other', async ({
+  browser,
+  page,
+  request,
+}) => {
+  test.setTimeout(60_000);
+  // Beside the group that fits: one that does not, on phones this narrow.
+  const capitals = ['Oslo', 'Stockholm', 'Helsingfors', 'Köpenhamn'];
+  const { version, questions } = await (await request.get(`/api/quizzes/${quiz}`)).json();
+  const { id } = questions[0];
+  const changed = await request.put(`/api/quizzes/${quiz}/questions/${id}?version=${version}`, {
+    data: {
+      id,
+      timeLimitSeconds: 90,
+      readingTimeSeconds: 2,
+      maxPoints: 1000,
+      design: {
+        rows: [
+          row('a1', text('q', 'Which country, which capital?')),
+          row('a2', text('t1', 'Which country?')),
+          row('a3', text('b1', 'Norway'), text('b2', 'Sweden')),
+          row('a4', text('t2', 'Which capital?')),
+          row('a5', ...capitals.map((name, i) => text(`c${i}`, name))),
+        ],
+        asks: [
+          { id: 'k1', do: 'click', blocks: ['b1', 'b2'], pick: 'one', right: ['b1'] },
+          { id: 'k2', do: 'click', blocks: ['c0', 'c1', 'c2', 'c3'], pick: 'many', right: ['c0'] },
+        ],
+      },
+    },
+  });
+  expect(changed.status(), await changed.text()).toBe(200);
+  const game = await (await request.post('/api/games', { data: { quizId: quiz } })).json();
+  await page.goto(`/host/${game.pin}`);
+  const phones = [];
+  for (const [width, nickname] of [
+    [320, 'Anna'],
+    [360, 'Bo'],
+  ] as const) {
+    const context = await browser.newContext({
+      viewport: { width, height: 568 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const phone = await context.newPage();
+    await phone.goto(`/play/${game.pin}`);
+    await phone.getByLabel('Nickname').fill(nickname);
+    await phone.getByRole('button', { name: 'Join', exact: true }).click();
+    await expectJoined(phone, nickname);
+    phones.push(phone);
+  }
+  await join(request, game.pin, 'Cleo');
+  await page.getByRole('button', { name: 'Start the game' }).click();
+
+  const shown = async (phone: Page) => {
+    expect(await brokenWords(phone.locator('app-design-view .dc .d-words'))).toEqual([]);
+    const lefts = async (group: string) =>
+      new Set(
+        await phone
+          .getByRole('group', { name: group })
+          .locator('.dc')
+          .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().left)),
+      ).size;
+    expect(await lefts('Which country?')).toBe(2);
+  };
+  const places = (phone: Page) =>
+    phone.locator('app-design-view .dc').evaluateAll((cards) =>
+      cards.map((card) => {
+        const { x, y, width, height } = card.getBoundingClientRect();
+        return [x + scrollX, y + scrollY, width, height].map(Math.round).join(' ');
+      }),
+    );
+  for (const phone of phones) {
+    const first = phone.getByRole('button', { name: /Oslo/ });
+    await expect(first).toBeVisible({ timeout: 10_000 });
+    await shown(phone);
+    const before = await places(phone);
+    await expect(async () => {
+      await first.click();
+      await expect(first).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+    }).toPass({ timeout: 15_000 });
+    expect(await places(phone)).toEqual(before);
+    await phone.getByRole('button', { name: /Norway/ }).click();
+    // The button may take no press for a moment.
+    await expect(async () => {
+      await phone.getByRole('button', { name: 'Done, 2 of 2' }).click({ timeout: 500 });
+      await expect(phone.getByText('Your answer has arrived.')).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    await shown(phone);
+  }
+  await page.getByRole('button', { name: 'End question now' }).click({ delay: 900 });
+  for (const phone of phones) {
+    await expect(phone.getByText(/Correct answer/).first()).toBeVisible();
+    await shown(phone);
+    await phone.context().close();
+  }
+
+  const context = await browser.newContext({ viewport: { width: 320, height: 568 } });
+  await context.addCookies((await request.storageState()).cookies);
+  const practice = await context.newPage();
+  await practice.goto(`/quizzes/${quiz}/practice`);
+  await expect(practice.getByRole('button', { name: /Oslo/ })).toBeVisible();
+  await shown(practice);
   await context.close();
 });

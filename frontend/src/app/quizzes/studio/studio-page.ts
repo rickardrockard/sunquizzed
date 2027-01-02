@@ -10,6 +10,7 @@ import {
   inject,
   input,
   linkedSignal,
+  resource,
   runInInjectionContext,
   signal,
   untracked,
@@ -32,11 +33,13 @@ import { Icon } from '../../ui/icon';
 import { LanguageChoice } from '../../ui/language-choice';
 import { stepsOf } from './clues';
 import { StudioClues } from './clues-card';
+import { Flags } from './flags';
 import { randomUuid } from '../../uuid';
 import { FieldErrors } from '../field-errors';
 import { numberFaults, wholeNumber } from '../validators';
 import { TimingChoice, defaultPoints } from '../editor/timing-choice';
-import { mediaKind } from '../../game/media/media';
+import { isFlag, mediaKind } from '../../game/media/media';
+import { titleOf } from '../../map/suggest';
 import { playingSeconds } from '../../game/media/parts-player';
 import { FilePicker } from '../media/file-picker';
 import { Limits, MediaFile } from '../media/media-api';
@@ -45,6 +48,7 @@ import { MAX_TYPE_NAME, Question, QuestionBody, QuestionType, Quiz, QuizApi } fr
 import { useQuizTexts } from '../texts';
 import { StudioAreas } from './areas';
 import {
+  Block,
   Expand,
   Model,
   areas,
@@ -238,6 +242,7 @@ export class StudioPage {
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly sets = inject(Sets);
   private readonly expand: Expand = (map) => this.sets.expand(map);
+  private readonly flags = inject(Flags);
 
   protected readonly quiz = this.api.quiz(() => this.quizId());
   protected readonly types = this.api.questionTypes();
@@ -388,8 +393,23 @@ export class StudioPage {
     this.chosen() === this.scoring() ? this.scoring() : null,
   );
   protected readonly worth = computed(() => worthAt(this.design(), this.expand, this.points()));
+  /** The countries of the flags, where the question has any: to tell them by name. */
+  private readonly countries = resource({
+    params: () => (blocks(this.design()).some(isFlag) ? (this.language() ?? 'en') : undefined),
+    loader: () => this.flags.load(),
+  });
+  private readonly says = computed(() => {
+    const list = this.countries.hasValue() ? this.countries.value() : null;
+    const names = new Map(
+      [...(list?.flags.values() ?? [])].map(({ file, country }) => [
+        file,
+        titleOf(list!.items, country) ?? '',
+      ]),
+    );
+    return (block: Block) => (isFlag(block) ? (names.get(block.file) ?? '') : block.text);
+  });
   protected readonly askRows = computed(() =>
-    askedParts(this.design(), this.expand).map((ask) => {
+    askedParts(this.design(), this.expand, this.says()).map((ask) => {
       const value = askPoints(this.design(), ask.id, this.points());
       return { ...ask, value, errors: this.pointFaults(value) };
     }),

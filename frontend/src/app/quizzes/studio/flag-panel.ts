@@ -80,6 +80,8 @@ const SHORT = 720;
       align-items: center;
       gap: var(--space-2);
       min-width: 0;
+      /* The suggestions are as wide as all of this, which is more than the field. */
+      position: relative;
       /* Clear of the bar at the top, when the page is scrolled to it. */
       scroll-margin-top: 5rem;
     }
@@ -114,6 +116,7 @@ const SHORT = 720;
       margin: 0;
     }
     app-suggest-field {
+      position: static;
       --suggestions: auto;
     }
   `,

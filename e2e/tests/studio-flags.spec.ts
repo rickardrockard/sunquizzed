@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { join } from '../live-game';
 import { test } from '../host';
+import { brokenWords } from '../words';
 
 // A host makes a question with flags in the studio, looked at and answered with, and plays it:
 // live, by a shared link and in practice. Until the question is closed nothing that a player's page
@@ -298,10 +299,7 @@ test('nothing lies over a flag to answer with, and nothing moves', async ({
         [area('a3', text('w', 'And which is this?'))],
         [area('a4', ...all)],
       ],
-      asks: [
-        { id: 'k2', do: 'click', blocks: ['y', 'n'], pick: 'one', right: ['y'] },
-        ask,
-      ],
+      asks: [{ id: 'k2', do: 'click', blocks: ['y', 'n'], pick: 'one', right: ['y'] }, ask],
     },
   ];
   let version = 1;
@@ -400,4 +398,82 @@ test('nothing lies over a flag to answer with, and nothing moves', async ({
     });
   }
   await Promise.all(pages.map((page) => page.context().close()));
+});
+
+test('in the studio a flag’s suggestions and its field can be read at every width', async ({
+  browser,
+  request,
+  asHost,
+}) => {
+  test.setTimeout(90_000);
+  const { flags } = await (await request.get('/api/flags')).json();
+  const blocks = ['DO', 'VC', 'GB', 'SE'].map((country) => ({
+    id: country.toLowerCase(),
+    block: 'media',
+    kind: 'flag',
+    file: (flags as { country: string; file: string }[]).find((each) => each.country === country)!
+      .file,
+  }));
+  const ids = blocks.map(({ id }) => id);
+  const added = await request.post(`/api/quizzes/${quiz.id}/questions?version=1`, {
+    data: {
+      id: randomUUID(),
+      timeLimitSeconds: 30,
+      readingTimeSeconds: 3,
+      maxPoints: 1000,
+      design: {
+        rows: [[{ id: 'a', blocks }]],
+        asks: [{ id: 'k', do: 'click', blocks: ids, pick: 'one', right: ['do'] }],
+      },
+    },
+  });
+  expect(added.status()).toBe(201);
+  const { questions } = await added.json();
+
+  for (const [locale, usual, long] of [
+    ['sv-SE', 'Storbritannien', ['Dominikanska republiken', 'Saint Vincent och Grenadinerna']],
+    ['en-US', 'United Kingdom', ['Dominican Republic', 'Saint Vincent and the Grenadines']],
+  ] as const) {
+    const context = await browser.newContext({ locale });
+    await asHost(context);
+    const page = await context.newPage();
+    await page.goto(`/quizzes/${quiz.id}/studio/${questions[0].id}`);
+    const field = page.locator('app-studio-flag input').nth(2);
+    await expect(field).toHaveValue(usual);
+    for (const width of [320, 360, 1280, 1366, 1440, 1920]) {
+      await page.setViewportSize({ width, height: width < 500 ? 640 : 800 });
+      const where = `${locale} at ${width}`;
+      expect(
+        await field.evaluate((input) => input.scrollWidth - input.clientWidth),
+        where,
+      ).toBeLessThanOrEqual(0);
+      // Nothing of a flag's row is pushed out of its block.
+      const out = await page.locator('.block.flagged').evaluateAll((all) =>
+        all.flatMap((block) => {
+          const { left, right } = block.getBoundingClientRect();
+          return [...block.querySelectorAll('input, button, img, app-answer-mark')]
+            .filter((part) => {
+              const box = part.getBoundingClientRect();
+              return box.width > 0 && (box.left < left - 0.5 || box.right > right + 0.5);
+            })
+            .map((part) => part.outerHTML.slice(0, 80));
+        }),
+      );
+      expect(out, where).toEqual([]);
+      for (const name of long) {
+        await field.fill(name === long[0] ? 'domin' : 'saint v');
+        const suggestion = page.locator('.d-suggestion').filter({ hasText: name });
+        await expect(suggestion, where).toBeVisible();
+        expect(await brokenWords(page.locator('.d-suggestion')), where).toEqual([]);
+        const box = (await suggestion.boundingBox())!;
+        expect(box.x, where).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, where).toBeLessThanOrEqual(width);
+        await expect(suggestion.locator('img')).toBeVisible();
+      }
+      // Leaving the field puts the chosen name back.
+      await field.blur();
+      await expect(field).toHaveValue(usual);
+    }
+    await context.close();
+  }
 });
