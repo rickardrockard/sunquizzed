@@ -10,7 +10,7 @@ import { expectJoined } from '../joined';
 // Long names, and one that is short.
 const countries = ['VC', 'BA', 'CF', 'ST'] as const;
 const names = [
-  'S:t Vincent och Grenadinerna',
+  'Saint Vincent och Grenadinerna',
   'Bosnien och Hercegovina',
   'Centralafrikanska republiken',
   'São Tomé och Príncipe',

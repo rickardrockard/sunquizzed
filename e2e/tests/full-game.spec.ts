@@ -295,8 +295,8 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
     await host.getByRole('button', { name: 'End question now' }).click();
     await expect(heading(cissi)).toHaveText('Correct!');
     await expect(heading(dan)).toHaveText('Rätt!');
-    await expect(dan.getByText('Svaret skickades inte i tid.')).toBeVisible();
-    await expect(cissi.getByText('Your answer was not sent in time.')).toHaveCount(0);
+    await expect(dan.getByText('Skickades inte i tid. Senaste valet som kom fram räknades')).toBeVisible();
+    await expect(cissi.getByText('Not sent in time.')).toHaveCount(0);
     for (const phone of [anna, bo, eva]) {
       await expect(heading(phone)).toHaveText('Time’s up');
     }
