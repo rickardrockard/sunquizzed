@@ -13,7 +13,8 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { countryName, isFlag, mediaUrl } from '../game/media/media';
+import { countryName } from '../game/media/country-name';
+import { isFlag, mediaUrl } from '../game/media/media';
 import { MediaImage } from '../game/media/media-image';
 import { DesignBlock } from '../game/design/design';
 import { Points } from '../game/format';
@@ -77,6 +78,7 @@ function scrollerAround(chip: HTMLElement): Element | null {
   host: {
     '[class.stage]': "screen() === 'stage'",
     '[class.flags]': 'flagged()',
+    '[class.many]': "kind() === 'pairs' && goals().length > 6",
     '(pointerdown)': 'down($event)',
     '(pointermove)': 'move($event)',
     '(pointerup)': 'up($event)',

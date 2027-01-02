@@ -620,6 +620,30 @@ describe('What is chosen and not confirmed', () => {
     await until(() => expect(bergen().textContent).toContain(en.answer.yours));
     expect(page.textContent!.includes(en.result.fromDraft)).toBe(told);
   });
+
+  it('shows the choice that arrived as the answer, not a later one that did not', async () => {
+    await playing({ question: question(true) });
+    await pick('Oslo');
+    await draft();
+    // Changed at the last moment: this one never reaches the server.
+    await pick('Bergen');
+
+    await state({
+      state: 'QUESTION_CLOSED',
+      question: question(true),
+      answer: { k1: ['a'] },
+      fromDraft: true,
+      result: { share: 0.5, points: 500 },
+      solution: { k1: ['a', 'c'] },
+    });
+
+    const shown = (name: string) =>
+      [...page.querySelectorAll('.dc')].find((each) => each.textContent!.includes(name))!;
+    await until(() => expect(shown('Oslo').textContent).toContain(en.answer.yours));
+    expect(shown('Bergen').textContent).not.toContain(en.answer.yours);
+    expect(page.textContent).toContain(en.result.fromDraft);
+    expect(en.result.fromDraft).toContain('last choice that arrived');
+  });
 });
 
 describe('The options of a question', () => {

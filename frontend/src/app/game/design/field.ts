@@ -92,6 +92,8 @@ import { MAX_ANSWER, couldBeMisread, formatNumber, numberOf, shareOf } from './v
             [items]="items"
             [value]="text()"
             [locked]="locked()"
+            [answers]="true"
+            [waits]="instant()"
             (chosen)="typed.emit($event)"
             (left)="leave()"
           />

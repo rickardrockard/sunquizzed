@@ -62,6 +62,8 @@ import { SuggestField } from './suggest-field';
             [shownLabel]="false"
             [items]="items"
             [value]="named()[chosen] ?? null"
+            [answers]="true"
+            [waits]="instant()"
             (chosen)="take.emit($event)"
             (left)="back.emit()"
           />
@@ -70,7 +72,7 @@ import { SuggestField } from './suggest-field';
               type="button"
               class="button quiet"
               (mousedown)="$event.preventDefault()"
-              (click)="back.emit()"
+              (click)="field()?.settle(); back.emit()"
             >
               {{ 'parts.back' | translate }}
             </button>
@@ -194,7 +196,7 @@ export class DesignNamer {
   readonly next = output<void>();
   readonly back = output<void>();
 
-  private readonly field = viewChild(SuggestField);
+  protected readonly field = viewChild(SuggestField);
   private readonly language = inject(TranslateService).currentLang;
   /** By the page's language: in Swedish Österrike comes last. */
   private readonly byName = computed(() => {

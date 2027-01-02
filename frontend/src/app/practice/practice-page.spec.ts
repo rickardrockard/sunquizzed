@@ -422,6 +422,47 @@ describe('practising a quiz alone', () => {
       expect(words()).toMatch(/Wrong answer ?Right answer: Paris/);
     });
 
+    it('judges a name of a list that is typed in full when the field is left', async () => {
+      const design = quiz.questions[1].design;
+      const listed = {
+        design: {
+          ...design,
+          rows: [
+            [
+              {
+                id: 'a2',
+                blocks: [
+                  { id: 'f1', block: 'field', list: ['Niger', 'Nigeria'] },
+                  { id: 'f2', block: 'field' },
+                ],
+              },
+            ],
+          ],
+        },
+        timing: 'none',
+        maxPoints: 1,
+      };
+      signedIn({ kind: 'user', username: 'asa' });
+      await open('/quizzes/q1/practice');
+      await until(() =>
+        request('GET', QUIZ).flush({ ...quiz, questions: [quiz.questions[0], listed] }),
+      );
+      await until(() => expect(page.querySelector('app-design-view')).not.toBeNull());
+      later();
+      await toSecond();
+
+      field('f1').focus();
+      await type('#field-f1', 'niger');
+      // Perhaps on the way to Nigeria: nothing is judged yet.
+      http.expectNone(`${URL}/check`);
+
+      field('f1').blur();
+      await render();
+      expect(request('POST', `${URL}/check`).request.body).toMatchObject({
+        answer: { k2: 'Niger' },
+      });
+    });
+
     it('asks again about a part that did not get through', async () => {
       await practising();
       await toSecond();

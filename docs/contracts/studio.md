@@ -68,7 +68,7 @@ GET /media/{file}    the picture, for anyone, kept for a day
 - **Clients fetch a flag only when it is shown,** and never say or write which it is, except to the host in the studio and on the quiz's page.
 - **Once closed,** and in the history and what practice answers, the server adds `"country":"NO"` to the block, never before. It is not stored, and is `unknown` in a request.
 
-**For a screen reader** it is "Flagga" / "Flag", after its letter if it has one. Once closed it is "Flagga: Norge", by [`Intl.DisplayNames`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DisplayNames). Someone who cannot see cannot answer by the flag alone; the help says so to hosts.
+**For a screen reader** it is "Flagga" / "Flag", after its letter if it has one. Once closed it is "Flagga: Norge", by the map's name of the country, as everywhere. Someone who cannot see cannot answer by the flag alone; the help says so to hosts.
 
 **In the studio** "Flagga" / "Flag" is in the menu "Lägg till" of every area, with a line that says what it is for, and in "Annat". The new block has a field that finds countries as a typed answer does ("Suggestions"), each with its flag; the host is told which flag a block holds, and can change it. In an area with flags to answer with, the button for one more answer adds a flag. An empty flag block is left out on saving, as an empty picture.
 
@@ -177,7 +177,7 @@ A field is in exactly one ask. `list` is `countries`, `places`, `regions/<countr
 
 Numbers are within ±10^12 with at most 6 decimals. `unit` is 1-20 characters. In a type, an own `list` is left out if the host does not tick it, and `right` is refused.
 
-**Suggestions** come from the whole list, so that they say nothing about what is right: after 2 letters (1 if the list has at most 50), those whose name, name in the other language or `also` begins with what is typed, then those with a word that does, each by alphabet; at most 4 are shown. Case, accents and signs do not matter. Only what is in the list can be sent.
+**Suggestions** come from the whole list, so that they say nothing about what is right: after 2 letters (1 if the list has at most 50), those whose name, name in the other language or `also` begins with what is typed, then those with a word that does, each by alphabet; at most 4 are shown. Case, accents and signs do not matter. Only what is in the list can be sent: chosen among the suggestions, or typed in full as one entry alone is shown, whatever the case. With right or wrong at once, what is typed in full counts on Enter or on leaving the field.
 
 **Rulings:** `groups` and what `rulings` sends have `ask` beside `key`.
 

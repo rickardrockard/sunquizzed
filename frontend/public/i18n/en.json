@@ -301,7 +301,7 @@
     "forQuestion": "points for this question",
     "noAnswer": "No answer came in",
     "tooLate": "Your answer did not arrive before the question closed.",
-    "fromDraft": "Your answer was not sent in time. What you had chosen counted when the question closed.",
+    "fromDraft": "Not sent in time. The last choice that arrived counted when the question closed.",
     "place": "place of {{count}}",
     "totalOne": "point in total",
     "total": "points in total",

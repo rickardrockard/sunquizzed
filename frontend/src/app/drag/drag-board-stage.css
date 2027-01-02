@@ -57,6 +57,43 @@
   font-size: 0.7em;
 }
 /*
+ * Seven and eight pairs stand four abreast. Once closed, their names need the height that the flags
+ * give up, and what was known stands beside the flag. Nothing is fitted again.
+ * Not in the history on a phone, which scrolls.
+ */
+@container board (width > 28rem) {
+  @container goal (max-width: 12em) {
+    :host(.stage.flags.many) .name:has(.country) {
+      gap: 0;
+      padding-block: 0.125rem;
+    }
+    :host(.stage.flags.many) .name:has(.country) app-media-image {
+      --media-height: 2.3em;
+    }
+    :host(.stage.flags.many) .slot:has(.country) {
+      padding: 0;
+    }
+    :host(.stage.flags.many) .thing:has(.country) {
+      display: grid;
+      grid-template-columns: auto auto;
+      align-content: center;
+      justify-content: center;
+      gap: 0 var(--space-2);
+      padding-block: 0.125rem;
+    }
+    :host(.stage.flags.many) .thing:has(.country) img {
+      height: 2.5em;
+      width: 3.75em;
+    }
+    :host(.stage.flags.many) .thing:has(.country) .country {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      justify-self: center;
+    }
+  }
+}
+
+/*
  * The big screen's look in a narrow box, as in the history on a phone: two places beside each other
  * at most, and text of the page's size, or a flag's country has no room.
  */
