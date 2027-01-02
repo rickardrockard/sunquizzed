@@ -14,10 +14,12 @@ import {
   press,
   render,
   request,
+  runs,
   type,
   until,
 } from '../../testing/harness';
 import { choices, text as words } from '../../testing/questions';
+import { COUNTRIES } from '../../testing/map';
 import editorTexts from '../texts.en.json';
 
 /** A question to click an answer of, as it is stored: the first option is right. */
@@ -123,6 +125,73 @@ describe('A quiz’s page', () => {
       `Sant (${editorTexts.editor.correct})`,
       'Falskt',
     ]);
+  });
+
+  it('shows each pair with its flag or picture, and a flag with its country’s name', async () => {
+    // The test says which map there is, to the page's bar and to the map alike.
+    runs(undefined);
+    const file = (id: string, file: string) => ({ id, block: 'media', file, width: 3, height: 2 });
+    // Sorted into two places. The server takes no sound or video in a drag today; one is named
+    // here, for should it ever be there.
+    await start({
+      ...capitals,
+      design: {
+        rows: [
+          [
+            {
+              id: 'a1',
+              blocks: [
+                file('flag', 'aaaa.webp'),
+                file('photo', 'photo.jpg'),
+                words('city', 'South'),
+              ],
+            },
+          ],
+          [
+            { id: 'n', blocks: [words('name', 'North'), file('tune', 'tune.mp3')] },
+            { id: 'f', blocks: [file('other', 'vvvv.webp'), file('clip', 'clip.mp4')] },
+          ],
+        ],
+        asks: [
+          {
+            id: 'k1',
+            do: 'drag',
+            blocks: ['flag', 'photo', 'city'],
+            to: ['n', 'f'],
+            right: { flag: 'n', photo: 'f', city: 'n' },
+          },
+        ],
+      },
+    });
+    await until(() =>
+      request('GET', '/api/flags').flush({
+        flags: [
+          { country: 'AA', file: 'aaaa.webp', width: 3, height: 2 },
+          { country: 'VV', file: 'vvvv.webp', width: 3, height: 2 },
+        ],
+      }),
+    );
+    await render();
+    for (const sent of http.match('/api/info')) {
+      sent.flush({ message: 'Hi', mapVersion: 'v1' });
+    }
+    await until(() => request('GET', '/api/map/v1/countries.json').flush(COUNTRIES));
+    await until(() => request('GET', '/api/map/v1/facts.json').flush({}));
+    await render();
+
+    const pairs = [...page.querySelectorAll('.questions app-question-summary li')];
+    const said = pairs.map((li) =>
+      li.querySelector('.pair')!.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(said).toEqual(['Large → NorthSound', '→ TinyVideo', 'South → NorthSound']);
+    // What a screen reader hears of the pictures, before the countries' names.
+    const pictures = pairs.map((li) => [...li.querySelectorAll('img')].map((img) => img.alt));
+    expect(pictures).toEqual([
+      [en.media.flag],
+      [editorTexts.editor.media.picture, en.media.flag],
+      [],
+    ]);
+    expect(pairs[0].querySelector('img')!.getAttribute('src')).toBe('/media/aaaa.webp');
   });
 
   it('lists each group of choices by itself, with its name and letters from A', async () => {

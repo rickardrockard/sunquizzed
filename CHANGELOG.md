@@ -2,6 +2,14 @@
 
 What someone who runs the app should know, and what to do at an upgrade. The upgrade itself is [step 13](docs/going-online.md#13-upgrade), on Unraid [this](docs/examples/unraid.md#upgrade), and with Docker Compose [this](README.md#run-the-game).
 
+## 1.11.0
+
+Nothing new to do at the upgrade.
+
+New:
+
+- On a quiz's page, the right pairs, and what is sorted where, are shown with their pictures and flags, and a flag with its country's name. Sound and video are named as such. Before, each said only that it was the question's picture.
+
 ## 1.10.0
 
 Nothing new to do at the upgrade.

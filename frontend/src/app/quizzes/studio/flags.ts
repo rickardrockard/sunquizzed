@@ -23,8 +23,8 @@ export interface FlagList {
 }
 
 /**
- * The flags there are, and their countries' names. For the studio only: it says which flag is
- * which, which no page that a player sees may do.
+ * The flags there are, and their countries' names. For the studio and the quiz's page, the host's
+ * own: it says which flag is which, which no page that a player sees may do.
  */
 @Service()
 export class Flags {

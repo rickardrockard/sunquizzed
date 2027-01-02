@@ -1,7 +1,10 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, effect, inject, input, resource, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Ask, DesignBlock, TypedRight } from '../../game/design/design';
 import { Target } from '../../map/map';
+import { mediaKind } from '../../game/media/media';
+import { titleOf } from '../../map/suggest';
 import { Timing } from '../../game/game-state';
 import { measured } from '../../scale/ruler';
 import { MapData, countryOf } from '../../map/map-data';
@@ -9,6 +12,7 @@ import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
 import { MediaPreview } from '../media/media-preview';
 import { Question } from '../quiz-api';
+import { Flags } from '../studio/flags';
 import { MapSet, MapSettings } from '../studio/model';
 import { Sets } from '../studio/sets';
 import { Group, askParts, groupsOf, mostPoints, ownPoints } from '../../game/design/parts';
@@ -19,6 +23,8 @@ interface Listed {
   text: string;
   file?: string;
   correct: boolean;
+  /** A pair, or a thing and where it is sorted: its two sides, instead of `text` and `file`. */
+  pair?: DesignBlock[][];
 }
 interface List {
   id: string;
@@ -31,7 +37,7 @@ interface List {
 /** A question as it is stored, with the correct answers named in words. */
 @Component({
   selector: 'app-question-summary',
-  imports: [AnswerMark, Icon, MediaPreview, TranslatePipe],
+  imports: [AnswerMark, Icon, MediaPreview, NgTemplateOutlet, TranslatePipe],
   template: `
     <p class="soft small">
       @if (number() !== null) {
@@ -82,7 +88,7 @@ interface List {
       @if (name && !list.titled) {
         <p class="group verbatim" aria-hidden="true">{{ name }}</p>
       }
-      <ul [attr.aria-label]="name">
+      <ul [attr.aria-label]="name" [class.pairs]="list.answers[0]?.pair">
         @for (answer of list.answers; track answer.id; let i = $index) {
           <li [class.right]="answer.correct">
             @if (marked()) {
@@ -91,8 +97,14 @@ interface List {
             @if (answer.file) {
               <span class="picture"><app-media-preview [file]="answer.file" preload="none" /></span>
             }
-            <!-- Beside a picture on a scale: its value, or its place in the order. -->
-            @if (answer.text || !answer.file) {
+            @if (answer.pair; as pair) {
+              <span class="pair">
+                <ng-container *ngTemplateOutlet="side; context: { $implicit: pair[0] }" />
+                <span>&ngsp;→&ngsp;</span>
+                <ng-container *ngTemplateOutlet="side; context: { $implicit: pair[1] }" />
+              </span>
+            } @else if (answer.text || !answer.file) {
+              <!-- Beside a picture on a scale: its value, or its place in the order. -->
               <span class="verbatim">{{ answer.text }}</span>
             }
             @if (answer.correct) {
@@ -104,6 +116,31 @@ interface List {
         }
       </ul>
     }
+
+    <ng-template #side let-blocks>
+      <span class="side">
+        @for (block of blocks; track block.id) {
+          @switch (kind(block)) {
+            @case ('sound') {
+              <span>{{ 'editor.pair.sound' | translate }}</span>
+            }
+            @case ('video') {
+              <span>{{ 'editor.pair.video' | translate }}</span>
+            }
+            @case (null) {
+              <span class="verbatim">{{ block.text }}</span>
+            }
+            @default {
+              <span class="thumb"><app-media-preview [file]="block.file" /></span>
+              <!-- Its room is there before the names have come. -->
+              @if (kind(block) === 'flag') {
+                <span class="country">&ngsp;{{ countries().get(block.file) }}</span>
+              }
+            }
+          }
+        }
+      </span>
+    </ng-template>
   `,
   styles: `
     :host {
@@ -123,6 +160,10 @@ interface List {
       grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
       gap: var(--space-2);
     }
+    /* Wider, for two things side by side. */
+    ul.pairs {
+      grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+    }
     li {
       display: flex;
       flex-wrap: wrap;
@@ -135,6 +176,33 @@ interface List {
     li > span:not(.tag) {
       flex: 1 1 3rem;
       min-width: 0;
+    }
+    li > span.pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-2);
+      /* The whole width, with "Correct" below: so that names are not broken. */
+      flex-basis: 100%;
+    }
+    .side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+      hyphens: auto;
+      overflow-wrap: anywhere;
+      text-align: center;
+    }
+    .thumb {
+      width: 4.5rem;
+      max-width: 100%;
+      height: 3rem;
+      overflow-y: auto;
+    }
+    .country {
+      min-height: 1lh;
+      font-size: var(--text-small);
     }
     .group {
       font-weight: var(--font-weight-strong);
@@ -210,10 +278,40 @@ export class QuestionSummary {
   });
 
   private readonly maps = inject(MapData);
+  private readonly flags = inject(Flags);
   private readonly sets = inject(Sets);
   private readonly translate = inject(TranslateService);
   /** A country, region or place has only an id in the question: its name is in the map's files. */
   private readonly arrived = signal(0);
+
+  /**
+   * The flags, asked for only where a pair shows one: a question holds the flag's file alone. Where
+   * they cannot be had, as for an administrator, a flag is shown without its country.
+   */
+  private readonly flagList = resource({
+    params: () => {
+      const paired = this.answers().flatMap((answer) => answer.pair?.flat() ?? []);
+      return paired.some((block) => this.kind(block) === 'flag')
+        ? (this.language() ?? 'en')
+        : undefined;
+    },
+    loader: () => this.flags.load(),
+  });
+  /** The countries' names by their flags' files. */
+  protected readonly countries = computed(() => {
+    const names = new Map<string, string>();
+    if (this.flagList.hasValue()) {
+      const { flags, items } = this.flagList.value();
+      for (const { country, file } of flags.values()) {
+        names.set(file, titleOf(items, country) ?? '');
+      }
+    }
+    return names;
+  });
+
+  protected kind(block: DesignBlock) {
+    return block.file ? mediaKind(block.file) : null;
+  }
 
   constructor() {
     effect(() => {
@@ -286,7 +384,9 @@ export class QuestionSummary {
       ...others.flatMap(({ ask, block }) =>
         ask.do === 'place'
           ? this.placed(ask)
-          : [{ id: ask.id, text: this.said(ask, block), correct: true }],
+          : ask.do === 'drag'
+            ? this.paired(ask)
+            : [{ id: ask.id, text: this.said(ask, block), correct: true }],
       ),
       ...chosen.map(({ id, text, file }) => ({
         id,
@@ -322,6 +422,20 @@ export class QuestionSummary {
     });
   }
 
+  /** Each thing that is dragged, with the block or the area it belongs to. */
+  private paired(ask: Ask): Listed[] {
+    const areas = this.question().design.rows.flat();
+    const blocks = areas.flatMap((area) => area.blocks);
+    const side = (id: string) =>
+      areas.find((area) => area.id === id)?.blocks ?? blocks.filter((block) => block.id === id);
+    return Object.entries((ask.right ?? {}) as Record<string, string>).map(([thing, to]) => ({
+      id: thing,
+      text: '',
+      correct: true,
+      pair: [side(thing), side(to)],
+    }));
+  }
+
   /** In words, what is right on a map or in a field. */
   private said(ask: Ask, block: SummaryBlock): string {
     this.language();
@@ -330,17 +444,6 @@ export class QuestionSummary {
       return this.translate.instant('editor.toName', {
         count: this.sets.expand(block as MapSettings).length,
       });
-    }
-    if (ask.do === 'drag') {
-      const areas = this.question().design.rows.flat();
-      const name = (id: string) =>
-        (areas.find((area) => area.id === id)?.blocks ?? areas.flatMap((area) => area.blocks))
-          .filter((each) => each.id === id || areas.some((area) => area.id === id))
-          .map((each) => each.text ?? this.translate.instant('media.imageAlt'))
-          .join(' ');
-      return Object.entries((ask.right ?? {}) as Record<string, string>)
-        .map(([thing, to]) => `${name(thing)} → ${name(to)}`)
-        .join(', ');
     }
     if (ask.do === 'pin') {
       const target = ask.right as Target;
