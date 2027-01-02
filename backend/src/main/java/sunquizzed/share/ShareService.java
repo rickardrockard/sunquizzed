@@ -4,7 +4,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -67,14 +66,14 @@ class ShareService {
 			QuizCopy copy = which.quizId() != null ? quizzes.playableCopy(which.quizId(), account)
 					: quizzes.readyCopy(which.readyId(), which.language(), which.smallIslands());
 			var questions = questions(copy);
-			var files = new LinkedHashSet<String>();
-			questions.forEach(question -> files.addAll(types.asks().files(question.design()).values()));
+			var files = copy.files(types.asks());
 			return transaction.execute(status -> {
 				accounts.hold(account);
 				if (repository.count(account) >= MAX_SHARES) {
 					throw new ApiException(ErrorCode.TOO_MANY_SHARES);
 				}
-				repository.insert(id, account, which, copy.version(), copy.title(), questions, files,
+				repository.insert(id, account, which, copy.version(), copy.title(), questions,
+						copy.pages(), files,
 						clock.instant().truncatedTo(ChronoUnit.MILLIS));
 				return listed(repository.find(id).orElseThrow(), account);
 			});
@@ -87,7 +86,10 @@ class ShareService {
 		for (int i = 0; i < copy.questions().size(); i++) {
 			QuizCopy.Question question = copy.questions().get(i);
 			if (!Judging.unjudgeable(question.design()).isEmpty()) {
-				faults.add(FieldError.invalid("/questions/" + i));
+				// The place in the quiz as the host has it, where the pages count too.
+				int before = i;
+				long place = i + copy.pages().stream().filter(page -> page.after() <= before).count();
+				faults.add(FieldError.invalid("/questions/" + place));
 			}
 			questions.add(new Asked(question.timing(), question.timeLimitSeconds(), question.readingTimeSeconds(),
 					question.maxPoints(), question.design()));

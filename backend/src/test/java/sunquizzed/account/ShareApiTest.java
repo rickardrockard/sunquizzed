@@ -44,6 +44,11 @@ class ShareApiTest extends AccountTest {
 			{"rows":[[{"id":"a1","blocks":[{"id":"f","block":"field"}]}]],
 			 "asks":[{"id":"k1","do":"type","blocks":["f"],"right":{"texts":[]}}]}""";
 
+	/** A text and a flag, which asks nothing here. */
+	private static final String PAGE = """
+			{"rows":[[{"id":"a1","blocks":[{"id":"t","block":"text","text":"%s"},
+			  {"id":"g","block":"media","file":"%s"}]}]],"asks":[]}""";
+
 	private static final String RIGHT = "{\"k1\":\"ztockholm\"}";
 	private static final String WRONG = "{\"k1\":\"Oslo\"}";
 
@@ -80,6 +85,24 @@ class ShareApiTest extends AccountTest {
 					 "design":%s}""".formatted(UUID.randomUUID(), reading, designs[i])), 201);
 		}
 		return id;
+	}
+
+	/** Adds a page last, or before the question with this id. */
+	private String page(String quiz, String text, String before) {
+		String id = UUID.randomUUID().toString();
+		int version = json(anna.get("/api/quizzes/" + quiz), 200).path("version").asInt();
+		json(anna.change("POST", "/api/quizzes/" + quiz + "/questions?version=" + version
+				+ (before == null ? "" : "&before=" + before),
+				"{\"id\":\"%s\",\"design\":%s}".formatted(id, PAGE.formatted(text, flag()))), 201);
+		return id;
+	}
+
+	private String flag() {
+		return json(anna.get("/api/flags"), 200).at("/flags/0/file").asString();
+	}
+
+	private String questionId(String quiz, int place) {
+		return json(anna.get("/api/quizzes/" + quiz), 200).at("/questions/" + place + "/id").asString();
 	}
 
 	private HttpResponse<String> tryShare(String quiz) {
@@ -522,6 +545,145 @@ class ShareApiTest extends AccountTest {
 
 		assertThat(jdbc.sql("SELECT nickname FROM share_run ORDER BY number").query(String.class).list())
 				.containsExactly("Bo", "Used");
+	}
+
+	private HttpResponse<String> onward(String share, String token, int question, int page) {
+		return advance(share, token, "PAGE", question, ",\"page\":" + page);
+	}
+
+	private static void assertPage(JsonNode state, int question, int number, int count, String text) {
+		assertThat(state.path("state").asString()).isEqualTo("PAGE");
+		assertThat(state.path("questionNumber").asInt()).isEqualTo(question);
+		assertThat(state.at("/page/number").asInt()).isEqualTo(number);
+		assertThat(state.at("/page/count").asInt()).isEqualTo(count);
+		assertThat(state.at("/page/playback").asString()).isEqualTo("players");
+		assertThat(state.at("/page/design/rows/0/0/blocks/0/text").asString()).isEqualTo(text);
+		for (String absent : List.of("question", "solution", "playing", "answer", "draft", "fromDraft", "result")) {
+			assertThat(state.has(absent)).as(absent).isFalse();
+		}
+	}
+
+	@Test
+	void aRunGoesThroughThePagesFirstBetweenAndLast() {
+		String quiz = quiz(5, CAPITAL, CAPITAL);
+		String second = questionId(quiz, 1);
+		page(quiz, "First", questionId(quiz, 0));
+		page(quiz, "Middle", second);
+		page(quiz, "Middle too", second);
+		page(quiz, "Last", null);
+		String share = json(tryShare(quiz), 201).path("id").asString();
+		String token = start(share, "Bo");
+
+		var first = state(share, token);
+		assertPage(first, 0, 1, 1, "First");
+		assertThat(first.path("questionCount").asInt()).isEqualTo(2);
+		assertThat(first.has("nextPage")).isFalse();
+		// The country of a flag is not told: the next question may ask for it.
+		assertThat(first.at("/page/design/rows/0/0/blocks/1/kind").asString()).isEqualTo("flag");
+		assertThat(first.at("/page/design").toString()).doesNotContain("\"country\"");
+		assertProblem(answer(share, token, 0, RIGHT), 409, "Conflict", "question_closed");
+		assertProblem(answer(share, token, 1, RIGHT), 409, "Conflict", "question_closed");
+		assertProblem(send("PUT", share, "/run/draft", token, "{\"questionNumber\":0,\"answer\":{}}"), 409,
+				"Conflict", "question_closed");
+		assertProblem(draft(share, token, RIGHT), 409, "Conflict", "question_closed");
+		assertThat(advance(share, token, "PAGE", 0, "").body()).contains("/page", "required");
+		assertProblem(onward(share, token, 0, 2), 409, "Conflict", "game_moved_on");
+		assertProblem(advance(share, token, "QUESTION_CLOSED", 0, ""), 409, "Conflict", "game_moved_on");
+
+		// No time runs on a page, and the clock of the question starts at the press.
+		pass(Duration.ofDays(5));
+		assertPage(state(share, token), 0, 1, 1, "First");
+		done(onward(share, token, 0, 1));
+		assertProblem(onward(share, token, 0, 1), 409, "Conflict", "game_moved_on");
+		var reading = state(share, token);
+		assertThat(reading.path("state").asString()).isEqualTo("QUESTION_READING");
+		assertThat(reading.at("/question/readingTimeLeftMillis").asInt()).isEqualTo(5000);
+		assertThat(reading.has("page")).isFalse();
+		pass(Duration.ofSeconds(5));
+		assertThat(state(share, token).has("nextPage")).isFalse();
+		done(answer(share, token, 1, RIGHT));
+		assertThat(state(share, token).path("nextPage").asBoolean()).isTrue();
+		done(advance(share, token, "QUESTION_CLOSED", 1, ""));
+
+		var middle = state(share, token);
+		assertPage(middle, 1, 1, 2, "Middle");
+		assertThat(middle.path("nextPage").asBoolean()).isTrue();
+		assertThat(middle.at("/me/points").asInt()).isEqualTo(1000);
+		// The same answer again is taken, as between questions.
+		done(answer(share, token, 1, RIGHT));
+		assertProblem(answer(share, token, 1, WRONG), 409, "Conflict", "question_closed");
+		assertProblem(draft(share, token, RIGHT), 409, "Conflict", "question_closed");
+		done(onward(share, token, 1, 1));
+		assertProblem(onward(share, token, 1, 1), 409, "Conflict", "game_moved_on");
+		var more = state(share, token);
+		assertPage(more, 1, 2, 2, "Middle too");
+		assertThat(more.has("nextPage")).isFalse();
+		done(onward(share, token, 1, 2));
+
+		pass(Duration.ofSeconds(5));
+		done(answer(share, token, 2, RIGHT));
+		assertThat(state(share, token).path("nextPage").asBoolean()).isTrue();
+		done(advance(share, token, "QUESTION_CLOSED", 2, ""));
+		assertPage(state(share, token), 2, 1, 1, "Last");
+		assertThat(board(share).path("leaderboard")).isEmpty();
+		done(onward(share, token, 2, 1));
+
+		var finished = state(share, token);
+		assertThat(finished.path("state").asString()).isEqualTo("FINISHED");
+		assertThat(finished.has("page")).isFalse();
+		assertThat(finished.has("nextPage")).isFalse();
+		assertThat(finished.at("/me/points").asInt()).isEqualTo(2000);
+		assertProblem(onward(share, token, 2, 1), 409, "Conflict", "game_moved_on");
+		assertThat(board(share).path("questionCount").asInt()).isEqualTo(2);
+		assertThat(board(share).at("/leaderboard/0/points").asInt()).isEqualTo(2000);
+		assertThat(count("SELECT count(*) FROM share_run WHERE answer IS NOT NULL OR result IS NOT NULL")).isZero();
+	}
+
+	@Test
+	void ofPressesOnAPageAtTheSameMomentOneTakesOneStep() {
+		String quiz = quiz(0, CAPITAL);
+		page(quiz, "One", questionId(quiz, 0));
+		page(quiz, "Two", questionId(quiz, 1));
+		String share = json(tryShare(quiz), 201).path("id").asString();
+		String token = start(share, "Bo");
+
+		var presses = atOnce(8, i -> onward(share, token, 0, 1).statusCode());
+
+		assertThat(presses).containsOnlyOnce(204).containsOnly(204, 409);
+		assertPage(state(share, token), 0, 2, 2, "Two");
+	}
+
+	@Test
+	void theFaultOfAQuizNamesThePlaceWithPagesCounted() {
+		String quiz = quiz(0, CAPITAL, UNJUDGED, CAPITAL, UNJUDGED);
+		page(quiz, "First", questionId(quiz, 0));
+		// Now before the second question that cannot be judged.
+		page(quiz, "Later", questionId(quiz, 4));
+
+		var response = tryShare(quiz);
+
+		assertThat(response.statusCode()).as(response.body()).isEqualTo(409);
+		assertThat(response.body()).contains("\"/questions/2\"", "\"/questions/5\"")
+				.doesNotContain("\"/questions/1\"", "\"/questions/3\"");
+	}
+
+	@Test
+	void aFileOfAPageStaysWithItsShare() {
+		String file = UUID.randomUUID() + ".mp3";
+		String quiz = quiz(0, CAPITAL);
+		jdbc.sql("""
+				INSERT INTO media (name, owner_id, label, bytes, created_at, ready)
+				SELECT ?, owner_id, 'Song', 1, now(), true FROM quiz LIMIT 1""").param(file).update();
+		json(anna.change("POST", "/api/quizzes/" + quiz + "/questions?version=2", """
+				{"id":"%s","design":{"rows":[[{"id":"a1","blocks":[{"id":"s","block":"media","file":"%s",
+				 "kind":"sound"}]}]],"asks":[]}}""".formatted(UUID.randomUUID(), file)), 201);
+		String share = json(tryShare(quiz), 201).path("id").asString();
+		done(anna.change("DELETE", "/api/quizzes/" + quiz + "?version=3", null));
+
+		assertProblem(anna.change("DELETE", "/api/media/" + file, null), 409, "Conflict", "media_in_use");
+
+		done(anna.change("DELETE", "/api/shares/" + share, null));
+		done(anna.change("DELETE", "/api/media/" + file, null));
 	}
 
 	/** Prints the sizes that ADR 0034 was built on. */

@@ -17,8 +17,10 @@ import org.springframework.stereotype.Repository;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import sunquizzed.questiontype.Judging;
+import sunquizzed.quiz.QuizCopy;
 import sunquizzed.quiz.Which;
 import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @Repository
@@ -55,13 +57,14 @@ class ShareRepository {
 		this.json = json;
 	}
 
-	void insert(UUID id, UUID account, Which which, int version, String title, List<Asked> questions, Set<String> files, Instant now) {
+	void insert(UUID id, UUID account, Which which, int version, String title, List<Asked> questions,
+			List<QuizCopy.Page> pages, Set<String> files, Instant now) {
 		jdbc.sql("""
 				INSERT INTO share (id, account_id, quiz_id, ready_id, language, small_islands, version, title,
-					questions, open, last_number, created_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, true, 0, ?)""")
+					questions, pages, open, last_number, created_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, true, 0, ?)""")
 				.params(id, account, which.quizId(), which.readyId(), which.language(), which.smallIslands(), version, title,
-						json.writeValueAsString(questions), time(now))
+						json.writeValueAsString(questions), json.writeValueAsString(pages), time(now))
 				.update();
 		files.forEach(file -> jdbc.sql("INSERT INTO share_file (share_id, name) VALUES (?, ?)")
 				.params(id, file)
@@ -87,7 +90,22 @@ class ShareRepository {
 				.list();
 	}
 
-	/** @param number from 1 */
+	/** The designs of the info pages that stand after so many questions, in order. */
+	List<JsonNode> pages(UUID share, int after) {
+		return jdbc.sql("""
+				SELECT (p.page -> 'design')::text
+				FROM share s CROSS JOIN LATERAL jsonb_array_elements(s.pages) WITH ORDINALITY AS p (page, n)
+				WHERE s.id = ? AND (p.page ->> 'after')::integer = ?
+				ORDER BY p.n""")
+				.params(share, after)
+				.query(String.class)
+				.list()
+				.stream()
+				.map(json::readTree)
+				.toList();
+	}
+
+	/** @param number from 1: PostgreSQL would take 0 for the last question */
 	Asked question(UUID share, int number) {
 		return json.readValue(jdbc.sql("SELECT (questions -> ?)::text FROM share WHERE id = ?")
 				.params(number - 1, share)
@@ -154,10 +172,10 @@ class ShareRepository {
 	void insert(Run run, String token, UUID joinId, String nicknameKey) {
 		jdbc.sql("""
 				INSERT INTO share_run (share_id, number, account_id, join_id, token, nickname, nickname_key, removed,
-					question, state, step, since, opened_at, scores, points, used_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, false, ?, ?, ?, ?, ?, '[]'::jsonb, 0, ?)""")
+					question, state, page, step, since, opened_at, scores, points, used_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, false, ?, ?, ?, ?, ?, ?, '[]'::jsonb, 0, ?)""")
 				.params(run.share, run.number, run.account, joinId, token, run.nickname, nicknameKey, run.question,
-						run.phase.name(), run.step, time(run.since), time(run.openedAt), time(run.since))
+						run.phase.name(), run.page, run.step, time(run.since), time(run.openedAt), time(run.since))
 				.update();
 	}
 
@@ -171,11 +189,11 @@ class ShareRepository {
 
 	void save(Run run, Instant used) {
 		jdbc.sql("""
-				UPDATE share_run SET question = ?, state = ?, step = ?, since = ?, opened_at = ?,
+				UPDATE share_run SET question = ?, state = ?, page = ?, step = ?, since = ?, opened_at = ?,
 					answer = ?::jsonb, answer_elapsed_ms = ?, answer_step = ?, draft = ?::jsonb,
 					draft_after = ?, result = ?::jsonb, scores = ?::jsonb, points = ?, finished_at = ?, used_at = ?
 				WHERE share_id = ? AND number = ?""")
-				.params(run.question, run.phase.name(), run.step, time(run.since), time(run.openedAt),
+				.params(run.question, run.phase.name(), run.page, run.step, time(run.since), time(run.openedAt),
 						run.answer == null ? null : json.writeValueAsString(run.answer.value()),
 						run.answer == null ? null : run.answer.elapsedMillis(),
 						run.answer == null ? null : run.answer.step(),
@@ -240,6 +258,7 @@ class ShareRepository {
 		run.removed = row.getBoolean("removed");
 		run.question = row.getInt("question");
 		run.phase = Run.Phase.valueOf(row.getString("state"));
+		run.page = row.getInt("page");
 		run.step = row.getInt("step");
 		run.since = instant(row, "since");
 		run.openedAt = instant(row, "opened_at");

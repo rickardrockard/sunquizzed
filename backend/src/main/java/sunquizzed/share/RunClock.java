@@ -27,6 +27,7 @@ class RunClock {
 	/** Shows the question of this number, from {@code now}. */
 	void begin(Run run, Asked asked, int number, Instant now) {
 		run.question = number;
+		run.page = 0;
 		run.answer = null;
 		run.draft = null;
 		run.result = null;
@@ -42,7 +43,31 @@ class RunClock {
 		}
 	}
 
-	/** @param asked the run's current question */
+	/**
+	 * Shows an info page after the latest question. No time runs on it, and what is kept of that
+	 * question stays, so that its answer may arrive again.
+	 */
+	void show(Run run, int page, Instant now) {
+		run.phase = Run.Phase.PAGE;
+		run.page = page;
+		run.since = now;
+	}
+
+	/** After the last question and its pages. */
+	void finish(Run run, Instant now) {
+		run.phase = Run.Phase.FINISHED;
+		run.page = 0;
+		run.finishedAt = now;
+		run.answer = null;
+		run.draft = null;
+		run.result = null;
+	}
+
+	/**
+	 * Nothing happens on an info page or once finished.
+	 *
+	 * @param asked the run's current question
+	 */
 	void bringTo(Run run, Asked asked, Instant now) {
 		if (run.phase == Run.Phase.QUESTION_READING) {
 			Instant due = run.since.plus(asked.readingTime());

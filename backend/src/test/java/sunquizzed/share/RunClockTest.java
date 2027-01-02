@@ -43,6 +43,21 @@ class RunClockTest {
 		return new Asked(timing, 20, readingSeconds, 1000, JSON.readTree(design));
 	}
 
+	@Test
+	void noTimeRunsOnAPage() {
+		var asked = asked(Timing.SPEED, 5, ONE_FIELD);
+		var run = begun(asked);
+		course.show(run, 1, START);
+
+		course.bringTo(run, asked, START.plus(Duration.ofDays(3)));
+
+		assertThat(run.phase).isEqualTo(Run.Phase.PAGE);
+		assertThat(run.page).isEqualTo(1);
+		course.begin(run, asked, 2, START.plus(Duration.ofDays(3)));
+		assertThat(run.page).isZero();
+		assertThat(run.since).isEqualTo(START.plus(Duration.ofDays(3)));
+	}
+
 	private Run begun(Asked asked) {
 		var run = new Run();
 		course.begin(run, asked, 1, START);

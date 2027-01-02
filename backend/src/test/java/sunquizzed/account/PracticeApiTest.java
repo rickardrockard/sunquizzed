@@ -197,6 +197,42 @@ class PracticeApiTest extends AccountTest {
 		assertThat(read.at("/questions/5/design/asks/0/blocks").toString()).isEqualTo("[\"t1\",\"t2\",\"t3\"]");
 	}
 
+	@Test
+	void theQuizHasItsPagesAtTheirPlaces() {
+		String field = """
+				{"rows":[[{"id":"a1","blocks":[{"id":"f","block":"field"}]}]],
+				 "asks":[{"id":"k1","do":"type","blocks":["f"],"right":{"texts":["Ztockholm"]}}]}""";
+		var flag = json(anna.get("/api/flags"), 200).at("/flags/0/file").asString();
+		String page = """
+				{"rows":[[{"id":"a1","blocks":[{"id":"g","block":"media","file":"%s"}]}]],"asks":[]}"""
+				.formatted(flag);
+		String quiz = quiz(field);
+		var before = json(anna.get("/api/practice?quizId=" + quiz), 200);
+		assertThat(before.path("pages").isArray()).isTrue();
+		assertThat(before.path("pages")).isEmpty();
+
+		String body = "{\"id\":\"%s\",\"design\":%s}".formatted(UUID.randomUUID(), page);
+		String first = json(anna.get("/api/quizzes/" + quiz), 200).at("/questions/0/id").asString();
+		json(anna.change("POST", "/api/quizzes/" + quiz + "/questions?version=2&before=" + first, body), 201);
+		json(anna.change("POST", "/api/quizzes/" + quiz + "/questions?version=3",
+				"{\"id\":\"%s\",\"design\":%s}".formatted(UUID.randomUUID(), page)), 201);
+
+		var read = json(anna.get("/api/practice?quizId=" + quiz), 200);
+
+		assertThat(read.path("questions")).hasSize(1);
+		assertThat(read.path("pages")).hasSize(2);
+		assertThat(read.at("/pages/0/after").asInt()).isZero();
+		assertThat(read.at("/pages/1/after").asInt()).isEqualTo(1);
+		// Shown as an open question is: the country of a flag is not told.
+		assertThat(read.at("/pages/0/design/rows/0/0/blocks/0/block").asString()).isEqualTo("media");
+		assertThat(read.at("/pages/0/design/rows/0/0/blocks/0/kind").asString()).isEqualTo("flag");
+		assertThat(read.path("pages").toString()).doesNotContain("\"country\"");
+		// Neither check nor results count them.
+		json(check(anna, quiz, 4, 1, ""), 200);
+		assertThat(check(anna, quiz, 4, 2, "").statusCode()).isEqualTo(400);
+		assertThat(json(results(anna, own(quiz), 4, "null"), 200).at("/latest/parts").asInt()).isEqualTo(1);
+	}
+
 	private record Case(int question, String answer, String rulings, int step) {
 	}
 

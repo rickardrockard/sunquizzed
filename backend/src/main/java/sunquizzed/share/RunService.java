@@ -114,7 +114,12 @@ class RunService {
 			run.number = number;
 			run.account = account;
 			run.nickname = nickname;
-			course.begin(run, repository.question(id, 1), 1, now());
+			if (repository.pages(id, 0).isEmpty()) {
+				course.begin(run, repository.question(id, 1), 1, now());
+			}
+			else {
+				course.show(run, 1, now());
+			}
 			var bytes = new byte[32];
 			RANDOM.nextBytes(bytes);
 			String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -125,24 +130,26 @@ class RunService {
 	}
 
 	RunState state(UUID id, String token) {
-		return with(id, token, run -> view(run, token, repository.question(id, run.question), now()));
+		return with(id, token, run -> view(run, token, now()));
 	}
 
 	void answer(UUID id, String token, int questionNumber, JsonNode sent) {
 		with(id, token, run -> {
-			Asked asked = repository.question(id, run.question);
 			Instant now = now();
 			if (run.question == questionNumber && run.answer != null) {
+				Asked asked = repository.question(id, run.question);
 				// Null for an invalid answer, which is then another one than the stored.
 				JsonNode value = types.asks().checkAnswer(asked.design(), sent, new ArrayList<>());
 				if (value != null && types.asks().same(asked.design(), run.answer.value(), value)) {
 					return null;
 				}
-				throw new ApiException(ErrorCode.ALREADY_ANSWERED);
+				throw new ApiException(
+						run.phase == Run.Phase.PAGE ? ErrorCode.QUESTION_CLOSED : ErrorCode.ALREADY_ANSWERED);
 			}
 			if (run.question != questionNumber || run.phase != Run.Phase.QUESTION_OPEN) {
 				throw new ApiException(ErrorCode.QUESTION_CLOSED);
 			}
+			Asked asked = repository.question(id, run.question);
 			var errors = new ArrayList<FieldError>();
 			JsonNode value = types.asks().checkAnswer(asked.design(), sent, errors);
 			ValidationFailedException.throwIfAny(errors);
@@ -154,14 +161,17 @@ class RunService {
 
 	void draft(UUID id, String token, int questionNumber, JsonNode sent) {
 		with(id, token, run -> {
-			Asked asked = repository.question(id, run.question);
 			Instant now = now();
+			if (run.phase == Run.Phase.PAGE) {
+				throw new ApiException(ErrorCode.QUESTION_CLOSED);
+			}
 			if (run.question == questionNumber && run.answer != null) {
 				throw new ApiException(ErrorCode.ALREADY_ANSWERED);
 			}
 			if (run.question != questionNumber || run.phase != Run.Phase.QUESTION_OPEN) {
 				throw new ApiException(ErrorCode.QUESTION_CLOSED);
 			}
+			Asked asked = repository.question(id, run.question);
 			var errors = new ArrayList<FieldError>();
 			JsonNode value = types.asks().checkDraft(asked.design(), sent, errors);
 			ValidationFailedException.throwIfAny(errors);
@@ -175,16 +185,16 @@ class RunService {
 		});
 	}
 
-	/** As a host goes on in a live game, but from a closed question straight to the next. */
-	void advance(UUID id, String token, String from, int questionNumber, Integer step) {
+	/** As a host goes on in a live game, but from a closed question straight to what comes next. */
+	void advance(UUID id, String token, String from, int questionNumber, Integer step, Integer page) {
 		with(id, token, run -> {
-			Asked asked = repository.question(id, run.question);
 			Instant now = now();
 			if (!run.phase.name().equals(from) || run.question != questionNumber) {
 				throw new ApiException(ErrorCode.GAME_MOVED_ON);
 			}
 			switch (run.phase) {
 				case QUESTION_OPEN -> {
+					Asked asked = repository.question(id, run.question);
 					if (step == null && types.asks().steps(asked.design()) > 1) {
 						throw new ValidationFailedException(List.of(FieldError.required("/step")));
 					}
@@ -194,15 +204,26 @@ class RunService {
 					course.onward(run, asked, now);
 				}
 				case QUESTION_CLOSED -> {
-					if (run.question < share(id).questionCount()) {
-						course.begin(run, repository.question(id, run.question + 1), run.question + 1, now);
+					if (repository.pages(id, run.question).isEmpty()) {
+						nextQuestion(run, now);
 					}
 					else {
-						run.phase = Run.Phase.FINISHED;
-						run.finishedAt = now;
-						run.answer = null;
-						run.draft = null;
-						run.result = null;
+						course.show(run, 1, now);
+					}
+				}
+				case PAGE -> {
+					if (page == null) {
+						throw new ValidationFailedException(List.of(FieldError.required("/page")));
+					}
+					// A press that arrives twice takes one step.
+					if (page != run.page) {
+						throw new ApiException(ErrorCode.GAME_MOVED_ON);
+					}
+					if (run.page < repository.pages(id, run.question).size()) {
+						course.show(run, run.page + 1, now);
+					}
+					else {
+						nextQuestion(run, now);
 					}
 				}
 				// Only time ends the reading.
@@ -210,6 +231,16 @@ class RunService {
 			}
 			return null;
 		});
+	}
+
+	/** Shows the question after the latest one, or ends the run if there is none. */
+	private void nextQuestion(Run run, Instant now) {
+		if (run.question < share(run.share).questionCount()) {
+			course.begin(run, repository.question(run.share, run.question + 1), run.question + 1, now);
+		}
+		else {
+			course.finish(run, now);
+		}
 	}
 
 	/**
@@ -224,7 +255,8 @@ class RunService {
 					.filter(found -> !found.removed)
 					.orElseThrow(() -> new ApiException(ErrorCode.PLAYER_REMOVED));
 			Instant now = now();
-			if (run.phase != Run.Phase.FINISHED) {
+			// Only these move with time; on an info page there may be no question to read.
+			if (run.phase == Run.Phase.QUESTION_READING || run.phase == Run.Phase.QUESTION_OPEN) {
 				course.bringTo(run, repository.question(id, run.question), now);
 			}
 			T value = null;
@@ -244,7 +276,7 @@ class RunService {
 		return result;
 	}
 
-	private RunState view(Run run, String token, Asked asked, Instant now) {
+	private RunState view(Run run, String token, Instant now) {
 		ShareRepository.Share share = share(run.share);
 		Integer rank = run.phase == Run.Phase.FINISHED
 				? repository.place(run.share, token).map(ShareRepository.Row::rank).orElse(null)
@@ -252,8 +284,16 @@ class RunService {
 		var me = new RunState.Me(run.nickname, run.points, rank);
 		if (run.phase == Run.Phase.FINISHED) {
 			return new RunState("player", run.phase, share.title(), run.question, share.questionCount(), null, null, me,
-					null, null, null, null, null);
+					null, null, null, null, null, null, null);
 		}
+		if (run.phase == Run.Phase.PAGE) {
+			List<JsonNode> pages = repository.pages(run.share, run.question);
+			var page = new RunState.Page(run.page, pages.size(), "players",
+					types.asks().shown(pages.get(run.page - 1), false, false, 1));
+			return new RunState("player", run.phase, share.title(), run.question, share.questionCount(), null, null, me,
+					null, null, null, null, null, page, run.page < pages.size() ? true : null);
+		}
+		Asked asked = repository.question(run.share, run.question);
 		var design = asked.design();
 		boolean reading = run.phase == Run.Phase.QUESTION_READING;
 		boolean closed = run.phase == Run.Phase.QUESTION_CLOSED;
@@ -281,7 +321,8 @@ class RunService {
 		}
 		return new RunState("player", run.phase, share.title(), run.question, share.questionCount(), question, solution,
 				me, true, answer, draft, fromDraft,
-				closed ? run.result : null);
+				closed ? run.result : null, null,
+				closed && !repository.pages(run.share, run.question).isEmpty() ? true : null);
 	}
 
 	private ShareRepository.Share share(UUID id) {
