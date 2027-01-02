@@ -12,6 +12,11 @@ const share = {
   finished: 2,
 };
 
+/** One that asks something: without that it would be an info page. */
+function question(id: string) {
+  return { id, design: { rows: [], asks: [{ id: 'k1', do: 'click', blocks: [] }] } };
+}
+
 const quiz = {
   id: 'q1',
   title: 'Huvudstäder',
@@ -19,10 +24,7 @@ const quiz = {
   updatedAt: '2026-12-31T10:00:00Z',
   timing: { mode: 'none' },
   playback: 'host',
-  questions: [
-    { id: 'a', design: { rows: [], asks: [] } },
-    { id: 'b', design: { rows: [], asks: [] } },
-  ],
+  questions: [question('a'), question('b')],
 };
 
 const words = () => page.textContent!.replace(/\s+/g, ' ');
@@ -33,14 +35,14 @@ const press = async (name: string) => {
   await render();
 };
 
-async function show(url: string, shares: object[] = [share]): Promise<void> {
+async function show(url: string, shares: object[] = [share], shared = quiz): Promise<void> {
   signedIn({ username: 'anna', nickname: 'Anna', admin: false });
   await open(url);
   await until(() => request('GET', '/api/shares').flush({ shares }));
   if (url !== '/shares') {
-    request('GET', '/api/quizzes/q1').flush(quiz);
+    request('GET', '/api/quizzes/q1').flush(shared);
   }
-  await until(() => expect(page.querySelector('ul')).not.toBeNull());
+  await until(() => expect(page.querySelector('ul, button')).not.toBeNull());
 }
 
 describe('shared links', () => {
@@ -114,5 +116,27 @@ describe('shared links', () => {
     await render();
     expect(words()).toContain('/q/s1');
     expect(words()).not.toContain('No links yet.');
+  });
+
+  it('counts no info page in the number of the question, and names a page as one', async () => {
+    const heading = { id: 'p', design: { rows: [], asks: [] } };
+    await show('/quizzes/q1/share', [], { ...quiz, questions: [heading, ...quiz.questions] });
+    const refused = async (pointer: string) => {
+      await press('Make a link');
+      request('POST', '/api/shares').flush(
+        { code: 'quiz_not_shareable', errors: [{ pointer, kind: 'required' }] },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await render();
+    };
+    const link = (named: string) =>
+      [...page.querySelectorAll('a')].find((each) => each.textContent!.includes(named));
+
+    // The place is among all entries: the third is the second question.
+    await refused('/questions/2');
+    expect(link('question 2')!.getAttribute('href')).toBe('/quizzes/q1/studio/b');
+
+    await refused('/questions/0');
+    expect(link('info page')!.getAttribute('href')).toBe('/quizzes/q1/studio/p');
   });
 });

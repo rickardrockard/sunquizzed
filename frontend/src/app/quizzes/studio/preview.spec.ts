@@ -96,8 +96,10 @@ describe('Trying a question with clues and several things', () => {
               ],
             },
           ],
+          [{ id: 'a1', blocks: [{ id: 'f', block: 'field' }] }],
         ],
-        asks: [],
+        // Without anything to answer it would be an info page, which has no clues.
+        asks: [{ id: 'k1', do: 'type', blocks: ['f'] }],
       },
       right: {},
       minus: { wrong: 0, missed: 0 },

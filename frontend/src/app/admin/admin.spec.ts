@@ -1028,6 +1028,29 @@ describe('A user’s quizzes', () => {
     expect(dialog().querySelector('li.right')?.textContent).toContain('Sweden');
   });
 
+  it('show info pages, and number the questions without them', async () => {
+    await managing('anna', detail());
+    await press(filled(t.quiz.openNamed, { name: 'Capitals of the north' }));
+    const heading = {
+      id: 'page',
+      design: {
+        rows: [[{ id: 'a', blocks: [{ id: 'b', block: 'text', text: 'Part 2' }] }]],
+        asks: [],
+      },
+    };
+    await answer('GET', '/api/admin/quizzes/q', {
+      ...QUIZ,
+      questions: [heading, ...QUIZ.questions],
+    });
+
+    const headings = [...dialog().querySelectorAll('h4')].map((each) => each.textContent!.trim());
+    expect(headings.slice(0, 2)).toEqual([
+      editorTexts.editor.page,
+      filled(editorTexts.editor.question, { number: 1 }),
+    ]);
+    expect(dialogText()).toContain('Part 2');
+  });
+
   it('are deleted after a yes, and keep their place; files that went with them say so', async () => {
     await reading();
 

@@ -21,7 +21,7 @@ import { When } from '../history/when';
 import { Points } from '../game/format';
 import { joinAddress } from '../host/address';
 import { QrCode } from '../host/qr-code';
-import { QuizApi } from '../quizzes/quiz-api';
+import { QuizApi, questionNumbers } from '../quizzes/quiz-api';
 import { useQuizTexts } from '../quizzes/texts';
 import { RunApi } from '../share/share-api';
 import { useShareTexts } from '../share/texts';
@@ -156,8 +156,10 @@ export class SharesPage {
     const index = problem.fields
       .map(({ pointer }) => /^\/questions\/(\d+)(\/|$)/.exec(pointer)?.[1])
       .find((found) => found !== undefined);
-    const question = index === undefined ? undefined : this.quiz.value().questions[Number(index)];
-    return question ? { number: Number(index) + 1, question } : null;
+    // The pointer is a place among questions and info pages, and the number counts questions.
+    const entries = this.quiz.value().questions;
+    const question = index === undefined ? undefined : entries[Number(index)];
+    return question ? { number: questionNumbers(entries)[Number(index)], question } : null;
   });
 
   constructor() {

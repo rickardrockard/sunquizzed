@@ -11,7 +11,7 @@ import { MapData, countryOf } from '../../map/map-data';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
 import { MediaPreview } from '../media/media-preview';
-import { Question } from '../quiz-api';
+import { Question, isPage } from '../quiz-api';
 import { Flags } from '../studio/flags';
 import { MapSet, MapSettings } from '../studio/model';
 import { Sets } from '../studio/sets';
@@ -39,42 +39,53 @@ interface List {
   selector: 'app-question-summary',
   imports: [AnswerMark, Icon, MediaPreview, NgTemplateOutlet, TranslatePipe],
   template: `
-    <p class="soft small">
-      @if (number() !== null) {
-        {{ 'editor.question' | translate: { number: number() } }} ·
-      }
-      @switch (question().timing ?? quizTiming()) {
-        @case ('none') {
-          {{ 'editor.noLimit' | translate }}
+    @if (!page()) {
+      <p class="soft small">
+        @if (number() !== null) {
+          {{ 'editor.question' | translate: { number: number() } }} ·
         }
-        @case ('limit') {
-          {{ 'editor.secondsNoBonus' | translate: { seconds: question().timeLimitSeconds } }}
+        @switch (question().timing ?? quizTiming()) {
+          @case ('none') {
+            {{ 'editor.noLimit' | translate }}
+          }
+          @case ('limit') {
+            {{ 'editor.secondsNoBonus' | translate: { seconds: question().timeLimitSeconds } }}
+          }
+          @default {
+            {{ 'editor.seconds' | translate: { seconds: question().timeLimitSeconds } }}
+          }
         }
-        @default {
-          {{ 'editor.seconds' | translate: { seconds: question().timeLimitSeconds } }}
-        }
-      }
-      ·
-      {{
-        (most() !== null
-          ? 'studio.points.most'
-          : question().maxPoints === 1
-            ? 'editor.pointOne'
-            : 'editor.pointsOf'
-        ) | translate: points()
-      }}
-    </p>
+        ·
+        {{
+          (most() !== null
+            ? 'studio.points.most'
+            : question().maxPoints === 1
+              ? 'editor.pointOne'
+              : 'editor.pointsOf'
+          ) | translate: points()
+        }}
+      </p>
+    } @else if (listed() && texts().length) {
+      <!-- What tells a page from a question. Without a text the heading says it. -->
+      <p class="soft small">{{ 'editor.page' | translate }}</p>
+    }
     <div class="stack tight" [id]="textId()">
-      @if (number() !== null) {
-        <!-- Focusable: where the focus goes when the question before it is deleted. -->
-        @let title = texts()[0] ?? ('editor.question' | translate: { number: number() });
-        <h2 class="verbatim" tabindex="-1">{{ title }}</h2>
+      @if (listed()) {
+        <!-- Focusable: where the focus goes when the entry before it is deleted. -->
+        @let fallback =
+          page()
+            ? ('editor.page' | translate)
+            : ('editor.question' | translate: { number: number() });
+        <h2 class="verbatim" tabindex="-1">{{ texts()[0] ?? fallback }}</h2>
       }
-      @for (text of texts().slice(number() === null ? 0 : 1); track $index) {
+      @for (text of texts().slice(listed() ? 1 : 0); track $index) {
         <p class="verbatim">{{ text }}</p>
       }
       @for (ends of wordEnds(); track $index) {
         <p class="soft small verbatim">{{ ends }}</p>
+      }
+      @if (page() && mapped()) {
+        <p class="soft">{{ 'editor.pageMap' | translate }}</p>
       }
       @for (file of files(); track $index) {
         <div class="media"><app-media-preview [file]="file" preload="none" /></div>
@@ -88,33 +99,37 @@ interface List {
       @if (name && !list.titled) {
         <p class="group verbatim" aria-hidden="true">{{ name }}</p>
       }
-      <ul [attr.aria-label]="name" [class.pairs]="list.answers[0]?.pair">
-        @for (answer of list.answers; track answer.id; let i = $index) {
-          <li [class.right]="answer.correct">
-            @if (marked()) {
-              <app-answer-mark [index]="i" />
-            }
-            @if (answer.file) {
-              <span class="picture"><app-media-preview [file]="answer.file" preload="none" /></span>
-            }
-            @if (answer.pair; as pair) {
-              <span class="pair">
-                <ng-container *ngTemplateOutlet="side; context: { $implicit: pair[0] }" />
-                <span>&ngsp;→&ngsp;</span>
-                <ng-container *ngTemplateOutlet="side; context: { $implicit: pair[1] }" />
-              </span>
-            } @else if (answer.text || !answer.file) {
-              <!-- Beside a picture on a scale: its value, or its place in the order. -->
-              <span class="verbatim">{{ answer.text }}</span>
-            }
-            @if (answer.correct) {
-              &ngsp;<span class="tag"
-                ><app-icon name="check" />{{ 'editor.correct' | translate }}</span
-              >
-            }
-          </li>
-        }
-      </ul>
+      @if (list.answers.length) {
+        <ul [attr.aria-label]="name" [class.pairs]="list.answers[0]?.pair">
+          @for (answer of list.answers; track answer.id; let i = $index) {
+            <li [class.right]="answer.correct">
+              @if (marked()) {
+                <app-answer-mark [index]="i" />
+              }
+              @if (answer.file) {
+                <span class="picture"
+                  ><app-media-preview [file]="answer.file" preload="none"
+                /></span>
+              }
+              @if (answer.pair; as pair) {
+                <span class="pair">
+                  <ng-container *ngTemplateOutlet="side; context: { $implicit: pair[0] }" />
+                  <span>&ngsp;→&ngsp;</span>
+                  <ng-container *ngTemplateOutlet="side; context: { $implicit: pair[1] }" />
+                </span>
+              } @else if (answer.text || !answer.file) {
+                <!-- Beside a picture on a scale: its value, or its place in the order. -->
+                <span class="verbatim">{{ answer.text }}</span>
+              }
+              @if (answer.correct) {
+                &ngsp;<span class="tag"
+                  ><app-icon name="check" />{{ 'editor.correct' | translate }}</span
+                >
+              }
+            </li>
+          }
+        </ul>
+      }
     }
 
     <ng-template #side let-blocks>
@@ -226,17 +241,25 @@ export class QuestionSummary {
   readonly question = input.required<Question>();
   /** What the question gets if it follows the quiz. */
   readonly quizTiming = input.required<Timing>();
-  /** The question's place in the quiz, from 1; null for one that is not listed, without heading. */
+  /** The question's number among the questions, from 1; null for an info page. */
   readonly number = input<number | null>(null);
+  /** In the quiz's list, where it has a heading of its own. */
+  readonly listed = input(false);
   readonly textId = input<string>();
 
   private readonly language = inject(TranslateService).currentLang;
+  protected readonly page = computed(() => isPage(this.question()));
+  protected readonly mapped = computed(() =>
+    this.question()
+      .design.rows.flat()
+      .some((area) => area.blocks.some((block) => block.block === 'map')),
+  );
   /** With points of their own, the most that all of it gives. */
   protected readonly most = computed(() => {
     const { design, maxPoints } = this.question();
     this.arrived();
     return ownPoints(design)
-      ? mostPoints(design, maxPoints, (ask) => {
+      ? mostPoints(design, maxPoints ?? 0, (ask) => {
           const map = design.rows
             .flat()
             .flatMap((area) => area.blocks)
@@ -248,7 +271,7 @@ export class QuestionSummary {
       : null;
   });
   protected readonly points = computed(() => ({
-    points: (this.most() ?? this.question().maxPoints).toLocaleString(this.language() ?? 'en'),
+    points: (this.most() ?? this.question().maxPoints ?? 0).toLocaleString(this.language() ?? 'en'),
   }));
 
   /** The blocks of a design: those that are answers, and the others. */

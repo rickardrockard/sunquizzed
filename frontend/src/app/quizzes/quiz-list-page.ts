@@ -33,7 +33,7 @@ import { usePracticeTexts } from '../practice/texts';
 import { Icon } from '../ui/icon';
 import { Shell } from '../ui/shell';
 import { changed } from './changed';
-import { Quiz, QuizApi, QuizSummary } from './quiz-api';
+import { Quiz, QuizApi, QuizSummary, questionCount } from './quiz-api';
 import { ReadyApi, ReadyQuiz } from './ready-api';
 import { ReadyIslands } from './ready-islands';
 import { useQuizTexts } from './texts';
@@ -717,5 +717,5 @@ export class QuizListPage {
 }
 
 function summarize({ id, title, version, updatedAt, questions }: Quiz): QuizSummary {
-  return { id, title, version, updatedAt, questionCount: questions.length };
+  return { id, title, version, updatedAt, questionCount: questionCount(questions) };
 }

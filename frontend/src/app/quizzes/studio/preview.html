@@ -3,15 +3,21 @@
   <div class="frame">
     <div class="virt" [appScaled]="1280">
       <div class="bar">
-        <span
-          ><strong>{{ quiz() }}</strong> ·
-          {{ 'studio.preview.number' | translate: { number: number(), total: total() } }}</span
-        >
-        <span>{{ 'studio.preview.answered' | translate: { count: sent() ? 1 : 0 } }}</span>
-        <span class="clock">{{ seconds() }}</span>
+        @if (isPage()) {
+          <strong>{{ quiz() }}</strong>
+        } @else {
+          <span
+            ><strong>{{ quiz() }}</strong> ·
+            {{ 'studio.preview.number' | translate: { number: number(), total: total() } }}</span
+          >
+          <span>{{ 'studio.preview.answered' | translate: { count: sent() ? 1 : 0 } }}</span>
+          <span class="clock">{{ seconds() }}</span>
+        }
       </div>
       <div class="main">
-        <app-worth [design]="priced()" [maxPoints]="points()" [whole]="true" />
+        @if (!isPage()) {
+          <app-worth [design]="priced()" [maxPoints]="points()" [whole]="true" />
+        }
         <app-design-view
           screen="stage"
           [design]="seen()"
@@ -25,6 +31,10 @@
           [locked]="true"
         />
       </div>
+      <!-- A picture of the host's button: there is nowhere to go on to from here. -->
+      @if (isPage()) {
+        <span class="button primary big onward">{{ 'studio.preview.next' | translate }}</span>
+      }
     </div>
   </div>
 </section>
@@ -33,7 +43,7 @@
   <h2 id="mob-heading">
     <b>{{ 'studio.preview.phone' | translate }}</b>
     <span class="soft small" role="status">
-      @if (!sent()) {
+      @if (!sent() && !isPage()) {
         {{ 'studio.preview.try' | translate }}
       }
     </span>
@@ -42,10 +52,16 @@
     <div class="virt" [appScaled]="360">
       <div class="bar small">
         <strong>{{ 'studio.preview.player' | translate }}</strong>
-        <span>{{ 'studio.preview.number' | translate: { number: number(), total: total() } }}</span>
+        @if (!isPage()) {
+          <span>{{
+            'studio.preview.number' | translate: { number: number(), total: total() }
+          }}</span>
+        }
       </div>
       <div class="main">
-        <app-worth [design]="priced()" [maxPoints]="points()" />
+        @if (!isPage()) {
+          <app-worth [design]="priced()" [maxPoints]="points()" />
+        }
         <app-design-view
           screen="phone"
           [design]="priced()"
@@ -64,79 +80,83 @@
         />
       </div>
       <div class="bottom">
-        <!-- There from the start: a press must not take room from a map under the finger. -->
-        @if (todo(); as left) {
-          <p class="banner" role="status">
-            <app-icon name="alert" /><span
-              >{{ 'studio.preview.first' | translate }} {{ left | translate: todoAt() }}</span
-            >
-          </p>
-        }
-        @if (steps() > 1 && !shown()) {
-          <app-clue-status [step]="step()" [count]="steps()" [points]="now()" />
-          @if (step() < steps()) {
-            <button type="button" class="button wide clue" (click)="step.set(step() + 1)">
-              {{ 'studio.clues.next' | translate }}
-            </button>
-          }
-        }
-        @if (shown()) {
-          @if (several()) {
-            <p class="banner" [class.good]="won()">
-              <app-icon [name]="won() ? 'check' : 'cross'" /><span
-                ><strong>{{ 'parts.tally' | translate: tally() }}</strong>
-                {{
-                  (one() ? 'studio.preview.awardOne' : 'studio.preview.award')
-                    | translate: { points: award() }
-                }}</span
+        @if (isPage()) {
+          <p class="soft center">{{ 'studio.preview.hostGoesOn' | translate }}</p>
+        } @else {
+          <!-- There from the start: a press must not take room from a map under the finger. -->
+          @if (todo(); as left) {
+            <p class="banner" role="status">
+              <app-icon name="alert" /><span
+                >{{ 'studio.preview.first' | translate }} {{ left | translate: todoAt() }}</span
               >
             </p>
-          } @else if (won()) {
+          }
+          @if (steps() > 1 && !shown()) {
+            <app-clue-status [step]="step()" [count]="steps()" [points]="now()" />
+            @if (step() < steps()) {
+              <button type="button" class="button wide clue" (click)="step.set(step() + 1)">
+                {{ 'studio.clues.next' | translate }}
+              </button>
+            }
+          }
+          @if (shown()) {
+            @if (several()) {
+              <p class="banner" [class.good]="won()">
+                <app-icon [name]="won() ? 'check' : 'cross'" /><span
+                  ><strong>{{ 'parts.tally' | translate: tally() }}</strong>
+                  {{
+                    (one() ? 'studio.preview.awardOne' : 'studio.preview.award')
+                      | translate: { points: award() }
+                  }}</span
+                >
+              </p>
+            } @else if (won()) {
+              <p class="banner good">
+                <app-icon name="check" /><span
+                  ><strong>{{
+                    (close() ? 'studio.preview.near' : 'studio.preview.right') | translate
+                  }}</strong>
+                  @if (off(); as off) {
+                    {{ 'studio.preview.distance' | translate: off }}
+                  }
+                  {{
+                    (one() ? 'studio.preview.awardOne' : 'studio.preview.award')
+                      | translate: { points: award() }
+                  }}</span
+                >
+              </p>
+            } @else {
+              <p class="banner error">
+                <app-icon name="cross" /><span
+                  >{{ 'studio.preview.wrong' | translate }}
+                  @if (off(); as off) {
+                    {{ 'studio.preview.distance' | translate: off }}
+                  } @else if (instead()) {
+                    {{ 'studio.preview.pinIn' | translate: { name: instead() } }}
+                  } @else if (instead() === '') {
+                    {{ 'studio.preview.pinSea' | translate }}
+                  }
+                </span>
+              </p>
+            }
+            <button type="button" class="button wide" (click)="again()">
+              {{ 'studio.preview.again' | translate }}
+            </button>
+          } @else if (sent()) {
             <p class="banner good">
-              <app-icon name="check" /><span
-                ><strong>{{
-                  (close() ? 'studio.preview.near' : 'studio.preview.right') | translate
-                }}</strong>
-                @if (off(); as off) {
-                  {{ 'studio.preview.distance' | translate: off }}
-                }
-                {{
-                  (one() ? 'studio.preview.awardOne' : 'studio.preview.award')
-                    | translate: { points: award() }
-                }}</span
+              <app-icon name="check" /><span>{{ 'studio.preview.sent' | translate }}</span>
+            </p>
+          } @else if (!todo()) {
+            @if (button(); as button) {
+              <button
+                type="button"
+                class="button primary wide big send"
+                [attr.aria-disabled]="!button.ready"
+                (click)="send()"
               >
-            </p>
-          } @else {
-            <p class="banner error">
-              <app-icon name="cross" /><span
-                >{{ 'studio.preview.wrong' | translate }}
-                @if (off(); as off) {
-                  {{ 'studio.preview.distance' | translate: off }}
-                } @else if (instead()) {
-                  {{ 'studio.preview.pinIn' | translate: { name: instead() } }}
-                } @else if (instead() === '') {
-                  {{ 'studio.preview.pinSea' | translate }}
-                }
-              </span>
-            </p>
-          }
-          <button type="button" class="button wide" (click)="again()">
-            {{ 'studio.preview.again' | translate }}
-          </button>
-        } @else if (sent()) {
-          <p class="banner good">
-            <app-icon name="check" /><span>{{ 'studio.preview.sent' | translate }}</span>
-          </p>
-        } @else if (!todo()) {
-          @if (button(); as button) {
-            <button
-              type="button"
-              class="button primary wide big send"
-              [attr.aria-disabled]="!button.ready"
-              (click)="send()"
-            >
-              {{ button.key | translate: button.params }}
-            </button>
+                {{ button.key | translate: button.params }}
+              </button>
+            }
           }
         }
       </div>
