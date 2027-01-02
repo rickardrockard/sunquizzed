@@ -26,8 +26,7 @@ Current: M19
 
 | Id | Milestone | Done when | State |
 |---|---|---|---|
-| M1-M4 | The base | Separate devices play a quiz that a host wrote; users log in and have a history | done 2026-12-29 |
-| M5-M6 | Free text, media, own types | Optional timing, uploaded media, question types that others reuse | done 2026-12-29 |
+| M1-M6 | The base | Separate devices play a quiz that a host wrote, with accounts, history, media and own question types | done 2026-12-29 |
 | M7 | Production readiness | Metrics, logs, backup, limits, security review, load test | done 2026-12-30 |
 | M9 | Online at home | Works behind any HTTPS proxy; an administrator manages it | done 2026-12-30 |
 | M10 | Easy to host | From finished images on a home server, friends play over the internet | built, waits for a game with friends |
@@ -40,6 +39,7 @@ Current: M19
 | M17 | Scales and points | A scale shows when Cleopatra died; the host sets what each answer, or number right, gives | in 1.9.0, user tries it |
 | M18 | Flags, and several choices | A host plays a flag quiz, and one question asks for country, capital and flag, each with options | in 1.10.0, user tries it |
 | M19 | Always confirm | A button sends every answer; closing names the flags | in progress |
+| M20 | Info pages | A page between questions opens a section or explains what comes | in progress |
 
 Later milestones and ideas (also M8): `docs/backlog.md`.
 
