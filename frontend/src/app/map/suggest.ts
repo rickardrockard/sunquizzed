@@ -8,6 +8,8 @@ export interface ListItem {
   also?: string[];
   /** What tells two of the same name apart. It can be typed after the name. */
   where?: string;
+  /** A picture that the suggestion shows, as a country's flag. */
+  image?: string;
   /** Comes first of those with the same name. */
   capital?: boolean;
 }

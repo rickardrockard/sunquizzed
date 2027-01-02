@@ -15,11 +15,12 @@ import { Block } from './model';
 
 /** The blocks there are to add. A new kind needs an entry here. */
 /** What the menu offers: the kinds of blocks, with sound and video by themselves. */
-export type Added = Block['block'] | 'playable';
+export type Added = Block['block'] | 'flag' | 'playable';
 
 const ENTRIES: { block: Added; icon: string; name: string; about: string }[] = [
   { block: 'text', icon: 'text', name: 'studio.addText', about: 'studio.menu.text' },
   { block: 'media', icon: 'image', name: 'studio.addPicture', about: 'studio.menu.picture' },
+  { block: 'flag', icon: 'flag', name: 'studio.addFlag', about: 'studio.menu.flag' },
   {
     block: 'playable',
     icon: 'note',

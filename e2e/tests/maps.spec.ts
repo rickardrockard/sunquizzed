@@ -91,8 +91,18 @@ const mercator = (lat: number) =>
  * does: four times, while it is far out or an outline is within a finger of the press, up to 5 km
  * across. `border` is how far the place is from the nearest outline, in degrees; without it, the
  * pressing stops when the map is close.
+ *
+ * It first waits for `asked`: until the next question has reached the phone, what it shows is the
+ * closed one before it, with a map and buttons of its own that are about to go.
  */
-async function put(phone: Page, view: View, [lon, lat]: [number, number], border = Infinity) {
+async function put(
+  phone: Page,
+  asked: string,
+  view: View,
+  [lon, lat]: [number, number],
+  border = Infinity,
+) {
+  await expect(phone.getByText(asked, { exact: true })).toBeVisible();
   await expect(phone.getByRole('button', { name: 'Closer' })).toBeVisible();
   const canvas = phone.locator('app-design-view app-map canvas');
   const [top, bottom] = [mercator(view.north), mercator(view.south)];
@@ -228,11 +238,11 @@ test('maps made in the studio are played by two phones', async ({ browser, page 
   };
 
   await test.step('Burkina Faso, with a reload before the pin is sent', async () => {
-    await put(anna.phone, burkina, [-1.4, 12.5]);
+    await put(anna.phone, 'Where is Burkina Faso?', burkina, [-1.4, 12.5]);
     await anna.phone.reload();
-    await put(anna.phone, burkina, [-1.4, 12.5]);
+    await put(anna.phone, 'Where is Burkina Faso?', burkina, [-1.4, 12.5]);
     await send(anna);
-    await put(bo.phone, burkina, [-52, -10]);
+    await put(bo.phone, 'Where is Burkina Faso?', burkina, [-52, -10]);
     await send(bo);
     await expect(page.getByText('1 of 2 were right')).toBeVisible();
     for (const { phone } of players) {
@@ -243,9 +253,9 @@ test('maps made in the studio are played by two phones', async ({ browser, page 
   await next();
 
   await test.step('Sofia', async () => {
-    await put(anna.phone, sofia, [23.32, 42.7]);
+    await put(anna.phone, 'Where is Sofia?', sofia, [23.32, 42.7]);
     await send(anna);
-    await put(bo.phone, sofia, [-3.7, 40.4]);
+    await put(bo.phone, 'Where is Sofia?', sofia, [-3.7, 40.4]);
     await send(bo);
     await expect(page.getByText('1 of 2 were right')).toBeVisible();
     for (const { phone } of players) {
@@ -346,9 +356,9 @@ test('countries too small to see are hit by finger, and just outside is not', as
   await page.getByRole('button', { name: 'Start the game' }).click();
   for (const [index, { id, view, inside, outside }] of countries.entries()) {
     await test.step(id, async () => {
-      await put(anna.phone, view, ...inside);
+      await put(anna.phone, `Where is ${id}?`, view, ...inside);
       await send(anna);
-      await put(bo.phone, view, ...outside);
+      await put(bo.phone, `Where is ${id}?`, view, ...outside);
       await send(bo);
       await expect
         .poll(() => host.at(-1)?.answers?.given?.k1?.map((g) => [g.nickname, g.share]))

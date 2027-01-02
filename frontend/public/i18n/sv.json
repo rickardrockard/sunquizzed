@@ -78,6 +78,7 @@
       "copy": "Gör en kopia",
       "copyNamed": "Gör en kopia av ”{{title}}”",
       "parts": "Att namnge: {{count}}",
+      "questions": "Frågor: {{count}}",
       "smallIslands": "Med små öländer",
       "smallIslandsNamed": "”{{title}}” med små öländer",
       "copied": "”{{title}}” finns nu bland dina quiz."
@@ -675,6 +676,8 @@
   },
   "media": {
     "imageAlt": "Frågans bild",
+    "flag": "Flagga",
+    "flagOf": "Flagga: {{country}}",
     "imageGone": "Bilden finns inte längre eller kunde inte hämtas.",
     "sound": "Ljud",
     "playSound": "Spela ljudet",
@@ -1028,9 +1031,21 @@
     "textRemove": "Ta bort texten, område {{number}}",
     "pictureUp": "Flytta upp bilden, område {{number}}",
     "pictureRemove": "Ta bort bilden, område {{number}}",
+    "flagUp": "Flytta upp flaggan, område {{number}}",
+    "flagRemove": "Ta bort flaggan, område {{number}}",
+    "flag": {
+      "label": "Flagga",
+      "answer": "Flagga, svar {{letter}}",
+      "thing": "Flagga, sak {{thing}}",
+      "find": "Skriv ett land",
+      "chosen": "Flaggan för {{name}} är vald.",
+      "loading": "Flaggorna hämtas…",
+      "failed": "Flaggorna kunde inte hämtas."
+    },
     "addText": "Text",
     "addAnswer": "Svar",
     "addPicture": "Bild",
+    "addFlag": "Flagga",
     "answerHere": "Spelarna svarar här",
     "pick": "Spelarna",
     "pickOne": "ett svar",
@@ -1051,6 +1066,7 @@
       "area": "Slå på ”Spelarna svarar här” i området med svaren, eller lägg till en skrivruta.",
       "answers": "Skriv minst två svar att välja mellan.",
       "pictures": "Lägg till minst två svar eller bilder att välja mellan.",
+      "flags": "Välj minst två flaggor eller skriv svar att välja mellan.",
       "right": "Markera vad som är rätt.",
       "tooMany": "Ta bort svar tills det är högst 12.",
       "upload": "Vänta tills bilden är uppladdad.",
@@ -1097,6 +1113,7 @@
       "group": {
         "answers": "Område {{number}}: skriv minst två svar att välja mellan.",
         "pictures": "Område {{number}}: lägg till minst två svar eller bilder att välja mellan.",
+        "flags": "Område {{number}}: välj minst två flaggor eller skriv svar att välja mellan.",
         "tooMany": "Område {{number}}: ta bort svar tills gruppen har högst 12.",
         "right": "Område {{number}}: markera vad som är rätt."
       }
@@ -1116,6 +1133,10 @@
       "answers": "{{count}} svar",
       "pictureAnswer": "1 bild att välja",
       "pictureAnswers": "{{count}} bilder att välja",
+      "flag": "flagga",
+      "flags": "{{count}} flaggor",
+      "flagAnswer": "1 flagga att välja",
+      "flagAnswers": "{{count}} flaggor att välja",
       "map": "{{count}} karta",
       "maps": "{{count}} kartor",
       "field": "1 skrivruta",
@@ -1164,6 +1185,7 @@
     "menu": {
       "text": "En fråga, en ledtråd eller ett svar",
       "picture": "Att titta på eller välja bland",
+      "flag": "Ett lands flagga, vald med landets namn",
       "map": "Världen, en del av den eller ett land",
       "field": "Spelarna skriver en text, ett tal eller väljer ur en lista",
       "scale": "En linje att placera saker på",
@@ -1317,6 +1339,7 @@
     "readyMade": {
       "title": "Färdiga frågor",
       "hint": "Som de är, eller ändra dem först. Det blir din egen kopia.",
+      "flag": "En flaggfråga",
       "failed": "Den färdiga frågan kunde inte hämtas."
     },
     "addScale": "Skala",
@@ -1526,6 +1549,8 @@
   },
   "scale": {
     "picture": "Bild {{number}}",
+    "flag": "Flagga {{number}}",
+    "flagOf": "Flagga {{number}}: {{country}}",
     "press": "Tryck på linjen.",
     "allPlaced": "Alla är placerade.",
     "another": "En annan",
@@ -1556,6 +1581,8 @@
     "put": "Lägg i {{place}}",
     "here": "Lägg här",
     "picture": "Bild {{number}}",
+    "flag": "Flagga {{number}}",
+    "flagOf": "Flagga {{number}}: {{country}}",
     "picked": "{{thing}} är upplockad. Tryck på platsen.",
     "placed": "{{thing}} ligger i {{place}}.",
     "back": "{{thing}} är tillbakalagd.",

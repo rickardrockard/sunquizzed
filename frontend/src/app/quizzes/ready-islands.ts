@@ -7,7 +7,12 @@ import { ReadyQuiz } from './ready-api';
   selector: 'app-ready-islands',
   imports: [TranslatePipe],
   template: `
-    <p class="soft small">{{ 'quizzes.ready.parts' | translate: { count: count() } }}</p>
+    <p class="soft small">
+      {{
+        (named() ? 'quizzes.ready.parts' : 'quizzes.ready.questions')
+          | translate: { count: count() }
+      }}
+    </p>
     @if (quiz().partsWithoutSmallIslands !== undefined) {
       <label class="check">
         <input
@@ -25,6 +30,8 @@ import { ReadyQuiz } from './ready-api';
 export class ReadyIslands {
   readonly quiz = input.required<ReadyQuiz>();
   readonly smallIslands = model(true);
+  /** Whether there are more things to name than questions: otherwise each is one question. */
+  protected readonly named = computed(() => this.quiz().parts !== this.quiz().questionCount);
   protected readonly count = computed(() => {
     const { parts, partsWithoutSmallIslands } = this.quiz();
     return this.smallIslands() ? parts : (partsWithoutSmallIslands ?? parts);

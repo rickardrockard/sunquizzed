@@ -1,0 +1,18 @@
+/*
+ * A flag and its field need a line: under it, what marks and removes the block, and a line that
+ * says where the next one begins.
+ */
+@container (max-width: 26rem) {
+  .block.flagged {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .block.flagged .main {
+    flex-basis: 100%;
+    order: -1;
+  }
+  .block.answer.flagged {
+    padding-bottom: var(--space-2);
+    border-bottom: var(--border-width) solid var(--color-line);
+  }
+}

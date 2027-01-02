@@ -6,6 +6,7 @@
       [src]="chip.url"
       [width]="chip.block.width"
       [height]="chip.block.height"
+      [class.flag]="chip.flag"
       [alt]="nameOf([chip.block])"
       draggable="false"
     />
@@ -54,7 +55,13 @@
       <div class="name">
         @for (block of goal.blocks; track block.id) {
           @if (block.file) {
-            <app-media-image [file]="block.file" [width]="block.width" [height]="block.height" />
+            <app-media-image
+              [file]="block.file"
+              [width]="block.width"
+              [height]="block.height"
+              [boxed]="true"
+              [country]="block.country"
+            />
           } @else {
             <span class="words">{{ block.text }}</span>
           }

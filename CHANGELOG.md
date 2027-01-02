@@ -10,11 +10,14 @@ New:
 
 - A question can have several groups of answers to choose from, such as which country, which capital and which picture of a flag, each with its own right answer and points. In the studio, press “Add a group of answers”. Players see each group by itself, with its name and letters from A; short answers stand two by two on a phone, and side by side on the big screen.
 - A typed number that may be a year, a whole one from 1000 to 2100, now suggests no points from 10 off instead of about half of the number. Questions saved before are judged as before; change the distance in the studio to make one stricter.
+- A flag is a block of its own in “Add”, beside text, picture and map: choose it and type the country’s name, in Swedish or English. Flags can be looked at, chosen among, dragged, placed on a scale and given as clues. Players are not told the country until the question is closed. Someone who cannot see hears only “Flag”.
+- Six ready-made quizzes about flags, one for each continent: Africa, Asia, Europe, North America, South America and Oceania.
 - Where a wrong or a missed part takes points away, players are told how many before they answer: on the phone, on the big screen, in practice, in a shared quiz and in the studio's preview.
 
 Mended:
 
 - A question with several named fields is shown with larger texts on the big screen, so that they can be read across a room. With a picture or a map in the same question the texts are as before.
+- On the big screen, what closing writes on a picture answer stays inside its own card, also with four side by side.
 
 ## 1.9.0
 

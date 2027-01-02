@@ -52,6 +52,15 @@ p {
   object-fit: contain;
   pointer-events: none;
 }
+/* As all flags that are answered with: a box of 3:2, with the whole flag in it. */
+.thing img.flag {
+  box-sizing: border-box;
+  width: 4.5em;
+  padding: var(--space-1);
+  border-radius: var(--radius-small);
+  background: var(--color-flag-page);
+  filter: var(--filter-flag);
+}
 button.thing {
   cursor: grab;
   /* A finger on it drags it; the page is scrolled by all else. */

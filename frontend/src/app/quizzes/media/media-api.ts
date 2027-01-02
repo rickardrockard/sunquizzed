@@ -39,8 +39,15 @@ export interface MediaList {
 const URL = '/api/media';
 
 /** What the server's name of a file says that it is. */
-export function kindOf(file: string): MediaKind {
-  return file.endsWith('.jpg') ? 'image' : file.endsWith('.mp4') ? 'video' : 'sound';
+export function kindOf(file: string): MediaKind | 'flag' {
+  // Only the flags that come with the app end in .webp; none of them is among one's own files.
+  return file.endsWith('.webp')
+    ? 'flag'
+    : file.endsWith('.jpg')
+      ? 'image'
+      : file.endsWith('.mp4')
+        ? 'video'
+        : 'sound';
 }
 
 export function mediaUrl(file: string): string {

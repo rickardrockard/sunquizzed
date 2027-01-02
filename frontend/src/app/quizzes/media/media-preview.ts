@@ -17,6 +17,9 @@ import { kindOf, mediaUrl } from './media-api';
       </p>
     } @else {
       @switch (kind()) {
+        @case ('flag') {
+          <img class="flag" [src]="url()" [alt]="'media.flag' | translate" (error)="fail()" />
+        }
         @case ('image') {
           <img [src]="url()" [alt]="'editor.media.picture' | translate" (error)="fail()" />
         }
@@ -60,6 +63,15 @@ import { kindOf, mediaUrl } from './media-api';
     }
     audio {
       width: 100%;
+    }
+    img.flag {
+      box-sizing: border-box;
+      width: auto;
+      max-width: 100%;
+      aspect-ratio: 3 / 2;
+      padding: var(--space-1);
+      background: var(--color-flag-page);
+      filter: var(--filter-flag);
     }
     .failed {
       display: flex;

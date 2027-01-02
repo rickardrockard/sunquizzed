@@ -104,6 +104,13 @@
   --color-mark-5: light-dark(#e8d7e6, #4b3450);
   --color-mark-6: light-dark(#dbe4c4, #3d4a28);
 
+  /*
+   * What a flag lies on, so that white ones and those that are no rectangle show, and the line
+   * around the flag itself.
+   */
+  --color-flag-page: light-dark(#c5cbc9, #485557);
+  --filter-flag: drop-shadow(0 0 1px light-dark(#1c2b2ecc, #000000cc));
+
   /* A QR code is dark on light in both, for every camera to read it. */
   --color-code: light-dark(#000000, #000000);
   --color-code-paper: light-dark(#ffffff, #ffffff);

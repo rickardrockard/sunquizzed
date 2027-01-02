@@ -26,7 +26,13 @@ import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/sugg
           class="d-suggestion"
           (mousedown)="$event.preventDefault()"
           (click)="choose(item.id)"
+          (keydown.arrowdown)="walk($event, 1)"
+          (keydown.arrowup)="walk($event, -1)"
+          (keydown.escape)="escape($event)"
         >
+          @if (item.image; as image) {
+            <img [src]="image" alt="" />
+          }
           <strong>{{ item.name }}</strong>
           @if (other(item); as other) {
             <span class="soft small">{{ other }}</span>
@@ -52,12 +58,13 @@ import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/sugg
         enterkeyhint="done"
         [id]="id()"
         [attr.aria-controls]="listId()"
-        [placeholder]="'parts.pick' | translate"
+        [placeholder]="placeholder() || ('parts.pick' | translate)"
         [value]="query()"
         [readOnly]="locked()"
         (input)="type(field.value)"
         (keydown.enter)="enter($event)"
         (keydown.escape)="escape($event)"
+        (keydown.arrowdown)="walk($event, 1)"
       />
     </div>
   `,
@@ -81,6 +88,13 @@ import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/sugg
       z-index: 2;
       height: var(--suggestions, auto);
     }
+    /* Where there is more room under the field than over it. */
+    :host(.below) .d-suggestions {
+      flex-direction: column;
+      top: 100%;
+      bottom: auto;
+      padding-top: var(--space-1);
+    }
     :host-context(.d-sheet) .d-suggestions {
       position: static;
     }
@@ -100,6 +114,20 @@ import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/sugg
       text-align: start;
       cursor: pointer;
     }
+    /* A flag before its name, which stays at the start with it. */
+    img {
+      box-sizing: border-box;
+      flex: none;
+      width: 3rem;
+      height: 2rem;
+      padding: 0.125rem;
+      object-fit: contain;
+      background: var(--color-flag-page);
+      filter: var(--filter-flag);
+    }
+    img + strong {
+      margin-inline-end: auto;
+    }
     p {
       margin: 0;
     }
@@ -114,11 +142,13 @@ export class SuggestField {
   /** What is being named: letters typed for another do not stay. */
   readonly subject = input('');
   readonly shownLabel = input(true);
+  readonly placeholder = input('');
   readonly locked = input(false);
   /** The id chosen; null when what was chosen is written over. */
   readonly chosen = output<string | null>();
   readonly left = output<void>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly language = inject(TranslateService).currentLang;
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
 
@@ -177,6 +207,22 @@ export class SuggestField {
     const first = this.found()[0];
     if (!repeat && !isComposing && first) {
       this.choose(first.id);
+    }
+  }
+
+  /** With the arrows between the field and what is suggested under it. */
+  protected walk(event: Event, by: number): void {
+    const host = this.host.nativeElement;
+    if (!host.classList.contains('below')) {
+      return;
+    }
+    event.preventDefault();
+    const found = [...host.querySelectorAll<HTMLElement>('.d-suggestion')];
+    const at = found.indexOf(event.target as HTMLElement) + by;
+    if (at < 0) {
+      this.focus();
+    } else {
+      found[Math.min(at, found.length - 1)]?.focus();
     }
   }
 
