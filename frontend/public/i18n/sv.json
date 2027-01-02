@@ -272,6 +272,10 @@
     "playbackSaved": "Var ljud och video spelas är sparat.",
     "playbackFirst": "Spara eller avbryt valet för ljud och video för att ändra frågorna.",
     "pinArea": "Ett område på kartan",
+    "pair": {
+      "sound": "Ljud",
+      "video": "Video"
+    },
     "toName": "{{count}} markerade att namnge",
     "videoSize": "Videorna i quizet är {{size}}. Varje spelares telefon hämtar dem själv, över sin egen uppkoppling."
   },
