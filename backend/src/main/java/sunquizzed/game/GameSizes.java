@@ -31,6 +31,9 @@ final class GameSizes {
 			json += question.design().toString().length();
 			parts += types.asks().parts(question.design());
 		}
+		for (QuizCopy.Page page : quiz.pages()) {
+			json += page.design().toString().length();
+		}
 		return PER_QUIZ_BYTE * json + PER_PART * parts * players;
 	}
 }

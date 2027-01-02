@@ -36,6 +36,23 @@ final class Games {
 		return new QuizCopy(UUID.randomUUID(), 1, "Huvudstäder", QuizCopy.Playback.HOST, IntStream.range(0, questions).mapToObj(i -> question).toList());
 	}
 
+	/**
+	 * As {@link #quiz(int)}, with an info page after so many questions for each number that is given.
+	 * Their texts are "Page 1", "Page 2" and so on.
+	 */
+	static QuizCopy paged(int questions, int... after) {
+		return withPages(quiz(questions), after);
+	}
+
+	static QuizCopy withPages(QuizCopy quiz, int... after) {
+		var pages = IntStream.range(0, after.length)
+				.mapToObj(i -> new QuizCopy.Page(after[i], json("""
+						{"rows":[[{"id":"a1","blocks":[{"id":"t","block":"text","text":"Page %d"}]}]],"asks":[]}"""
+						.formatted(i + 1))))
+				.toList();
+		return new QuizCopy(quiz.quizId(), quiz.version(), quiz.title(), quiz.playback(), quiz.questions(), pages);
+	}
+
 	/** Two questions, of which the second cannot be judged, as no API would store it. */
 	static QuizCopy quizThatBreaks() {
 		return new QuizCopy(UUID.randomUUID(), 1, "Huvudstäder", QuizCopy.Playback.HOST,

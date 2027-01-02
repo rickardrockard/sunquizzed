@@ -18,6 +18,12 @@ final class Player {
 					"X-XSRF-TOKEN", proof(browser)));
 		}
 
+		void leavePage(int question, int page) {
+			done(browser.send("POST", "/api/games/" + pin + "/advance",
+					"{\"state\":\"PAGE\",\"questionNumber\":%d,\"page\":%d}".formatted(question, page), "Game-Token",
+					token, "X-XSRF-TOKEN", proof(browser)));
+		}
+
 		void finish() {
 			done(browser.send("POST", "/api/games/" + pin + "/finish", null, "Game-Token", token, "X-XSRF-TOKEN",
 					proof(browser)));
