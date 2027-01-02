@@ -112,4 +112,4 @@ If either differs, and no page stands right before the question, the line is the
 ## At an upgrade
 
 - Quizzes, types, games, results and history need no migration. `share` gets `pages`, `[]` for those that exist, and `share_run` gets `page`, 0.
-- **A browser tab from before,** until it is loaded anew: in a game with pages the host's has no button on a page, and a phone shows nothing of it, but goes on at the next question. Practice goes on without pages. A quiz's page shows a page as a question without numbers. Running games and shares have no pages, so none of them is caught by the upgrade.
+- **A browser tab from before,** until it is loaded anew: in a game with pages the host's has no button on a page, and a phone shows nothing of it, but goes on at the next question. Practice goes on without pages. A quiz that holds a page cannot be shown on its page or to an administrator. Running games and shares have no pages, so none of them is caught by the upgrade.
