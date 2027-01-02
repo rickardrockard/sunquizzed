@@ -45,3 +45,11 @@ export function typed(asked: string, texts: string[]) {
     asks: [{ id: 'k1', do: 'type', blocks: ['f'], right: { texts } }],
   };
 }
+
+/** An info page: words, and nothing to answer. */
+export function infoPage(...words: string[]) {
+  return {
+    rows: words.map((line, i) => [{ id: `a${i}`, blocks: [text(`t${i}`, line)] }]),
+    asks: [],
+  };
+}

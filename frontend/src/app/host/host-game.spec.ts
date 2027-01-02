@@ -11,6 +11,7 @@ import {
   button,
   close,
   filled,
+  http,
   loseConnection,
   open,
   page,
@@ -610,5 +611,111 @@ describe('The host by the timing of a question', () => {
 
     expect(text()).toContain(en.game.noSpeedBonus);
     expect(page.querySelector('[role=timer]')).not.toBeNull();
+  });
+});
+
+describe('An info page on the host’s screen', () => {
+  const sheet = (words: string) => ({
+    rows: [[{ id: 'a1', blocks: [{ id: 'b1', block: 'text', text: words }] }]],
+    asks: [],
+  });
+  const info = (next: Partial<GameState> = {}, number = 1, count = 1): Partial<GameState> => ({
+    state: 'PAGE',
+    questionNumber: 0,
+    questionCount: 2,
+    question: undefined,
+    answers: undefined,
+    page: { number, count, design: sheet(`Part ${number}`) },
+    ...next,
+  });
+  const go = () => page.querySelector<HTMLButtonElement>('footer .go')!;
+  const label = () => go().textContent!.trim();
+
+  it('shows the page and no question, with how to join and the ways on and out', async () => {
+    await hosting(info());
+
+    await until(() => expect(asked()).toBe('Part 1'));
+    expect(heading()).toBe(en.game.infoPage);
+    expect(text()).not.toContain(filled(en.game.questionOf, { number: 0, count: 2 }));
+    expect(text()).toContain('482 913');
+    expect(label()).toBe(hostTexts.host.next);
+    expect(button(hostTexts.host.players)).toBeTruthy();
+    expect(button(hostTexts.host.end)).toBeTruthy();
+    expect(page.querySelector('[role=timer]')).toBeNull();
+
+    await press(hostTexts.host.players);
+    expect(page.querySelector('dialog .now')!.textContent).toContain(en.game.infoPage);
+    // What a screen reader is told of the game behind the list.
+    expect(page.querySelector('dialog p[role=status]')!.textContent!.trim()).toBe(en.game.infoPage);
+  });
+
+  it('names the page in a press, and gives a second press no page to skip', async () => {
+    await hosting(info({}, 1, 2));
+    await until(() => expect(asked()).toBe('Part 1'));
+
+    go().click();
+    go().click();
+    await render();
+    const sent = request('POST', ADVANCE);
+    expect(sent.request.body).toEqual({ state: 'PAGE', questionNumber: 0, page: 1 });
+    sent.flush(null, { status: 204, statusText: '' });
+
+    await state(info({}, 2, 2));
+    // A press that lands just as the next page comes is not taken.
+    go().click();
+    await render();
+    http.expectNone(ADVANCE);
+    await until(() => expect(asked()).toBe('Part 2'));
+    await settle();
+    go().click();
+    await render();
+    expect(request('POST', ADVANCE).request.body).toEqual({
+      state: 'PAGE',
+      questionNumber: 0,
+      page: 2,
+    });
+  });
+
+  it('takes the focus to each new page, also from the button that brought it', async () => {
+    await hosting(info({}, 1, 2));
+    await until(() => expect(asked()).toBe('Part 1'));
+
+    go().focus();
+    await state(info({}, 2, 2));
+    await until(() => expect(document.activeElement).toBe(page.querySelector('h1')));
+    expect(page.querySelector('main [role=status]')!.textContent!.trim()).toBe(
+      hostTexts.host.screen.page,
+    );
+  });
+
+  it('says what comes after it: a page, a question or the final result', async () => {
+    const last = { questionNumber: 2, answers: undefined };
+    await hosting({ ...closed, ...last, nextPage: true });
+    expect(label()).toBe(hostTexts.host.next);
+
+    await state({ ...closed, ...last });
+    expect(label()).toBe(hostTexts.host.toFinal);
+
+    await state(info({ ...last, nextPage: true }, 1, 2));
+    expect(label()).toBe(hostTexts.host.next);
+    await state(info(last, 2, 2));
+    expect(label()).toBe(hostTexts.host.toFinal);
+
+    await state({ state: 'LEADERBOARD', leaderboard: standings, nextPage: true });
+    expect(label()).toBe(hostTexts.host.next);
+    await state({ state: 'LEADERBOARD', leaderboard: standings });
+    expect(label()).toBe(hostTexts.host.nextQuestion);
+    // A leaderboard comes first, and then the page.
+    await state({ ...closed, nextPage: false });
+    expect(label()).toBe(hostTexts.host.toLeaderboard);
+  });
+
+  it('has nothing to judge on a phone', async () => {
+    localStorage.setItem(TOKEN_KEY, 'host-token');
+    await open(`/host/${PIN}/answers`);
+    await accept();
+    await state(info());
+
+    expect(heading()).toBe(hostTexts.judging.nothing.title);
   });
 });

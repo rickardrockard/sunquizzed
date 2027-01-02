@@ -56,9 +56,11 @@ export class GameApi {
     state: Phase,
     questionNumber: number,
     step?: number,
+    page?: number,
   ): Observable<unknown> {
-    // With clues, `step` is the one shown, so that a press that arrives twice moves one step.
-    const body = { state, questionNumber, ...(step && { step }) };
+    // With clues, `step` is the one shown, and on a page `page` is, so that a press that arrives
+    // twice moves one step.
+    const body = { state, questionNumber, ...(step && { step }), ...(page && { page }) };
     return this.http.post(`${gameUrl(pin)}/advance`, body, as(token));
   }
 

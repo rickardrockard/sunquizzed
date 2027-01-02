@@ -208,7 +208,15 @@ export { Drafts } from './drafts';
   ],
   template: `
     @let big = screen() === 'stage';
-    <div #view class="d" [class.ds]="big" [class.dp]="!big" [class.d-groups]="grouped()">
+    <!-- A design that asks nothing is an info page. -->
+    <div
+      #view
+      class="d"
+      [class.ds]="big"
+      [class.dp]="!big"
+      [class.d-groups]="grouped()"
+      [class.d-page]="!design().asks.length"
+    >
       @for (row of rows(); track $index) {
         <!-- Things and their places, wherever they stand in the design. -->
         @if (row.board; as board) {
@@ -1387,7 +1395,9 @@ export class DesignView {
         parseFloat(style.paddingBottom);
       tooHigh = () => high(rows) + besides > view.clientHeight;
     }
-    const plain = shrink('--k', tooHigh);
+    // The words of a page are large, and none of them is to be broken for it.
+    const page = !this.design().asks.length;
+    const plain = shrink('--k', () => tooHigh() || (page && all('.d-words').some(broken)));
     // Words that reach under what is said of an answer make its card no higher. With one group the
     // cards are as they were.
     const covered = (card: HTMLElement) => {

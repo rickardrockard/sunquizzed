@@ -8,13 +8,14 @@ function deadlineIn(millis: number | undefined): number | null {
   return millis === undefined ? null : Date.now() + millis;
 }
 
+/** Which question, and which of its clues, or which page after it. */
+export const moment = ({ questionNumber, question, page }: GameState) =>
+  page ? `${questionNumber} page ${page.number}` : `${questionNumber} ${question?.step ?? 1}`;
+
 /**
  * The game that a page takes part in: what the server last sent, and whether it can send more.
  * Provided by the page's component, so that the connection ends when the page goes away.
  */
-/** Which question, and which of its clues. */
-export const moment = (state: GameState) => `${state.questionNumber} ${state.question?.step ?? 1}`;
-
 @Injectable()
 export class GameSession {
   private readonly connection = inject(LiveConnection);

@@ -305,7 +305,7 @@ export class TrialPage implements OnInit {
     if (state.state === 'QUESTION_OPEN') {
       return state.answers?.received ? null : 'phone';
     }
-    return hasClosed(state) ? 'screen' : null;
+    return hasClosed(state) || state.state === 'PAGE' ? 'screen' : null;
   });
 
   /** The game that is to be ended when the page is left. */

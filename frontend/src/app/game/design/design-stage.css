@@ -126,6 +126,23 @@
 .ds.d-loose .d-picture {
   min-height: 8em;
 }
+/* A page is read from across the room, and one with a title only opens a section. */
+.ds.d-page {
+  justify-content: safe center;
+}
+.ds.d-page .d-length-0 {
+  --size: 5em;
+}
+.ds.d-page .d-length-1 {
+  --size: 2.75em;
+}
+.ds.d-page .d-length-2 {
+  --size: 2em;
+}
+/* What follows the title is no title, however short. */
+.ds.d-page .dr ~ .dr .d-length-0 {
+  --size: 2.75em;
+}
 @container design (max-width: 40rem) {
   .ds {
     font-size: var(--text-body);

@@ -226,3 +226,20 @@ describe('Trying a quiz', () => {
     expect(frame('Phone')).not.toBeNull();
   });
 });
+
+describe('Trying a quiz with an info page', () => {
+  it('says on a small screen that the big screen waits on a page', async () => {
+    smallScreen();
+    await trying();
+    await accept();
+
+    await state({ state: 'PAGE', questionNumber: 0, question: undefined });
+
+    const waiting = [...page.querySelectorAll('.switch button')].filter((each) =>
+      each.querySelector('.waits:not(.unseen)'),
+    );
+    expect(waiting.map((each) => each.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
+      'Big screen waits for you',
+    ]);
+  });
+});

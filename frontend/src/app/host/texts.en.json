@@ -87,7 +87,8 @@
       "question": "Question {{number}}",
       "closed": "The question is closed",
       "leaderboard": "Leaderboard",
-      "finished": "Final result"
+      "finished": "Final result",
+      "page": "Info page"
     },
     "waiting": "The question stays open until everyone has answered, or you end it.",
     "waitingShort": "Waiting for answers",
@@ -97,6 +98,7 @@
     "phoneAddressLocal": "Open this page with the computer’s network address first: a phone cannot use the address it has now.",
     "lock": "Lock the game",
     "unlock": "Unlock the game",
-    "locked": "The game is locked"
+    "locked": "The game is locked",
+    "next": "Next"
   }
 }

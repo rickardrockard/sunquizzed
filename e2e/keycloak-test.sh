@@ -162,20 +162,27 @@ up "$@"
 compose restart frontend
 up "$@"
 step after-restart
+# A test that asks for the backend to be killed in the middle of its game, by its tag. The further
+# arguments are passed to "docker compose up".
+killed_during() {
+    tag=$1
+    shift
+    compose run --rm -T -v "$state:/state" e2e \
+        npx playwright test -c restarts.config.ts --grep "@$tag" &
+    job=$!
+    while [ ! -e "$state/restart" ] && kill -0 "$job" 2> /dev/null; do
+        sleep 0.2
+    done
+    if [ -e "$state/restart" ]; then
+        compose kill backend
+        up "$@"
+        rm -f "$state/restart"
+    fi
+    wait "$job"
+}
 echo "== A game goes on after the backend was killed"
-compose run --rm -T -v "$state:/state" e2e \
-    npx playwright test -c restarts.config.ts --grep @saved-game &
-job=$!
-# The test asks for the restart in the middle of its game.
-while [ ! -e "$state/restart" ] && kill -0 "$job" 2> /dev/null; do
-    sleep 0.2
-done
-if [ -e "$state/restart" ]; then
-    compose kill backend
-    up "$@"
-    rm -f "$state/restart"
-fi
-wait "$job"
+killed_during saved-game "$@"
+killed_during pages-restart "$@"
 # Logged in here, while Keycloak answers, and the backend is not restarted from here on.
 step host
 

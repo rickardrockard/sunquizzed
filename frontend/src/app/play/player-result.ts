@@ -108,9 +108,11 @@ const ICONS = {
     }
     @if (!session.selfPaced) {
       <p class="end center soft small">
-        {{
-          (state.questionNumber === state.questionCount ? 'result.last' : 'result.next') | translate
-        }}
+        @if (state.questionNumber === state.questionCount) {
+          {{ (state.nextPage ? 'result.lastPage' : 'result.last') | translate }}
+        } @else {
+          {{ (state.nextPage ? 'game.hostGoesOn' : 'result.next') | translate }}
+        }
       </p>
     }
   `,

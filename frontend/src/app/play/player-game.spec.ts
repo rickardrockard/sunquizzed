@@ -5,6 +5,7 @@ import sv from '../../../public/i18n/sv.json';
 import { ANSWER_TIMEOUT } from '../game/game-api';
 import { GameState } from '../game/game-state';
 import { GLANCE, SETTLE } from '../game/settle';
+import { RETRY } from './answer-sender';
 import {
   answer,
   button,
@@ -1135,5 +1136,104 @@ describe('A question by its timing', () => {
     expect(heading()).toBe(en.result.noneNoLimit);
     expect(page.textContent).not.toContain(en.result.none);
     expect(page.querySelector('.verdict use')!.getAttribute('href')).not.toContain('clock');
+  });
+});
+
+describe('An info page on a phone', () => {
+  const sheet = (words: string) => ({
+    rows: [[{ id: 'a1', blocks: [{ id: 'b1', block: 'text', text: words }] }]],
+    asks: [],
+  });
+  const info = (next: Partial<GameState> = {}, number = 1): Partial<GameState> => ({
+    state: 'PAGE',
+    questionNumber: 1,
+    question: undefined,
+    playing: undefined,
+    page: { number, count: 2, design: sheet(`Part ${number}`) },
+    ...next,
+  });
+
+  it('shows the page, and that the host goes on', async () => {
+    await playing(info());
+
+    await until(() => expect(asked()).toBe('Part 1'));
+    expect(heading()).toBe(en.game.infoPage);
+    expect(page.textContent).toContain(en.game.hostGoesOn);
+    expect(page.textContent).not.toContain(filled(en.game.questionOf, { number: 1, count: 2 }));
+    expect(page.querySelector('.d-press, .bar button')).toBeNull();
+  });
+
+  it('takes the focus to each new page', async () => {
+    await playing(info());
+    await until(() => expect(asked()).toBe('Part 1'));
+
+    await state(info({}, 2));
+    await until(() => expect(asked()).toBe('Part 2'));
+    await until(() => expect(document.activeElement).toBe(page.querySelector('h1')));
+  });
+
+  it('is shown to one who joins during it', async () => {
+    await playing({ state: 'LOBBY', questionNumber: 0, question: undefined });
+    await state(info({ questionNumber: 0 }));
+
+    await until(() => expect(asked()).toBe('Part 1'));
+    expect(heading()).toBe(en.game.infoPage);
+  });
+
+  it('is shown also to one who was late for the question before', async () => {
+    await playing({ playing: false });
+    expect(heading()).toBe(filled(en.player.late.title, { name: 'Åsa' }));
+
+    await state(info());
+    await until(() => expect(asked()).toBe('Part 1'));
+  });
+
+  it('ends the sending of an answer that was on its way', async () => {
+    await playing();
+    await submit('Oslo');
+    await loseConnection('POST', ANSWERS);
+
+    await state(info());
+    await new Promise((resolve) => setTimeout(resolve, RETRY + 100));
+    http.expectNone(ANSWERS);
+    expect(page.querySelector('[role=alert]')).toBeNull();
+    expect(sessionStorage.getItem(`sunquizzed.answer.${PIN}`)).toBeNull();
+
+    await state({ questionNumber: 2 });
+    await until(() => expect(options()).toHaveLength(3));
+    expect(page.textContent).not.toContain(en.answer.arrived);
+    await submit('Bergen');
+    expect(request('POST', ANSWERS).request.body.questionNumber).toBe(2);
+  });
+
+  it('forgets the answer when a restarted game comes back on the page before', async () => {
+    await playing({ questionNumber: 2 });
+    await submit('Oslo');
+    await answer('POST', ANSWERS, null, 204);
+
+    socket().close();
+    await render();
+    await state(info({ questionNumber: 1 }));
+    await state({ questionNumber: 2 });
+
+    await until(() => expect(options()).toHaveLength(3));
+    expect(page.textContent).not.toContain(en.answer.arrived);
+  });
+
+  it.each([
+    [2, true, en.result.lastPage],
+    [2, false, en.result.last],
+    [1, true, en.game.hostGoesOn],
+    [1, false, en.result.next],
+  ])('says after question %i of 2 what comes (a page: %s)', async (number, nextPage, words) => {
+    await playing({
+      state: 'QUESTION_CLOSED',
+      questionNumber: number,
+      nextPage,
+      result: { share: 1, points: 900 },
+      solution: { k1: ['a'] },
+    });
+
+    await until(() => expect(page.textContent).toContain(words));
   });
 });
