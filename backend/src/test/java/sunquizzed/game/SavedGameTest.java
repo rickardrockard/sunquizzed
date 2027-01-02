@@ -153,6 +153,99 @@ class SavedGameTest extends PostgresTest {
 		assertThat(first.restarted(new Kept()).game(table.pin()).locked).isFalse();
 	}
 
+	private Table pagedTable(Instance instance, int... after) {
+		Game game = instance.games.create(Games.withPages(quiz(), after), account());
+		String anna = instance.games.join(game.pin, UUID.randomUUID(), "Anna", "a");
+		String bo = instance.games.join(game.pin, UUID.randomUUID(), "Bo", "a");
+		return new Table(game.pin, game.host.token, anna, bo);
+	}
+
+	private static String where(Game game) {
+		return game.phase + " " + game.questionNumber + " " + game.page;
+	}
+
+	@Test
+	void aPageThatIsShownSurvivesARestart() {
+		var results = new Kept();
+		var instance = new Instance(results);
+		Table table = pagedTable(instance, 0, 0, 1, 2, 2);
+		var seen = new ArrayList<String>();
+
+		while (instance.game(table.pin()).phase != Phase.FINISHED) {
+			Game game = instance.game(table.pin());
+			if (game.phase == Phase.PAGE) {
+				String before = where(game);
+				instance.saver.save();
+				instance = instance.restarted(results);
+				Game restored = instance.game(table.pin());
+				assertThat(where(restored)).isEqualTo(before);
+				var view = new GameViews(restored, types, clock.instant()).of(restored.host);
+				assertThat(view.page().number()).isEqualTo(restored.page);
+				assertThat(view.question()).isNull();
+				seen.add(before);
+				instance.games.advance(table.pin(), table.host(), Phase.PAGE, restored.questionNumber, null,
+						restored.page);
+			}
+			else {
+				step(instance, table);
+			}
+		}
+
+		assertThat(seen).containsExactly("PAGE 0 1", "PAGE 0 2", "PAGE 1 1", "PAGE 2 1", "PAGE 2 2");
+		assertThat(results.saved).singleElement().satisfies(game -> assertThat(game.players())
+				.extracting(FinishedGame.Player::points)
+				.containsExactly(2000, 0));
+	}
+
+	@ParameterizedTest
+	@EnumSource(names = { "QUESTION_READING", "QUESTION_OPEN" })
+	void aQuestionWithPagesBeforeItIsAskedAgainFromItsLastPage(Phase at) {
+		var results = new Kept();
+		var first = new Instance(results);
+		Table table = pagedTable(first, 0, 1, 1);
+		for (int number = 1; number <= 2; number++) {
+			while (first.game(table.pin()).phase != at || first.game(table.pin()).questionNumber != number) {
+				Game game = first.game(table.pin());
+				if (game.phase == Phase.PAGE) {
+					first.games.advance(table.pin(), table.host(), Phase.PAGE, game.questionNumber, null, game.page);
+				}
+				else {
+					step(first, table);
+				}
+			}
+			first.saver.save();
+
+			first = first.restarted(results);
+
+			Game restored = first.game(table.pin());
+			assertThat(where(restored)).isEqualTo(number == 1 ? "PAGE 0 1" : "PAGE 1 2");
+			first.games.advance(table.pin(), table.host(), Phase.PAGE, number - 1, null, restored.page);
+			assertThat(restored.questionNumber).isEqualTo(number);
+			assertThat(restored.phase).isEqualTo(Phase.QUESTION_READING);
+		}
+	}
+
+	/** As 1.11.0 wrote them: the quiz without pages, and the progress without a page. */
+	@ParameterizedTest
+	@EnumSource(names = { "LOBBY", "QUESTION_CLOSED", "LEADERBOARD" })
+	void aGameSavedWithoutPagesIsLoadedAndGoesOn(Phase at) {
+		var first = new Instance(new Kept());
+		Table table = table(first, account());
+		while (first.game(table.pin()).phase != at) {
+			step(first, table);
+		}
+		first.saver.save();
+		assertThat(jdbc.sql("UPDATE saved_game SET quiz = quiz - 'pages', progress = progress - 'page'").update())
+				.isOne();
+
+		var second = first.restarted(new Kept());
+
+		assertThat(second.game(table.pin()).quiz.pages()).isEmpty();
+		while (second.game(table.pin()).phase != Phase.FINISHED) {
+			step(second, table);
+		}
+	}
+
 	@Test
 	void aTrialIsNeverSaved() {
 		var instance = new Instance(new Kept());

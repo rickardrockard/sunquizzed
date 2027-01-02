@@ -52,7 +52,7 @@ the last question:                                 QUESTION_CLOSED → PAGE… �
 
 - **Only the host goes on:** `{"state":"PAGE","questionNumber":2,"page":1}`. Without `page` it is `required`; another than the one shown is `game_moved_on`, so that a press that arrives twice takes one step.
 - **No clock,** no closing, no leaderboard after it. The next question's reading begins when the host goes on.
-- **Answers, drafts and rulings** are refused as between questions: `question_closed`, `game_moved_on`. The same answer again is still 204. Rulings on a question thus end when its page comes, as with the next question.
+- **Answers, drafts and rulings** are refused as between questions: `question_closed`, `game_moved_on`. The same answer again is still 204; another one to the latest question is `question_closed` too, not `already_answered`. Rulings on a question thus end when its page comes, as with the next question.
 - **Joining or reloading** during a page shows that page. Who joins is in from the next question; nothing says "late", as no question is missed.
 - **A restart** keeps a page that is shown. A question that was read or open is asked again from the step before it, which is its last page if it has any.
 - **Saved games** from before have no pages, and go on.

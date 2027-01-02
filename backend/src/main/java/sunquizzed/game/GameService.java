@@ -423,7 +423,7 @@ class GameService implements MediaHolders {
 				if (game.ended || game.phase == GameState.Phase.FINISHED) {
 					continue;
 				}
-				game.questions.forEach(question -> held.addAll(question.files(types)));
+				held.addAll(game.quiz.files(types.asks()));
 			}
 			finally {
 				game.lock.unlock();
@@ -556,13 +556,19 @@ class GameService implements MediaHolders {
 		advance(pin, token, from, questionNumber, null);
 	}
 
+	/** As {@link #advance(String, String, GameState.Phase, int)}, from a question with clues. */
+	void advance(String pin, String token, GameState.Phase from, int questionNumber, Integer step) {
+		advance(pin, token, from, questionNumber, step, null);
+	}
+
 	/**
 	 * As {@link #advance(String, String, GameState.Phase, int)}.
 	 *
 	 * @param step the one that is shown, which an open question with clues takes, so that a press
 	 * that arrives twice moves one step; null if it was left out
+	 * @param page likewise the info page that is shown, which leaving a page takes
 	 */
-	void advance(String pin, String token, GameState.Phase from, int questionNumber, Integer step) {
+	void advance(String pin, String token, GameState.Phase from, int questionNumber, Integer step, Integer page) {
 		Participant caller = identify(pin, token);
 		Game game = caller.game;
 		game.lock.lock();
@@ -583,12 +589,20 @@ class GameService implements MediaHolders {
 					throw new ApiException(ErrorCode.GAME_MOVED_ON);
 				}
 			}
+			if (game.phase == GameState.Phase.PAGE) {
+				if (page == null) {
+					throw new ValidationFailedException(List.of(FieldError.required("/page")));
+				}
+				if (page != game.page) {
+					throw new ApiException(ErrorCode.GAME_MOVED_ON);
+				}
+			}
 			switch (game.phase) {
 				case LOBBY -> {
 					if (game.players.isEmpty()) {
 						throw new ApiException(ErrorCode.NO_PLAYERS);
 					}
-					open(game, 1, now);
+					goOn(game, now);
 					log.info("Game {} started with {} players", game.id, game.players.size());
 				}
 				// Only time ends the reading, so that a press meant to go on cannot cut it short.
@@ -610,10 +624,10 @@ class GameService implements MediaHolders {
 						game.phase = GameState.Phase.LEADERBOARD;
 					}
 					else {
-						finished(game, now);
+						goOn(game, now);
 					}
 				}
-				case LEADERBOARD -> open(game, questionNumber + 1, now);
+				case LEADERBOARD, PAGE -> goOn(game, now);
 				case FINISHED -> throw new ApiException(ErrorCode.GAME_MOVED_ON);
 			}
 			changed(game);
@@ -644,7 +658,7 @@ class GameService implements MediaHolders {
 			}
 			boolean current = game.questionNumber == questionNumber && switch (game.phase) {
 				case QUESTION_OPEN, QUESTION_CLOSED, LEADERBOARD -> true;
-				case LOBBY, QUESTION_READING, FINISHED -> false;
+				case LOBBY, QUESTION_READING, PAGE, FINISHED -> false;
 			};
 			if (!current) {
 				throw new ApiException(ErrorCode.GAME_MOVED_ON);
@@ -749,7 +763,9 @@ class GameService implements MediaHolders {
 			if (value != null && question.same(types, stored, value)) {
 				return;
 			}
-			throw new ApiException(ErrorCode.ALREADY_ANSWERED);
+			// On an info page, the latest question is over.
+			boolean onPage = game.phase == GameState.Phase.PAGE && questionNumber == game.questionNumber;
+			throw new ApiException(onPage ? ErrorCode.QUESTION_CLOSED : ErrorCode.ALREADY_ANSWERED);
 		}
 		// The last test is for an answer that arrived before the options were shown and then waited
 		// for the lock.
@@ -798,6 +814,9 @@ class GameService implements MediaHolders {
 			if (closeIfDue(game, arrived)) {
 				changed(game);
 			}
+			if (game.phase == GameState.Phase.PAGE) {
+				throw new ApiException(ErrorCode.QUESTION_CLOSED);
+			}
 			if (player.answers.containsKey(questionNumber)) {
 				throw new ApiException(ErrorCode.ALREADY_ANSWERED);
 			}
@@ -832,8 +851,27 @@ class GameService implements MediaHolders {
 		LiveQuestion.keys(key).forEach(each -> game.distinctAnswers.putIfAbsent(each, value));
 	}
 
+	/**
+	 * Takes the game on to the next info page at this place, and without one to the next question,
+	 * or to the end.
+	 */
+	private void goOn(Game game, Instant now) {
+		if (game.pageIsNext()) {
+			// No clock, and what the latest question gave stays until the next one opens.
+			game.phase = GameState.Phase.PAGE;
+			game.page++;
+		}
+		else if (game.questionNumber < game.questions.size()) {
+			open(game, game.questionNumber + 1, now);
+		}
+		else {
+			finished(game, now);
+		}
+	}
+
 	private void open(Game game, int questionNumber, Instant now) {
 		game.questionNumber = questionNumber;
+		game.page = 0;
 		game.players.values().forEach(player -> player.result = null);
 		game.distinctAnswers.clear();
 		game.earlierRulings = Map.copyOf(game.rulings);
@@ -969,7 +1007,7 @@ class GameService implements MediaHolders {
 
 	/** Of a game that was started. Its id only: the PIN and the tokens open the game. */
 	private static void logEnd(Game game, String how) {
-		if (game.questionNumber > 0) {
+		if (game.questionNumber > 0 || game.page > 0) {
 			log.info("Game {} {} at question {} with {} players", game.id, how, game.questionNumber,
 					game.players.size());
 		}

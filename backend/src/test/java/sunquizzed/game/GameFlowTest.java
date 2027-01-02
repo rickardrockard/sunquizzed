@@ -30,6 +30,7 @@ import sunquizzed.error.ApiException;
 import sunquizzed.error.ErrorCode;
 import sunquizzed.error.ValidationFailedException;
 import sunquizzed.questiontype.TestQuestionTypes;
+import sunquizzed.quiz.QuizCopy;
 
 /** The steps of a game, its answers and its points, with a clock that the test turns. */
 @ExtendWith(OutputCaptureExtension.class)
@@ -53,7 +54,11 @@ class GameFlowTest {
 	}
 
 	private Game open(int questions) {
-		Game game = games.create(Games.quiz(questions));
+		return open(Games.quiz(questions));
+	}
+
+	private Game open(QuizCopy quiz) {
+		Game game = games.create(quiz);
 		games.connect("host-" + game.pin, game.host.token);
 		return game;
 	}
@@ -152,7 +157,8 @@ class GameFlowTest {
 	void finishingWorksInEveryStateAndAnOpenQuestionGivesNoPoints() {
 		// Without a reading time there is no reading; GameReadingTest ends a game during one.
 		for (GameState.Phase at : EnumSet.complementOf(EnumSet.of(GameState.Phase.QUESTION_READING))) {
-			Game game = open(2);
+			// With a page between the questions where that is the state to end in.
+			Game game = at == GameState.Phase.PAGE ? open(Games.paged(2, 1)) : open(2);
 			Seat bo = join(game, "Bo");
 			join(game, "Cy");
 			while (game.phase != at) {

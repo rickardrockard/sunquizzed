@@ -33,6 +33,9 @@ class GameViews {
 	private final QuestionTypes types;
 	private final JsonNode solution;
 	private final List<GameState.Standing> leaderboard;
+	private final GameState.Page page;
+	private final GameState.Page playerPage;
+	private final Boolean nextPage;
 
 	GameViews(Game game, QuestionTypes types, Instant now) {
 		this.game = game;
@@ -46,7 +49,7 @@ class GameViews {
 			ranks.putIfAbsent(ranked.get(i).points, i + 1);
 		}
 		showsQuestion = switch (game.phase) {
-			case LOBBY, FINISHED -> false;
+			case LOBBY, PAGE, FINISHED -> false;
 			case QUESTION_READING, QUESTION_OPEN, QUESTION_CLOSED, LEADERBOARD -> true;
 		};
 		// Named one by one: what is secret until the closing must not follow from what a state is not.
@@ -62,6 +65,25 @@ class GameViews {
 				.map(player -> new GameState.Standing(ranks.get(player.points), player.nickname, player.points,
 						player.result == null ? 0 : player.result.points()))
 				.toList() : null;
+		page = game.phase == GameState.Phase.PAGE ? page(types) : null;
+		playerPage = pageForPlayers(types);
+		nextPage = game.pageIsNext() ? true : null;
+	}
+
+	/** Shown as an open question is: what the next one may ask for is not to be told. */
+	private GameState.Page page(QuestionTypes types) {
+		var here = game.pagesHere();
+		return new GameState.Page(game.page, here.size(), game.quiz.playback(),
+				types.asks().shown(here.get(game.page - 1).design(), false, false, 1));
+	}
+
+	/** As {@link #forPlayers}, for a page. */
+	private GameState.Page pageForPlayers(QuestionTypes types) {
+		if (page == null || game.quiz.playback() != QuizCopy.Playback.HOST) {
+			return page;
+		}
+		return new GameState.Page(page.number(), page.count(), page.playback(),
+				types.asks().withoutFilesOfParts(page.design()));
 	}
 
 	private GameState.Question question(QuestionTypes types, Instant now) {
@@ -229,6 +251,7 @@ class GameViews {
 				participant instanceof Player ? playerQuestion : question,
 				solution, me, playing, answer, draft, fromDraft, result,
 				host ? answers : null,
-				players, leaderboard, game.trial ? true : null, host && game.locked ? true : null);
+				players, leaderboard, game.trial ? true : null, host && game.locked ? true : null,
+				participant instanceof Player ? playerPage : page, nextPage);
 	}
 }

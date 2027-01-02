@@ -45,8 +45,13 @@ class Game {
 	GameState.Phase phase = GameState.Phase.LOBBY;
 	/** By the host: nobody new joins. */
 	boolean locked;
-	/** Counted from 1; 0 in the lobby. */
+	/** Of the latest question, counted from 1; 0 before the first. */
 	int questionNumber;
+	/**
+	 * Of the info page that is shown, counted from 1 among those at its place; 0 between the opening
+	 * of a question and the next page.
+	 */
+	int page;
 	/**
 	 * The distinct answers to the current question, if the host rules on them: by key, the first that
 	 * arrived, in the order of arrival. One that no player has any longer keeps its place.
@@ -107,6 +112,22 @@ class Game {
 		this.createdAt = now;
 		this.questions = quiz.questions().stream().map(LiveQuestion::of).toList();
 		this.host = new Participant(this, hostToken, now);
+	}
+
+	/** The info pages that stand after the latest question, or before the first. */
+	List<QuizCopy.Page> pagesHere() {
+		return quiz.pages().stream().filter(each -> each.after() == questionNumber).toList();
+	}
+
+	/** Whether the step that {@code advance} takes from here is an info page. */
+	boolean pageIsNext() {
+		boolean place = switch (phase) {
+			case LOBBY, LEADERBOARD, PAGE -> true;
+			// Only after the last question: the others have the leaderboard first.
+			case QUESTION_CLOSED -> questionNumber == questions.size();
+			case QUESTION_READING, QUESTION_OPEN, FINISHED -> false;
+		};
+		return place && page < pagesHere().size();
 	}
 
 	/** The current question, which there is from the first opening. */
