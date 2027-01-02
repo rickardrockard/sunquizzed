@@ -19,7 +19,7 @@ class Run {
 	record Score(double share, int points) {
 	}
 
-	/** An answer or a draft, with the time it took from the opening, and the step it arrived at. */
+	/** An answer, with the time it took from the opening, and the step it arrived at. */
 	record Sent(JsonNode value, long elapsedMillis, int step) {
 	}
 
@@ -36,7 +36,8 @@ class Run {
 	Instant since;
 	Instant openedAt;
 	Sent answer;
-	Sent draft;
+	/** What is filled in. Once closed, it is kept only if it became the answer. */
+	JsonNode draft;
 	/** No draft is taken before this. */
 	Instant draftAfter;
 	Judging.Judged result;

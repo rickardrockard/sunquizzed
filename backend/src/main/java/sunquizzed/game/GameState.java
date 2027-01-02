@@ -17,8 +17,8 @@ import tools.jackson.databind.JsonNode;
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 record GameState(long revision, String role, Phase state, String quizTitle, int questionNumber, int questionCount,
-		int playerCount, Question question, JsonNode solution, Me me, Boolean playing, JsonNode answer, JsonNode draft, Result result,
-		Answers answers, List<PlayerEntry> players, List<Standing> leaderboard,
+		int playerCount, Question question, JsonNode solution, Me me, Boolean playing, JsonNode answer, JsonNode draft,
+		Boolean fromDraft, Result result, Answers answers, List<PlayerEntry> players, List<Standing> leaderboard,
 		Boolean trial, Boolean locked) {
 
 	enum Phase {

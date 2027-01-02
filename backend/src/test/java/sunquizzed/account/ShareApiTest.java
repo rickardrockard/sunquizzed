@@ -256,7 +256,7 @@ class ShareApiTest extends AccountTest {
 	}
 
 	@Test
-	void draftsAreLimitedAndOnlyForSeveralParts() {
+	void draftsAreLimited() {
 		String share = share(TWO_FIELDS);
 		String token = start(share, "Bo");
 		for (int i = 0; i < 3; i++) {
@@ -265,9 +265,68 @@ class ShareApiTest extends AccountTest {
 		assertProblem(draft(share, token, "{}"), 429, "Too Many Requests", "too_many_attempts");
 		pass(Duration.ofSeconds(5));
 		done(draft(share, token, "{}"));
+	}
 
-		String one = share(CAPITAL);
-		assertProblem(draft(one, start(one, "Bo"), RIGHT), 409, "Conflict", "question_closed");
+	@Test
+	void whatIsChosenInAQuestionWithOnePartCountsWhenItIsNotSent() {
+		String share = share(CAPITAL, CAPITAL);
+		String token = start(share, "Bo");
+		done(draft(share, token, RIGHT));
+		var open = state(share, token);
+		assertThat(open.path("draft").toString()).isEqualTo(RIGHT);
+		assertThat(open.has("fromDraft")).isFalse();
+
+		pass(Duration.ofSeconds(61));
+		var closed = state(share, token);
+
+		assertThat(closed.path("answer").toString()).isEqualTo(RIGHT);
+		assertThat(closed.path("fromDraft").asBoolean()).isTrue();
+		assertThat(closed.at("/result/points").asInt()).isEqualTo(1000);
+		assertProblem(draft(share, token, RIGHT), 409, "Conflict", "already_answered");
+		done(answer(share, token, 1, RIGHT));
+
+		done(advance(share, token, "QUESTION_CLOSED", 1, ""));
+		assertThat(state(share, token).has("fromDraft")).isFalse();
+		// Unchosen again, so that nothing is left to count.
+		done(send("PUT", share, "/run/draft", token, "{\"questionNumber\":2,\"answer\":%s}".formatted(RIGHT)));
+		done(send("PUT", share, "/run/draft", token, "{\"questionNumber\":2,\"answer\":{}}"));
+		pass(Duration.ofSeconds(61));
+		assertThat(state(share, token).has("answer")).isFalse();
+		assertThat(state(share, token).has("fromDraft")).isFalse();
+		assertProblem(send("PUT", share, "/run/draft", token, "{\"questionNumber\":2,\"answer\":{}}"), 409,
+				"Conflict", "question_closed");
+		done(advance(share, token, "QUESTION_CLOSED", 2, ""));
+		assertThat(count("SELECT count(*) FROM share_run WHERE answer IS NOT NULL OR draft IS NOT NULL")).isZero();
+	}
+
+	/**
+	 * Each run has a limit of its own: 200 players who change their choice three times at once, and
+	 * once more five seconds later, are all served.
+	 */
+	@Test
+	void twoHundredPlayersWhoChangeTheirChoiceAreNotRefused() {
+		String share = share(CAPITAL);
+		var guest = browser();
+		guest.get("/api/account");
+		String proof = guest.cookie("XSRF-TOKEN");
+		// An address each, as the starts from one are limited.
+		List<String> tokens = IntStream.range(0, 200)
+				.mapToObj(i -> json(guest.send("POST", "/api/shares/" + share + "/runs",
+						"{\"joinId\":\"%s\",\"nickname\":\"p%d\",\"asAccount\":false}".formatted(UUID.randomUUID(), i),
+						"X-Forwarded-For", "10.1.%d.%d".formatted(i / 100, i % 100), "X-XSRF-TOKEN", proof), 201)
+						.path("token")
+						.asString())
+				.toList();
+
+		List<Integer> statuses = new ArrayList<>();
+		for (int change = 0; change < 3; change++) {
+			statuses.addAll(atOnce(200, i -> draft(share, tokens.get(i), RIGHT).statusCode()));
+		}
+		pass(Duration.ofSeconds(5));
+		statuses.addAll(atOnce(200, i -> draft(share, tokens.get(i), WRONG).statusCode()));
+
+		assertThat(statuses).hasSize(800).containsOnly(204);
+		assertThat(count("SELECT count(*) FROM share_run WHERE draft->>'k1' = 'Oslo'")).isEqualTo(200);
 	}
 
 	@Test

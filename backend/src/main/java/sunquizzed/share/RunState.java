@@ -10,7 +10,7 @@ import tools.jackson.databind.JsonNode;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 record RunState(String role, Run.Phase state, String quizTitle, int questionNumber, int questionCount,
 		Question question, JsonNode solution, Me me, Boolean playing, JsonNode answer, JsonNode draft,
-		Judging.Judged result) {
+		Boolean fromDraft, Judging.Judged result) {
 
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record Question(Timing timing, Long timeLimitMillis, Long timeLeftMillis, Long readingTimeMillis,

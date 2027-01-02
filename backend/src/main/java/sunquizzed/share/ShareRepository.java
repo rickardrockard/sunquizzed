@@ -172,15 +172,15 @@ class ShareRepository {
 	void save(Run run, Instant used) {
 		jdbc.sql("""
 				UPDATE share_run SET question = ?, state = ?, step = ?, since = ?, opened_at = ?,
-					answer = ?::jsonb, answer_elapsed_ms = ?, answer_step = ?, draft = ?::jsonb, draft_elapsed_ms = ?,
+					answer = ?::jsonb, answer_elapsed_ms = ?, answer_step = ?, draft = ?::jsonb,
 					draft_after = ?, result = ?::jsonb, scores = ?::jsonb, points = ?, finished_at = ?, used_at = ?
 				WHERE share_id = ? AND number = ?""")
 				.params(run.question, run.phase.name(), run.step, time(run.since), time(run.openedAt),
 						run.answer == null ? null : json.writeValueAsString(run.answer.value()),
 						run.answer == null ? null : run.answer.elapsedMillis(),
 						run.answer == null ? null : run.answer.step(),
-						run.draft == null ? null : json.writeValueAsString(run.draft.value()),
-						run.draft == null ? null : run.draft.elapsedMillis(), time(run.draftAfter),
+						run.draft == null ? null : json.writeValueAsString(run.draft),
+						time(run.draftAfter),
 						run.result == null ? null : json.writeValueAsString(run.result),
 						json.writeValueAsString(run.scores), run.points, time(run.finishedAt), time(used),
 						run.share, run.number)
@@ -249,7 +249,7 @@ class ShareRepository {
 		}
 		String draft = row.getString("draft");
 		if (draft != null) {
-			run.draft = new Run.Sent(json.readTree(draft), row.getLong("draft_elapsed_ms"), 1);
+			run.draft = json.readTree(draft);
 		}
 		run.draftAfter = instant(row, "draft_after");
 		String result = row.getString("result");

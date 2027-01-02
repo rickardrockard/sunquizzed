@@ -63,7 +63,7 @@ class RunClock {
 				run.since = due;
 			}
 			else {
-				close(run, asked);
+				close(run, asked, due.plus(CLOSING_DELAY));
 			}
 		}
 	}
@@ -75,18 +75,26 @@ class RunClock {
 			run.since = now;
 		}
 		else {
-			close(run, asked);
+			close(run, asked, now);
 		}
 	}
 
-	/** Judges what was answered, or else what was filled in, and gives the points. */
-	void close(Run run, Asked asked) {
+	/**
+	 * Judges what was answered, or else what was filled in, and gives the points.
+	 *
+	 * @param closedAt when the question closes, which is when a draft counts as sent, so that not
+	 * sending never gives more than sending (ADR 0038)
+	 */
+	void close(Run run, Asked asked, Instant closedAt) {
 		JsonNode design = asked.design();
 		// A draft has the last step (ADR 0029).
 		if (run.answer == null && run.draft != null) {
-			run.answer = new Run.Sent(run.draft.value(), run.draft.elapsedMillis(), types.asks().steps(design));
+			run.answer = new Run.Sent(run.draft, Math.max(0, Duration.between(run.openedAt, closedAt).toMillis()),
+					types.asks().steps(design));
 		}
-		run.draft = null;
+		else {
+			run.draft = null;
+		}
 		JsonNode value = run.answer == null ? JsonNodeFactory.instance.objectNode() : run.answer.value();
 		int maxPoints = Judging.maxPoints(design, asked.maxPoints(), run.answer == null ? run.step : run.answer.step());
 		var judged = Judging.judge(types, design, value, Judging.unlisted(types.asks(), design, value), asked.timing(),

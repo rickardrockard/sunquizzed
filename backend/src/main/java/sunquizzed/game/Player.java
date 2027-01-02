@@ -20,8 +20,14 @@ class Player extends Participant {
 	 * @param elapsed from the opening of the question to the arrival of the answer
 	 * @param key what the host rules on it by, or null if the host does not rule on such answers
 	 * @param step the step at which it arrived, or null for the first
+	 * @param fromDraft true if it was never sent, but was filled in when the question closed;
+	 * otherwise null
 	 */
-	record Submitted(JsonNode value, Duration elapsed, String key, Integer step) {
+	record Submitted(JsonNode value, Duration elapsed, String key, Integer step, Boolean fromDraft) {
+
+		Submitted(JsonNode value, Duration elapsed, String key, Integer step) {
+			this(value, elapsed, key, step, null);
+		}
 
 		Submitted(JsonNode value, Duration elapsed, String key) {
 			this(value, elapsed, key, null);
@@ -52,8 +58,8 @@ class Player extends Participant {
 		}
 	}
 
-	/** What is filled in of the answer to a question with several parts, but not yet sent. */
-	record Draft(int question, JsonNode value, Duration elapsed) {
+	/** What is filled in of an answer, but not yet sent. */
+	record Draft(int question, JsonNode value) {
 	}
 
 	/** What the host knows the player by. */
