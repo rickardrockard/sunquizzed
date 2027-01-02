@@ -636,19 +636,131 @@ describe('practising a quiz alone', () => {
     await type('#field-f1', 'Rom');
     await type('#field-f2', 'London');
     await pressAndCheck('Send answer (2 of 2)', second(1));
-    // The last page comes before the result, which is kept after it.
+    // The last page comes before the result, which is sent already.
     await goOn('Next', 'Bye');
-    http.expectNone(`${URL}/results`);
-    await press('See the result');
     await answer('POST', `${URL}/results`, {
       latest: result(2),
       best: result(2),
       better: true,
     });
+    await press('See the result');
+    http.expectNone(`${URL}/results`);
 
     later();
     await press('Practise what was wrong');
     await until(() => expect(words()).toContain('Only what was wrong'));
     expect(words()).not.toContain('Start');
+  });
+
+  it('takes one clue at two presses just after each other', async () => {
+    const clued = {
+      ...quiz,
+      questions: [{ ...quiz.questions[1], maxPoints: 1000, step: 1, stepCount: 3 }],
+    };
+    signedIn({ kind: 'user', username: 'asa' });
+    await open('/quizzes/q1/practice');
+    await until(() => request('GET', QUIZ).flush(clued));
+    await until(() => expect(inputs()).toHaveLength(2));
+    const clue = (step: number) =>
+      answer('GET', `${URL}/question?quizId=q1&version=3&number=1&step=${step}`, {
+        ...clued.questions[0],
+        step,
+        maxPoints: 500,
+      });
+
+    await press('Next clue');
+    await clue(2);
+    await press('Next clue');
+    http.expectNone((sent) => sent.url === `${URL}/question`);
+
+    later();
+    await press('Next clue');
+    await clue(3);
+  });
+
+  describe('with a page after the last question', () => {
+    const one = {
+      ...quiz,
+      questions: [quiz.questions[0]],
+      pages: [
+        {
+          after: 1,
+          design: {
+            rows: [[{ id: 'p', blocks: [{ id: 't', block: 'text', text: 'Thanks' }] }]],
+            asks: [],
+          },
+        },
+      ],
+    };
+    const kept = { latest: result(1), best: result(1), better: true };
+    const results = () => request('POST', `${URL}/results`);
+    const opened = async () => {
+      signedIn({ kind: 'user', username: 'asa' });
+      await open('/quizzes/q1/practice');
+      await until(() => request('GET', QUIZ).flush(one));
+      await until(() => expect(page.querySelector('app-design-view')).not.toBeNull());
+      later();
+    };
+    const toPage = async () => {
+      await opened();
+      await confirm('Oslo', first);
+      await press('Next');
+      await until(() => expect(words()).toContain('Thanks'));
+      later();
+    };
+
+    it('saves the result when the question is passed, once', async () => {
+      await toPage();
+      results().flush(kept);
+      await render();
+
+      close();
+      await opened();
+      expect(words()).toContain('Thanks');
+      http.expectNone(`${URL}/results`);
+      await press('See the result');
+      expect(words()).toContain('A new best!');
+
+      close();
+      signedIn({ kind: 'user', username: 'asa' });
+      await open('/quizzes/q1/practice');
+      await until(() => request('GET', QUIZ).flush(one));
+      await until(() => expect(words()).toContain('A new best!'));
+      http.expectNone(`${URL}/results`);
+    });
+
+    it('goes on while the result is on its way, and sends it no second time', async () => {
+      await toPage();
+      const sent = results();
+      const go = [...page.querySelectorAll('button')].find((each) =>
+        each.textContent!.includes('See the result'),
+      )!;
+      go.click();
+      go.click();
+      await render();
+      expect(words()).toContain('Saving your best result');
+      http.expectNone(`${URL}/results`);
+      sent.flush(kept);
+      await render();
+      expect(words()).toContain('A new best!');
+    });
+
+    it('says nothing on the page if saving fails, and tries again with the result', async () => {
+      const failure = { status: 500, statusText: 'Server Error' };
+      await toPage();
+      results().flush({ code: 'internal_error' }, failure);
+      await render();
+      expect(page.querySelector('[role=alert]')).toBeNull();
+
+      await press('See the result');
+      results().flush({ code: 'internal_error' }, failure);
+      await render();
+      expect(words()).toContain('The result could not be saved.');
+      later();
+      await press('Try again');
+      results().flush(kept);
+      await render();
+      expect(words()).toContain('A new best!');
+    });
   });
 });

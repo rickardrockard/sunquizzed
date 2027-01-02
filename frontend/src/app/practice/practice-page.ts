@@ -117,7 +117,9 @@ export class PracticePage {
   /** The quiz is not the one that was practised, which begins again. */
   protected readonly changed = signal(false);
   /** What is being waited for. */
-  protected readonly busy = signal<'check' | 'clue' | 'keep' | null>(null);
+  protected readonly busy = signal<'check' | 'clue' | null>(null);
+  /** The result is on its way, which nothing on a page after the last question waits for. */
+  protected readonly saving = signal(false);
   protected readonly problem = signal<Problem | null>(null);
   /** The current question at a later clue. */
   private readonly clued = signal<{
@@ -140,6 +142,8 @@ export class PracticePage {
   private request: Subscription | null = null;
   /** For parts, which are asked about while the question goes on. */
   private partRequest: Subscription | null = null;
+  /** Of the result: it goes on while pages are passed. */
+  private keeping: Subscription | null = null;
   private key = '';
   /**
    * When what is on the screen took the place of something else: a press just after was not meant
@@ -295,6 +299,7 @@ export class PracticePage {
     inject(DestroyRef).onDestroy(() => {
       this.request?.unsubscribe();
       this.partRequest?.unsubscribe();
+      this.keeping?.unsubscribe();
     });
   }
 
@@ -312,6 +317,8 @@ export class PracticePage {
   protected load(): void {
     this.request?.unsubscribe();
     this.leaveParts();
+    this.keeping?.unsubscribe();
+    this.saving.set(false);
     this.busy.set(null);
     this.loadError.set(null);
     this.problem.set(null);
@@ -353,15 +360,16 @@ export class PracticePage {
     this.request?.unsubscribe();
     this.busy.set(null);
     this.problem.set(null);
+    // Once the last question is passed, also with pages left.
+    const { all, at, round, saved } = this.progress()!;
+    if (all && at === round.length && !saved) {
+      this.keep();
+    }
     const entry = this.entry();
-    if (this.page()) {
+    if (!entry) {
       return;
     }
-    if (!entry) {
-      if (this.progress()!.all) {
-        this.keep();
-      }
-    } else if (entry.sent) {
+    if (entry.sent) {
       if (!this.check()) {
         this.judge();
       }
@@ -408,7 +416,8 @@ export class PracticePage {
 
   protected nextClue(): void {
     const entry = this.entry()!;
-    if (!this.busy() && !entry.sent && entry.step < this.question()!.stepCount!) {
+    const more = entry.step < this.question()!.stepCount!;
+    if (more && !entry.sent && !this.busy() && !this.tooSoon()) {
       this.fetchStep(entry.step + 1);
     }
   }
@@ -564,11 +573,13 @@ export class PracticePage {
 
   /** Has the server keep the best of a round with all questions. */
   protected keep(): void {
+    if (this.saving()) {
+      return;
+    }
     const { entries, version } = this.progress()!;
-    this.request?.unsubscribe();
-    this.busy.set('keep');
+    this.saving.set(true);
     this.problem.set(null);
-    this.request = this.api
+    this.keeping = this.api
       .keep(
         this.which(),
         version,
@@ -576,15 +587,21 @@ export class PracticePage {
       )
       .subscribe({
         next: (kept) => {
-          this.busy.set(null);
-          this.set({ ...this.progress()!, kept });
+          this.saving.set(false);
+          this.set({ ...this.progress()!, kept, saved: true });
         },
-        error: (error: unknown) => this.failed(error),
+        error: (error: unknown) => {
+          this.saving.set(false);
+          // A page says nothing of it: it is tried again with the result.
+          if (!this.page()) {
+            this.failed(error);
+          }
+        },
       });
   }
 
   protected again(onlyWrong: boolean): void {
-    if (this.busy() || this.tooSoon()) {
+    if (this.saving() || this.tooSoon()) {
       return;
     }
     const quiz = this.quiz()!;

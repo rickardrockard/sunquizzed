@@ -217,7 +217,7 @@
           </p>
         } @else if (busy() === 'check') {
           <p class="center soft">{{ 'practice.checking' | translate }}</p>
-        } @else if (busy() === 'keep') {
+        } @else if (saving() && ended()) {
           <p class="center soft">{{ 'practice.saving' | translate }}</p>
         }
       </div>
@@ -244,7 +244,7 @@
           <button
             type="button"
             class="button primary wide big"
-            [attr.aria-disabled]="busy() === 'keep'"
+            [attr.aria-disabled]="saving()"
             (click)="again(true)"
           >
             {{ 'practice.wrongAgain' | translate }}
@@ -254,7 +254,7 @@
           type="button"
           class="button wide"
           [class.primary]="!anyWrong()"
-          [attr.aria-disabled]="busy() === 'keep'"
+          [attr.aria-disabled]="saving()"
           (click)="again(false)"
         >
           {{ 'practice.allAgain' | translate }}

@@ -235,4 +235,27 @@ describe('a shared quiz', () => {
     await until(() => expect(words()).toContain('Next'));
     expect(words()).not.toContain('See the result');
   });
+
+  it('takes one clue at two presses just after each other', async () => {
+    const clued = (step: number) =>
+      state({ question: { design, timing: 'none', maxPoints: 1, step, stepCount: 3 } });
+    localStorage.setItem(`sunquizzed.token.player.${ID}`, 'secret');
+    await open(`/q/${ID}`);
+    await fetched(clued(1));
+    await until(() => expect(page.querySelector('app-design-view')).not.toBeNull());
+    skipped += GLANCE;
+
+    await press('Next clue');
+    await press('Next clue');
+    request('POST', `${URL}/run/advance`).flush(null);
+    await fetched(clued(2));
+    await until(() => expect(words()).toContain('Clue 2 of 3'));
+    // The next clue has only just come: the press was made for the one before.
+    await press('Next clue');
+    http.expectNone(`${URL}/run/advance`);
+
+    skipped += GLANCE;
+    await press('Next clue');
+    expect(request('POST', `${URL}/run/advance`).request.body).toMatchObject({ step: 2 });
+  });
 });
