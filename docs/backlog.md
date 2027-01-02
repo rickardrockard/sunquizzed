@@ -132,6 +132,8 @@ Approved by the user on 2027-01-01, all five, for the version after 1.9.0. Built
 - **Flags.** If the list cannot be fetched, each flag block needs its own "Try again". Sorting into a flag, the studio says "belongs to: row 2", not which flag. A screen reader hears a place as "Flag" but its button as "Put in Flag 4", and once closed the browser's name for a country, which may differ from the map's ("Côte d'Ivoire"). After a suggestion is chosen with Enter, focus is on nothing until the next Tab.
 - The map on a phone is built again when a question closes, which can be seen as a brief redraw.
 - On the big screen, pairs with a picture or flag to look at in the same question: the names of the places cover part of what is to be dragged. Seen in the studio's preview.
+- The quiz's page says "Frågans bild → Danmark" for flags and pictures to pair, so a host cannot check the pairs without opening the question. Show the flag, or its country's name. Recommended first, with the names on the big screen.
+- In the studio at 1024 wide, long places beside the flags break inside words.
 - **From the trial of M18:** once closed, the big screen does not name the flags, so a host cannot read out which was which. Flags on a closed scale are tiny at 720p. Years are written "1 974". "Dela som frågetyp" turns itself on with a new layout, so most new questions leave a type behind. The quiz's page says "300 poäng" for a question of three parts at 300 each. The suggested points fall from 1000 to 500 to 300 for each right as groups are added, without a word.
 
 ## A design studio for question types
