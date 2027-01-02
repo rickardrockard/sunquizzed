@@ -22,7 +22,7 @@ A multiplayer quiz game that anyone can host on their own server, and that frien
 
 ## Milestones
 
-Current: M20
+Current: none
 
 | Id | Milestone | Done when | State |
 |---|---|---|---|
@@ -39,9 +39,9 @@ Current: M20
 | M17 | Scales and points | A scale shows when Cleopatra died; the host sets what each answer, or number right, gives | in 1.9.0, user tries it |
 | M18 | Flags, and several choices | A host plays a flag quiz, and one question asks for country, capital and flag, each with options | in 1.10.0, user tries it |
 | M19 | Always confirm | A button sends every answer; closing names the flags | in 1.11.0, user tries it |
-| M20 | Info pages | A page between questions opens a section or explains what comes | in progress |
+| M20 | Info pages | A page opens a section or explains what comes | in 1.12.0, user tries it |
 
-Later milestones and ideas (also M8): `docs/backlog.md`.
+Later ideas, also M8: `docs/backlog.md`.
 
 ## Not in scope
 

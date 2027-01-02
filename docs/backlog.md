@@ -132,9 +132,9 @@ Approved by the user on 2027-01-01, all five, for the version after 1.9.0. Built
 - **Flags.** If the list cannot be fetched, each flag block needs its own "Try again". Sorting into a flag, the studio says "belongs to: row 2", not which flag. A screen reader hears a place as "Flag" but its button as "Put in Flag 4", and once closed the browser's name for a country, which may differ from the map's ("Côte d'Ivoire"). After a suggestion is chosen with Enter, focus is on nothing until the next Tab.
 - The map on a phone is built again when a question closes, which can be seen as a brief redraw.
 - On the big screen, pairs with a picture or flag to look at in the same question: the names of the places cover part of what is to be dragged. Seen in the studio's preview.
-- The quiz's page says "Frågans bild → Danmark" for flags and pictures to pair, so a host cannot check the pairs without opening the question. Planned: M19-04.
+- The quiz's page says "Frågans bild → Danmark" for flags and pictures to pair, so a host cannot check the pairs without opening the question. Mended in 1.11.0.
 - In the studio at 1024 wide, long places beside the flags break inside words.
-- **From the trial of M18:** once closed, the big screen does not name the flags, so a host cannot read out which was which (planned: M19-03). Flags on a closed scale are tiny at 720p. Years are written "1 974". "Dela som frågetyp" turns itself on with a new layout, so most new questions leave a type behind. The quiz's page says "300 poäng" for a question of three parts at 300 each. The suggested points fall from 1000 to 500 to 300 for each right as groups are added, without a word.
+- **From the trial of M18:** once closed, the big screen does not name the flags, so a host cannot read out which was which (mended in 1.11.0). Flags on a closed scale are tiny at 720p. Years are written "1 974". "Dela som frågetyp" turns itself on with a new layout, so most new questions leave a type behind. The quiz's page says "300 poäng" for a question of three parts at 300 each. The suggested points fall from 1000 to 500 to 300 for each right as groups are added, without a word.
 
 **From M19** (2027-01-02), small, not planned:
 
@@ -191,14 +191,26 @@ The user, 2027-01-02:
 
 > An "question" without a question, that can serve as an info page between questions. It could mark the beginning of a section/category, but it could also be used to give instructions about the coming question(s). If a question is added which options differ from the defaults set for the quiz, the game could ask/suggest that such a page is added.
 
-**Today:** not possible, as a question needs something to answer (`Asks`, `/design/asks`). The only default that a quiz has and a question can differ from is the timing; points and seconds are each question's own.
-
-**Decided by the user** (2027-01-02), as M20:
+**Decided by the user** (2027-01-02), and built as M20, in 1.12.0:
 
 - A page made in the studio of the same blocks, without answers, points or clock. On the big screen and on phones; the host goes on with a button. No leaderboard after it, and it is not counted in "Question 3 of 10" or in the results.
 - In a shared quiz and in practice, the player goes on with a button, and no time runs.
 - Two starts in the studio: a new section, and instructions.
 - The suggestion is a line on the quiz's page, not a question that stops the host: where the rules change from the question before (timing, minus points), a button adds a page with the text written. Once for a run of questions alike, and it can be dismissed.
+
+**From M20** (2027-01-02), not planned. The first three matter most:
+
+- A shared quiz with a closing page, such as "Tack för ikväll!": who closes the tab there never comes on the board, though every question is answered. A run is finished by "Se resultatet", as before pages, but such a page invites leaving. The server could finish the run when the last question closes.
+- Practice shows pages about speed and time, though it has neither.
+- "Reglerna ändras här." does not say what changes before the page is added.
+- Practice, if saving fails (`practice-page`): after "Öva på allt igen", the points of the round before, and "A new best!", stand as those of this one until it is saved. "Öva på det som blev fel" after a failed save drops the full round's result.
+- On phones the button at each question says only "Info". At 320 wide with text at 200 %, the two buttons at the bottom are only icons.
+- After minus for wrong and missed answers, a page for minus on wrong ones only does not say that missed ones cost nothing now.
+- "Nej tack" on the last line, scrolled to the end of a short quiz: "Ta bort" or "Ändra" of the question above comes under the edge of where the button was.
+- After a question, a phone says "Nästa fråga kommer när värden går vidare", also when a page comes after the leaderboard.
+- The big screen with text at 200 % at 1280x720: a picture under a title needs a scroll (`host-info.ts`).
+- Not tried: real phones, Safari, Firefox, a screen reader, the sound heard, video on a page.
+- **CI:** `images-parts (1/2)` takes 7-8 of its 10 minutes, and was stopped once by a slow machine with all tests passed. Split it further.
 
 ## Admin page
 
