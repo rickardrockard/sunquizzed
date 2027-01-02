@@ -20,8 +20,8 @@ export interface DesignBlock {
   file?: string;
   width?: number;
   height?: number;
-  /** Of a sound or video, set by the server; a picture has none. */
-  kind?: 'sound' | 'video';
+  /** Of a sound, video or flag, set by the server; a picture has none. */
+  kind?: 'sound' | 'video' | 'flag';
   /**
    * The parts that are played, in this order; without any, all of the file. One still to come as a
    * clue has `step` and `hidden`, and no times.
@@ -29,6 +29,7 @@ export interface DesignBlock {
   parts?: (Partial<Part> & { step?: number; hidden?: boolean })[];
   /** A map, see `MapBlock`. */
   view?: View;
+  /** Also of a flag, and only once the question is closed: its country's code. */
   country?: string;
   layers?: string[];
   marks?: Target[];

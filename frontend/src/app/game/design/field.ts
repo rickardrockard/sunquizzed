@@ -81,6 +81,7 @@ import { MAX_ANSWER, couldBeMisread, formatNumber, numberOf, shareOf } from './v
                 [file]="picture.file!"
                 [width]="picture.width"
                 [height]="picture.height"
+                [country]="picture.country"
               />
             }
           </div>

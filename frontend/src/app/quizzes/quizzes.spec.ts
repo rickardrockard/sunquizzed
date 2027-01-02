@@ -97,6 +97,20 @@ describe('Ready-made quizzes', () => {
     expect(status()).toBe(filled(editorTexts.quizzes.ready.copied, europe));
   });
 
+  it('counts questions where each thing to name is a question, as with flags', async () => {
+    const flags = { id: 'asia-flags', title: 'Flags of Asia', questionCount: 49, parts: 49 };
+    comesWith([flags]);
+    await open('/quizzes');
+    await listed();
+
+    expect(page.textContent).toContain(
+      editorTexts.quizzes.ready.questions.replace('{{count}}', '49'),
+    );
+    expect(page.textContent).not.toContain(
+      editorTexts.quizzes.ready.parts.replace('{{count}}', '49'),
+    );
+  });
+
   it('leaves out the small island countries when switched off, and says how many are left', async () => {
     await openList();
     const count = (of: number) => editorTexts.quizzes.ready.parts.replace('{{count}}', `${of}`);

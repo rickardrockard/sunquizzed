@@ -22,6 +22,8 @@ export interface ScaleThing {
   file?: string;
   width?: number;
   height?: number;
+  /** Of a flag, once the question is closed. */
+  country?: string;
   /** Not shown yet, while the question is read. */
   hidden?: boolean;
 }

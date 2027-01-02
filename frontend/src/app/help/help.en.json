@@ -94,6 +94,19 @@
       "Example: the question at the top, a picture to the left and four answers to the right are three areas."
     ]
   },
+  "flags": {
+    "title": "Flags",
+    "text": [
+      "Press “Add” in an area (where there are answers already, the button is “Other”), choose “Flag” and type the country’s name. Swedish and English both work, and the suggestions show the flags.",
+      [
+        "A flag to look at: such as above four answers that name countries.",
+        "Flags to answer with: put them in an area where “Players answer here” is on. “Answer” then adds one more flag.",
+        "Flags can also be dragged, placed on a scale and come as a clue."
+      ],
+      "Players are not told which country a flag is of until the question is closed.",
+      "Someone who cannot see hears only “Flag” and cannot answer a question where all depends on the flag. Add something in words if everyone should be able to take part."
+    ]
+  },
   "groups": {
     "title": "Several groups of answers",
     "text": [

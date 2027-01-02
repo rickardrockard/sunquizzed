@@ -206,9 +206,21 @@
     "textRemove": "Remove the text, area {{number}}",
     "pictureUp": "Move the picture up, area {{number}}",
     "pictureRemove": "Remove the picture, area {{number}}",
+    "flagUp": "Move the flag up, area {{number}}",
+    "flagRemove": "Remove the flag, area {{number}}",
+    "flag": {
+      "label": "Flag",
+      "answer": "Flag, answer {{letter}}",
+      "thing": "Flag, thing {{thing}}",
+      "find": "Type a country",
+      "chosen": "The flag of {{name}} is chosen.",
+      "loading": "Fetching the flags…",
+      "failed": "The flags could not be fetched."
+    },
     "addText": "Text",
     "addAnswer": "Answer",
     "addPicture": "Picture",
+    "addFlag": "Flag",
     "answerHere": "Players answer here",
     "pick": "Players",
     "pickOne": "one answer",
@@ -229,6 +241,7 @@
       "area": "Turn on “Players answer here” in the area with the answers, or add a field.",
       "answers": "Write at least two answers to choose from.",
       "pictures": "Add at least two answers or pictures to choose from.",
+      "flags": "Pick at least two flags, or write answers to choose from.",
       "right": "Mark what is right.",
       "tooMany": "Remove answers until there are at most 12.",
       "upload": "Wait until the picture is uploaded.",
@@ -275,6 +288,7 @@
       "group": {
         "answers": "Area {{number}}: write at least two answers to choose from.",
         "pictures": "Area {{number}}: add at least two answers or pictures to choose from.",
+        "flags": "Area {{number}}: pick at least two flags, or write answers to choose from.",
         "tooMany": "Area {{number}}: remove answers until its group has at most 12.",
         "right": "Area {{number}}: mark what is right."
       }
@@ -294,6 +308,10 @@
       "answers": "{{count}} answers",
       "pictureAnswer": "1 picture to pick",
       "pictureAnswers": "{{count}} pictures to pick",
+      "flag": "flag",
+      "flags": "{{count}} flags",
+      "flagAnswer": "1 flag to pick",
+      "flagAnswers": "{{count}} flags to pick",
       "map": "{{count}} map",
       "maps": "{{count}} maps",
       "field": "1 field",
@@ -342,6 +360,7 @@
     "menu": {
       "text": "A question, a clue or an answer",
       "picture": "To look at or to choose among",
+      "flag": "A country’s flag, picked by its name",
       "map": "The world, a part of it or a country",
       "field": "Players type a text, a number or a choice from a list",
       "scale": "A line to place things on",
@@ -495,6 +514,7 @@
     "readyMade": {
       "title": "Ready-made questions",
       "hint": "As they are, or change them first. It becomes your own copy.",
+      "flag": "A flag question",
       "failed": "The ready-made question could not be fetched."
     },
     "addScale": "Scale",
@@ -681,6 +701,7 @@
       "copy": "Make a copy",
       "copyNamed": "Make a copy of “{{title}}”",
       "parts": "To name: {{count}}",
+      "questions": "Questions: {{count}}",
       "smallIslands": "With small island countries",
       "smallIslandsNamed": "“{{title}}” with small island countries",
       "copied": "“{{title}}” is now among your quizzes."

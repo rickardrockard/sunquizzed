@@ -65,7 +65,7 @@ function fill(model: Model): void {
     if (block.block === 'text') {
       block.text ||= `Text ${i}`;
     } else if (block.block === 'media') {
-      block.file ||= `${i}.${block.kind ? 'm4a' : 'jpg'}`;
+      block.file ||= `${i}.${block.kind === 'flag' ? 'webp' : block.kind ? 'm4a' : 'jpg'}`;
     }
   });
   for (const { map, ask } of askedMaps(model)) {

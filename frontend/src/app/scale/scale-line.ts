@@ -16,7 +16,7 @@ import { Icon } from '../ui/icon';
 import { distance, measured, ranks, ruler, spread, written } from './ruler';
 import { Places, ScaleBlock, ScaleClosed, ScaleRule, ScaleThing } from './scale';
 import { useScaleTexts } from './texts';
-import { ThingName } from './thing-name';
+import { ThingName, pictureName } from './thing-name';
 
 interface Drag {
   id: string;
@@ -229,7 +229,15 @@ export class ScaleLine {
   }
 
   private nameOf(thing: ScaleThing): string {
-    return thing.text ?? this.translate.instant('scale.picture', { number: this.number(thing) });
+    if (thing.text) {
+      return thing.text;
+    }
+    const picture = this.picture(thing);
+    return this.translate.instant(picture.key, picture);
+  }
+
+  protected picture(thing: ScaleThing) {
+    return pictureName(thing, this.number(thing), this.language());
   }
 
   private set(id: string, value: number | undefined): void {

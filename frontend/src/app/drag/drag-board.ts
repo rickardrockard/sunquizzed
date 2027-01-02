@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { mediaUrl } from '../game/media/media';
+import { countryName, isFlag, mediaUrl } from '../game/media/media';
 import { MediaImage } from '../game/media/media-image';
 import { DesignBlock } from '../game/design/design';
 import { Points } from '../game/format';
@@ -167,7 +167,7 @@ export class DragBoard {
       const done = !solution && this.fixed().includes(block.id);
       const url = block.file ? mediaUrl(block.file) : null;
       const told = this.judged()[block.id];
-      return { block, given, verdict, points, done, told, url };
+      return { block, given, verdict, points, done, told, url, flag: isFlag(block) };
     });
   });
 
@@ -205,15 +205,19 @@ export class DragBoard {
 
   /** A text, or "Picture 2": pictures have no words of their own. */
   protected nameOf(blocks: DesignBlock[]): string {
-    this.language();
+    const language = this.language() ?? 'en';
     return blocks
-      .map((block) =>
-        block.block === 'media'
-          ? this.translate.instant('drag.picture', {
-              number: this.pictures().indexOf(block.id) + 1,
-            })
-          : (block.text ?? ''),
-      )
+      .map((block) => {
+        if (block.block !== 'media') {
+          return block.text ?? '';
+        }
+        const number = this.pictures().indexOf(block.id) + 1;
+        if (!isFlag(block)) {
+          return this.translate.instant('drag.picture', { number });
+        }
+        const country = block.country ? countryName(block.country, language) : '';
+        return this.translate.instant(country ? 'drag.flagOf' : 'drag.flag', { number, country });
+      })
       .join(', ');
   }
 

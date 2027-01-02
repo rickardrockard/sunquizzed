@@ -9,6 +9,7 @@ import {
   input,
   output,
   signal,
+  viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -67,9 +68,11 @@ import { OwnType } from './own-type';
                                   [name]="
                                     block.block !== 'media'
                                       ? block.block
-                                      : block.kind
-                                        ? 'note'
-                                        : 'image'
+                                      : block.kind === 'flag'
+                                        ? 'flag'
+                                        : block.kind
+                                          ? 'note'
+                                          : 'image'
                                   "
                                 />
                               }
@@ -119,17 +122,23 @@ import { OwnType } from './own-type';
       <p class="soft">{{ 'studio.readyMade.hint' | translate }}</p>
       @if (ready.hasValue()) {
         <div class="row">
-          @for (quiz of ready.value(); track quiz.id) {
+          @for (quiz of offered(); track quiz.id) {
+            @let flag = quiz.id === flagQuiz;
             <div class="stack tight">
               <button
                 type="button"
                 class="button ready"
                 [attr.aria-disabled]="taking()"
-                (click)="take(quiz, choice.smallIslands())"
+                (click)="take(quiz, flag || smallIslands(quiz.id))"
               >
-                <app-icon name="map" />{{ quiz.title }}
+                <app-icon [name]="flag ? 'flag' : 'map'" />{{
+                  flag ? ('studio.readyMade.flag' | translate) : quiz.title
+                }}
               </button>
-              <app-ready-islands #choice [quiz]="quiz" />
+              <!-- One question is taken: of one flag there is nothing to count or leave out. -->
+              @if (!flag) {
+                <app-ready-islands [attr.data-quiz]="quiz.id" [quiz]="quiz" />
+              }
             </div>
           }
         </div>
@@ -167,6 +176,20 @@ export class StudioStarts {
   protected readonly ready = this.api.list();
   protected readonly taking = signal(false);
   protected readonly failed = signal(false);
+
+  /** Of the flag quizzes one question is offered: six would say the same. */
+  protected readonly flagQuiz = 'europe-flags';
+  protected readonly offered = computed(() =>
+    (this.ready.value() ?? []).filter(({ id }) => !id.endsWith('-flags') || id === this.flagQuiz),
+  );
+  private readonly choices = viewChildren(ReadyIslands);
+  protected smallIslands(id: string): boolean {
+    return (
+      this.choices()
+        .find((each) => each.quiz().id === id)
+        ?.smallIslands() ?? true
+    );
+  }
 
   protected picked(type: QuestionType, block: string): boolean {
     return type.design.asks.some((ask) => ask.blocks.includes(block));

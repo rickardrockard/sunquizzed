@@ -18,6 +18,8 @@
 }
 .dc:has(.d-picture) app-answer-mark {
   position: absolute;
+  /* Over the picture, also one with a filter. */
+  z-index: 1;
   top: 0.35em;
   left: 0.35em;
   box-shadow: var(--shadow-card);
@@ -37,10 +39,14 @@
   text-align: start;
   cursor: pointer;
 }
-/* Over the whole card: a button of no size is hard to find for some tools. */
+/*
+ * Over the whole card: a button of no size is hard to find for some tools. And over the picture,
+ * also one with a filter, as a flag's, which would else be painted above it and take the press.
+ */
 .dc:has(.d-picture) .d-press {
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
 /* The whole card is pressed. */
 .d-press::after {
@@ -198,4 +204,19 @@
 /* In a page that scrolls, as in the history, the cards need not be read across a room. */
 :host(.tall) .ds.d-groups .dc:not(:has(.d-picture)) {
   font-size: 1em;
+}
+/*
+ * No part of a flag is covered, as flags are often told apart in a corner: the letter, and the box
+ * of several answers, stand over it, and what closing writes under it.
+ */
+.dp .dc.d-flag {
+  padding-top: 2.75em;
+  padding-bottom: var(--space-6);
+}
+.dp .dc.d-flag .d-badge {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 0;
+  max-width: calc(100% - 1em);
+  line-height: var(--line-tight);
 }
