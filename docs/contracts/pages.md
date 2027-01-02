@@ -82,6 +82,7 @@ the last question:                                 QUESTION_CLOSED → PAGE… �
 - **On the quiz's page** an entry says "Infosida" where a question says "Fråga 3", and the questions are numbered without the pages, also in "Flytta upp fråga 3" and where sharing says which question is wrong. A page is moved, changed and deleted as a question.
 
 - **Before any question** the host can add a page from the quiz's page: the studio opens with the two starts, and saves with `before`.
+- **Last,** a button beside "Lägg till fråga" / "Add question" opens the studio with the two starts only.
 
 ### The suggestion to add a page
 

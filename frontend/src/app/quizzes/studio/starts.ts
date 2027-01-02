@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   DestroyRef,
@@ -26,19 +27,19 @@ import { OwnType } from './own-type';
 export type PageStart = 'section' | 'instructions';
 
 /**
- * What to begin a question or an info page from: a type, an empty question, or a ready-made one. One's own types
- * are also renamed and hidden here.
+ * What to begin a question or an info page from: a type, an empty question, or a ready-made one.
+ * One's own types are also renamed and hidden here.
  */
 @Component({
   selector: 'app-studio-starts',
-  imports: [Help, Icon, OrStored, OwnType, ReadyIslands, TranslatePipe],
+  imports: [Help, Icon, NgTemplateOutlet, OrStored, OwnType, ReadyIslands, TranslatePipe],
   template: `
     <p class="visually-hidden" role="status">
       @if (removed(); as name) {
         {{ 'types.deleted' | translate: { name } }}
       }
     </p>
-    @for (group of groups(); track group.label) {
+    @for (group of pagesOnly() ? [] : groups(); track group.label) {
       <section class="stack tight" [attr.aria-labelledby]="group.label">
         <h2 [id]="group.label">{{ group.label | translate }}</h2>
         @if (group.label === 'studio.yours') {
@@ -121,91 +122,100 @@ export type PageStart = 'section' | 'instructions';
         </ul>
       </section>
       @if (group.label === 'studio.suggestions') {
-        <section class="stack tight" aria-labelledby="info-pages">
-          <div class="titled">
-            <h2 id="info-pages">{{ 'studio.page.group' | translate }}</h2>
-            <app-help topic="pages" />
-          </div>
-          <ul>
-            <li>
-              <button type="button" class="card-button" (click)="pageChosen.emit('section')">
-                <span class="mini" aria-hidden="true">
-                  <span class="r">
-                    <span class="a"><span class="line"></span></span>
-                  </span>
-                  <span class="r">
-                    <span class="a">
-                      <span class="box"><app-icon name="image" /></span>
-                    </span>
-                  </span>
-                </span>
-                <span class="name">{{ 'studio.page.section' | translate }}</span>
-                <span class="soft">{{ 'studio.page.sectionAbout' | translate }}</span>
-              </button>
-            </li>
-            <li>
-              <button type="button" class="card-button" (click)="pageChosen.emit('instructions')">
-                <span class="mini" aria-hidden="true">
-                  <span class="r">
-                    <span class="a"><span class="line"></span></span>
-                  </span>
-                  <span class="r">
-                    <span class="a">
-                      <span class="line"></span>
-                      <span class="line"></span>
-                    </span>
-                  </span>
-                </span>
-                <span class="name">{{ 'studio.page.instructions' | translate }}</span>
-                <span class="soft">{{ 'studio.page.instructionsAbout' | translate }}</span>
-              </button>
-            </li>
-          </ul>
-        </section>
+        <ng-container *ngTemplateOutlet="infoPages" />
       }
     }
-    <section class="stack tight" aria-labelledby="ready-questions">
-      <h2 id="ready-questions">{{ 'studio.readyMade.title' | translate }}</h2>
-      <p class="soft">{{ 'studio.readyMade.hint' | translate }}</p>
-      @if (ready.hasValue()) {
-        <div class="row">
-          @for (quiz of offered(); track quiz.id) {
-            @let flag = quiz.id === flagQuiz;
-            <div class="stack tight">
-              <button
-                type="button"
-                class="button ready"
-                [attr.aria-disabled]="taking()"
-                (click)="take(quiz, flag || smallIslands(quiz.id))"
-              >
-                <app-icon [name]="flag ? 'flag' : 'map'" />{{
-                  flag ? ('studio.readyMade.flag' | translate) : quiz.title
-                }}
-              </button>
-              <!-- One question is taken: of one flag there is nothing to count or leave out. -->
-              @if (!flag) {
-                <app-ready-islands [attr.data-quiz]="quiz.id" [quiz]="quiz" />
-              }
-            </div>
-          }
-        </div>
-      }
-      @if (ready.error() || failed()) {
-        <p class="banner error" role="alert">
-          <app-icon name="alert" /><span>{{ 'studio.readyMade.failed' | translate }}</span>
-        </p>
-        @if (ready.error()) {
-          <button type="button" class="button" (click)="ready.reload()">
-            {{ 'errors.retry' | translate }}
-          </button>
+    @if (pagesOnly()) {
+      <ng-container *ngTemplateOutlet="infoPages" />
+    } @else {
+      <section class="stack tight" aria-labelledby="ready-questions">
+        <h2 id="ready-questions">{{ 'studio.readyMade.title' | translate }}</h2>
+        <p class="soft">{{ 'studio.readyMade.hint' | translate }}</p>
+        @if (ready.hasValue()) {
+          <div class="row">
+            @for (quiz of offered(); track quiz.id) {
+              @let flag = quiz.id === flagQuiz;
+              <div class="stack tight">
+                <button
+                  type="button"
+                  class="button ready"
+                  [attr.aria-disabled]="taking()"
+                  (click)="take(quiz, flag || smallIslands(quiz.id))"
+                >
+                  <app-icon [name]="flag ? 'flag' : 'map'" />{{
+                    flag ? ('studio.readyMade.flag' | translate) : quiz.title
+                  }}
+                </button>
+                <!-- One question is taken: of one flag there is nothing to count or leave out. -->
+                @if (!flag) {
+                  <app-ready-islands [attr.data-quiz]="quiz.id" [quiz]="quiz" />
+                }
+              </div>
+            }
+          </div>
         }
-      }
-    </section>
+        @if (ready.error() || failed()) {
+          <p class="banner error" role="alert">
+            <app-icon name="alert" /><span>{{ 'studio.readyMade.failed' | translate }}</span>
+          </p>
+          @if (ready.error()) {
+            <button type="button" class="button" (click)="ready.reload()">
+              {{ 'errors.retry' | translate }}
+            </button>
+          }
+        }
+      </section>
+    }
+    <ng-template #infoPages>
+      <section class="stack tight" aria-labelledby="info-pages">
+        <div class="titled">
+          <h2 id="info-pages">{{ 'studio.page.group' | translate }}</h2>
+          <app-help topic="pages" />
+        </div>
+        <ul>
+          <li>
+            <button type="button" class="card-button" (click)="pageChosen.emit('section')">
+              <span class="mini" aria-hidden="true">
+                <span class="r">
+                  <span class="a"><span class="line"></span></span>
+                </span>
+                <span class="r">
+                  <span class="a">
+                    <span class="box"><app-icon name="image" /></span>
+                  </span>
+                </span>
+              </span>
+              <span class="name">{{ 'studio.page.section' | translate }}</span>
+              <span class="soft">{{ 'studio.page.sectionAbout' | translate }}</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="card-button" (click)="pageChosen.emit('instructions')">
+              <span class="mini" aria-hidden="true">
+                <span class="r">
+                  <span class="a"><span class="line"></span></span>
+                </span>
+                <span class="r">
+                  <span class="a">
+                    <span class="line"></span>
+                    <span class="line"></span>
+                  </span>
+                </span>
+              </span>
+              <span class="name">{{ 'studio.page.instructions' | translate }}</span>
+              <span class="soft">{{ 'studio.page.instructionsAbout' | translate }}</span>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </ng-template>
   `,
   styleUrl: './starts.css',
 })
 export class StudioStarts {
   readonly types = input.required<QuestionType[]>();
+  /** Only the starts of an info page. */
+  readonly pagesOnly = input(false);
   /** A type to begin from, or null for an empty question. */
   readonly chosen = output<QuestionType | null>();
   /** A type of one's own was renamed, hidden or shown. */

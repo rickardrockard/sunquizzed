@@ -49,12 +49,30 @@
   @if (quiz.hasValue() && !quiz.error() && !gone()) {
     <button
       type="button"
-      [class]="'button ' + place"
+      [class]="'button compact ' + place"
       [attr.aria-describedby]="addReason()"
       [attr.aria-disabled]="addBlocked()"
       (click)="add()"
     >
       <app-icon name="plus" /><span class="shortens">{{ 'editor.add' | translate }}</span>
+    </button>
+  }
+</ng-template>
+
+<!-- An info page last, in the same two places as the button that adds a question. -->
+<ng-template #addPageButton let-place="place">
+  @if (quiz.hasValue() && !quiz.error() && !gone()) {
+    <button
+      type="button"
+      [class]="'button compact add-page ' + place"
+      [attr.aria-label]="'editor.addPage' | translate"
+      [attr.aria-describedby]="addReason()"
+      [attr.aria-disabled]="addBlocked()"
+      (click)="addPage()"
+    >
+      <!-- With very large text the icon stands alone, and must not be a second plus. -->
+      <app-icon class="plus" name="plus" /><app-icon class="alone" name="list" />
+      <span class="shortens">{{ 'editor.page' | translate }}</span>
     </button>
   }
 </ng-template>
@@ -71,10 +89,11 @@
       </a>
       <span class="grow"></span>
       <ng-container *ngTemplateOutlet="addButton; context: { place: 'wide-only' }" />
+      <ng-container *ngTemplateOutlet="addPageButton; context: { place: 'wide-only' }" />
       @if (quiz.hasValue() && !quiz.error() && !gone()) {
         <button
           type="button"
-          class="button primary"
+          class="button primary compact"
           [attr.aria-describedby]="startReason()"
           [attr.aria-disabled]="pending() !== null || startReason() !== null"
           (click)="startGame()"
@@ -83,7 +102,7 @@
         </button>
         <button
           type="button"
-          class="button"
+          class="button compact"
           [attr.aria-describedby]="startReason()"
           [attr.aria-disabled]="pending() !== null || startReason() !== null"
           (click)="tryQuiz()"
@@ -130,7 +149,11 @@
     </ng-container>
 
     <ng-container shellFoot>
-      <ng-container *ngTemplateOutlet="addButton; context: { place: 'wide narrow-only' }" />
+      <!-- One row of the bar, also at 320 px. -->
+      <span class="narrow-only adders">
+        <ng-container *ngTemplateOutlet="addButton; context: { place: 'wide' }" />
+        <ng-container *ngTemplateOutlet="addPageButton; context: { place: '' }" />
+      </span>
     </ng-container>
 
     <ng-container shellFoot>
@@ -387,6 +410,45 @@
           @let page = isPage(question);
           @let number = numbers()[i];
           <li [attr.data-question]="question.id">
+            @if (suggested()[i]; as suggestion) {
+              <!-- It stops nothing: a line with two quiet buttons. -->
+              @if (!gone()) {
+                <div
+                  class="suggestion"
+                  role="group"
+                  [attr.aria-labelledby]="'rules-' + question.id"
+                >
+                  <p class="soft" [id]="'rules-' + question.id">
+                    {{ 'editor.rulesChange' | translate }}
+                  </p>
+                  <div class="offers">
+                    <button
+                      type="button"
+                      class="button quiet"
+                      [attr.aria-label]="'editor.addSuggestedNamed' | translate: { number }"
+                      [attr.aria-describedby]="
+                        'text-' +
+                        question.id +
+                        (deletion() ? ' one-at-a-time' : addReason() ? ' ' + addReason() : '')
+                      "
+                      [attr.aria-disabled]="addBlocked() || deletion() !== null"
+                      (click)="addSuggested(question, suggestion)"
+                    >
+                      {{ 'editor.addSuggested' | translate }}
+                    </button>
+                    <button
+                      type="button"
+                      class="button quiet"
+                      [attr.aria-label]="'editor.declineNamed' | translate: { number }"
+                      [attr.aria-describedby]="'text-' + question.id"
+                      (click)="decline(question, suggestion)"
+                    >
+                      {{ 'editor.decline' | translate }}
+                    </button>
+                  </div>
+                </div>
+              }
+            }
             <div class="card stack question" [class.info-page]="page">
               <app-question-summary
                 [question]="question"
@@ -439,6 +501,23 @@
                 @let open = changing() !== null;
                 @let held = open || deletion() !== null;
                 <div class="tools">
+                  @if (!page) {
+                    <button
+                      type="button"
+                      class="button quiet before"
+                      [id]="'page-' + question.id"
+                      [attr.aria-label]="'editor.pageBeforeNamed' | translate: { number }"
+                      [attr.aria-describedby]="
+                        'text-' + question.id + (addReason() ? ' ' + addReason() : '')
+                      "
+                      [attr.aria-disabled]="addBlocked()"
+                      (click)="addPage(question)"
+                    >
+                      <app-icon name="plus" />
+                      <span class="short">{{ 'editor.pageShort' | translate }}</span>
+                      <span class="long">{{ 'editor.pageBefore' | translate }}</span>
+                    </button>
+                  }
                   <button
                     type="button"
                     class="button quiet"

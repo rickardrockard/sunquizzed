@@ -173,9 +173,16 @@ export class QuizApi {
     return this.http.delete(quizUrl(id), { params: { version }, timeout: REQUEST_TIMEOUT });
   }
 
-  addQuestion(id: string, version: number, question: QuestionBody): Observable<Quiz> {
+  /** Last, or before the entry `before`. */
+  addQuestion(
+    id: string,
+    version: number,
+    question: QuestionBody,
+    before?: string,
+  ): Observable<Quiz> {
+    const params = { version, ...(before && { before }) };
     return this.http
-      .post(`${quizUrl(id)}/questions`, question, options(version))
+      .post(`${quizUrl(id)}/questions`, question, { params, timeout: REQUEST_TIMEOUT })
       .pipe(map(parseQuiz));
   }
 

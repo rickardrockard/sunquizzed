@@ -295,7 +295,30 @@
     "pageMovedLast": "Infosidan ligger nu efter den sista frågan.",
     "pageMoved": "Infosidan är flyttad.",
     "movedBeforePage": "Fråga {{number}} ligger nu före infosidan.",
-    "movedAfterPage": "Fråga {{number}} ligger nu efter infosidan."
+    "movedAfterPage": "Fråga {{number}} ligger nu efter infosidan.",
+    "pageMovedAmong": "Infosidan ligger nu som nummer {{place}} av {{count}} infosidor före fråga {{number}}.",
+    "pageMovedAmongLast": "Infosidan ligger nu som nummer {{place}} av {{count}} infosidor efter den sista frågan.",
+    "pageMovedAmongPages": "Infosidan ligger nu som nummer {{place}} av {{count}} infosidor.",
+    "addPage": "Lägg till infosida",
+    "pageShort": "Info",
+    "pageBefore": "Infosida före",
+    "pageBeforeNamed": "Infosida före fråga {{number}}",
+    "rulesChange": "Reglerna ändras här.",
+    "addSuggested": "Lägg till en infosida",
+    "addSuggestedNamed": "Lägg till en infosida före fråga {{number}}",
+    "decline": "Nej tack",
+    "declineNamed": "Nej tack, ingen infosida före fråga {{number}}",
+    "pageAdded": "Infosidan är tillagd.",
+    "rules": {
+      "how": "Så här går det till",
+      "new": "Nya regler",
+      "speed": "Snabbare rätta svar ger mer poäng.",
+      "limit": "Det finns en tidsgräns, men snabbhet ger inga extra poäng.",
+      "none": "Ingen tidsgräns.",
+      "wrong": "Minuspoäng för varje fel: {{points}}",
+      "missed": "Minuspoäng för varje missat svar: {{points}}",
+      "noMinus": "Inga minuspoäng."
+    }
   },
   "questionType": {
     "0d7835a3-52f2-4291-9a76-09498e903d3f": {
@@ -1287,7 +1310,8 @@
       "lineMark": "Klicka på det som ska markeras, eller sök.",
       "lineIdle": "Klicka på ”Byt” eller ”Markera något” för att välja på kartan.",
       "pressCountry": "hela landet",
-      "pressRegion": "hela regionen"
+      "pressRegion": "hela regionen",
+      "pageMarkSay": "Till exempel ett land som sidan handlar om."
     },
     "addField": "Skrivruta",
     "fieldUp": "Flytta upp skrivrutan, område {{number}}",
@@ -1528,7 +1552,9 @@
       "deletedElsewhere": "Sidan har tagits bort i ett annat fönster. Sparar du läggs den till igen som en ny sida.",
       "theirs": "Sidan har också ändrats i ett annat fönster. Sparar du ersätts det som syns här med ditt. Avbryter du behålls det.",
       "menuText": "En rubrik eller några ord",
-      "menuPicture": "Att titta på"
+      "menuPicture": "Att titta på",
+      "newBefore": "Ny infosida före fråga {{number}}",
+      "beforeGone": "Frågan som sidan skulle stå före finns inte längre. Sparar du läggs sidan sist."
     }
   },
   "trial": {

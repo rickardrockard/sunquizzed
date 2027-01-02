@@ -23,10 +23,10 @@
   }
 }
 
-/* Four actions on one row, also at 320 px; with large text they wrap. */
+/* Five actions on one row, also at 320 px; with large text they wrap. */
 .tools {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
   gap: var(--space-1);
   border-top: var(--border-width) solid var(--color-line);
   padding-top: var(--space-3);
@@ -39,11 +39,34 @@
   border-radius: var(--radius-medium);
   font-size: var(--text-small);
 }
+.tools .long {
+  display: none;
+}
+/* Five words side by side on a phone: into the card's padding, so that none is broken. */
+@media (max-width: 39.99rem) {
+  .tools {
+    gap: 0;
+    margin-inline: calc(-1 * var(--space-3));
+  }
+  .tools .button {
+    padding-inline: 0;
+  }
+}
 @media (min-width: 40rem) {
   .tools {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
+  }
+  /* Apart from those that act on the question itself. */
+  .tools .before {
+    margin-inline-end: auto;
+  }
+  .tools .long {
+    display: inline;
+  }
+  .tools .short {
+    display: none;
   }
   .tools .button {
     flex-direction: row;
@@ -74,4 +97,93 @@
   border-style: dashed;
   border-color: var(--color-edge);
   background: var(--color-sunken);
+}
+
+/* Quiet: a mixed quiz has several. It stands with the question it is about. */
+.suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-3);
+  margin-bottom: var(--space-2);
+  padding-inline-start: var(--space-2);
+  border-inline-start: var(--border-width) dashed var(--color-edge);
+}
+.offers {
+  display: flex;
+  flex-wrap: wrap;
+  /* The text of the first button in line with the text above it, where it wraps. */
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+.offers .button {
+  padding-inline: var(--space-2);
+}
+
+/* In the bottom bar of a phone: a question, which most presses are for, and an info page. */
+.adders {
+  gap: var(--space-2);
+  width: 100%;
+}
+/* Four actions and the manual's link on one row of the top bar, on a computer. */
+.button.compact:not(.quiet) {
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+}
+.adders .button.compact {
+  padding-inline: var(--space-1);
+}
+.adders .add-page {
+  flex: none;
+}
+@media (max-width: 39.99rem) {
+  .adders {
+    display: flex;
+  }
+  .adders .wide {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/* Room for one action more than other pages have, so that a computer shows them on one row. */
+:host ::ng-deep .topbar > div {
+  max-width: 60rem;
+}
+
+/*
+ * As the shell does with a single button (styles.css): with little height the two share a line
+ * with the status, and with very large text with the button that goes with a message.
+ */
+.add-page .alone {
+  display: none;
+}
+@media (max-width: 39.99rem) and (max-height: 30em) {
+  :host ::ng-deep .shell > .foot .status:not(:empty) ~ .adders {
+    width: auto;
+  }
+}
+@media (max-width: 18em) {
+  :host ::ng-deep .shell > .foot .bar-action ~ .adders {
+    width: auto;
+  }
+  /* Two icons take little more room than one, so that the status stays readable. */
+  .adders .button.compact {
+    min-width: 44px;
+    padding-inline: 0;
+  }
+  .adders {
+    gap: var(--space-1);
+  }
+  /* The message needs the room of its tick, which says no more than its words do. */
+  :host ::ng-deep .shell > .foot .status > .icon:not(.warning) {
+    display: none;
+  }
+  .adders .add-page .plus {
+    display: none;
+  }
+  .adders .add-page .alone {
+    display: inline-flex;
+  }
 }

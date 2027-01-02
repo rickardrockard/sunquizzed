@@ -127,7 +127,30 @@
     "pageMovedLast": "The info page is now after the last question.",
     "pageMoved": "The info page is moved.",
     "movedBeforePage": "Question {{number}} is now before the info page.",
-    "movedAfterPage": "Question {{number}} is now after the info page."
+    "movedAfterPage": "Question {{number}} is now after the info page.",
+    "pageMovedAmong": "The info page is now number {{place}} of {{count}} info pages before question {{number}}.",
+    "pageMovedAmongLast": "The info page is now number {{place}} of {{count}} info pages after the last question.",
+    "pageMovedAmongPages": "The info page is now number {{place}} of {{count}} info pages.",
+    "addPage": "Add info page",
+    "pageShort": "Info",
+    "pageBefore": "Info page before",
+    "pageBeforeNamed": "Info page before question {{number}}",
+    "rulesChange": "The rules change here.",
+    "addSuggested": "Add an info page",
+    "addSuggestedNamed": "Add an info page before question {{number}}",
+    "decline": "No thanks",
+    "declineNamed": "No thanks, no info page before question {{number}}",
+    "pageAdded": "The info page is added.",
+    "rules": {
+      "how": "How it works",
+      "new": "New rules",
+      "speed": "Faster right answers score more.",
+      "limit": "There is a time limit, but speed gives no extra points.",
+      "none": "No time limit.",
+      "wrong": "Points lost for each wrong answer: {{points}}",
+      "missed": "Points lost for each missed answer: {{points}}",
+      "noMinus": "No points are lost."
+    }
   },
   "files": {
     "title": "Your files",
@@ -461,7 +484,8 @@
       "lineMark": "Click what is to be marked, or search.",
       "lineIdle": "Click “Change” or “Mark something” to choose on the map.",
       "pressCountry": "the whole country",
-      "pressRegion": "the whole region"
+      "pressRegion": "the whole region",
+      "pageMarkSay": "For example a country that the page is about."
     },
     "addField": "Field",
     "fieldUp": "Move the field up, area {{number}}",
@@ -702,7 +726,9 @@
       "deletedElsewhere": "This page was deleted in another window. Saving adds it again as a new page.",
       "theirs": "This page was also changed in another window. Saving replaces what is shown here with yours; cancelling keeps it.",
       "menuText": "A heading or a few words",
-      "menuPicture": "To look at"
+      "menuPicture": "To look at",
+      "newBefore": "New info page before question {{number}}",
+      "beforeGone": "The question that the page was to stand before is gone. Saving adds the page last."
     }
   },
   "trial": {

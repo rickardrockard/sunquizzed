@@ -94,7 +94,14 @@
     {{ (naming ? 'studio.map.nameHead' : 'studio.map.markHead') | translate }}
   </h4>
   <p class="small soft marks-say">
-    {{ (naming ? 'studio.map.nameSay' : 'studio.map.markSay') | translate }}
+    {{
+      (naming
+        ? 'studio.map.nameSay'
+        : design().page
+          ? 'studio.map.pageMarkSay'
+          : 'studio.map.markSay'
+      ) | translate
+    }}
   </p>
   @if (marks().length) {
     <p class="label">{{ 'studio.map.marks' | translate: { count: marks().length } }}</p>

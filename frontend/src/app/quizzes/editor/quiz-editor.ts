@@ -17,6 +17,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { AccountGuard } from '../../account/account-guard';
+import { Accounts } from '../../account/accounts';
 import { LoginLink } from '../../account/login-link';
 import { LoginPrompt } from '../../account/login-prompt';
 import { LoadError } from '../../api/load-error';
@@ -27,6 +28,7 @@ import { Timing } from '../../game/game-state';
 import { Icon } from '../../ui/icon';
 import { watchSight } from '../../ui/scroll';
 import { Shell } from '../../ui/shell';
+import { randomUuid } from '../../uuid';
 import {
   Playback,
   Question,
@@ -37,6 +39,13 @@ import {
   questionNumbers,
 } from '../quiz-api';
 import { RejectedTitle, TitleForm, titleFault } from '../title-form';
+import {
+  Suggestion,
+  declinedPages,
+  keepDeclined,
+  suggestedPage,
+  suggestions,
+} from './page-suggestion';
 import { PlaybackChoice } from './playback-choice';
 import { VideoSizeNote, videosOf } from './video-size-note';
 import { QuestionSummary } from './question-summary';
@@ -110,6 +119,7 @@ export class QuizEditor {
   private readonly injector = inject(Injector);
   private readonly translate = inject(TranslateService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly accounts = inject(Accounts);
 
   private readonly generation = signal(0);
   protected readonly quiz = this.api.quiz(() => {
@@ -190,6 +200,28 @@ export class QuizEditor {
     this.quiz.hasValue() ? questionCount(this.quiz.value().questions) : 0,
   );
   protected readonly isPage = isPage;
+  /** Where "No thanks" is kept: by user and quiz. Null until the user is known. */
+  private readonly declinedKey = computed(() => {
+    const account = this.accounts.state();
+    return account.kind === 'user'
+      ? `sunquizzed.noPage.${this.quizId()}.${account.username}`
+      : null;
+  });
+  /** What was declined while the page is open, which holds also without storage. */
+  private readonly declinedNow = signal<Record<string, string>>({});
+  /** Before each entry, the info page that is suggested there, or null. */
+  protected readonly suggested = computed(() => {
+    const key = this.declinedKey();
+    // Not before the user is known: a line that then went would move what is below it.
+    if (key === null || !this.quiz.hasValue()) {
+      return [];
+    }
+    const declined = { ...declinedPages(key), ...this.declinedNow() };
+    const { questions, timing } = this.quiz.value();
+    return suggestions(questions, timing).map((suggestion, i) =>
+      suggestion?.said === declined[questions[i].id] ? null : suggestion,
+    );
+  });
   protected readonly full = computed(
     () => this.quiz.hasValue() && this.quiz.value().questions.length >= MAX_QUESTIONS,
   );
@@ -459,6 +491,55 @@ export class QuizEditor {
     void this.router.navigate(['/quizzes', this.quizId(), 'studio', 'new']);
   }
 
+  /** To the studio with the two starts of an info page: before a question, or last. */
+  protected addPage(before?: Question): void {
+    if (this.addBlocked() || !this.quiz.hasValue()) {
+      this.explain(this.addReason());
+      return;
+    }
+    void this.router.navigate(['/quizzes', this.quizId(), 'studio', 'new'], {
+      queryParams: { only: 'page', before: before?.id },
+    });
+  }
+
+  /** The suggested page, at once, in the language that the host uses now. */
+  protected addSuggested(question: Question, suggestion: Suggestion): void {
+    if (this.addBlocked() || this.deletion() || !this.quiz.hasValue()) {
+      this.explain(this.deletion() ? 'one-at-a-time' : this.addReason());
+      return;
+    }
+    const id = randomUuid();
+    const design = suggestedPage(
+      suggestion,
+      ({ key, params }) => this.translate.instant(key, params),
+      randomUuid,
+    );
+    this.write(
+      this.api.addQuestion(this.quizId(), this.quiz.value().version, { id, design }, question.id),
+      (quiz) => {
+        const move = !this.elsewhere(question.id);
+        this.quiz.set(quiz);
+        this.notice.set({ key: 'editor.pageAdded' });
+        if (move) {
+          this.focusQuestion(id);
+        }
+      },
+      this.failedAt(question.id),
+    );
+  }
+
+  protected decline(question: Question, { said }: Suggestion): void {
+    const key = this.declinedKey()!;
+    this.declinedNow.update((declined) => ({ ...declined, [question.id]: said }));
+    keepDeclined(key, { ...declinedPages(key), ...this.declinedNow() });
+    // The button goes with the line: on to what it stood before, which is where the eyes are.
+    this.afterRender(() =>
+      this.host.nativeElement
+        .querySelector<HTMLElement>(`[data-question="${CSS.escape(question.id)}"] h2`)
+        ?.focus({ preventScroll: true }),
+    );
+  }
+
   protected edit(question: Question): void {
     if (this.changing() || this.stale()) {
       this.explain(this.changing() ? 'one-at-a-time' : 'load-first');
@@ -558,9 +639,23 @@ export class QuizEditor {
   private movedNotice(quiz: Quiz, moved: Question, passed: Question, by: -1 | 1): Notice {
     const at = quiz.questions.findIndex((entry) => entry.id === moved.id);
     if (isPage(moved)) {
-      const next = questionNumbers(quiz.questions)
-        .slice(at)
-        .find((number) => number !== null);
+      const numbers = questionNumbers(quiz.questions);
+      const next = numbers.slice(at).find((number) => number !== null);
+      // Among other pages, by which of them it is: the same words again would not be read.
+      const from = numbers.reduce<number>(
+        (after, number, i) => (i < at && number !== null ? i + 1 : after),
+        0,
+      );
+      const to = numbers.findIndex((number, i) => i > at && number !== null);
+      const count = (to < 0 ? numbers.length : to) - from;
+      if (count > 1) {
+        const key = next
+          ? 'editor.pageMovedAmong'
+          : questionCount(quiz.questions)
+            ? 'editor.pageMovedAmongLast'
+            : 'editor.pageMovedAmongPages';
+        return { key, params: { place: at - from + 1, count, number: next } };
+      }
       return next
         ? { key: 'editor.pageMovedBefore', params: { number: next } }
         : { key: questionCount(quiz.questions) ? 'editor.pageMovedLast' : 'editor.pageMoved' };

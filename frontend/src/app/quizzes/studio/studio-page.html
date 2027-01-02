@@ -628,7 +628,7 @@
           <a class="button primary" data-first-focus [routerLink]="['/quizzes', quizId()]">
             {{ 'studio.back' | translate }}
           </a>
-          <button type="button" class="button" (click)="startOver()">
+          <button type="button" class="button" (click)="next()">
             {{ (page() ? 'studio.page.another' : 'studio.another') | translate }}
           </button>
           <button type="button" class="button" (click)="dialog.close()">
@@ -654,11 +654,22 @@
           </p>
           @if (view() === 'start') {
             <div class="stack tight">
-              <h1 tabindex="-1">{{ 'studio.startWith' | translate }}</h1>
-              <p class="soft">{{ 'studio.startHint' | translate }}</p>
+              @if (pagesOnly()) {
+                @let number = beforeNumber();
+                <h1 tabindex="-1">
+                  {{
+                    (number ? 'studio.page.newBefore' : 'studio.page.new') | translate: { number }
+                  }}
+                </h1>
+                <p class="soft">{{ 'studio.page.about' | translate }}</p>
+              } @else {
+                <h1 tabindex="-1">{{ 'studio.startWith' | translate }}</h1>
+                <p class="soft">{{ 'studio.startHint' | translate }}</p>
+              }
             </div>
             <app-studio-starts
               [types]="types.value() ?? []"
+              [pagesOnly]="pagesOnly()"
               (chosen)="begin($event)"
               (changed)="typeChanged($event)"
               (deleted)="typeDeleted($event)"

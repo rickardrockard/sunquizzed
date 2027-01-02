@@ -13,6 +13,7 @@ import {
   press,
   render,
   request,
+  signedIn,
   until,
 } from '../testing/harness';
 import { choices } from '../testing/questions';
@@ -238,5 +239,189 @@ describe('An info page in the studio', () => {
     await studioAt('b', first, part, second);
 
     expect(words(page.querySelector('h1'))).toBe(named(editor.question, 2));
+  });
+});
+
+const user = { username: 'ada' };
+const untimed = { ...question('c', 'Take your time?'), timing: 'none' };
+const label = (name: string) => page.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)!;
+const suggestion = () => page.querySelector('.suggestion');
+async function click(name: string) {
+  label(name).click();
+  await render();
+}
+
+describe('The suggestion to add an info page', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    signedIn(user);
+  });
+
+  it('stands before the question where the rules change', async () => {
+    await start(first, untimed);
+
+    expect(page.querySelectorAll('.suggestion')).toHaveLength(1);
+    expect(words(cards()[1].querySelector('.suggestion'))).toContain(editor.rulesChange);
+  });
+
+  it('adds the page before the question at once, and the focus goes to it', async () => {
+    await start(first, untimed);
+
+    await click(named(editor.addSuggestedNamed, 2));
+    const sent = request('POST', `${QUESTIONS}?version=7&before=c`);
+    const { id, design } = sent.request.body;
+    expect(design.asks).toEqual([]);
+    expect(design.rows[0][0].blocks.map((block: { text: string }) => block.text)).toEqual([
+      editor.rules.new,
+      editor.rules.none,
+    ]);
+    sent.flush(quiz(8, first, { id, design }, untimed));
+    await render();
+
+    expect(suggestion()).toBeNull();
+    expect(status()).toBe(editor.pageAdded);
+    expect(words(document.activeElement)).toBe(editor.rules.new);
+  });
+
+  it('says why a page could not be added', async () => {
+    await start(first, untimed);
+
+    await click(named(editor.addSuggestedNamed, 2));
+    request('POST', `${QUESTIONS}?version=7&before=c`).flush(
+      { code: 'quiz_changed' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await render();
+
+    expect(page.querySelector('.foot [role=alert]')!.textContent).toContain(en.errors.quiz_changed);
+    expect(label(named(editor.addSuggestedNamed, 2)).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('is declined for good, until the rules would say something else', async () => {
+    await start(first, untimed);
+    await click(named(editor.declineNamed, 2));
+    expect(suggestion()).toBeNull();
+    expect(words(document.activeElement)).toBe('Take your time?');
+
+    close();
+    signedIn(user);
+    await start(first, untimed);
+    expect(suggestion()).toBeNull();
+
+    close();
+    signedIn(user);
+    await start(first, { ...untimed, timing: 'limit' });
+    expect(suggestion()).not.toBeNull();
+
+    close();
+    signedIn({ username: 'bo' });
+    await start(first, untimed);
+    expect(suggestion()).not.toBeNull();
+  });
+
+  it('is declined without storage until the page is left', async () => {
+    const refuse = () => {
+      throw new Error('blocked');
+    };
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
+    await start(first, untimed);
+
+    await click(named(editor.declineNamed, 2));
+
+    expect(suggestion()).toBeNull();
+    vi.restoreAllMocks();
+  });
+});
+
+describe('Adding an info page from a quiz’s page', () => {
+  const starts = () => [...page.querySelectorAll('app-studio-starts .name')].map(words);
+
+  async function inStudio() {
+    await until(() => request('GET', QUIZ).flush(quiz(7, first, second)));
+    await answer('GET', '/api/question-types', { questionTypes: [] });
+  }
+
+  it('before a question opens the two starts, and saves with before', async () => {
+    await start(first, second);
+
+    await click(named(editor.pageBeforeNamed, 2));
+    await inStudio();
+
+    expect(words(page.querySelector('h1'))).toBe(named(studio.page.newBefore, 2));
+    expect(starts()).toEqual([studio.page.section, studio.page.instructions]);
+    await card(studio.page.instructions);
+    await press(studio.page.save);
+    const sent = request('POST', `${QUESTIONS}?version=7&before=b`);
+    const saved = { id: sent.request.body.id, design: sent.request.body.design };
+    sent.flush(quiz(8, first, saved, second));
+    await render();
+
+    // The next one is any question or page, and goes last.
+    await press(studio.page.another);
+    expect(starts()).toContain(studio.empty);
+  });
+
+  it('last is offered beside the button that adds a question', async () => {
+    await start(first, second);
+
+    await click(editor.addPage);
+    await inStudio();
+
+    expect(words(page.querySelector('h1'))).toBe(studio.page.new);
+    await card(studio.page.instructions);
+    await press(studio.page.save);
+    request('POST', `${QUESTIONS}?version=7`).flush(quiz(8, first, second));
+    await render();
+  });
+
+  it('says that the question is gone, and then saves the page last', async () => {
+    await open('/quizzes/q1/studio/new?only=page&before=b');
+    await inStudio();
+    await card(studio.page.instructions);
+    await press(studio.page.save);
+    request('POST', `${QUESTIONS}?version=7&before=b`).flush(
+      { code: 'question_not_found' },
+      { status: 404, statusText: 'Not Found' },
+    );
+    await render();
+
+    await press(en.quiz.loadLatest);
+    await answer('GET', QUIZ, quiz(8, first));
+    expect(page.textContent).toContain(studio.page.beforeGone);
+
+    await press(studio.page.save);
+    request('POST', `${QUESTIONS}?version=8`).flush(quiz(9, first));
+    await render();
+  });
+});
+
+describe('Among other pages', () => {
+  it('a moved page is told by which of them it is', async () => {
+    const other = info('o', 'Another');
+    const third = info('r', 'A third');
+    await start(part, other, third, first);
+
+    await press(editor.pageMoveDownNamed);
+    await answer('PUT', `${ORDER}?version=7`, quiz(8, other, part, third, first));
+    expect(status()).toBe(filled(editor.pageMovedAmong, { place: 2, count: 3, number: 1 }));
+  });
+
+  it('a map panel does not speak of a question', async () => {
+    const map = info('m', 'Where');
+    map.design.rows[0][0].blocks.push({
+      id: 'map',
+      block: 'map',
+      view: { west: -180, south: -60, east: 180, north: 85 },
+      layers: [],
+    } as never);
+    await studioAt('m', map);
+    await until(() => request('GET', '/api/info').flush({ mapVersion: 'v1' }));
+    await render();
+
+    expect(page.querySelector('app-studio-map')!.textContent).toContain(studio.map.pageMarkSay);
+    expect(page.querySelector('app-studio-map')!.textContent).not.toContain(studio.map.markSay);
+    // The map itself is not what is looked at.
+    http.match((sent) => sent.url.startsWith('/api/map/'));
   });
 });
