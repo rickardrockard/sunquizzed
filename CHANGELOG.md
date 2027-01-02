@@ -12,6 +12,10 @@ New:
 - In a game, and when trying a quiz, an info page is shown large on the big screen and on the phones, and “Next” goes on. A sound or video on a page starts by itself on the big screen.
 - In a shared quiz and in practice, a page is shown at its place, and the player goes on with “Next”. Practice of only what was wrong shows no pages.
 
+Mended:
+
+- In practice, two quick presses on “Next clue” take one clue, not two, which gave fewer points than were meant.
+
 ## 1.11.0
 
 Nothing new to do at the upgrade.

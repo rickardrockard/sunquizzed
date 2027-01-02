@@ -78,6 +78,7 @@ test('a guest goes through the pages of a shared quiz with “Next”', async ({
 
 test('whoever practises sees the pages, also after a reload, and none of what was wrong', async ({
   page,
+  request,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(`/quizzes/${quiz.id}/practice`);
@@ -96,12 +97,22 @@ test('whoever practises sees the pages, also after a reload, and none of what wa
   await seesPage(page, 'Halfway');
   await press(page, 'Next');
   await pick(page, 'True');
+  let sent = 0;
+  page.on('request', (each) => {
+    if (each.url().endsWith('/api/practice/results')) sent++;
+  });
   await press(page, 'Next');
   await seesPage(page, 'Thank you');
+  // The result is kept already: whoever stops on the page loses nothing.
+  await expect
+    .poll(async () => (await (await request.get('/api/practice/best')).json()).best)
+    .toContainEqual(expect.objectContaining({ quizId: quiz.id, right: 1, parts: 2 }));
   await page.reload();
   await seesPage(page, 'Thank you');
   await press(page, 'See the result');
   await expect(page.getByText('1 of 2 right', { exact: true })).toBeVisible();
+  await expect(page.getByText('Your best: 1 of 2 right')).toBeVisible();
+  expect(sent).toBe(1);
 
   await press(page, 'Practise what was wrong');
   await expect(page.getByText('Only what was wrong')).toBeVisible();

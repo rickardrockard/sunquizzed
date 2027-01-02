@@ -40,6 +40,8 @@ export interface Progress {
   entries: Entry[];
   /** What the server said of the latest full round. */
   kept?: Kept;
+  /** The result of this round is kept by the server: it is not sent again. */
+  saved?: boolean;
 }
 
 const fresh = (): Entry => ({ step: 1, answer: null });
