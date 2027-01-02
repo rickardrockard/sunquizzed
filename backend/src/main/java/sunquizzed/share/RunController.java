@@ -41,7 +41,7 @@ class RunController {
 	record SentAnswer(Integer questionNumber, JsonNode answer) {
 	}
 
-	record Advance(String state, Integer questionNumber, Integer step) {
+	record Advance(String state, Integer questionNumber, Integer step, Integer page) {
 	}
 
 	private final RunService service;
@@ -108,7 +108,8 @@ class RunController {
 			errors.add(FieldError.required("/questionNumber"));
 		}
 		ValidationFailedException.throwIfAny(errors);
-		service.advance(share(id), token, request.state(), request.questionNumber(), request.step());
+		service.advance(share(id), token, request.state(), request.questionNumber(), request.step(),
+				request.page());
 	}
 
 	private static void check(SentAnswer request) {

@@ -398,7 +398,8 @@ class PageApiTest extends AccountTest {
 		var state = json(browser().send("GET", "/api/shares/" + share + "/run", null, "Game-Token",
 				run.path("token").asString()), 200);
 		assertThat(state.path("questionCount").asInt()).isEqualTo(1);
-		assertThat(state.path("questionNumber").asInt()).isEqualTo(1);
+		assertThat(state.path("state").asString()).isEqualTo("PAGE");
+		assertThat(state.path("questionNumber").asInt()).isZero();
 
 		var game = host(anna, quiz);
 		var bo = loggedIn("bo");

@@ -46,8 +46,12 @@ class PracticeService {
 			Integer stepCount) {
 	}
 
+	/**
+	 * @param pages the info pages, their designs as players see them; {@code after} is how many
+	 * questions come before each
+	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Quiz(int version, String title, Result best, List<Question> questions) {
+	record Quiz(int version, String title, Result best, List<Question> questions, List<QuizCopy.Page> pages) {
 	}
 
 	/**
@@ -99,7 +103,12 @@ class PracticeService {
 		Loaded loaded = load(which, account);
 		QuizCopy copy = loaded.copy();
 		return new Quiz(loaded.version(), copy.title(), repository.find(account, which).orElse(null),
-				copy.questions().stream().map(question -> shown(question, 1)).toList());
+				copy.questions().stream().map(question -> shown(question, 1)).toList(),
+				copy.pages()
+						.stream()
+						.map(page -> new QuizCopy.Page(page.after(),
+								types.asks().shown(page.design(), false, false, 1)))
+						.toList());
 	}
 
 	Question question(Which which, UUID account, Integer version, Integer number, Integer step) {

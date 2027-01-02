@@ -12,7 +12,7 @@ import tools.jackson.databind.JsonNode;
 class Run {
 
 	enum Phase {
-		QUESTION_READING, QUESTION_OPEN, QUESTION_CLOSED, FINISHED
+		QUESTION_READING, QUESTION_OPEN, QUESTION_CLOSED, PAGE, FINISHED
 	}
 
 	/** What was right in one question, and what it gave. */
@@ -29,8 +29,11 @@ class Run {
 	/** Null once its account is deleted. */
 	String nickname;
 	boolean removed;
+	/** The latest question, from 1; 0 on an info page before the first. */
 	int question;
 	Phase phase;
+	/** On an info page: its number, from 1, among those that stand after the question. Otherwise 0. */
+	int page;
 	int step;
 	/** Since when it has been read, or since when the step has been open. */
 	Instant since;

@@ -65,7 +65,7 @@ the last question:                                 QUESTION_CLOSED → PAGE… �
 
 ## Alone
 
-- **A shared quiz:** the state is as above, for the player, who advances it in the same way with "Nästa". No time runs on a page, and the clock of the next question starts at the press. The share holds the pages of its copy; `questionCount` on the board is without them. Shares and runs from before have none, and go on.
+- **A shared quiz:** the state is as above, for the player, who advances it in the same way with "Nästa". No time runs on a page, and the clock of the next question starts at the press. Answers and drafts on a page are `question_closed`, but the same answer again is 204. A run is finished, and on the board, once the last page is passed. The share holds the pages of its copy; `questionCount` on the board is without them. Shares and runs from before have none, and go on.
 - **Practice:** `GET /api/practice` has `"pages":[{"after":0,"design":{...}}]` beside `questions`, empty if there are none. The page shows them at their places, those after the last question before the result, and remembers in the browser which has been passed. `check` and `results` know nothing of pages.
 - **The round of what was wrong** shows no pages. "Öva på allt igen" does.
 
