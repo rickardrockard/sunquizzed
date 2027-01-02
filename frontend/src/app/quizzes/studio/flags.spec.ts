@@ -130,4 +130,56 @@ describe('A flag in the studio', () => {
     arrow('ArrowUp');
     expect(document.activeElement).toBe(field);
   });
+
+  it('says which country the right flag is, where each answer has its own points', async () => {
+    const flag = (id: string, file: string) => ({ id, block: 'media', kind: 'flag', file });
+    const click = (id: string, ...blocks: string[]) => ({
+      id,
+      do: 'click',
+      blocks,
+      pick: 'one',
+      right: [blocks[1]],
+    });
+    await open('/quizzes/q1/studio/one');
+    await until(() =>
+      request('GET', '/api/quizzes/q1').flush({
+        id: 'q1',
+        title: 'Flags',
+        version: 7,
+        updatedAt: '2027-01-02T10:00:00Z',
+        timing: 'speed',
+        playback: 'host',
+        questions: [
+          {
+            id: 'one',
+            timeLimitSeconds: 30,
+            readingTimeSeconds: 3,
+            maxPoints: 500,
+            design: {
+              rows: [
+                [
+                  {
+                    id: 'a1',
+                    blocks: ['f1', 'f2'].map((id, i) => flag(id, ['aaaa', 'vvvv'][i] + '.webp')),
+                  },
+                ],
+                [{ id: 'a2', blocks: ['t1', 't2'].map((id) => ({ id, block: 'text', text: id })) }],
+              ],
+              asks: [click('k1', 'f1', 'f2'), click('k2', 't1', 't2')],
+            },
+          },
+        ],
+      }),
+    );
+    await answer('GET', '/api/question-types', { questionTypes: [] });
+    await render();
+    page.querySelector<HTMLInputElement>('input[value=asks]')!.click();
+    await render();
+    await arrive();
+
+    await until(() => {
+      const rows = [...page.querySelectorAll('.one-ask .verbatim')].map((row) => row.textContent);
+      expect(rows).toEqual(['Tiny', 't2']);
+    });
+  });
 });

@@ -39,7 +39,7 @@ M18. Each `click` is a group with its own blocks, `pick` and `right`, and is one
 - Letters begin at A in each group.
 - A group is called what the last text before it in the design says, if that is in no ask or `to`, has no `step` and no other ask stands between; otherwise "Val 2" / "Choice 2". So in the list of points, and for screen readers, where the group is a `group` with that name.
 
-**On a phone** groups stand below one another in the order of the design, each under its text. With several, texts of at most 16 characters stand two by two. A press chooses and can be changed; one button sends all, and asks first if a group is left out, as with other parts. Nothing scrolls by itself.
+**On a phone** groups stand below one another in the order of the design, each under its text. With several, texts of at most 16 characters stand two by two; a group where a word would then be broken stands one below the other, as the client measures it. A press chooses and can be changed; one button sends all, and asks first if a group is left out, as with other parts. Nothing scrolls by itself.
 
 **In the studio**
 

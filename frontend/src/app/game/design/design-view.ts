@@ -1238,6 +1238,30 @@ export class DesignView {
   }
 
   /**
+   * On a phone, a group whose words would be broken two by two stands one below the other.
+   * Measured before the answers are painted. Once closed, a group stays as it stood.
+   */
+  private fitWords(view: HTMLElement): void {
+    for (const area of view.querySelectorAll<HTMLElement>('.da')) {
+      if (!this.solution()) {
+        area.classList.remove('d-below');
+      }
+      if (!this.grouped()) {
+        continue;
+      }
+      // With words kept whole, one that has no room reaches out of its line.
+      area.classList.add('d-whole');
+      const broken = [...area.querySelectorAll<HTMLElement>('.dc .d-words')].some(
+        (words) => words.scrollWidth > words.clientWidth,
+      );
+      area.classList.remove('d-whole');
+      if (broken) {
+        area.classList.add('d-below');
+      }
+    }
+  }
+
+  /**
    * On a phone, a map above answers to press gives way, so that they are in view. Measured when the
    * question or the window changes, not after a press: nothing moves under a finger.
    */
@@ -1279,6 +1303,7 @@ export class DesignView {
       return;
     }
     if (this.screen() !== 'stage') {
+      this.fitWords(view);
       this.fitMap(view);
       return;
     }

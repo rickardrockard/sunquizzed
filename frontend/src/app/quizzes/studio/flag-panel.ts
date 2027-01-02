@@ -80,6 +80,8 @@ const SHORT = 720;
       align-items: center;
       gap: var(--space-2);
       min-width: 0;
+      /* The suggestions are as wide as all of this, which is more than the field. */
+      position: relative;
       /* Clear of the bar at the top, when the page is scrolled to it. */
       scroll-margin-top: 5rem;
     }
@@ -113,7 +115,20 @@ const SHORT = 720;
     .search p {
       margin: 0;
     }
+    /* In a narrow area beside another, the field has the whole width, under its flag. */
+    @media (width > 56rem) {
+      @container (max-width: 18rem) {
+        :host {
+          flex-wrap: wrap;
+        }
+        .search {
+          flex-basis: 100%;
+          order: 1;
+        }
+      }
+    }
     app-suggest-field {
+      position: static;
       --suggestions: auto;
     }
   `,

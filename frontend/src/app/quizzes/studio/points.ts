@@ -114,8 +114,15 @@ const hintOf = (texts: string[]) =>
       .join(', '),
   );
 
-/** The asks of the question, in the order of the areas. */
-export function askedParts(model: Model, expand: Expand): AskedPart[] {
+/**
+ * The asks of the question, in the order of the areas. `says` gives what a block is told by:
+ * its text, or for a flag the name of its country.
+ */
+export function askedParts(
+  model: Model,
+  expand: Expand,
+  says: (block: Block) => string = (block) => block.text,
+): AskedPart[] {
   const all = areas(model);
   const areaOf = (block: Block) => all.findIndex((area) => area.blocks.includes(block)) + 1;
   const found: AskedPart[] = [];
@@ -126,9 +133,7 @@ export function askedParts(model: Model, expand: Expand): AskedPart[] {
     const [first] = group.blocks;
     if (first) {
       const chosen = rightOf(model, group);
-      const hint = hintOf(
-        group.blocks.filter((block) => chosen.includes(block.id)).map((block) => block.text),
-      );
+      const hint = hintOf(group.blocks.filter((block) => chosen.includes(block.id)).map(says));
       const called = names.get(group.id);
       add(first, { id: group.id, kind: 'click', hint, ...(called ? { group: called } : {}) });
     }
@@ -143,12 +148,12 @@ export function askedParts(model: Model, expand: Expand): AskedPart[] {
     );
   }
   for (const { scale, block, things } of scales(model)) {
-    const hint = hintOf(things.map((thing) => thing.text));
+    const hint = hintOf(things.map(says));
     add(block, { id: scale.ask, kind: 'place', hint }, rowsOf(scale, things).length);
   }
   for (const { drag, things } of drags(model)) {
     if (things.length) {
-      const hint = hintOf(things.map((thing) => thing.text));
+      const hint = hintOf(things.map(says));
       add(things[0], { id: drag.ask, kind: drag.kind, hint }, things.length);
     }
   }
