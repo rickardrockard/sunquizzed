@@ -43,6 +43,7 @@ class ModuleBoundariesTest {
 			"sunquizzed.account.Invites",
 			"sunquizzed.account.Registration",
 			"sunquizzed.account.Users",
+			"sunquizzed.flag.Flags",
 			"sunquizzed.game.Nicknames",
 			"sunquizzed.link.Metube",
 			"sunquizzed.map.MapFiles",

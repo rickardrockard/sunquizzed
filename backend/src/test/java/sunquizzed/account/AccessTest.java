@@ -68,6 +68,7 @@ class AccessTest extends AdminTest {
 		PATHS.put("POST /api/question-types", Needs.LOGIN);
 		PATHS.put("PATCH /api/question-types/{id}", Needs.LOGIN);
 		PATHS.put("DELETE /api/question-types/{id}", Needs.LOGIN);
+		PATHS.put("GET /api/flags", Needs.LOGIN);
 		PATHS.put("GET /api/ready-quizzes", Needs.LOGIN);
 		PATHS.put("GET /api/ready-quizzes/{id}", Needs.LOGIN);
 		PATHS.put("GET /api/practice", Needs.LOGIN);

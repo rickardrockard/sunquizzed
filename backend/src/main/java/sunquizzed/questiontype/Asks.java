@@ -26,6 +26,7 @@ import java.util.stream.Stream;
 
 import sunquizzed.error.FieldError;
 import sunquizzed.error.TextChecks;
+import sunquizzed.flag.Flags;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
@@ -61,8 +62,10 @@ public final class Asks {
 	private final ValueReader reader;
 	private final Map<String, ContentBlock> blocks;
 	private final Map<String, AskKind> kinds;
+	private final Flags flags;
 
-	Asks(JsonMapper json, Map<String, ContentBlock> blocks, List<AskKind> kinds) {
+	Asks(JsonMapper json, Map<String, ContentBlock> blocks, List<AskKind> kinds, Flags flags) {
+		this.flags = flags;
 		this.json = json;
 		this.reader = new ValueReader(json);
 		this.blocks = blocks;
@@ -73,8 +76,8 @@ public final class Asks {
 	 * Checks the design of a question, adding every fault. Who may use its files is for the caller
 	 * to check, see {@link #files}.
 	 *
-	 * @return the design to store, without sizes of pictures; or null if {@code errors} is not empty
-	 * afterwards
+	 * @return the design to store, without sizes of pictures other than flags; or null if
+	 * {@code errors} is not empty afterwards
 	 * @throws sunquizzed.error.ApiException {@code malformed_request} for a wrong JSON type
 	 */
 	public JsonNode check(JsonNode design, List<FieldError> errors) {
@@ -93,9 +96,32 @@ public final class Asks {
 				if (kind != null) {
 					block.put("kind", kind);
 				}
+				fillInFlag(block);
 			}
 		});
 		return stored;
+	}
+
+	/**
+	 * A copy of a design with what the server knows of each flag in it filled in, as {@link #check}
+	 * does: for a design that comes with the app, which is not checked.
+	 */
+	public JsonNode withFlags(JsonNode design) {
+		ObjectNode filled = (ObjectNode) design.deepCopy();
+		blocksOf(filled).values().forEach(this::fillInFlag);
+		return filled;
+	}
+
+	private void fillInFlag(ObjectNode block) {
+		Flags.Flag flag = flagOf(block);
+		if (flag != null) {
+			block.put("kind", "flag").put("width", flag.width()).put("height", flag.height());
+		}
+	}
+
+	/** The flag that a block holds, or null. */
+	private Flags.Flag flagOf(JsonNode block) {
+		return block.path("block").asString("").equals("media") ? flags.of(block.path("file").asString("")) : null;
 	}
 
 	/** A field that is null counts as left out, so it is not stored. */
@@ -160,6 +186,8 @@ public final class Asks {
 	 * The design as players and the screen may see it: never with a right answer in it, and until the
 	 * question is closed without what would tell it, and without anything of what comes after
 	 * {@code step}. While it is read, the blocks to answer with are hidden too, but keep their room.
+	 * A flag's country is named only once the question is closed, and a hidden flag's size is the
+	 * same for all (ADR 0037).
 	 */
 	public JsonNode shown(JsonNode design, boolean reading, boolean closed, int step) {
 		ObjectNode shown = (ObjectNode) design.deepCopy();
@@ -175,11 +203,15 @@ public final class Asks {
 		Set<String> asked = reading ? asked(design) : Set.of();
 		blocksOf(shown).forEach((id, block) -> {
 			ContentBlock kind = blocks.get(block.path("block").asString(""));
+			Flags.Flag flag = flagOf(block);
 			if (asked.contains(id)) {
 				var kept = new LinkedHashSet<>(List.of("id", "block"));
 				kept.addAll(kind.shownWhileHidden());
 				block.retain(kept);
 				block.put("hidden", true);
+				if (flag != null) {
+					block.put("width", 3).put("height", 2);
+				}
 			}
 			else if (!closed && block.path("step").asInt(1) > step) {
 				// Not even its size.
@@ -205,6 +237,9 @@ public final class Asks {
 						}
 					}
 				}
+			}
+			else if (flag != null) {
+				block.put("country", flag.country());
 			}
 		});
 		return shown;

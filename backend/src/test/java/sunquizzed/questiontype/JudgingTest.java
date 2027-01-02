@@ -11,12 +11,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import sunquizzed.flag.Flags;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The points, without a database. The verdicts are tested with each kind of ask. */
 class JudgingTest {
 
-	private final QuestionTypes types = new QuestionTypes(JsonMapper.builder().build(), List.of(), List.of());
+	private final QuestionTypes types = new QuestionTypes(JsonMapper.builder().build(), List.of(), List.of(),
+			new Flags(JsonMapper.builder().build()));
 
 	private static final Duration LIMIT = Duration.ofSeconds(20);
 

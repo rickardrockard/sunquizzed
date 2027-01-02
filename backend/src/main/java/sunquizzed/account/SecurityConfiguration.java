@@ -155,6 +155,7 @@ class SecurityConfiguration {
 				login(GET, "/api/results/played/{gameId}"),
 				login(GET, "/api/results/hosted"),
 				login(GET, "/api/results/hosted/{gameId}"),
+				login(GET, "/api/flags"),
 				login(GET, "/api/ready-quizzes"),
 				login(GET, "/api/ready-quizzes/{id}"),
 				login(GET, "/api/practice"),
