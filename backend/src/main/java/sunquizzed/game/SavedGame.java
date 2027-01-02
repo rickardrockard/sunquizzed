@@ -21,7 +21,7 @@ import sunquizzed.quiz.QuizCopy;
 
 /**
  * A game as it is saved (ADR 0021): always at rest, so that a question that is being read or open is
- * as if it had not been shown. A field added here needs a default for rows that lack it, or
+ * as if it had not been shown: the game is then at the step before it. A field added here needs a default for rows that lack it, or
  * {@link #FORMAT} must be raised.
  */
 record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
@@ -31,7 +31,8 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 	static final String FORGOTTEN = "–";
 
 	record Progress(String pin, GameState.Phase phase, int questionNumber, int questionsClosed, Instant lastClosedAt,
-			Instant finishedAt, Map<String, Boolean> rulings, Someone host, List<Someone> players, Boolean locked) {
+			Instant finishedAt, Map<String, Boolean> rulings, Someone host, List<Someone> players, Boolean locked,
+			Integer page) {
 
 		/** The accounts that are in the game, in an order that is the same for all who ask. */
 		List<UUID> accounts() {
@@ -64,7 +65,7 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 			var newRulings = new HashMap<>(rulings);
 			newRulings.keySet().retainAll(typed);
 			return new Progress(pin, phase, questionNumber, questionsClosed, lastClosedAt, finishedAt, newRulings,
-					newHost, newPlayers, locked);
+					newHost, newPlayers, locked, page);
 		}
 	}
 
@@ -93,7 +94,14 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 		boolean interrupted = game.phase == GameState.Phase.QUESTION_READING
 				|| game.phase == GameState.Phase.QUESTION_OPEN;
 		int number = interrupted ? game.questionNumber - 1 : game.questionNumber;
-		var phase = !interrupted ? game.phase : number == 0 ? GameState.Phase.LOBBY : GameState.Phase.LEADERBOARD;
+		var phase = game.phase;
+		int page = game.page;
+		if (interrupted) {
+			// The last page before the question, if it has any.
+			page = (int) game.quiz.pages().stream().filter(each -> each.after() == number).count();
+			phase = page > 0 ? GameState.Phase.PAGE
+					: number == 0 ? GameState.Phase.LOBBY : GameState.Phase.LEADERBOARD;
+		}
 		var joins = new HashMap<Player, Set<String>>();
 		game.joins.forEach((hash, player) -> joins.computeIfAbsent(player, p -> new HashSet<>()).add(hash));
 		var players = new ArrayList<Someone>(game.everyone.size());
@@ -110,7 +118,7 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 				null, false, 0, 0, null, null);
 		return new SavedGame(game.id, game.createdAt, game.quiz,
 				new Progress(game.pin, phase, number, game.questionsClosed, game.lastClosedAt, game.finishedAt,
-						Map.copyOf(interrupted ? game.earlierRulings : game.rulings), host, players, game.locked));
+						Map.copyOf(interrupted ? game.earlierRulings : game.rulings), host, players, game.locked, page));
 	}
 
 	/** The game again, with no one connected. Fails on a row that lacks what a game must have. */
@@ -122,6 +130,11 @@ record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 		game.locked = Boolean.TRUE.equals(progress.locked());
 		game.questionNumber = progress.questionNumber();
 		game.optionsShownFor = progress.questionNumber();
+		// Rows from before info pages lack it.
+		game.page = Objects.requireNonNullElse(progress.page(), 0);
+		if (game.phase == GameState.Phase.PAGE) {
+			Objects.checkIndex(game.page - 1, game.pagesHere().size());
+		}
 		// At rest, a question that has been shown is closed, with all its clues seen.
 		if (game.questionNumber > 0) {
 			game.step = Integer.MAX_VALUE;

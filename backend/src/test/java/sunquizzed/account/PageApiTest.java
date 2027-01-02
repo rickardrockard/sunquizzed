@@ -405,6 +405,9 @@ class PageApiTest extends AccountTest {
 		String token = join(bo, game, "Bo");
 		game.advance("LOBBY", 0);
 		try (var player = LiveClient.subscribed(port(), token)) {
+			// The page before the question comes first; PageLiveTest has the rest.
+			assertThat(player.state().at("/page/design").toString()).contains("Welcome");
+			game.leavePage(0, 1);
 			var shown = player.state();
 			assertThat(shown.path("questionCount").asInt()).isEqualTo(1);
 			assertThat(shown.path("questionNumber").asInt()).isEqualTo(1);

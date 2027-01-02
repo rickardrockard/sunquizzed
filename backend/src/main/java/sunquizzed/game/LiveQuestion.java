@@ -97,9 +97,4 @@ record LiveQuestion(Timing timing, Duration timeLimit, Duration readingTime, int
 	Map<String, ?> counts(QuestionTypes types, List<JsonNode> answers) {
 		return types.asks().counts(design, answers);
 	}
-
-	/** The files that it shows. */
-	List<String> files(QuestionTypes types) {
-		return List.copyOf(types.asks().files(design).values());
-	}
 }

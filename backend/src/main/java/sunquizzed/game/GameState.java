@@ -19,10 +19,10 @@ import tools.jackson.databind.JsonNode;
 record GameState(long revision, String role, Phase state, String quizTitle, int questionNumber, int questionCount,
 		int playerCount, Question question, JsonNode solution, Me me, Boolean playing, JsonNode answer, JsonNode draft,
 		Boolean fromDraft, Result result, Answers answers, List<PlayerEntry> players, List<Standing> leaderboard,
-		Boolean trial, Boolean locked) {
+		Boolean trial, Boolean locked, Page page, Boolean nextPage) {
 
 	enum Phase {
-		LOBBY, QUESTION_READING, QUESTION_OPEN, QUESTION_CLOSED, LEADERBOARD, FINISHED
+		LOBBY, QUESTION_READING, QUESTION_OPEN, QUESTION_CLOSED, LEADERBOARD, PAGE, FINISHED
 	}
 
 	/**
@@ -40,6 +40,14 @@ record GameState(long revision, String role, Phase state, String quizTitle, int 
 			return new Question(timing, timeLimitMillis, timeLeftMillis, readingTimeMillis,
 					readingTimeLeftMillis, maxPoints, step, stepCount, playback, other);
 		}
+	}
+
+	/**
+	 * The info page that is shown, see {@code docs/contracts/pages.md}.
+	 *
+	 * @param number from 1, among the {@code count} that stand together here
+	 */
+	record Page(int number, int count, QuizCopy.Playback playback, JsonNode design) {
 	}
 
 	record Me(String nickname, int points, int rank) {
