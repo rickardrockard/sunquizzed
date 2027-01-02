@@ -15,18 +15,21 @@
           </div>
         }
       </div>
-      <h1 tabindex="-1" [class.visually-hidden]="!ended()">
-        @if (ended()) {
-          {{ (anyWrong() ? 'practice.done' : 'practice.allRight') | translate }}
-        } @else if (progress() && number() !== null) {
-          {{
-            'practice.question'
-              | translate: { number: progress()!.at + 1, count: progress()!.round.length }
-          }}
-        } @else {
-          {{ 'practice.open' | translate }}
-        }
-      </h1>
+      <!-- A page has a heading of its own. -->
+      @if (!page()) {
+        <h1 tabindex="-1" [class.visually-hidden]="!ended()">
+          @if (ended()) {
+            {{ (anyWrong() ? 'practice.done' : 'practice.allRight') | translate }}
+          } @else if (progress() && number() !== null) {
+            {{
+              'practice.question'
+                | translate: { number: progress()!.at + 1, count: progress()!.round.length }
+            }}
+          } @else {
+            {{ 'practice.open' | translate }}
+          }
+        </h1>
+      }
       @if (changed()) {
         <p class="banner" role="status">
           <app-icon name="alert" /><span>{{ 'practice.changed' | translate }}</span>
@@ -40,6 +43,12 @@
         <app-load-error role="alert" [error]="error" [quizById]="true" (retry)="load()" />
       } @else if (!progress()) {
         <p class="soft center" role="status">{{ 'practice.loading' | translate }}</p>
+      } @else if (page(); as page) {
+        <app-steps [current]="progress()!.at" [count]="progress()!.round.length" [over]="true" />
+        <!-- Each page anew: nothing played or scrolled carries over. -->
+        @for (index of [page.index]; track index) {
+          <app-info-page [design]="page.design" playback="players" />
+        }
       } @else if (ended()) {
         <div class="stack center">
           <p class="number total">{{ 'practice.right' | translate: tally() }}</p>
@@ -226,7 +235,11 @@
           </div>
         </div>
       }
-      @if (ended()) {
+      @if (page()) {
+        <button type="button" class="button primary wide big" (click)="next()">
+          {{ onward() | translate }}
+        </button>
+      } @else if (ended()) {
         @if (anyWrong()) {
           <button
             type="button"
@@ -263,7 +276,7 @@
         </div>
       } @else if (check()) {
         <button type="button" class="button primary wide big go" (click)="next()">
-          {{ (last() ? 'practice.result' : 'practice.next') | translate }}
+          {{ onward() | translate }}
         </button>
       } @else if (question() && !entry()!.sent) {
         @if (question()!.stepCount; as count) {

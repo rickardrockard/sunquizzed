@@ -116,7 +116,7 @@ export class ShareSession extends GameSession {
     this.again = timer(RETRY).subscribe(() => this.refresh());
   }
 
-  /** On from a closed question. */
+  /** On from a closed question, or from a page. */
   next(): void {
     this.advance();
   }
@@ -133,7 +133,14 @@ export class ShareSession extends GameSession {
     }
     this.going.set(true);
     this.runs
-      .advance(current.pin, current.token, state.state, state.questionNumber, step)
+      .advance(
+        current.pin,
+        current.token,
+        state.state,
+        state.questionNumber,
+        step,
+        state.page?.number,
+      )
       // Also a press that did not arrive, or came twice: the run says where it is.
       .subscribe({ next: () => this.refresh(), error: () => this.refresh() });
   }

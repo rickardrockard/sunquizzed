@@ -195,4 +195,44 @@ describe('a shared quiz', () => {
     second.flush(null, { status: 204, statusText: 'No Content' });
     http.expectNone(`${URL}/run/answers`);
   });
+
+  it('goes through the pages with “Next”, and says after a question what comes', async () => {
+    const sheet = (text: string) => ({
+      rows: [[{ id: 'p', blocks: [{ id: 'w', block: 'text', text }] }]],
+      asks: [],
+    });
+    const on = (number: number, text: string) =>
+      state({
+        state: 'PAGE',
+        questionNumber: 0,
+        question: undefined,
+        page: { number, count: 2, design: sheet(text) },
+        nextPage: number < 2,
+      });
+    const sent = async (body: object) => {
+      await press('Next');
+      const advance = request('POST', `${URL}/run/advance`);
+      expect(advance.request.body).toEqual(body);
+      advance.flush(null);
+    };
+    localStorage.setItem(`sunquizzed.token.player.${ID}`, 'secret');
+    await open(`/q/${ID}`);
+    await fetched(on(1, 'Welcome'));
+    await until(() => expect(words()).toContain('Welcome'));
+    skipped += GLANCE;
+
+    await sent({ state: 'PAGE', questionNumber: 0, page: 1 });
+    await fetched(on(2, 'Rules'));
+    await until(() => expect(words()).toContain('Rules'));
+    await until(() => expect(document.activeElement?.textContent).toBe('Info page'));
+    // A press just after the page appeared takes no step.
+    await press('Next');
+    http.expectNone(`${URL}/run/advance`);
+    skipped += GLANCE;
+    await sent({ state: 'PAGE', questionNumber: 0, page: 2 });
+
+    await fetched({ ...closed, nextPage: true });
+    await until(() => expect(words()).toContain('Next'));
+    expect(words()).not.toContain('See the result');
+  });
 });

@@ -25,7 +25,9 @@ import { Points } from '../game/format';
 import { GameApi } from '../game/game-api';
 import { GameSession } from '../game/game-session';
 import { GameTokens } from '../game/game-tokens';
+import { InfoPage } from '../game/info-page';
 import { GLANCE } from '../game/settle';
+import { Steps } from '../game/steps';
 import { AnswerSender, DRAFTS_AT } from '../play/answer-sender';
 import { FETCH_GAME_VIEWS, GameViews } from '../play/fetch-game-views';
 import { JoinDraft, asStored } from '../play/join-draft';
@@ -38,7 +40,7 @@ import { useShareTexts } from './texts';
 
 const MAX_NICKNAME = 20;
 
-type View = 'loading' | 'front' | 'answer' | 'result' | 'finished';
+type View = 'loading' | 'front' | 'page' | 'answer' | 'result' | 'finished';
 
 /** One person at a shared quiz: the first page with the scoreboard, and then their own run. */
 @Component({
@@ -46,10 +48,12 @@ type View = 'loading' | 'front' | 'answer' | 'result' | 'finished';
   imports: [
     ConnectionStatus,
     Icon,
+    InfoPage,
     LanguageChoice,
     LoginLink,
     NgComponentOutlet,
     Points,
+    Steps,
     TranslatePipe,
   ],
   providers: [
@@ -73,6 +77,43 @@ type View = 'loading' | 'front' | 'answer' | 'result' | 'finished';
           }
         }
       }
+      @case ('page') {
+        @let state = session.state()!;
+        <main class="phone player with-bar">
+          <!-- Each page anew: it is read from its top. -->
+          @for (key of [screen()]; track key) {
+            <div class="scroll">
+              <div class="stack tight">
+                <div class="row spread small">
+                  <span class="strong verbatim">{{ state.me?.nickname }}</span>
+                  <span class="soft">{{
+                    (state.me?.points === 1 ? 'game.pointOne' : 'game.points')
+                      | translate: { points: (state.me?.points ?? 0 | points) }
+                  }}</span>
+                </div>
+                <app-steps
+                  [current]="state.questionNumber"
+                  [count]="state.questionCount"
+                  [over]="true"
+                />
+              </div>
+              <app-info-page [design]="state.page!.design" [playback]="state.page!.playback" />
+              <app-language-choice [docs]="false" />
+            </div>
+          }
+          <div class="bar">
+            <app-connection-status [lost]="lost()" detail="lobby.lostPlayer" />
+            <button
+              type="button"
+              class="button primary wide big"
+              [attr.aria-disabled]="session.going()"
+              (click)="next()"
+            >
+              {{ onward() | translate }}
+            </button>
+          </div>
+        </main>
+      }
       @case ('result') {
         <main class="phone player with-bar">
           <div class="scroll">
@@ -89,12 +130,7 @@ type View = 'loading' | 'front' | 'answer' | 'result' | 'finished';
               [attr.aria-disabled]="session.going()"
               (click)="next()"
             >
-              {{
-                (session.state()!.questionNumber === session.state()!.questionCount
-                  ? 'share.result'
-                  : 'share.next'
-                ) | translate
-              }}
+              {{ onward() | translate }}
             </button>
           </div>
         </main>
@@ -326,7 +362,26 @@ export class SharePlayer implements OnInit {
     if (state.state === 'FINISHED') {
       return 'finished';
     }
+    if (state.state === 'PAGE') {
+      return 'page';
+    }
     return state.state === 'QUESTION_CLOSED' ? 'result' : 'answer';
+  });
+  /** Which screen it is: a question, or one page. */
+  protected readonly screen = computed(() => {
+    const state = this.session.state();
+    return `${this.view()} ${state?.questionNumber} ${state?.page?.number ?? 0}`;
+  });
+  /** What the button that goes on says: what comes. */
+  protected readonly onward = computed(() => {
+    const state = this.session.state()!;
+    if (state.nextPage) {
+      return 'share.goOn';
+    }
+    if (state.questionNumber === state.questionCount) {
+      return 'share.result';
+    }
+    return state.state === 'PAGE' ? 'share.goOn' : 'share.next';
   });
   protected readonly lost = computed(() => this.session.status() === 'lost');
 
@@ -361,10 +416,9 @@ export class SharePlayer implements OnInit {
       }
     });
     // On to the new heading when what was read or pressed is gone.
-    const screen = computed(() => `${this.view()} ${this.session.state()?.questionNumber}`);
     let last: string | null = null;
     effect(() => {
-      const current = screen();
+      const current = this.screen();
       const moved = last !== null && last !== current;
       last = current;
       if (moved) {

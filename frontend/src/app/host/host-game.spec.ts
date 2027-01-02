@@ -683,9 +683,8 @@ describe('An info page on the host’s screen', () => {
     go().focus();
     await state(info({}, 2, 2));
     await until(() => expect(document.activeElement).toBe(page.querySelector('h1')));
-    expect(page.querySelector('main [role=status]')!.textContent!.trim()).toBe(
-      hostTexts.host.screen.page,
-    );
+    // The status changes too, for a window whose focus does not move.
+    expect(page.querySelector('main [role=status]')!.textContent!.trim()).toBe('Info page 2 of 2');
   });
 
   it('says what comes after it: a page, a question or the final result', async () => {
