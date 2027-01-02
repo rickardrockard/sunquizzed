@@ -1,6 +1,6 @@
 # 0039: An info page is a question without asks, taken apart when played
 
-Status: proposed (2027-01-02). The user has approved what pages do
+Status: accepted (2027-01-02). The user has approved what pages do
 
 ## Context
 

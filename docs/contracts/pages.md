@@ -81,6 +81,8 @@ the last question:                                 QUESTION_CLOSED → PAGE… �
 - Nothing to answer with can be added, and there is no time, points, clues or "save as a type". A page needs one thing to show. The preview has no answers, and a button to go on.
 - **On the quiz's page** an entry says "Infosida" where a question says "Fråga 3", and the questions are numbered without the pages, also in "Flytta upp fråga 3" and where sharing says which question is wrong. A page is moved, changed and deleted as a question.
 
+- **Before any question** the host can add a page from the quiz's page: the studio opens with the two starts, and saves with `before`.
+
 ### The suggestion to add a page
 
 A line on the quiz's page, before a question: "Reglerna ändras här." / "The rules change here.", with the buttons "Lägg till en infosida" / "Add an info page" and "Nej tack" / "No thanks". It stops nothing, and comes from what is shown: the server knows nothing of it.
