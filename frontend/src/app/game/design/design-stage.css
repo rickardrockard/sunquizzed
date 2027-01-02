@@ -49,6 +49,10 @@
 .ds .dc app-answer-mark {
   font-size: 0.8em;
 }
+/* Room for the letter over a flag, in all that closing shows too. */
+.ds .dc.d-flag {
+  padding-top: 2.25em;
+}
 /* What closing writes stays inside a narrow card of a picture, as with four beside each other. */
 .ds .dc:has(.d-picture) {
   container-type: inline-size;

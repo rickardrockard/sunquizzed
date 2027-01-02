@@ -217,3 +217,187 @@ test('flags are added in the studio, played, and tell no country early', async (
   });
   await host.close();
 });
+
+/** Where the cards and their flags are on the page, shown or not yet. */
+const places = (page: Page) =>
+  page.locator('app-design-view .dc .d-picture').evaluateAll((pictures) =>
+    pictures.map((picture) => {
+      const of = (element: Element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return [x + scrollX, y + scrollY, width, height].map(Math.round).join(' ');
+      };
+      return `${of(picture.closest('.dc')!)} | ${of(picture)}`;
+    }),
+  );
+
+/**
+ * What lies over a flag, of all that a card is marked with; what a card says outside of itself; and
+ * a flag too small to tell.
+ */
+const covered = (page: Page) =>
+  page.locator('app-design-view .dc:has(img)').evaluateAll((cards) =>
+    cards.flatMap((card) => {
+      const flag = card.querySelector('img')!.getBoundingClientRect();
+      const found = [...card.querySelectorAll('app-answer-mark, .d-box, .d-badge')]
+        .filter((mark) => {
+          const { left, right, top, bottom } = mark.getBoundingClientRect();
+          return (
+            left < flag.right - 0.5 &&
+            right > flag.left + 0.5 &&
+            top < flag.bottom - 0.5 &&
+            bottom > flag.top + 0.5
+          );
+        })
+        .map((mark) => `${mark.tagName} ${mark.textContent!.trim()}`);
+      const own = card.getBoundingClientRect();
+      const outside = [...card.querySelectorAll('.d-badge')]
+        .filter((badge) => {
+          const { left, right, bottom } = badge.getBoundingClientRect();
+          return left < own.left - 0.5 || right > own.right + 0.5 || bottom > own.bottom + 0.5;
+        })
+        .map((badge) => `outside: ${badge.textContent!.trim()}`);
+      const small = flag.height < 30 ? [`flag ${flag.height} high`] : [];
+      return [...found, ...outside, ...small];
+    }),
+  );
+
+test('nothing lies over a flag to answer with, and nothing moves', async ({
+  browser,
+  request,
+  asHost,
+}) => {
+  test.setTimeout(90_000);
+  const { flags } = await (await request.get('/api/flags')).json();
+  const flag = (id: string, country: string) => ({
+    id,
+    block: 'media',
+    kind: 'flag',
+    file: (flags as { country: string; file: string }[]).find((each) => each.country === country)!
+      .file,
+  });
+  const text = (id: string, written: string) => ({ id, block: 'text', text: written });
+  const area = (id: string, ...blocks: unknown[]) => ({ id, blocks });
+  // These are told apart in a corner.
+  const all = [flag('au', 'AU'), flag('nz', 'NZ'), flag('us', 'US'), flag('cn', 'CN')];
+  const ids = ['au', 'nz', 'us', 'cn'];
+  const asked = area('a1', text('q', 'Which is it?'));
+  const ask = { id: 'k1', do: 'click', blocks: ids, pick: 'one', right: ['au'] };
+  const designs = [
+    // Four beside each other.
+    { rows: [[asked], [area('a2', ...all)]], asks: [ask] },
+    // Several answers, each with a box.
+    {
+      rows: [[asked], [area('a2', ...all)]],
+      asks: [{ ...ask, pick: 'many', right: ['au', 'nz'] }],
+    },
+    // Among several groups.
+    {
+      rows: [
+        [asked],
+        [area('a2', text('y', 'Yes'), text('n', 'No'))],
+        [area('a3', text('w', 'And which is this?'))],
+        [area('a4', ...all)],
+      ],
+      asks: [
+        { id: 'k2', do: 'click', blocks: ['y', 'n'], pick: 'one', right: ['y'] },
+        ask,
+      ],
+    },
+  ];
+  let version = 1;
+  for (const design of designs) {
+    const added = await request.post(`/api/quizzes/${quiz.id}/questions?version=${version}`, {
+      data: {
+        id: randomUUID(),
+        timeLimitSeconds: 90,
+        readingTimeSeconds: 3,
+        maxPoints: 1000,
+        design,
+      },
+    });
+    expect(added.status(), await added.text()).toBe(201);
+    ({ version } = await added.json());
+  }
+  const game = await (await request.post('/api/games', { data: { quizId: quiz.id } })).json();
+  const screenContext = await browser.newContext({
+    viewport: { width: 1280, height: 720 },
+    locale: 'en-US',
+  });
+  await asHost(screenContext);
+  const screen = await screenContext.newPage();
+  await screen.goto(`/host/${game.pin}`);
+  const phones: Page[] = [];
+  for (const [width, nickname] of [
+    [320, 'Anna'],
+    [360, 'Bo'],
+  ] as const) {
+    const context = await browser.newContext({
+      ...PHONE,
+      viewport: { width, height: 640 },
+      locale: 'en-US',
+    });
+    const phone = await context.newPage();
+    await phone.goto(`/play/${game.pin}`);
+    await phone.getByLabel('Nickname').fill(nickname);
+    await phone.getByRole('button', { name: 'Join', exact: true }).click();
+    phones.push(phone);
+  }
+  const pages = [screen, ...phones];
+  await screen.getByRole('button', { name: 'Start the game' }).click();
+
+  for (const [number, design] of designs.entries()) {
+    await test.step(`question ${number + 1}`, async () => {
+      const read: string[][] = [];
+      for (const page of pages) {
+        await expect(page.getByText('Which is it?')).toBeVisible();
+        await expect(page.locator('app-design-view .d-space')).toHaveCount(4);
+        read.push(await places(page));
+      }
+      for (const [at, page] of pages.entries()) {
+        await expect(page.locator('app-design-view .dc img')).toHaveCount(4);
+        await expect(page.locator('app-design-view .dc img').first()).toBeVisible();
+        expect(await places(page)).toEqual(read[at]);
+        expect(await covered(page)).toEqual([]);
+      }
+      const open = await places(screen);
+      for (const phone of phones) {
+        const answers = phone.locator('app-design-view').getByRole('button');
+        const send = phone.getByRole('button', { name: /^(Done|Send)/ });
+        const press = async (at: number) => {
+          if ((await answers.nth(at).getAttribute('aria-pressed')) !== 'true') {
+            await answers.nth(at).click({ timeout: 1000 });
+          }
+        };
+        const closed = phone.getByText(/Correct answer/).first();
+        // What has just appeared takes no press for a moment: until the answer has been sent.
+        await expect(async () => {
+          if (design.asks.length > 1) {
+            await press(0);
+            await press(3);
+            await send.click({ timeout: 1000 });
+          } else if (design.asks[0].pick === 'many') {
+            await press(0);
+            expect(await covered(phone)).toEqual([]);
+            await send.click({ timeout: 1000 });
+          } else {
+            await press(1);
+          }
+          await expect(phone.locator('.banner.good').or(closed).first()).toBeVisible({
+            timeout: 1000,
+          });
+        }).toPass({ timeout: 15_000 });
+      }
+      for (const page of pages) {
+        await expect(page.getByText(/Correct answer/).first()).toBeVisible();
+        await expect(page.locator('app-design-view .dc img')).toHaveCount(4);
+        expect(await covered(page)).toEqual([]);
+      }
+      expect(await places(screen)).toEqual(open);
+      if (number < designs.length - 1) {
+        await screen.getByRole('button', { name: 'Show the leaderboard' }).click();
+        await screen.getByRole('button', { name: 'Next question' }).click();
+      }
+    });
+  }
+  await Promise.all(pages.map((page) => page.context().close()));
+});

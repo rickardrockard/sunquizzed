@@ -183,6 +183,7 @@ export { Drafts } from './drafts';
                     [class.d-name]="item.names"
                     [class.d-listed]="item.map?.naming && solution()"
                     [class.d-ghost]="item.empty"
+                    [class.d-flag]="item.ask && item.flag"
                     [class.d-hidden]="block.hidden && item.kind !== 'soon'"
                     [class.d-clue]="block.step"
                     [class.d-clue-picture]="
@@ -560,7 +561,14 @@ export class DesignView {
           const before = !!answered && fixed[answered.id] === true;
           return {
             block,
-            flag: isFlag(block),
+            // Hidden, a flag has only this size, so that its card is laid out as when it comes.
+            flag:
+              isFlag(block) ||
+              (!!block.hidden &&
+                block.block === 'media' &&
+                !block.kind &&
+                block.width === 3 &&
+                block.height === 2),
             ask,
             fixed: !!ask && whole,
             done: !!ask && before && chosen && !solution,
