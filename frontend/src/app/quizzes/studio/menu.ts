@@ -17,9 +17,28 @@ import { Block } from './model';
 /** What the menu offers: the kinds of blocks, with sound and video by themselves. */
 export type Added = Block['block'] | 'flag' | 'playable';
 
-const ENTRIES: { block: Added; icon: string; name: string; about: string }[] = [
-  { block: 'text', icon: 'text', name: 'studio.addText', about: 'studio.menu.text' },
-  { block: 'media', icon: 'image', name: 'studio.addPicture', about: 'studio.menu.picture' },
+/** `pageAbout` is said on an info page, where nothing is asked or chosen. */
+const ENTRIES: {
+  block: Added;
+  icon: string;
+  name: string;
+  about: string;
+  pageAbout?: string;
+}[] = [
+  {
+    block: 'text',
+    icon: 'text',
+    name: 'studio.addText',
+    about: 'studio.menu.text',
+    pageAbout: 'studio.page.menuText',
+  },
+  {
+    block: 'media',
+    icon: 'image',
+    name: 'studio.addPicture',
+    about: 'studio.menu.picture',
+    pageAbout: 'studio.page.menuPicture',
+  },
   { block: 'flag', icon: 'flag', name: 'studio.addFlag', about: 'studio.menu.flag' },
   {
     block: 'playable',
@@ -31,6 +50,9 @@ const ENTRIES: { block: Added; icon: string; name: string; about: string }[] = [
   { block: 'field', icon: 'field', name: 'studio.addField', about: 'studio.menu.field' },
   { block: 'scale', icon: 'scale', name: 'studio.addScale', about: 'studio.menu.scale' },
 ];
+
+/** The blocks that are there to be answered with. */
+const ANSWERS: Added[] = ['field', 'scale'];
 
 /**
  * The button "Add" of an area, with its menu of blocks. The menu opens under the button, over what
@@ -62,7 +84,9 @@ const ENTRIES: { block: Added; icon: string; name: string; about: string }[] = [
             <app-icon [name]="entry.icon" />
             <span>
               <strong>{{ entry.name | translate }}</strong>
-              <span class="small soft">{{ entry.about | translate }}</span>
+              <span class="small soft">{{
+                (page() && entry.pageAbout ? entry.pageAbout : entry.about) | translate
+              }}</span>
             </span>
           </button>
         }
@@ -125,11 +149,16 @@ export class BlockMenu {
   readonly has = input<Block['block'] | null>(null);
   /** The question has all the sounds and videos that it can hold. */
   readonly noPlayable = input(false);
+  /** On an info page, where there is nothing to answer with. */
+  readonly page = input(false);
   readonly chosen = output<Added>();
 
   protected readonly entries = computed(() =>
     ENTRIES.filter(
-      (each) => each.block !== this.has() && !(this.noPlayable() && each.block === 'playable'),
+      (each) =>
+        each.block !== this.has() &&
+        !(this.noPlayable() && each.block === 'playable') &&
+        !(this.page() && ANSWERS.includes(each.block)),
     ),
   );
   protected readonly open = signal(false);

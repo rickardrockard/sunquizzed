@@ -1,7 +1,7 @@
 {
   "editor": {
     "add": "Add question",
-    "full": "The quiz has {{max}} questions, which is as many as it can have.",
+    "full": "The quiz has {{max}} questions and info pages together, which is as many as it can have.",
     "newQuestion": "New question",
     "question": "Question {{number}}",
     "correct": "Correct",
@@ -109,7 +109,25 @@
       "video": "Video"
     },
     "toName": "{{count}} marked places to name",
-    "videoSize": "The videos of this quiz take {{size}}. Each player’s phone fetches them for itself, over its own connection."
+    "videoSize": "The videos of this quiz take {{size}}. Each player’s phone fetches them for itself, over its own connection.",
+    "page": "Info page",
+    "pageMap": "A map",
+    "pageEditNamed": "Edit info page",
+    "pageDeleteNamed": "Delete info page",
+    "pageMoveUpNamed": "Move up info page",
+    "pageMoveDownNamed": "Move down info page",
+    "pageDelete": "Delete the info page? This cannot be undone.",
+    "pageFilesGoToo": "Files used only on this page are deleted too.",
+    "pageConfirmDelete": "Yes, delete the page",
+    "pageDeleted": "The info page is deleted.",
+    "pageAnswerFirst": "Answer whether to delete the info page to move other questions.",
+    "pageIsFirst": "The info page is already first.",
+    "pageIsLast": "The info page is already last.",
+    "pageMovedBefore": "The info page is now before question {{number}}.",
+    "pageMovedLast": "The info page is now after the last question.",
+    "pageMoved": "The info page is moved.",
+    "movedBeforePage": "Question {{number}} is now before the info page.",
+    "movedAfterPage": "Question {{number}} is now after the info page."
   },
   "files": {
     "title": "Your files",
@@ -295,7 +313,8 @@
         "flags": "Area {{number}}: pick at least two flags, or write answers to choose from.",
         "tooMany": "Area {{number}}: remove answers until its group has at most 12.",
         "right": "Area {{number}}: mark what is right."
-      }
+      },
+      "page": "Write a text, or add a picture or something else to show."
     },
     "share": "Share as a question type",
     "shareHelp": "You and other hosts can then begin from this layout. Pictures and what is right are never shared.",
@@ -354,7 +373,9 @@
       "near": "Close!",
       "distance": "{{distance}} km from {{name}}.",
       "pinIn": "The pin is in {{name}}.",
-      "pinSea": "The pin is in no country."
+      "pinSea": "The pin is in no country.",
+      "next": "Next",
+      "hostGoesOn": "The host goes on."
     },
     "add": "Add",
     "addOther": "Other",
@@ -658,6 +679,30 @@
       "answerUp": "Move answer {{letter}} in area {{number}} up",
       "answerRemove": "Remove answer {{letter}} in area {{number}}",
       "sayOne": "One click chooses; one button sends all the answers."
+    },
+    "page": {
+      "group": "Info pages",
+      "section": "New section",
+      "sectionAbout": "The name of what comes next, with a picture if you like.",
+      "instructions": "Instructions",
+      "instructionsAbout": "Tell the players what to do in the questions that follow.",
+      "howText": "How it works",
+      "new": "New info page",
+      "heading": "Info page",
+      "about": "Shown between the questions. It asks nothing and gives no points.",
+      "textHint": "Write a text",
+      "save": "Save page",
+      "ready": "The page is ready.",
+      "readyHint": "Look at the preview, or save.",
+      "saved": "The info page is saved in your quiz",
+      "another": "Make a question",
+      "startOverAsk": "Start over? What you have done on this page is lost.",
+      "alreadySaved": "Your page was already saved.",
+      "stillUnsaved": "The latest version is loaded. Your page is not saved yet; save it again.",
+      "deletedElsewhere": "This page was deleted in another window. Saving adds it again as a new page.",
+      "theirs": "This page was also changed in another window. Saving replaces what is shown here with yours; cancelling keeps it.",
+      "menuText": "A heading or a few words",
+      "menuPicture": "To look at"
     }
   },
   "trial": {

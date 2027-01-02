@@ -68,3 +68,10 @@
 ::ng-deep app-language-choice .name {
   font-size: 0;
 }
+
+/* Told from a question by its words, and by this. */
+.card.info-page {
+  border-style: dashed;
+  border-color: var(--color-edge);
+  background: var(--color-sunken);
+}

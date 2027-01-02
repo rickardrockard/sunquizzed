@@ -11,7 +11,11 @@
         <div class="ahead">
           <span class="name">{{ 'studio.area' | translate: { number: n } }}</span>
           @if (n === 1) {
-            <app-help class="of-areas" topic="areas" />
+            @if (design().page) {
+              <app-help class="of-areas" topic="pages" />
+            } @else {
+              <app-help class="of-areas" topic="areas" />
+            }
           }
           @if (row.length === 1 && ri > 0 && design().rows[ri - 1].length < max.beside) {
             <button type="button" class="tool beside" (click)="move(area, 'beside')">
@@ -198,11 +202,13 @@
                 />
               } @else if (block.block === 'text') {
                 @let hint =
-                  things
-                    ? 'studio.thingHint'
-                    : picks(area)
-                      ? 'studio.answerHint'
-                      : 'studio.textHint';
+                  design().page
+                    ? 'studio.page.textHint'
+                    : things
+                      ? 'studio.thingHint'
+                      : picks(area)
+                        ? 'studio.answerHint'
+                        : 'studio.textHint';
                 @let at = { number: things ? thingNumber(area, block) : i + 1 };
                 <textarea
                   class="input"
@@ -360,6 +366,7 @@
             [disabled]="noMoreAnswers(area)"
             [has]="scale ? 'scale' : null"
             [noPlayable]="allPlayable()"
+            [page]="!!design().page"
             (chosen)="add(area, $event)"
           />
           @if (switched(area)) {
@@ -469,8 +476,15 @@
   <button type="button" class="button" [attr.aria-disabled]="fullAreas()" (click)="newArea(true)">
     <app-icon name="plus" />{{ 'studio.areaBeside' | translate }}
   </button>
-  <button type="button" class="button group" [attr.aria-disabled]="noGroup()" (click)="newGroup()">
-    <app-icon name="plus" />{{ 'studio.group.add' | translate }}
-  </button>
-  <app-help topic="groups" />
+  @if (!design().page) {
+    <button
+      type="button"
+      class="button group"
+      [attr.aria-disabled]="noGroup()"
+      (click)="newGroup()"
+    >
+      <app-icon name="plus" />{{ 'studio.group.add' | translate }}
+    </button>
+    <app-help topic="groups" />
+  }
 </div>

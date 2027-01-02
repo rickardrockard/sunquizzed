@@ -25,8 +25,9 @@ async function start() {
     }),
   );
   await answer('GET', '/api/question-types', { questionTypes: [] });
-  // The empty question, after the suggestions.
-  [...page.querySelectorAll<HTMLButtonElement>('app-studio-starts .card-button')].at(-1)!.click();
+  [...page.querySelectorAll<HTMLButtonElement>('app-studio-starts .card-button')]
+    .find((card) => card.textContent!.includes(texts.studio.empty))!
+    .click();
   await render();
 }
 

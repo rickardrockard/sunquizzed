@@ -5,6 +5,7 @@ import {
   Injector,
   OnInit,
   afterNextRender,
+  computed,
   inject,
   input,
   model,
@@ -15,7 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LoadError } from '../api/load-error';
 import { QuestionSummary } from '../quizzes/editor/question-summary';
-import { Quiz } from '../quizzes/quiz-api';
+import { Quiz, questionNumbers } from '../quizzes/quiz-api';
 import { Icon } from '../ui/icon';
 import { AdminApi, AdminProblem, adminProblem } from './admin-api';
 import { AdminPanel } from './admin-panel';
@@ -71,8 +72,11 @@ import { Confirm } from './confirm';
     } @else if (quiz(); as quiz) {
       <ol class="stack tight">
         @for (question of quiz.questions; track question.id; let i = $index) {
+          @let number = numbers()[i];
           <li class="stack tight">
-            <h4>{{ 'editor.question' | translate: { number: i + 1 } }}</h4>
+            <h4>
+              {{ (number === null ? 'editor.page' : 'editor.question') | translate: { number } }}
+            </h4>
             <app-question-summary [question]="question" [quizTiming]="quiz.timing" />
           </li>
         } @empty {
@@ -132,6 +136,7 @@ export class AdminQuiz implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly quiz = signal<Quiz | null>(null);
+  protected readonly numbers = computed(() => questionNumbers(this.quiz()?.questions ?? []));
   protected readonly error = signal<unknown>(null);
   protected readonly asked = signal(false);
   protected readonly problem = signal<AdminProblem | null>(null);

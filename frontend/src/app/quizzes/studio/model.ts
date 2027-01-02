@@ -167,6 +167,8 @@ export interface Group extends PickSettings {
 }
 
 export interface Model {
+  /** An info page: it asks nothing, and no area of it is answered in. */
+  page?: boolean;
   rows: StudioArea[][];
   /** The blocks that are marked right, of all groups. */
   right: string[];
@@ -236,6 +238,11 @@ export function newArea(blocks: Block[] = [], answers = false): StudioArea {
 
 export function emptyModel(): Model {
   return { rows: [[newArea()]], right: [], picks: {} };
+}
+
+/** What an info page is begun from: each part in a row of its own. */
+export function pageModel(...list: Block[]): Model {
+  return { page: true, rows: list.map((block) => [newArea([block])]), right: [], picks: {} };
 }
 
 const UNTOUCHED: PickSettings = { pick: 'one', touched: false };
@@ -863,7 +870,8 @@ export function fromDesign(
     .filter((ask) => ask.do === 'click')
     .flatMap((ask) => (ask.right ?? []) as string[])
     .map((old) => ids.get(old)!);
-  return { rows, right, picks, ...clues, ...scored() };
+  const page = design.asks.length ? {} : { page: true };
+  return { ...page, rows, right, picks, ...clues, ...scored() };
 }
 
 /** The scale first, and with words its things in the order that is right. */
@@ -1229,7 +1237,22 @@ function partsTodo(model: Model, block: Block): string | null {
     : null;
 }
 
-/** The key of what is left to do before the question can be saved, or null. */
+/** What is left to do with the sounds and videos. */
+function playableTodo(model: Model): string | null {
+  const played = blocks(model).filter(playable);
+  if (played.length > MAX_PLAYABLE) {
+    return 'studio.todo.playable';
+  }
+  for (const block of played) {
+    const left = partsTodo(model, block);
+    if (left) {
+      return left;
+    }
+  }
+  return null;
+}
+
+/** The key of what is left to do before the question or page can be saved, or null. */
 export function todo(
   model: Model,
   points: number,
@@ -1237,6 +1260,9 @@ export function todo(
   language: string,
 ): string | null {
   model = named(model, language);
+  if (model.page) {
+    return blocks(model).some(full) ? playableTodo(model) : 'studio.todo.page';
+  }
   const worth = worthAt(model, expand, points);
   const maps = askedMaps(model);
   const typed = fields(model);
@@ -1291,22 +1317,14 @@ export function todo(
   if (parts(model, expand) > MAX_PARTS) {
     return 'studio.todo.parts';
   }
-  const played = blocks(model).filter(playable);
-  if (played.length > MAX_PLAYABLE) {
-    return 'studio.todo.playable';
-  }
-  for (const block of played) {
-    const left = partsTodo(model, block);
-    if (left) {
-      return left;
-    }
-  }
   return (
+    playableTodo(model) ??
     clueTodo(
       model,
       design(model, full, (block) => stored(block, language)),
       points,
-    ) ?? pointsTodo(model, points, expand)
+    ) ??
+    pointsTodo(model, points, expand)
   );
 }
 
@@ -1369,8 +1387,8 @@ function design(
       asks.push(picked.get(block.id)!);
     }
   }
-  // While there is nothing to pick yet, so that there is always one.
-  if (!asks.length) {
+  // While there is nothing to pick yet, so that a question always has an ask. A page has none.
+  if (!asks.length && !model.page) {
     const [{ group }] = areas(model);
     asks.push({ id: group, do: 'click', blocks: [], pick: model.picks[group]?.pick ?? 'one' });
   }

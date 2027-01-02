@@ -169,7 +169,7 @@
   },
   "editor": {
     "add": "Lägg till fråga",
-    "full": "Quizet har {{max}} frågor och kan inte få fler.",
+    "full": "Quizet har {{max}} frågor och infosidor tillsammans, så fler får inte plats.",
     "newQuestion": "Ny fråga",
     "question": "Fråga {{number}}",
     "correct": "Rätt",
@@ -277,7 +277,25 @@
       "video": "Video"
     },
     "toName": "{{count}} markerade att namnge",
-    "videoSize": "Videorna i quizet är {{size}}. Varje spelares telefon hämtar dem själv, över sin egen uppkoppling."
+    "videoSize": "Videorna i quizet är {{size}}. Varje spelares telefon hämtar dem själv, över sin egen uppkoppling.",
+    "page": "Infosida",
+    "pageMap": "En karta",
+    "pageEditNamed": "Ändra infosidan",
+    "pageDeleteNamed": "Ta bort infosidan",
+    "pageMoveUpNamed": "Flytta upp infosidan",
+    "pageMoveDownNamed": "Flytta ned infosidan",
+    "pageDelete": "Ta bort infosidan? Det går inte att ångra.",
+    "pageFilesGoToo": "Filer som bara används på den här sidan tas också bort.",
+    "pageConfirmDelete": "Ja, ta bort sidan",
+    "pageDeleted": "Infosidan är borttagen.",
+    "pageAnswerFirst": "Svara på om infosidan ska tas bort innan du flyttar andra frågor.",
+    "pageIsFirst": "Infosidan ligger redan först.",
+    "pageIsLast": "Infosidan ligger redan sist.",
+    "pageMovedBefore": "Infosidan ligger nu före fråga {{number}}.",
+    "pageMovedLast": "Infosidan ligger nu efter den sista frågan.",
+    "pageMoved": "Infosidan är flyttad.",
+    "movedBeforePage": "Fråga {{number}} ligger nu före infosidan.",
+    "movedAfterPage": "Fråga {{number}} ligger nu efter infosidan."
   },
   "questionType": {
     "0d7835a3-52f2-4291-9a76-09498e903d3f": {
@@ -1121,7 +1139,8 @@
         "flags": "Område {{number}}: välj minst två flaggor eller skriv svar att välja mellan.",
         "tooMany": "Område {{number}}: ta bort svar tills gruppen har högst 12.",
         "right": "Område {{number}}: markera vad som är rätt."
-      }
+      },
+      "page": "Skriv en text, eller lägg till en bild eller något annat att visa."
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1180,7 +1199,9 @@
       "near": "Nära!",
       "distance": "{{distance}} km från {{name}}.",
       "pinIn": "Nålen sitter i {{name}}.",
-      "pinSea": "Nålen sitter inte i något land."
+      "pinSea": "Nålen sitter inte i något land.",
+      "next": "Nästa",
+      "hostGoesOn": "Värden går vidare."
     },
     "add": "Lägg till",
     "addOther": "Annat",
@@ -1484,6 +1505,30 @@
       "answerUp": "Flytta upp svar {{letter}} i område {{number}}",
       "answerRemove": "Ta bort svar {{letter}} i område {{number}}",
       "sayOne": "Ett klick väljer; en knapp skickar alla svar."
+    },
+    "page": {
+      "group": "Infosidor",
+      "section": "Nytt avsnitt",
+      "sectionAbout": "Namnet på det som kommer, med en bild om du vill.",
+      "instructions": "Instruktioner",
+      "instructionsAbout": "Berätta vad spelarna ska göra i frågorna som följer.",
+      "howText": "Så här går det till",
+      "new": "Ny infosida",
+      "heading": "Infosida",
+      "about": "Visas mellan frågorna. Den frågar inget och ger inga poäng.",
+      "textHint": "Skriv en text",
+      "save": "Spara sidan",
+      "ready": "Sidan är klar.",
+      "readyHint": "Titta på förhandsvisningen, eller spara.",
+      "saved": "Infosidan är sparad i ditt quiz",
+      "another": "Gör en fråga",
+      "startOverAsk": "Börja om? Det du har gjort på den här sidan försvinner.",
+      "alreadySaved": "Din sida var redan sparad.",
+      "stillUnsaved": "Senaste versionen är hämtad. Din sida är inte sparad än, så spara den igen.",
+      "deletedElsewhere": "Sidan har tagits bort i ett annat fönster. Sparar du läggs den till igen som en ny sida.",
+      "theirs": "Sidan har också ändrats i ett annat fönster. Sparar du ersätts det som syns här med ditt. Avbryter du behålls det.",
+      "menuText": "En rubrik eller några ord",
+      "menuPicture": "Att titta på"
     }
   },
   "trial": {
@@ -1687,7 +1732,8 @@
     "keep": "Avbryt",
     "openQuestion": "Öppna fråga {{number}}",
     "empty": "Inga länkar än.",
-    "emptyHint": "En länk skapas från ett quiz, med knappen Dela."
+    "emptyHint": "En länk skapas från ett quiz, med knappen Dela.",
+    "openPage": "Öppna infosidan"
   },
   "help": {
     "contents": "Innehåll",
