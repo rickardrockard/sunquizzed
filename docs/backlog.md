@@ -179,7 +179,7 @@ The user, 2027-01-02:
 
 **Today:** not possible, as a question needs something to answer (`Asks`, `/design/asks`). The only default that a quiz has and a question can differ from is the timing; points and seconds are each question's own.
 
-**The lead's suggestion, not yet decided by the user:**
+**Decided by the user** (2027-01-02), as M20:
 
 - A page made in the studio of the same blocks, without answers, points or clock. On the big screen and on phones; the host goes on with a button. No leaderboard after it, and it is not counted in "Question 3 of 10" or in the results.
 - In a shared quiz and in practice, the player goes on with a button, and no time runs.

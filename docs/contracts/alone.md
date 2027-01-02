@@ -19,7 +19,7 @@ POST /api/practice/results  {Q,"version":7,"answers":[{"step":1,"answer":{...}},
 GET  /api/practice/best     200 {"best":[{"quizId":"01a2...","right":8,...},{"readyId":"europe-countries","smallIslands":true,...}]}
 ```
 
-**The quiz:** `{"version":7,"title":"...","best":{...},"questions":[...]}`; `best` is missing until there is one. Each question is as in the live state while open, at step 1: `design` without anything `right`, `timing` `none`, `maxPoints`, `playback` `players`, and with clues `step` and `stepCount`.
+**The quiz:** `{"version":7,"title":"...","best":{...},"questions":[...],"pages":[...]}`; `best` is missing until there is one. Pages: [info pages](pages.md#alone). Each question is as in the live state while open, at step 1: `design` without anything `right`, `timing` `none`, `maxPoints`, `playback` `players`, and with clues `step` and `stepCount`.
 
 **`check`** judges one answer and changes nothing: `{"design":...,"solution":...,"result":...}`, all as in the live state once closed. Without `answer` it is "Visa svaret", and all parts are missed. `step` is the clue shown, 1 if left out, and decides the points.
 
@@ -44,7 +44,7 @@ Deleting the quiz or the account deletes the best results.
 - One question at a time: choose or fill in, confirm with "Skicka svar" (ADR 0038), see what is right, "Nästa fråga". With clues, "Nästa ledtråd" shows the next, for fewer points.
 - **Right or wrong at once** ("Visa rätt eller fel direkt"): a switch in a question with such parts, on from the start and remembered in the browser. A typed, named or dragged part is judged when it is filled in, a written field when it is left or on Enter, and is then marked, with what is right. A choice among answers is judged only with the button (ADR 0038). **Its first answer cannot be changed,** also with the switch turned off again; the page sees to that, as the server keeps nothing. The whole answer is still sent and judged at the end.
 - **At the end:** right, points, the best, "Öva på det som blev fel" and "Öva på allt igen".
-- **Only what was wrong or missed,** as often as wanted, until nothing is left: the questions that have such parts. **Inside a question, the parts that were right are filled in from the start and cannot be changed,** marked as done, so that of 47 countries only the missed ones are left to name. The whole answer is judged as always. A question with one part, `click` with `many`, and a scale in order, where the parts depend on each other, begin empty.
+- **Only what was wrong or missed,** as often as wanted, until nothing is left: the questions that have such parts. **Inside a question, the parts that were right are filled in from the start and cannot be changed,** marked as done, so that of 47 countries only the missed ones are left to name. The whole answer is judged as always. A question with one part, `click` with `many`, and a scale in order, where the parts depend on each other, begin empty. Info pages are not shown.
 - Such a round never counts for the best result; only one with all questions, begun empty.
 
 ## Sharing by a link
@@ -71,10 +71,10 @@ POST   /api/shares/{id}/run/advance   {"state":"QUESTION_CLOSED","questionNumber
 - **The board:** `{"title":"...","questionCount":10,"open":true,"finished":11,"leaderboard":[{"rank":1,"number":4,"nickname":"Bo","points":1900}]}`, the 100 best that have finished. With a run's token also `me`.
 - **A guest** gives a nickname, as in a live game, and is known only by the token in the browser. `asAccount` as there. Nicknames are unique in the share.
 - **One run each:** an account, or a `joinId`, that has one gets a token to the same run. Guests can start again in another browser; nothing can prevent that.
-- **The state** is that of a player in a live game, without `LOBBY` and `LEADERBOARD`, `revision` and `playerCount`; the player advances. `me` has `rank` once finished. After each question its right answer is shown.
+- **The state** is that of a player in a live game, also on an [info page](pages.md#alone), without `LOBBY` and `LEADERBOARD`, `revision` and `playerCount`; the player advances. `me` has `rank` once finished. After each question its right answer is shown.
 - **The clock** is the quiz's own timing, with reading, clues and points for speed. It is only times in the row: each request first brings the run to where it should be now, so an open question also closes for someone who has left, with the draft as the answer. The page asks again when its clock runs out. Between questions one may pause.
 - **A draft** is as in [studio](studio.md#several-parts), in every question: one that is filled in but not sent counts at closing, timed as sent then, and `fromDraft` says so. For a run that was left, that is when the clock closed the question.
-- **Plain fields:** what is not in `texts` is wrong. One without any `texts` cannot be judged: sharing is `quiz_not_shareable`, with a pointer to the question.
+- **Plain fields:** what is not in `texts` is wrong. One without any `texts` cannot be judged: sharing is `quiz_not_shareable`, with a pointer to its place in the quiz, pages counted.
 - **Kept of a run:** nickname, account, points, share and points per question, and the answer to the current question only. An unfinished run goes 30 days after it was last used.
 - **Files** in a share are `media_in_use` until it is deleted.
 - **Deleting an account** deletes its shares. Its runs in those of others keep place and points, without name.

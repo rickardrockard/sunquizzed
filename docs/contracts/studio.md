@@ -19,7 +19,7 @@ Every question has a `design` (ADR 0027, 0030). [Authoring](authoring.md) and [l
 | `id` | 1-36 from `a-z0-9-`, once in the design; the client makes random ones, as players see them |
 | `text` | 1-300 characters |
 | `file` | an own picture, a flag (see "Flags"), or as in "Sound and video". The server adds `width` and `height` |
-| `asks` | 1-4; a block is in at most one. More than one: see "Several parts" |
+| `asks` | 1-4, or none: an [info page](pages.md); a block is in at most one. More than one: see "Several parts" |
 | `asks[].blocks` | for `click` 2-12 ids of blocks |
 | `pick` | `one` or `many` |
 | `right` | at least 1 of `blocks` |
