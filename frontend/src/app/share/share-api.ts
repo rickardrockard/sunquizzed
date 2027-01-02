@@ -48,8 +48,15 @@ export class RunApi {
     return this.http.get<GameState>(`${shareUrl(id)}/run`, as(token));
   }
 
-  advance(id: string, token: string, state: Phase, questionNumber: number, step?: number) {
-    const body = { state, questionNumber, ...(step && { step }) };
+  advance(
+    id: string,
+    token: string,
+    state: Phase,
+    questionNumber: number,
+    step?: number,
+    page?: number,
+  ) {
+    const body = { state, questionNumber, ...(step && { step }), ...(page && { page }) };
     return this.http.post(`${shareUrl(id)}/run/advance`, body, as(token));
   }
 }

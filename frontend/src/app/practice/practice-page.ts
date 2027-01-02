@@ -27,6 +27,7 @@ import { DesignSlot } from '../game/design/design-slot';
 import { judgedByPart, partsOf } from '../game/design/parts';
 import { useDesignTexts } from '../game/design/texts';
 import { Points } from '../game/format';
+import { InfoPage } from '../game/info-page';
 import { GLANCE } from '../game/settle';
 import { Steps } from '../game/steps';
 import { useMapTexts } from '../map/texts';
@@ -40,6 +41,7 @@ import {
   begin,
   beginWrong,
   givenOf,
+  pageAt,
   read,
   readInstant,
   renamed,
@@ -69,6 +71,7 @@ import { Worth } from '../game/design/worth';
     ClueStatus,
     DesignSlot,
     Icon,
+    InfoPage,
     LanguageChoice,
     LoadError,
     LoginPrompt,
@@ -144,11 +147,18 @@ export class PracticePage {
    */
   private shownAt = -Infinity;
 
+  /** The page that is shown in place of a question. */
+  protected readonly page = computed(() => {
+    const progress = this.progress();
+    return progress ? pageAt(this.quiz()!, progress) : null;
+  });
   protected readonly number = computed(() => {
     const progress = this.progress();
-    return progress ? (progress.round[progress.at] ?? null) : null;
+    return progress && !this.page() ? (progress.round[progress.at] ?? null) : null;
   });
-  protected readonly ended = computed(() => !!this.progress() && this.number() === null);
+  protected readonly ended = computed(
+    () => !!this.progress() && !this.page() && this.number() === null,
+  );
   protected readonly entry = computed(() => {
     const number = this.number();
     return number === null ? null : this.progress()!.entries[number - 1];
@@ -245,9 +255,19 @@ export class PracticePage {
   protected readonly anyWrong = computed(
     () => this.ended() && wrongIn(this.quiz()!, this.progress()!).length > 0,
   );
-  protected readonly last = computed(() => {
-    const progress = this.progress();
-    return !!progress && progress.at === progress.round.length - 1;
+  /** What the button that goes on says: what comes. */
+  protected readonly onward = computed(() => {
+    const progress = this.progress()!;
+    const page = this.page();
+    const after = page ? { passed: page.index + 1 } : { at: progress.at + 1 };
+    const next = { ...progress, ...after };
+    if (pageAt(this.quiz()!, next)) {
+      return 'practice.goOn';
+    }
+    if (next.at === progress.round.length) {
+      return 'practice.result';
+    }
+    return page ? 'practice.goOn' : 'practice.next';
   });
 
   constructor() {
@@ -334,6 +354,9 @@ export class PracticePage {
     this.busy.set(null);
     this.problem.set(null);
     const entry = this.entry();
+    if (this.page()) {
+      return;
+    }
     if (!entry) {
       if (this.progress()!.all) {
         this.keep();
@@ -527,12 +550,13 @@ export class PracticePage {
       return;
     }
     const progress = this.progress()!;
+    const page = this.page();
     this.leaveParts();
     this.answered.set(null);
     this.clued.set(null);
     this.submit.set(null);
     this.changed.set(false);
-    this.set({ ...progress, at: progress.at + 1 });
+    this.set(page ? { ...progress, passed: page.index + 1 } : { ...progress, at: progress.at + 1 });
     this.shownAt = performance.now();
     this.enter();
     this.top();

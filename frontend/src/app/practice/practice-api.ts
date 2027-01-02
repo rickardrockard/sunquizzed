@@ -29,11 +29,20 @@ export type Best = Result & { quizId?: string; readyId?: string; smallIslands?: 
 /** A question as in a live game while it is open. All are designs. */
 export type PracticeQuestion = LiveQuestion & { design: Design };
 
+/** An info page, see docs/contracts/pages.md. */
+export interface PageAmong {
+  /** How many questions come before it. */
+  after: number;
+  design: Design;
+}
+
 export interface PracticeQuiz {
   version: number;
   title: string;
   best?: Result;
   questions: PracticeQuestion[];
+  /** In the order that they are shown. */
+  pages: PageAmong[];
 }
 
 export interface Judged extends Scored {

@@ -34,6 +34,8 @@ export interface Progress {
   all: boolean;
   /** Where in `round`; its length once the round is over. */
   at: number;
+  /** How many of the quiz's pages, from the first, have been gone past. Missing for none. */
+  passed?: number;
   /** By question, in the quiz's order. */
   entries: Entry[];
   /** What the server said of the latest full round. */
@@ -50,6 +52,15 @@ export function begin(quiz: PracticeQuiz): Progress {
     at: 0,
     entries: quiz.questions.map(fresh),
   };
+}
+
+/**
+ * The page that stands where one is, and its place among the pages: before the question at `at`,
+ * or after the last. A round of what was wrong has none.
+ */
+export function pageAt(quiz: PracticeQuiz, { all, at, passed = 0 }: Progress) {
+  const index = quiz.pages.findIndex((page, place) => place >= passed && page.after === at);
+  return all && index >= 0 ? { index, design: quiz.pages[index].design } : null;
 }
 
 /** How many parts of a question were right, and how many it has. */
