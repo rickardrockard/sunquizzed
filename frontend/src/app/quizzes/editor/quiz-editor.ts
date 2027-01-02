@@ -27,7 +27,15 @@ import { Timing } from '../../game/game-state';
 import { Icon } from '../../ui/icon';
 import { watchSight } from '../../ui/scroll';
 import { Shell } from '../../ui/shell';
-import { Playback, Question, Quiz, QuizApi } from '../quiz-api';
+import {
+  Playback,
+  Question,
+  Quiz,
+  QuizApi,
+  isPage,
+  questionCount,
+  questionNumbers,
+} from '../quiz-api';
 import { RejectedTitle, TitleForm, titleFault } from '../title-form';
 import { PlaybackChoice } from './playback-choice';
 import { VideoSizeNote, videosOf } from './video-size-note';
@@ -174,6 +182,14 @@ export class QuizEditor {
   protected readonly quizTiming = computed(() =>
     this.quiz.hasValue() ? this.quiz.value().timing : 'speed',
   );
+  /** Of each entry, by its place: info pages have none. */
+  protected readonly numbers = computed(() =>
+    this.quiz.hasValue() ? questionNumbers(this.quiz.value().questions) : [],
+  );
+  protected readonly count = computed(() =>
+    this.quiz.hasValue() ? questionCount(this.quiz.value().questions) : 0,
+  );
+  protected readonly isPage = isPage;
   protected readonly full = computed(
     () => this.quiz.hasValue() && this.quiz.value().questions.length >= MAX_QUESTIONS,
   );
@@ -193,10 +209,11 @@ export class QuizEditor {
     return this.pending() !== null || this.addReason() !== null;
   }
 
-  protected numberOf(id: string | null): number {
+  /** Where an entry stands among questions and pages, from 0; -1 when it is gone. */
+  private placeOf(id: string | null): number {
     return this.quiz.hasValue()
-      ? this.quiz.value().questions.findIndex((question) => question.id === id) + 1
-      : 0;
+      ? this.quiz.value().questions.findIndex((question) => question.id === id)
+      : -1;
   }
 
   /** Something typed, or a change on its way, that leaving would lose or leave unknown. */
@@ -225,7 +242,7 @@ export class QuizEditor {
     if (this.changing() || this.deletion()) {
       return 'one-at-a-time';
     }
-    return this.quiz.value()?.questions.length ? null : 'no-questions';
+    return questionCount(this.quiz.value()?.questions ?? []) ? null : 'no-questions';
   }
 
   protected startGame(): void {
@@ -401,17 +418,25 @@ export class QuizEditor {
     const texts: Record<string, Notice> = {
       'load-first': { key: 'editor.loadFirst' },
       'cannot-add': { key: 'editor.full', params: { max: MAX_QUESTIONS } },
-      'one-at-a-time': this.changing()
-        ? { key: this.changingFirst() }
-        : {
-            key: 'editor.answerFirst',
-            params: { number: this.numberOf(this.deletion()?.question.id ?? null) },
-          },
+      'one-at-a-time': this.changing() ? { key: this.changingFirst() } : this.answerFirst(),
       'no-questions': { key: 'editor.startNeedsQuestion' },
       first: { key: 'editor.isFirst' },
       last: { key: 'editor.isLast' },
+      'page-first': { key: 'editor.pageIsFirst' },
+      'page-last': { key: 'editor.pageIsLast' },
     };
     this.notice.set({ ...texts[reason], warning: true });
+  }
+
+  /** What says that the question about deleting is to be answered first. */
+  protected answerFirst(): Notice {
+    const question = this.deletion()?.question;
+    return question && isPage(question)
+      ? { key: 'editor.pageAnswerFirst' }
+      : {
+          key: 'editor.answerFirst',
+          params: { number: this.numbers()[this.placeOf(question?.id ?? null)] },
+        };
   }
 
   /** What says that the open panel of the quiz comes first. */
@@ -476,10 +501,10 @@ export class QuizEditor {
       this.api.deleteQuestion(this.quizId(), version, question.id),
       (quiz) => {
         const move = !this.elsewhere(question.id);
-        const place = this.numberOf(question.id) - 1;
+        const place = this.placeOf(question.id);
         this.quiz.set(quiz);
         this.close();
-        this.notice.set({ key: 'editor.deleted' });
+        this.notice.set({ key: isPage(question) ? 'editor.pageDeleted' : 'editor.deleted' });
         // On to the question that took its place, so that the host stays where they were.
         if (move) {
           this.focusQuestion(quiz.questions[Math.min(place, quiz.questions.length - 1)]?.id);
@@ -502,9 +527,11 @@ export class QuizEditor {
     const from = ids.indexOf(question.id);
     const to = from + by;
     if (from < 0 || to < 0 || to >= ids.length) {
-      this.explain(by < 0 ? 'first' : 'last');
+      const which = by < 0 ? 'first' : 'last';
+      this.explain(isPage(question) ? `page-${which}` : which);
       return;
     }
+    const passed = questions[to];
     [ids[from], ids[to]] = [ids[to], ids[from]];
     const button = `${by < 0 ? 'up' : 'down'}-${question.id}`;
     const seen = watchSight(this.host.nativeElement.querySelector(`#${CSS.escape(button)}`));
@@ -514,7 +541,7 @@ export class QuizEditor {
         const move = !this.elsewhere(question.id);
         const reveal = seen();
         this.quiz.set(quiz);
-        this.notice.set({ key: 'editor.moved', params: { number: to + 1 } });
+        this.notice.set(this.movedNotice(quiz, question, passed, by));
         // The list item moved in the page, which drops the focus.
         if (move) {
           this.showMoved(question.id, button, reveal);
@@ -522,6 +549,29 @@ export class QuizEditor {
       },
       this.failedAt(question.id),
     );
+  }
+
+  /**
+   * Where a moved entry is now. A page has no number, and a question that passes a page keeps its
+   * own: they are told by what they stand beside.
+   */
+  private movedNotice(quiz: Quiz, moved: Question, passed: Question, by: -1 | 1): Notice {
+    const at = quiz.questions.findIndex((entry) => entry.id === moved.id);
+    if (isPage(moved)) {
+      const next = questionNumbers(quiz.questions)
+        .slice(at)
+        .find((number) => number !== null);
+      return next
+        ? { key: 'editor.pageMovedBefore', params: { number: next } }
+        : { key: questionCount(quiz.questions) ? 'editor.pageMovedLast' : 'editor.pageMoved' };
+    }
+    const number = questionNumbers(quiz.questions)[at];
+    const key = !isPage(passed)
+      ? 'editor.moved'
+      : by < 0
+        ? 'editor.movedBeforePage'
+        : 'editor.movedAfterPage';
+    return { key, params: { number } };
   }
 
   /** Fetches the quiz after a change was refused or its answer lost. Sends nothing. */
@@ -633,7 +683,9 @@ export class QuizEditor {
       this.deletion.set({ question, version: quiz.version });
     } else {
       this.deletion.set(null);
-      this.notice.set({ key: 'editor.deleted' });
+      this.notice.set({
+        key: isPage(deletion.question) ? 'editor.pageDeleted' : 'editor.deleted',
+      });
     }
   }
 

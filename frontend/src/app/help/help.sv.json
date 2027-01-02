@@ -253,5 +253,16 @@
     "whenGoogle": [
       "Den som loggar in med Google: Google får veta att personen loggar in här och när. Appen får bara ett nummer som Google har för personen, inte namn eller e-postadress. Numret tas bort med kontot."
     ]
+  },
+  "pages": {
+    "title": "Infosidor",
+    "text": [
+      [
+        "En infosida visar något mellan frågorna och frågar inget. Den inleder till exempel ett avsnitt, eller förklarar frågorna som kommer.",
+        "Tryck på ”Lägg till fråga” och välj ”Nytt avsnitt” eller ”Instruktioner” under ”Infosidor”. Sidan kan ha texter, bilder, flaggor, ljud, video och kartor, och behöver något av dem.",
+        "En sida har ingen tid och inga poäng, och räknas inte bland frågorna. Flytta, ändra och ta bort den på quizets sida, som en fråga.",
+        "Ett quiz behöver minst en fråga för att spelas. Frågor och sidor får tillsammans vara högst 100."
+      ]
+    ]
   }
 }

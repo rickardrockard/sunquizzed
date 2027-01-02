@@ -42,7 +42,10 @@
                   class="button"
                   [routerLink]="['/quizzes', quizId(), 'studio', faulty.question.id]"
                 >
-                  {{ 'shares.openQuestion' | translate: { number: faulty.number } }}
+                  {{
+                    (faulty.number ? 'shares.openQuestion' : 'shares.openPage')
+                      | translate: { number: faulty.number }
+                  }}
                 </a>
               }
               @if (problem()!.problem.code === 'login_required') {

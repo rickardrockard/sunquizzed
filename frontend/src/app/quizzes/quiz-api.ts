@@ -18,12 +18,24 @@ export interface Question {
   design: Design;
   /** Null, or missing in a request, while the question follows its quiz. */
   timing?: Timing | null;
-  /** Unused without a time limit, but always there. */
-  timeLimitSeconds: number;
+  /** Unused without a time limit, but always there. Missing, as the next two, in an info page. */
+  timeLimitSeconds?: number;
   /** How long the question is shown before its answers; 0 shows them at once. */
-  readingTimeSeconds: number;
-  maxPoints: number;
+  readingTimeSeconds?: number;
+  maxPoints?: number;
 }
+
+/** An info page stands among the questions and asks nothing (docs/contracts/pages.md). */
+export const isPage = ({ design }: Pick<Question, 'design'>) => !design.asks.length;
+
+/** The number of each entry: questions are counted without the pages, which have null. */
+export function questionNumbers(entries: Question[]): (number | null)[] {
+  let number = 0;
+  return entries.map((entry) => (isPage(entry) ? null : ++number));
+}
+
+export const questionCount = (entries: Question[]) =>
+  entries.filter((entry) => !isPage(entry)).length;
 
 /**
  * A question as it is sent, with the id the client chose for a new one. The numbers are only null
@@ -31,9 +43,10 @@ export interface Question {
  */
 export type QuestionBody = Pick<Question, 'design' | 'timing'> & {
   id?: string;
-  timeLimitSeconds: number | null;
-  readingTimeSeconds: number | null;
-  maxPoints: number | null;
+  /** Missing, as the next two, for an info page. */
+  timeLimitSeconds?: number | null;
+  readingTimeSeconds?: number | null;
+  maxPoints?: number | null;
 };
 
 export const MAX_TYPE_NAME = 60;
@@ -234,7 +247,7 @@ export function parseQuiz(body: unknown): Quiz {
     typeof quiz.title !== 'string' ||
     typeof quiz.version !== 'number' ||
     !Array.isArray(quiz.questions) ||
-    !quiz.questions.every((question) => !!question?.design?.rows)
+    !quiz.questions.every((question) => !!question?.design?.rows && !!question.design.asks)
   ) {
     throw new Error('Unexpected response for a quiz');
   }

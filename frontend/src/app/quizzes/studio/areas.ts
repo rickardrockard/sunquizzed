@@ -290,7 +290,10 @@ export class StudioAreas {
    * neighbours.
    */
   protected readonly switched = (area: StudioArea) =>
-    !scaleIn(area) && !area.drag && (area.answers || !area.blocks.some((b) => b.block === 'field'));
+    !this.design().page &&
+    !scaleIn(area) &&
+    !area.drag &&
+    (area.answers || !area.blocks.some((b) => b.block === 'field'));
   protected readonly scaleIn = scaleIn;
   protected readonly isThing = isThing;
   /** The placeholder of a scale's only thing, which is saved if nothing is written. */

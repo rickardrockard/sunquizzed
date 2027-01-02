@@ -8,7 +8,12 @@ export const SUBJECTS: { id: string; sv: string; en: string; topics: Topic[] }[]
     en: 'Getting started',
     topics: ['start-make', 'start-host', 'start-play', 'start-alone'],
   },
-  { id: 'quiz', sv: 'Quizet', en: 'The quiz', topics: ['timing', 'playback', 'share', 'practice'] },
+  {
+    id: 'quiz',
+    sv: 'Quizet',
+    en: 'The quiz',
+    topics: ['timing', 'playback', 'pages', 'share', 'practice'],
+  },
   {
     id: 'studio',
     sv: 'Studion',

@@ -94,6 +94,10 @@ app-design-view {
   flex: 1;
   min-height: 0;
 }
+.tv .onward {
+  align-self: center;
+  flex: none;
+}
 .bottom {
   display: flex;
   flex-direction: column;

@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Help } from '../../help/help';
 import { Icon } from '../../ui/icon';
 import { OrStored } from '../or-stored';
 import { Question, QuestionType } from '../quiz-api';
@@ -21,13 +22,16 @@ import { ReadyIslands } from '../ready-islands';
 import { groupTypes } from '../types/type-groups';
 import { OwnType } from './own-type';
 
+/** What an info page is begun from. */
+export type PageStart = 'section' | 'instructions';
+
 /**
- * What to begin a question from: a type, an empty question, or a ready-made one. One's own types
+ * What to begin a question or an info page from: a type, an empty question, or a ready-made one. One's own types
  * are also renamed and hidden here.
  */
 @Component({
   selector: 'app-studio-starts',
-  imports: [Icon, OrStored, OwnType, ReadyIslands, TranslatePipe],
+  imports: [Help, Icon, OrStored, OwnType, ReadyIslands, TranslatePipe],
   template: `
     <p class="visually-hidden" role="status">
       @if (removed(); as name) {
@@ -116,6 +120,49 @@ import { OwnType } from './own-type';
           }
         </ul>
       </section>
+      @if (group.label === 'studio.suggestions') {
+        <section class="stack tight" aria-labelledby="info-pages">
+          <div class="titled">
+            <h2 id="info-pages">{{ 'studio.page.group' | translate }}</h2>
+            <app-help topic="pages" />
+          </div>
+          <ul>
+            <li>
+              <button type="button" class="card-button" (click)="pageChosen.emit('section')">
+                <span class="mini" aria-hidden="true">
+                  <span class="r">
+                    <span class="a"><span class="line"></span></span>
+                  </span>
+                  <span class="r">
+                    <span class="a">
+                      <span class="box"><app-icon name="image" /></span>
+                    </span>
+                  </span>
+                </span>
+                <span class="name">{{ 'studio.page.section' | translate }}</span>
+                <span class="soft">{{ 'studio.page.sectionAbout' | translate }}</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="card-button" (click)="pageChosen.emit('instructions')">
+                <span class="mini" aria-hidden="true">
+                  <span class="r">
+                    <span class="a"><span class="line"></span></span>
+                  </span>
+                  <span class="r">
+                    <span class="a">
+                      <span class="line"></span>
+                      <span class="line"></span>
+                    </span>
+                  </span>
+                </span>
+                <span class="name">{{ 'studio.page.instructions' | translate }}</span>
+                <span class="soft">{{ 'studio.page.instructionsAbout' | translate }}</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+      }
     }
     <section class="stack tight" aria-labelledby="ready-questions">
       <h2 id="ready-questions">{{ 'studio.readyMade.title' | translate }}</h2>
@@ -166,6 +213,8 @@ export class StudioStarts {
   readonly deleted = output<QuestionType>();
   /** A question of a ready-made quiz. */
   readonly readyChosen = output<Question>();
+  /** An info page. */
+  readonly pageChosen = output<PageStart>();
 
   private readonly api = inject(ReadyApi);
   private readonly destroyRef = inject(DestroyRef);

@@ -13,6 +13,8 @@ import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import sunquizzed.error.ApiException;
 import sunquizzed.error.ErrorCode;
@@ -302,6 +304,25 @@ class PageGameTest {
 		assertThat(with).usingRecursiveComparison()
 				.ignoringFields("id", "quizId", "finishedAt")
 				.isEqualTo(without);
+	}
+
+	@ParameterizedTest
+	@EnumSource
+	void aPhoneGetsTheFileOfASoundInPartsOnAPageOnlyIfThePhonesPlay(QuizCopy.Playback playback) {
+		var quiz = Games.quiz(1);
+		var page = new QuizCopy.Page(0, Games.json("""
+				{"rows":[[{"id":"a1","blocks":[{"id":"s","block":"media","file":"song.m4a","kind":"sound",
+				  "parts":[{"from":0,"to":10}]}]}]],"asks":[]}"""));
+		Game game = games.create(new QuizCopy(quiz.quizId(), 1, quiz.title(), playback, quiz.questions(),
+				List.of(page)));
+		Player anna = join(game, "Anna");
+		advance(game);
+
+		var file = "/rows/0/0/blocks/0/file";
+		assertThat(view(game.host).page().design().at(file).asString("")).isEqualTo("song.m4a");
+		assertThat(view(anna).page().design().at(file).asString(""))
+				.isEqualTo(playback == QuizCopy.Playback.HOST ? "" : "song.m4a");
+		assertThat(view(anna).page().design().at("/rows/0/0/blocks/0/parts")).hasSize(1);
 	}
 
 	private static QuizCopy withFiles() {

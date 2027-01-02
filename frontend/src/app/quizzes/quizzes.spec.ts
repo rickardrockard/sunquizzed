@@ -506,6 +506,18 @@ describe('Quiz list', () => {
       await answer('PATCH', '/api/quizzes/q1?version=8', renamed);
     });
 
+    it('counts the questions of the answer without the info pages', async () => {
+      await rename('Capitals');
+      const answered = quiz(capitals, { title: 'Capitals', version: 8 });
+      const heading = { id: 'page', design: { rows: [], asks: [] } };
+      request('PATCH', url).flush({ ...answered, questions: [heading, ...answered.questions] });
+      await render();
+
+      expect(page.querySelector('.quizzes')!.textContent).toContain(
+        filled(en.quizzes.questionCount, { count: 2 }),
+      );
+    });
+
     it('tells of a change elsewhere, loads the latest and keeps what was typed', async () => {
       await rename('Capitals');
       await answer('PATCH', url, { code: 'quiz_changed' }, 409);

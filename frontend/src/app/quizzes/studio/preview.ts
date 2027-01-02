@@ -162,6 +162,8 @@ export class StudioPreview {
   /** With clues: the one that the host has brought. */
   protected readonly step = linkedSignal({ source: this.version, computation: () => 1 });
   protected readonly steps = computed(() => stepsOf(this.design()));
+  /** An info page asks nothing: it is only shown, and the host goes on. */
+  protected readonly isPage = computed(() => !this.design().asks.length);
   /** As players see it now: all once closed. */
   protected readonly seen = computed(() =>
     this.shown() ? this.design() : atStep(this.design(), this.step()),
@@ -255,7 +257,7 @@ export class StudioPreview {
 
   private readonly pinned = computed(() => {
     const [ask] = this.design().asks;
-    return ask.do === 'pin' && !this.several() ? ask : null;
+    return ask?.do === 'pin' && !this.several() ? ask : null;
   });
   private readonly pin = computed(() => {
     const ask = this.pinned();

@@ -44,7 +44,16 @@ import { playingSeconds } from '../../game/media/parts-player';
 import { FilePicker } from '../media/file-picker';
 import { Limits, MediaFile } from '../media/media-api';
 import { Upload } from '../media/upload';
-import { MAX_TYPE_NAME, Question, QuestionBody, QuestionType, Quiz, QuizApi } from '../quiz-api';
+import {
+  MAX_TYPE_NAME,
+  Question,
+  QuestionBody,
+  QuestionType,
+  Quiz,
+  QuizApi,
+  questionCount,
+  questionNumbers,
+} from '../quiz-api';
 import { useQuizTexts } from '../texts';
 import { StudioAreas } from './areas';
 import {
@@ -59,6 +68,8 @@ import {
   fields,
   fromDesign,
   groupFault,
+  newBlock,
+  pageModel,
   grows,
   lines,
   playable,
@@ -89,7 +100,7 @@ import {
 import { StudioPreview } from './preview';
 import { Sets } from './sets';
 import { StudioFiles } from './playable-panel';
-import { StudioStarts } from './starts';
+import { PageStart, StudioStarts } from './starts';
 import { Help } from '../../help/help';
 
 const TIME = { min: 5, max: 600, suggested: 20 };
@@ -148,9 +159,10 @@ function newSettings(model: Model, quizTiming: Timing): Settings {
 export function settingsOf(question: Question): Settings {
   return {
     timing: question.timing ?? 'quiz',
-    timeLimitSeconds: String(question.timeLimitSeconds),
-    readingTimeSeconds: String(question.readingTimeSeconds),
-    maxPoints: String(question.maxPoints),
+    // An info page has none of these.
+    timeLimitSeconds: String(question.timeLimitSeconds ?? TIME.suggested),
+    readingTimeSeconds: String(question.readingTimeSeconds ?? READING.suggested),
+    maxPoints: String(question.maxPoints ?? 0),
     minusWrong: String(question.design.minus?.wrong ?? 0),
     minusMissed: String(question.design.minus?.missed ?? 0),
   };
@@ -166,13 +178,16 @@ function basisOf({ maxPoints }: Settings, how: Scoring): number {
     : (wholeNumber(maxPoints) ?? 0);
 }
 
-/** The question as it is sent. */
+/** The question or info page as it is sent. */
 export function bodyOf(
   model: Model,
   settings: Settings,
   expand: Expand,
   language: string,
 ): QuestionBody {
+  if (model.page) {
+    return { design: questionDesign(model, 0, { wrong: 0, missed: 0 }, expand, language) };
+  }
   const number = (text: string, { min, max, suggested }: typeof TIME) =>
     // Without a limit a time is hidden, and what is wrong in it must not stop the save.
     numberFaults(text, min, max) && settings.timing === 'none' ? suggested : wholeNumber(text);
@@ -256,6 +271,8 @@ export class StudioPage {
   protected readonly view = signal<'loading' | 'start' | 'build' | 'missing'>('loading');
   protected readonly tab = signal<'build' | 'tv' | 'mob'>('build');
   protected readonly design = signal<Model>(emptyModel());
+  /** An info page is being made: it has nothing to answer with, no time, points or type. */
+  protected readonly page = computed(() => !!this.design().page);
   private readonly settings = signal<Settings>(newSettings(this.design(), 'speed'));
   protected readonly settingsForm = form(this.settings, (path) => {
     for (const time of [path.timeLimitSeconds, path.readingTimeSeconds]) {
@@ -463,15 +480,15 @@ export class StudioPage {
   protected readonly bonus = computed(() => this.effective(this.settings().timing) === 'speed');
   protected readonly seconds = computed(() => this.settings().timeLimitSeconds);
   protected readonly points = computed(() => basisOf(this.settings(), this.scoring()));
+  private readonly entries = computed(() =>
+    this.quiz.hasValue() ? this.quiz.value().questions : [],
+  );
+  /** Of the question among the questions; info pages are not counted. */
   protected readonly number = computed(() => {
-    const questions = this.quiz.hasValue() ? this.quiz.value().questions : [];
-    const at = questions.findIndex((question) => question.id === this.target());
-    return at < 0 ? questions.length + 1 : at + 1;
+    const at = this.entries().findIndex((question) => question.id === this.target());
+    return questionNumbers(this.entries())[at] ?? questionCount(this.entries()) + 1;
   });
-  protected readonly count = computed(() => {
-    const questions = this.quiz.hasValue() ? this.quiz.value().questions.length : 0;
-    return Math.max(questions, this.number());
-  });
+  protected readonly count = computed(() => Math.max(questionCount(this.entries()), this.number()));
 
   /** The layout that would be shared, without any texts. */
   private readonly layout = computed(() =>
@@ -648,6 +665,18 @@ export class StudioPage {
     this.types.update((types) => (types ?? []).filter((other) => other.id !== id));
   }
 
+  /** A card of the info pages was pressed. */
+  protected beginPage(kind: PageStart): void {
+    this.open(
+      kind === 'section'
+        ? pageModel(newBlock('text'), newBlock('media'))
+        : pageModel(
+            newBlock('text', this.translate.instant('studio.page.howText')),
+            newBlock('text'),
+          ),
+    );
+  }
+
   /** A question of a ready-made quiz, as it is, to change or to save at once. */
   protected beginReady(question: Question): void {
     this.open(
@@ -698,7 +727,8 @@ export class StudioPage {
   }
 
   protected startOver(): void {
-    if (this.dirty() && !window.confirm(this.translate.instant('studio.startOverAsk'))) {
+    const ask = this.page() ? 'studio.page.startOverAsk' : 'studio.startOverAsk';
+    if (this.dirty() && !window.confirm(this.translate.instant(ask))) {
       return;
     }
     this.another();
@@ -830,16 +860,18 @@ export class StudioPage {
       return;
     }
     const settings = this.settingsForm();
-    if (settings.invalid()) {
+    // What a page does not have cannot stop it from being saved.
+    if (!this.page() && settings.invalid()) {
       this.tab.set('build');
       this.host.querySelector('details')!.open = true;
       this.focus('details [aria-invalid="true"]');
       return;
     }
     const name = this.name().trim();
-    const type: { name: string; design: Design } | null = this.share()
-      ? { name, design: typeDesign(this.design(), this.ticked(), this.read()) }
-      : null;
+    const type: { name: string; design: Design } | null =
+      !this.page() && this.share()
+        ? { name, design: typeDesign(this.design(), this.ticked(), this.read()) }
+        : null;
     if (type && !name) {
       this.tab.set('build');
       this.nameMissing.set(true);
@@ -936,12 +968,13 @@ export class StudioPage {
   /** What the latest quiz means for the question; returns the text that says so. */
   private reconcile(quiz: Quiz): string {
     const current = quiz.questions.find(({ id }) => id === (this.target() ?? this.newId));
+    const page = this.page();
     if (!current) {
       if (!this.target()) {
-        return 'editor.stillUnsaved';
+        return page ? 'studio.page.stillUnsaved' : 'editor.stillUnsaved';
       }
       this.detach();
-      return 'editor.deletedElsewhere';
+      return page ? 'studio.page.deletedElsewhere' : 'editor.deletedElsewhere';
     }
     if (!canOpen(current.design)) {
       this.detach();
@@ -951,13 +984,13 @@ export class StudioPage {
     const stored = this.canonical(current);
     if (stored() === JSON.stringify(this.body())) {
       this.base.set(stored);
-      return 'editor.alreadySaved';
+      return page ? 'studio.page.alreadySaved' : 'editor.alreadySaved';
     }
     if (stored() === this.base()()) {
-      return 'editor.stillUnsaved';
+      return page ? 'studio.page.stillUnsaved' : 'editor.stillUnsaved';
     }
     this.base.set(stored);
-    return 'editor.theirs';
+    return page ? 'studio.page.theirs' : 'editor.theirs';
   }
 
   /** The question is no longer there to change: saving adds it as a new one. */

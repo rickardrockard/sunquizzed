@@ -147,7 +147,7 @@
         @let heading = quiz.hasValue() ? quiz.value().title : ('quiz.title' | translate);
         <h1 class="verbatim" tabindex="-1">{{ heading }}</h1>
         @if (quiz.hasValue() && !quiz.error()) {
-          @let count = quiz.value().questions.length;
+          @let count = this.count();
           <p class="soft">
             {{
               (count === 1 ? 'quizzes.oneQuestion' : 'quizzes.questionCount') | translate: { count }
@@ -348,9 +348,8 @@
       } @else if (deletion(); as asked) {
         <p class="banner" id="one-at-a-time">
           <app-icon name="alert" />
-          <span>{{
-            'editor.answerFirst' | translate: { number: numberOf(asked.question.id) }
-          }}</span>
+          @let first = answerFirst();
+          <span>{{ first.key | translate: first.params }}</span>
         </p>
       }
       @if (!changing() && !gone() && full()) {
@@ -359,8 +358,10 @@
         </p>
       }
 
-      @if (!quiz.value().questions.length) {
-        <p>{{ 'quiz.noQuestions' | translate }}</p>
+      @if (!count()) {
+        @if (!quiz.value().questions.length) {
+          <p>{{ 'quiz.noQuestions' | translate }}</p>
+        }
         <p class="soft" id="no-questions">{{ 'editor.startNeedsQuestion' | translate }}</p>
       }
       @if (startProblem(); as problem) {
@@ -383,12 +384,15 @@
           track question.id;
           let i = $index, first = $first, last = $last
         ) {
+          @let page = isPage(question);
+          @let number = numbers()[i];
           <li [attr.data-question]="question.id">
-            <div class="card stack question">
+            <div class="card stack question" [class.info-page]="page">
               <app-question-summary
                 [question]="question"
                 [quizTiming]="quizTiming()"
-                [number]="i + 1"
+                [number]="number"
+                [listed]="true"
                 [textId]="'text-' + question.id"
               />
               @if (deletion()?.question?.id === question.id) {
@@ -399,10 +403,12 @@
                   (keydown.escape)="keep()"
                 >
                   <p class="strong" [id]="'deleting-' + question.id">
-                    {{ 'editor.deleteQuestion' | translate: { number: i + 1 } }}
+                    {{
+                      (page ? 'editor.pageDelete' : 'editor.deleteQuestion') | translate: { number }
+                    }}
                   </p>
                   @if (hasFile(question)) {
-                    <p>{{ 'editor.filesGoToo' | translate }}</p>
+                    <p>{{ (page ? 'editor.pageFilesGoToo' : 'editor.filesGoToo') | translate }}</p>
                   }
                   @if (!inBar()) {
                     <ng-container *ngTemplateOutlet="trouble" />
@@ -423,7 +429,9 @@
                       [attr.aria-disabled]="pending() !== null"
                       (click)="confirmDelete()"
                     >
-                      <app-icon name="trash" />{{ 'editor.confirmDelete' | translate }}
+                      <app-icon name="trash" />{{
+                        (page ? 'editor.pageConfirmDelete' : 'editor.confirmDelete') | translate
+                      }}
                     </button>
                   </div>
                 </div>
@@ -435,7 +443,10 @@
                     type="button"
                     class="button quiet"
                     [id]="'up-' + question.id"
-                    [attr.aria-label]="'editor.moveUpNamed' | translate: { number: i + 1 }"
+                    [attr.aria-label]="
+                      (page ? 'editor.pageMoveUpNamed' : 'editor.moveUpNamed')
+                        | translate: { number }
+                    "
                     [attr.aria-describedby]="
                       'text-' +
                       question.id +
@@ -450,7 +461,10 @@
                     type="button"
                     class="button quiet"
                     [id]="'down-' + question.id"
-                    [attr.aria-label]="'editor.moveDownNamed' | translate: { number: i + 1 }"
+                    [attr.aria-label]="
+                      (page ? 'editor.pageMoveDownNamed' : 'editor.moveDownNamed')
+                        | translate: { number }
+                    "
                     [attr.aria-describedby]="
                       'text-' +
                       question.id +
@@ -465,7 +479,9 @@
                     type="button"
                     class="button quiet"
                     [id]="'edit-' + question.id"
-                    [attr.aria-label]="'editor.editNamed' | translate: { number: i + 1 }"
+                    [attr.aria-label]="
+                      (page ? 'editor.pageEditNamed' : 'editor.editNamed') | translate: { number }
+                    "
                     [attr.aria-describedby]="
                       'text-' +
                       question.id +
@@ -480,7 +496,10 @@
                     type="button"
                     class="button quiet"
                     [id]="'delete-' + question.id"
-                    [attr.aria-label]="'editor.deleteNamed' | translate: { number: i + 1 }"
+                    [attr.aria-label]="
+                      (page ? 'editor.pageDeleteNamed' : 'editor.deleteNamed')
+                        | translate: { number }
+                    "
                     [attr.aria-describedby]="'text-' + question.id + (open ? ' one-at-a-time' : '')"
                     [attr.aria-disabled]="open || pending() !== null"
                     (click)="askDelete(question)"

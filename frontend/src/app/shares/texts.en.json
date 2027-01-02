@@ -28,6 +28,7 @@
     "keep": "Cancel",
     "openQuestion": "Open question {{number}}",
     "empty": "No links yet.",
-    "emptyHint": "A link is made from a quiz, with its button Share."
+    "emptyHint": "A link is made from a quiz, with its button Share.",
+    "openPage": "Open the info page"
   }
 }

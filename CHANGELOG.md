@@ -2,6 +2,14 @@
 
 What someone who runs the app should know, and what to do at an upgrade. The upgrade itself is [step 13](docs/going-online.md#13-upgrade), on Unraid [this](docs/examples/unraid.md#upgrade), and with Docker Compose [this](README.md#run-the-game).
 
+## 1.12.0
+
+Nothing new to do at the upgrade.
+
+New:
+
+- Info pages: a quiz can hold pages that stand between the questions, show something and ask nothing. Press “Add question” and choose “New section” or “Instructions” under “Info pages”. A page is moved, changed and deleted as a question, and questions are numbered without the pages.
+
 ## 1.11.0
 
 Nothing new to do at the upgrade.

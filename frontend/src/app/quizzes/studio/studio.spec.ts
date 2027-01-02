@@ -176,6 +176,8 @@ describe('The studio', () => {
       'Flags of the north',
       en.questionType[TRUE_FALSE].name,
       studio.empty,
+      studio.page.section,
+      studio.page.instructions,
       'Rivers',
     ]);
     // Only one's own can be renamed and hidden.
