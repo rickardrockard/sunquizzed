@@ -477,3 +477,73 @@ test('in the studio a flag’s suggestions and its field can be read at every wi
     await context.close();
   }
 });
+
+test('flags in areas side by side show a usual name whole in the studio', async ({
+  request,
+  page,
+}) => {
+  const { flags } = await (await request.get('/api/flags')).json();
+  const flag = (id: string, country: string) => ({
+    id,
+    block: 'media',
+    kind: 'flag',
+    file: (flags as { country: string; file: string }[]).find((each) => each.country === country)!
+      .file,
+  });
+  const text = (id: string, written: string) => ({ id, block: 'text', text: written });
+  const area = (id: string, ...blocks: unknown[]) => ({ id, blocks });
+  // "Match pairs": the countries beside the flags to drag to them. Then a third beside them.
+  const things = area('a2', flag('se', 'SE'), flag('dk', 'DK'), flag('gb', 'GB'));
+  const goals = area('a1', text('t1', 'Sweden'), text('t2', 'Denmark'), text('t3', 'Britain'));
+  const asks = [{ id: 'k', do: 'drag', blocks: ['se', 'dk', 'gb'], to: ['t1', 't2', 't3'], right: { se: 't1', dk: 't2', gb: 't3' } }];
+  const designs = [
+    { rows: [[goals, things]], asks },
+    { rows: [[goals, things, area('a3', flag('no', 'SE'))]], asks },
+  ];
+  let version = 1;
+  const ids: string[] = [];
+  for (const design of designs) {
+    const id = randomUUID();
+    const added = await request.post(`/api/quizzes/${quiz.id}/questions?version=${version}`, {
+      data: { id, timeLimitSeconds: 30, readingTimeSeconds: 3, maxPoints: 1000, design },
+    });
+    expect(added.status(), await added.text()).toBe(201);
+    const saved = await added.json();
+    version = saved.version;
+    ids.push(saved.questions.at(-1).id);
+  }
+
+  for (const [at, id] of ids.entries()) {
+    await page.goto(`/quizzes/${quiz.id}/studio/${id}`);
+    const fields = page.locator('app-studio-flag input');
+    await expect(fields).toHaveCount(3 + at);
+    await expect(fields.nth(2)).toHaveValue('United Kingdom');
+    for (const width of [1024, 1280, 1366, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      const where = `${3 - 1 + at} areas at ${width}`;
+      // No field is narrower than its name, nor is anything pushed out of its area.
+      expect(
+        await fields.evaluateAll((all) =>
+          all
+            .filter((input) => input.scrollWidth > input.clientWidth)
+            .map((input) => `${(input as HTMLInputElement).value} ${input.clientWidth}`),
+        ),
+        where,
+      ).toEqual([]);
+      expect(
+        await page.locator('app-studio-areas .area').evaluateAll((all) =>
+          all.flatMap((each) => {
+            const { left, right } = each.getBoundingClientRect();
+            return [...each.querySelectorAll('input, button, select, textarea, img')]
+              .filter((part) => {
+                const box = part.getBoundingClientRect();
+                return box.width > 0 && (box.left < left - 0.5 || box.right > right + 0.5);
+              })
+              .map((part) => part.outerHTML.slice(0, 80));
+          }),
+        ),
+        where,
+      ).toEqual([]);
+    }
+  }
+});

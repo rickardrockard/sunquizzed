@@ -26,3 +26,15 @@
     flex-basis: calc(100% - 3rem);
   }
 }
+/*
+ * Areas side by side stay wide enough for a flag's field: where they have no room, as three of
+ * them often have not, one goes under the others. Below 56rem they all stand in a column.
+ */
+@media (width > 56rem) {
+  .rowline:has(.flagged) {
+    flex-wrap: wrap;
+  }
+  .rowline:has(.flagged) > .area {
+    flex: 1 1 11.5rem;
+  }
+}

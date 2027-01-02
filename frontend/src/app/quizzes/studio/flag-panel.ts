@@ -115,6 +115,18 @@ const SHORT = 720;
     .search p {
       margin: 0;
     }
+    /* In a narrow area beside another, the field has the whole width, under its flag. */
+    @media (width > 56rem) {
+      @container (max-width: 18rem) {
+        :host {
+          flex-wrap: wrap;
+        }
+        .search {
+          flex-basis: 100%;
+          order: 1;
+        }
+      }
+    }
     app-suggest-field {
       position: static;
       --suggestions: auto;
