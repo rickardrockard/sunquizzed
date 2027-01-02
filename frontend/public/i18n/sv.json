@@ -401,7 +401,9 @@
     "blocked": "Liveanslutningen kommer inte fram.",
     "blockedHost": "En proxy framför appen släpper kanske inte igenom WebSocket.",
     "blockedPlayer": "Fråga värden.",
-    "blockedGuide": "Läs guiden"
+    "blockedGuide": "Läs guiden",
+    "infoPage": "Infosida",
+    "hostGoesOn": "Värden går vidare."
   },
   "lobby": {
     "lostPlayer": "Du är kvar i spelet.",
@@ -503,14 +505,16 @@
       "question": "Fråga {{number}}",
       "closed": "Frågan är stängd",
       "leaderboard": "Ställningen",
-      "finished": "Slutresultat"
+      "finished": "Slutresultat",
+      "page": "Infosida"
     },
     "waiting": "Frågan är öppen tills alla har svarat, eller tills du avslutar den.",
     "waitingShort": "Väntar på svar",
     "nextClue": "Nästa ledtråd",
     "phone": "Får du inte in telefonen?",
     "phoneAddress": "Skriv adressen precis som den står: {{url}}",
-    "phoneAddressLocal": "Öppna först sidan med datorns nätverksadress: en telefon kan inte använda adressen den har nu."
+    "phoneAddressLocal": "Öppna först sidan med datorns nätverksadress: en telefon kan inte använda adressen den har nu.",
+    "next": "Nästa"
   },
   "answer": {
     "selectAll": "Välj alla som stämmer.",
@@ -542,7 +546,8 @@
     "correctOne": "Rätt svar",
     "next": "Nästa fråga kommer när värden går vidare.",
     "last": "Det var sista frågan. Slutresultatet kommer när värden går vidare.",
-    "noneNoLimit": "Frågan stängdes"
+    "noneNoLimit": "Frågan stängdes",
+    "lastPage": "Det var sista frågan. Värden går vidare."
   },
   "final": {
     "won": "Du vann!",

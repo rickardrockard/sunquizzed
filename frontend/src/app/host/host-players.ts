@@ -73,10 +73,16 @@ export interface FailedRemoval {
                 | translate: { number: state.questionCount, count: state.questionCount }
             "
           >
-            <span>{{
-              'game.questionOf'
-                | translate: { number: state.questionNumber, count: state.questionCount }
-            }}</span>
+            <span>
+              @if (state.state === 'PAGE') {
+                {{ 'game.infoPage' | translate }}
+              } @else {
+                {{
+                  'game.questionOf'
+                    | translate: { number: state.questionNumber, count: state.questionCount }
+                }}
+              }
+            </span>
           </span>
           <!-- All in one place, as high as the tallest, so that the list stays where it is. -->
           <span class="how">
@@ -106,8 +112,12 @@ export interface FailedRemoval {
       <p class="visually-hidden" role="status">
         @if (state.state !== 'QUESTION_OPEN' && state.state !== 'QUESTION_READING') {
           {{
-            (state.state === 'LEADERBOARD' ? 'host.screen.leaderboard' : 'host.screen.closed')
-              | translate
+            (state.state === 'PAGE'
+              ? 'game.infoPage'
+              : state.state === 'LEADERBOARD'
+                ? 'host.screen.leaderboard'
+                : 'host.screen.closed'
+            ) | translate
           }}
         }
       </p>

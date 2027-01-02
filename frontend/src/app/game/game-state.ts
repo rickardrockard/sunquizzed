@@ -5,7 +5,13 @@ import type { Design, DesignCounts, DesignGiven, DesignSolution } from './design
 export type Role = 'host' | 'player';
 
 export type Phase =
-  'LOBBY' | 'QUESTION_READING' | 'QUESTION_OPEN' | 'QUESTION_CLOSED' | 'LEADERBOARD' | 'FINISHED';
+  | 'LOBBY'
+  | 'PAGE'
+  | 'QUESTION_READING'
+  | 'QUESTION_OPEN'
+  | 'QUESTION_CLOSED'
+  | 'LEADERBOARD'
+  | 'FINISHED';
 
 /** How a question is timed, see ADR 0014: a limit where faster gives more, a limit, or neither. */
 export const TIMINGS = ['speed', 'limit', 'none'] as const;
@@ -26,6 +32,16 @@ export interface LiveQuestion {
   stepCount?: number;
   /** Where sound and video play: on the host's screen, or on each player's phone. */
   playback?: 'host' | 'players';
+}
+
+/** An info page between questions, see docs/contracts/pages.md. */
+export interface LivePage {
+  /** Which of the pages that stand together here, from 1, and how many they are. */
+  number: number;
+  count: number;
+  /** Where sound and video play. */
+  playback?: 'host' | 'players';
+  design: Design;
 }
 
 /** The free text answers that are equal to each other, which the host rules on as one. */
@@ -68,6 +84,10 @@ export interface GameState {
   questionCount: number;
   playerCount: number;
   question?: LiveQuestion;
+  /** In `PAGE`. `questionNumber` is then the latest question's, 0 before the first. */
+  page?: LivePage;
+  /** The step that the host takes next is a page. */
+  nextPage?: boolean;
   solution?: DesignSolution;
   me?: { nickname: string; points: number; rank: number };
   playing?: boolean;

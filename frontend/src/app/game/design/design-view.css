@@ -94,12 +94,35 @@ app-media-image {
   min-height: 4.5rem;
   padding: var(--space-3) var(--space-3) var(--space-5);
 }
+/*
+ * An info page stands in the middle of the room that there is, and its words are larger: a short
+ * text is a title.
+ */
+:host:has(.dp.d-page) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+.dp.d-page {
+  flex: 1 0 auto;
+  justify-content: safe center;
+}
+.dp.d-page .di .d-words {
+  text-align: center;
+}
+.dp.d-page .d-length-0 .di .d-words {
+  font-size: var(--text-title);
+}
 /* Lower on a low phone, which leaves the answers the room of the button that sends them. */
 .dp .d-picture {
   --media-height: clamp(6rem, 20dvh, 12rem);
 }
 .dp .dc .d-picture {
   --media-height: 6rem;
+}
+/* Nothing is pressed under the picture of a page: it may be higher. */
+.dp.d-page .d-picture {
+  --media-height: clamp(8rem, 40dvh, 24rem);
 }
 app-map {
   flex: 1 1 auto;
