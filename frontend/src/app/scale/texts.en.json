@@ -1,6 +1,8 @@
 {
   "scale": {
     "picture": "Picture {{number}}",
+    "flag": "Flag {{number}}",
+    "flagOf": "Flag {{number}}: {{country}}",
     "press": "Press on the line.",
     "allPlaced": "All are placed.",
     "another": "Another one",

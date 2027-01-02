@@ -58,13 +58,25 @@ import {
 import { canComeLater, hasLaterParts, stepsOfBlocks } from './clues';
 import { StepSelect } from './step-select';
 import { StudioField } from './field-panel';
+import { StudioFlag } from './flag-panel';
+import { Flag } from './flags';
+import { isFlag } from '../../game/media/media';
 import { StudioScale } from './scale-panel';
 import { YearInput } from './year-input';
 import { Help } from '../../help/help';
 
 /** What a block is called in the buttons that move and remove it. */
 type What =
-  'answer' | 'group.answer' | 'text' | 'picture' | 'playable' | 'map' | 'field' | 'scale' | 'thing';
+  | 'answer'
+  | 'group.answer'
+  | 'text'
+  | 'picture'
+  | 'flag'
+  | 'playable'
+  | 'map'
+  | 'field'
+  | 'scale'
+  | 'thing';
 
 /** The areas of the question as the host builds them. */
 @Component({
@@ -77,6 +89,7 @@ type What =
     LoginLink,
     NgTemplateOutlet,
     StudioField,
+    StudioFlag,
     StudioMap,
     StudioPlayable,
     StudioScale,
@@ -288,6 +301,9 @@ export class StudioAreas {
       : null;
   }
   protected readonly playable = playable;
+  protected readonly isFlag = isFlag;
+  /** The first flag of the question, where flags are explained. */
+  protected readonly firstFlag = computed(() => blocks(this.design()).find(isFlag)?.id);
   /** A thing's number among those of its scale, from 1. */
   protected thingNumber(area: StudioArea, block: Block): number {
     return area.blocks.filter(isThing).indexOf(block) + 1;
@@ -306,7 +322,9 @@ export class StudioAreas {
       : picksIn(area)
         ? 'answer'
         : block === 'media'
-          ? 'picture'
+          ? isFlag(one)
+            ? 'flag'
+            : 'picture'
           : block;
   }
 
@@ -373,6 +391,16 @@ export class StudioAreas {
     this.change((design) => (find(design, id).block.text = text));
   }
 
+  protected setFlag(id: string, { file, width, height }: Flag): void {
+    this.change((design) => Object.assign(find(design, id).block, { file, width, height }));
+  }
+
+  /** What one more answer or thing is, by the last one: one more beside a flag is a flag. */
+  protected more(area: StudioArea): Added {
+    const last = area.blocks.at(-1)!;
+    return isFlag(last) ? 'flag' : last.block;
+  }
+
   protected place(id: string, value: string): void {
     this.change((design) => (find(design, id).block.value = value));
   }
@@ -401,11 +429,12 @@ export class StudioAreas {
     if (this.noMoreAnswers(area)) {
       return;
     }
-    const kind = added === 'playable' ? 'media' : added;
+    const kind = added === 'playable' || added === 'flag' ? 'media' : added;
     const block: Block = {
       ...newBlock(kind),
       // Until a file says what it is.
       ...(added === 'playable' ? { kind: 'sound' as const } : {}),
+      ...(added === 'flag' ? { kind: 'flag' as const } : {}),
     };
     this.change((design) => {
       const found = areas(design).find((other) => other.id === area.id)!;
@@ -438,7 +467,7 @@ export class StudioAreas {
     event.preventDefault();
     const after = area.blocks[area.blocks.indexOf(block) + 1];
     if (after) {
-      this.focus(`[data-block="${after.id}"] :is(textarea, .pic)`);
+      this.focus(`[data-block="${after.id}"] :is(textarea, .pic, input)`);
     } else {
       this.add(area, 'text');
     }

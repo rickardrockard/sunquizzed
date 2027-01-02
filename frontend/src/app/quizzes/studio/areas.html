@@ -180,6 +180,21 @@
                   (measured)="measured.emit($event)"
                   (fetched)="fetched.emit({ block: block.id, file: $event })"
                 />
+              } @else if (isFlag(block)) {
+                <app-studio-flag
+                  [blockId]="block.id"
+                  [file]="block.file"
+                  [label]="
+                    (picks(area)
+                      ? 'studio.flag.answer'
+                      : things
+                        ? 'studio.flag.thing'
+                        : 'studio.flag.label'
+                    ) | translate: params
+                  "
+                  [help]="block.id === firstFlag()"
+                  (chosen)="setFlag(block.id, $event)"
+                />
               } @else if (block.block === 'text') {
                 @let hint =
                   things
@@ -322,9 +337,7 @@
               type="button"
               class="button same"
               [attr.aria-disabled]="noMoreAnswers(area)"
-              (click)="
-                add(area, scale && area.blocks.length < 2 ? 'text' : area.blocks.at(-1)!.block)
-              "
+              (click)="add(area, scale && area.blocks.length < 2 ? 'text' : more(area))"
             >
               <app-icon name="plus" />{{
                 (things ? 'studio.addThing' : 'studio.addAnswer') | translate

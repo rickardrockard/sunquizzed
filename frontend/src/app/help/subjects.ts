@@ -15,6 +15,7 @@ export const SUBJECTS: { id: string; sv: string; en: string; topics: Topic[] }[]
     en: 'The studio',
     topics: [
       'areas',
+      'flags',
       'groups',
       'answers',
       'map',

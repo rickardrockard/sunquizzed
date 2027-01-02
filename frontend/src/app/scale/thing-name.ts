@@ -1,5 +1,6 @@
-import { Component, input } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { countryName, isFlag } from '../game/media/media';
 import { MediaImage } from '../game/media/media-image';
 import { ScaleThing } from './scale';
 
@@ -9,8 +10,15 @@ import { ScaleThing } from './scale';
   imports: [MediaImage, TranslatePipe],
   template: `
     @if (thing().file; as file) {
-      <app-media-image [file]="file" [width]="thing().width" [height]="thing().height" />
-      <span class="visually-hidden">{{ 'scale.picture' | translate: { number: number() } }}</span>
+      <app-media-image
+        [class.flag]="flag()"
+        [file]="file"
+        [width]="thing().width"
+        [height]="thing().height"
+        [boxed]="true"
+        [silent]="true"
+      />
+      <span class="visually-hidden">{{ picture().key | translate: picture() }}</span>
     } @else {
       <span class="words">{{ thing().text }}</span>
     }
@@ -23,6 +31,10 @@ import { ScaleThing } from './scale';
     app-media-image {
       width: 3.5em;
       --media-height: 2.25em;
+    }
+    /* 3:2 */
+    app-media-image.flag {
+      width: 3.375em;
     }
     .words {
       display: -webkit-box;
@@ -38,4 +50,19 @@ export class ThingName {
   readonly thing = input.required<ScaleThing>();
   /** Which of the things it is, from 1. */
   readonly number = input.required<number>();
+
+  private readonly language = inject(TranslateService).currentLang;
+  protected readonly flag = computed(() => isFlag(this.thing()));
+  protected readonly picture = computed(() =>
+    pictureName(this.thing(), this.number(), this.language() ?? 'en'),
+  );
+}
+
+/** What a pictured thing is called: a flag by its country only once that is told. */
+export function pictureName(thing: ScaleThing, number: number, language: string) {
+  if (!isFlag(thing)) {
+    return { key: 'scale.picture', number, country: '' };
+  }
+  const country = thing.country ? countryName(thing.country, language) : '';
+  return { key: country ? 'scale.flagOf' : 'scale.flag', number, country };
 }

@@ -94,6 +94,19 @@
       "Exempel: frågan överst, en bild till vänster och fyra svar till höger är tre områden."
     ]
   },
+  "flags": {
+    "title": "Flaggor",
+    "text": [
+      "Tryck på ”Lägg till” i ett område, eller på ”Annat” där det redan finns något, välj ”Flagga” och skriv landets namn. Det går på svenska och engelska, och förslagen visar flaggorna.",
+      [
+        "En flagga att titta på: till exempel över fyra svar med namn på länder.",
+        "Flaggor att svara med: lägg dem i ett område där ”Spelarna svarar här” är påslaget. ”Svar” lägger då till en flagga till.",
+        "Flaggor kan också dras, placeras på en skala och komma som ledtråd."
+      ],
+      "Spelarna får inte veta vilket land en flagga hör till förrän frågan är stängd.",
+      "Den som inte kan se får bara höra ”Flagga” och kan inte svara på en fråga där allt hänger på flaggan. Skriv till något i text om alla ska kunna vara med."
+    ]
+  },
   "groups": {
     "title": "Flera grupper med svar",
     "text": [

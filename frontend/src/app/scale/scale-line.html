@@ -61,7 +61,8 @@
             @if (chosen.thing.text) {
               {{ chosen.thing.text }}
             } @else {
-              {{ 'scale.picture' | translate: { number: number(chosen.thing) } }}
+              @let pictured = picture(chosen.thing);
+              {{ pictured.key | translate: pictured }}
             }
           </span>
         </p>

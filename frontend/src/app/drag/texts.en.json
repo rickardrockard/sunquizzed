@@ -6,6 +6,8 @@
     "put": "Put in {{place}}",
     "here": "Put here",
     "picture": "Picture {{number}}",
+    "flag": "Flag {{number}}",
+    "flagOf": "Flag {{number}}: {{country}}",
     "picked": "{{thing}} is picked up. Press its place.",
     "placed": "{{thing}} is in {{place}}.",
     "back": "{{thing}} is taken back.",

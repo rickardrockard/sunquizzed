@@ -20,7 +20,7 @@ import { MapView } from '../../map/map-view';
 import { ListItem } from '../../map/suggest';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
-import { mediaKind } from '../media/media';
+import { isFlag, mediaKind } from '../media/media';
 import { MediaImage } from '../media/media-image';
 import type { Places } from '../../scale/scale';
 import { ScaleBoard } from '../../scale/scale-board';
@@ -185,7 +185,9 @@ export { Drafts } from './drafts';
                     [class.d-ghost]="item.empty"
                     [class.d-hidden]="block.hidden && item.kind !== 'soon'"
                     [class.d-clue]="block.step"
-                    [class.d-clue-picture]="block.step && block.block === 'media' && !block.kind"
+                    [class.d-clue-picture]="
+                      block.step && block.block === 'media' && (!block.kind || item.flag)
+                    "
                     [class.d-chosen]="item.chosen"
                     [class.d-right]="item.right"
                     [class.d-other]="item.right === false"
@@ -202,7 +204,9 @@ export { Drafts } from './drafts';
                         @if (item.kind === 'words') {
                           <span class="d-words">{{ block.text }}</span>
                         } @else {
-                          <span class="visually-hidden">{{ 'media.imageAlt' | translate }}</span>
+                          <span class="visually-hidden">{{
+                            (item.flag ? 'media.flag' : 'media.imageAlt') | translate
+                          }}</span>
                         }
                       </button>
                     } @else if (item.ask) {
@@ -220,6 +224,9 @@ export { Drafts } from './drafts';
                             [file]="block.file"
                             [width]="block.width"
                             [height]="block.height"
+                            [boxed]="!!item.ask"
+                            [country]="block.country"
+                            [silent]="!!item.ask && !big && !solution()"
                           />
                         } @else {
                           <span
@@ -551,6 +558,7 @@ export class DesignView {
           const before = !!answered && fixed[answered.id] === true;
           return {
             block,
+            flag: isFlag(block),
             ask,
             fixed: !!ask && whole,
             done: !!ask && before && chosen && !solution,

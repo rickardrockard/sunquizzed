@@ -352,6 +352,8 @@
   },
   "media": {
     "imageAlt": "Picture for the question",
+    "flag": "Flag",
+    "flagOf": "Flag: {{country}}",
     "imageGone": "The picture is gone or could not be loaded.",
     "sound": "Sound",
     "playSound": "Play sound",

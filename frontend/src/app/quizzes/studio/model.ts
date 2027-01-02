@@ -131,8 +131,8 @@ export interface Block {
   stays?: boolean;
   /** With clues: the step a text or a picture comes at. */
   step?: number;
-  /** Of a media block that holds a sound or a video, or is kept for one. */
-  kind?: 'sound' | 'video';
+  /** Of a media block that holds a sound, a video or a flag, or is kept for one. */
+  kind?: 'sound' | 'video' | 'flag';
   /** The parts that are played; without any, all of the file. */
   parts?: WrittenPart[];
   /** A picture box that came with the suggestion the question was begun from. */
@@ -246,9 +246,9 @@ const firstMap = (area: StudioArea) => area.blocks.find((block) => block.block =
 
 /** A sound or video: nothing to answer with, to drag or to place. */
 export const playable = (block: { block: string; kind?: string }) =>
-  block.block === 'media' && !!block.kind;
+  block.block === 'media' && (block.kind === 'sound' || block.kind === 'video');
 export const isThing = (block: { block: string; kind?: string }) =>
-  block.block === 'text' || (block.block === 'media' && !block.kind);
+  block.block === 'text' || (block.block === 'media' && !playable(block));
 export const scaleIn = (area: StudioArea) => area.blocks.find((block) => block.block === 'scale');
 /** The scales, each with what is placed on it. */
 export const scales = (model: Model) =>
@@ -393,6 +393,7 @@ export const askCount = (model: Model) =>
 const GROUP_TODO = {
   answers: ['studio.todo.answers', 'studio.todo.group.answers'],
   pictures: ['studio.todo.pictures', 'studio.todo.group.pictures'],
+  flags: ['studio.todo.flags', 'studio.todo.group.flags'],
   tooMany: ['studio.todo.tooMany', 'studio.todo.group.tooMany'],
   right: ['studio.todo.right', 'studio.todo.group.right'],
 } as const;
@@ -402,10 +403,13 @@ export function groupFault(model: Model): { key: string; number: number } | null
   const all = groups(model);
   for (const group of all) {
     const given = group.blocks.filter(full).length;
+    const media = group.blocks.filter((block) => block.block === 'media');
     const left: keyof typeof GROUP_TODO | null =
       given < 2
-        ? group.blocks.some((block) => block.block === 'media')
-          ? 'pictures'
+        ? media.length
+          ? media.every((block) => block.kind === 'flag')
+            ? 'flags'
+            : 'pictures'
           : 'answers'
         : given > MAX.answers
           ? 'tooMany'
@@ -1676,7 +1680,17 @@ export function shape({ rows, asks }: Design): string {
 
 export interface ShapePart {
   key:
-    'text' | 'picture' | 'sound' | 'video' | 'map' | 'field' | 'scale' | 'answer' | 'pictureAnswer';
+    | 'text'
+    | 'picture'
+    | 'flag'
+    | 'sound'
+    | 'video'
+    | 'map'
+    | 'field'
+    | 'scale'
+    | 'answer'
+    | 'pictureAnswer'
+    | 'flagAnswer';
   count: number;
 }
 
@@ -1689,19 +1703,21 @@ export function shapeParts({ rows, asks }: Design): ShapePart[] {
   const all = rows.flat().flatMap((area) => area.blocks);
   const chosen = all.filter((block) => picked.has(block.id));
   const shown = all.filter((block) => !picked.has(block.id));
-  const pictures = chosen.length > 0 && chosen.every((block) => block.block === 'media');
+  const media = chosen.length > 0 && chosen.every((block) => block.block === 'media');
+  const flags = media && chosen.every((block) => block.kind === 'flag');
   const parts: ShapePart[] = [
     { key: 'text', count: shown.filter((block) => block.block === 'text').length },
     {
       key: 'picture',
       count: shown.filter((block) => block.block === 'media' && !block.kind).length,
     },
+    { key: 'flag', count: shown.filter((block) => block.kind === 'flag').length },
     { key: 'sound', count: shown.filter((block) => block.kind === 'sound').length },
     { key: 'video', count: shown.filter((block) => block.kind === 'video').length },
     { key: 'map', count: all.filter((block) => block.block === 'map').length },
     { key: 'field', count: all.filter((block) => block.block === 'field').length },
     { key: 'scale', count: all.filter((block) => block.block === 'scale').length },
-    { key: pictures ? 'pictureAnswer' : 'answer', count: chosen.length },
+    { key: flags ? 'flagAnswer' : media ? 'pictureAnswer' : 'answer', count: chosen.length },
   ];
   return parts.filter((part) => part.count > 0);
 }

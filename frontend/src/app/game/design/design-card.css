@@ -37,10 +37,14 @@
   text-align: start;
   cursor: pointer;
 }
-/* Over the whole card: a button of no size is hard to find for some tools. */
+/*
+ * Over the whole card: a button of no size is hard to find for some tools. And over the picture,
+ * also one with a filter, as a flag's, which would else be painted above it and take the press.
+ */
 .dc:has(.d-picture) .d-press {
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
 /* The whole card is pressed. */
 .d-press::after {

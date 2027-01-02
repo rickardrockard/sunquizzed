@@ -27,6 +27,9 @@ import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/sugg
           (mousedown)="$event.preventDefault()"
           (click)="choose(item.id)"
         >
+          @if (item.image; as image) {
+            <img [src]="image" alt="" />
+          }
           <strong>{{ item.name }}</strong>
           @if (other(item); as other) {
             <span class="soft small">{{ other }}</span>
@@ -52,7 +55,7 @@ import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/sugg
         enterkeyhint="done"
         [id]="id()"
         [attr.aria-controls]="listId()"
-        [placeholder]="'parts.pick' | translate"
+        [placeholder]="placeholder() || ('parts.pick' | translate)"
         [value]="query()"
         [readOnly]="locked()"
         (input)="type(field.value)"
@@ -100,6 +103,20 @@ import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/sugg
       text-align: start;
       cursor: pointer;
     }
+    /* A flag before its name, which stays at the start with it. */
+    img {
+      box-sizing: border-box;
+      flex: none;
+      width: 3rem;
+      height: 2rem;
+      padding: 0.125rem;
+      object-fit: contain;
+      background: var(--color-flag-page);
+      filter: var(--filter-flag);
+    }
+    img + strong {
+      margin-inline-end: auto;
+    }
     p {
       margin: 0;
     }
@@ -114,6 +131,7 @@ export class SuggestField {
   /** What is being named: letters typed for another do not stay. */
   readonly subject = input('');
   readonly shownLabel = input(true);
+  readonly placeholder = input('');
   readonly locked = input(false);
   /** The id chosen; null when what was chosen is written over. */
   readonly chosen = output<string | null>();
