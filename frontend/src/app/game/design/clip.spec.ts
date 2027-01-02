@@ -209,3 +209,61 @@ describe('sound and video of a design in a game', () => {
     expect(played).toEqual([]);
   });
 });
+
+describe('sound on the info pages of a game', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    useFakeSockets();
+    revision = 0;
+    played = [];
+    // jsdom plays nothing.
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (
+      this: HTMLMediaElement,
+    ) {
+      played.push(this.getAttribute('src')!);
+    });
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
+  });
+  afterEach(async () => {
+    await close();
+    vi.restoreAllMocks();
+  });
+
+  const pageOf = (number: number, file: string) =>
+    show(
+      {
+        state: 'PAGE',
+        questionNumber: 0,
+        page: { number, count: 2, playback: 'host', design: design(song({ file })) },
+      },
+      'host',
+    );
+
+  it('starts on each of two pages that follow each other, once', async () => {
+    localStorage.setItem(`sunquizzed.token.host.${PIN}`, 'secret');
+    await open(`/host/${PIN}`);
+    await accept();
+    await show({ state: 'LOBBY', questionNumber: 0 }, 'host');
+
+    await pageOf(1, 'one.m4a');
+    await until(() => expect(played).toEqual(['/media/one.m4a']));
+    // Someone joins: the same page again.
+    await pageOf(1, 'one.m4a');
+    await pageOf(2, 'two.m4a');
+    await until(() => expect(played).toEqual(['/media/one.m4a', '/media/two.m4a']));
+  });
+
+  it('does not start after a reload, but on the page that follows', async () => {
+    localStorage.setItem(`sunquizzed.token.host.${PIN}`, 'secret');
+    await open(`/host/${PIN}`);
+    await accept();
+
+    await pageOf(1, 'one.m4a');
+    await until(() => expect(buttons()).toEqual(['Play sound']));
+    expect(played).toEqual([]);
+    await pageOf(2, 'two.m4a');
+    await until(() => expect(played).toEqual(['/media/two.m4a']));
+  });
+});

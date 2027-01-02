@@ -235,7 +235,9 @@
     "blocked": "The live connection does not get through.",
     "blockedHost": "A proxy in front of the app may not pass on WebSocket.",
     "blockedPlayer": "Ask the host.",
-    "blockedGuide": "Read the guide"
+    "blockedGuide": "Read the guide",
+    "infoPage": "Info page",
+    "hostGoesOn": "The host goes on."
   },
   "lobby": {
     "lostPlayer": "You are still in the game.",
@@ -308,7 +310,8 @@
     "correctOne": "Correct answer",
     "next": "The next question comes when the host goes on.",
     "last": "That was the last question. The final result comes when the host goes on.",
-    "noneNoLimit": "The question closed"
+    "noneNoLimit": "The question closed",
+    "lastPage": "That was the last question. The host goes on."
   },
   "final": {
     "won": "You won!",

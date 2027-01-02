@@ -61,10 +61,13 @@
         </span>
       } @else {
         <span class="progress">
-          <span>{{
-            'game.questionOf'
-              | translate: { number: state.questionNumber, count: state.questionCount }
-          }}</span>
+          <!-- A page is none of the questions. -->
+          @if (view() !== 'page') {
+            <span>{{
+              'game.questionOf'
+                | translate: { number: state.questionNumber, count: state.questionCount }
+            }}</span>
+          }
           <app-steps
             [current]="state.questionNumber"
             [count]="state.questionCount"
@@ -218,6 +221,9 @@
           }
           @case ('finished') {
             <app-host-final />
+          }
+          @case ('page') {
+            <app-host-info />
           }
           @default {
             <app-host-question [judgeAt]="address()" [pin]="pin()" />

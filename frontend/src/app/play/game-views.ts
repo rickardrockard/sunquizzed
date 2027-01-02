@@ -4,4 +4,5 @@
  */
 export { PlayerAnswering } from './player-answering';
 export { PlayerFinal } from './player-final';
+export { PlayerPage } from './player-page';
 export { PlayerResult } from './player-result';

@@ -29,7 +29,16 @@ import { LanguageChoice } from '../ui/language-choice';
 
 /** What a player in a game sees. */
 type View =
-  'form' | 'connecting' | 'lobby' | 'late' | 'answer' | 'result' | 'finished' | 'removed' | 'gone';
+  | 'form'
+  | 'connecting'
+  | 'lobby'
+  | 'page'
+  | 'late'
+  | 'answer'
+  | 'result'
+  | 'finished'
+  | 'removed'
+  | 'gone';
 
 const ICONS: Partial<Record<View, string>> = {
   connecting: 'clock',
@@ -60,6 +69,11 @@ const ICONS: Partial<Record<View, string>> = {
       @for (number of [session.state()!.questionNumber]; track 'question ' + number) {
         <ng-container *ngComponentOutlet="views.PlayerAnswering; inputs: { number: number }" />
       }
+    } @else if (view() === 'page' && views(); as views) {
+      <!-- Each page anew: it is read from its top. -->
+      @for (key of [screen()]; track key) {
+        <ng-container *ngComponentOutlet="views.PlayerPage" />
+      }
     } @else {
       <main class="phone player">
         @switch (view()) {
@@ -78,6 +92,11 @@ const ICONS: Partial<Record<View, string>> = {
               </p>
             }
             <app-join-form [pin]="pin()" (joined)="joined($event)" (alreadyIn)="resume($event)" />
+          }
+          @case ('page') {
+            <app-language-choice [docs]="false" />
+            <app-connection-status [lost]="lost()" detail="lobby.lostPlayer" />
+            <ng-container [ngTemplateOutlet]="waiting" />
           }
           @case ('answer') {
             <app-language-choice [docs]="false" />
@@ -234,6 +253,9 @@ export class Player implements OnInit {
     if (state.state === 'LOBBY') {
       return 'lobby';
     }
+    if (state.state === 'PAGE') {
+      return 'page';
+    }
     if (state.playing === false) {
       return 'late';
     }
@@ -254,6 +276,17 @@ export class Player implements OnInit {
     this.view() === 'removed' || this.view() === 'gone' ? undefined : this.session.state()?.me,
   );
   protected readonly shownPin = computed(() => formatPin(this.pin()));
+  /** Which screen it is: a view, and of which question or page. */
+  protected readonly screen = computed(() => {
+    const view = this.view();
+    if (view === 'page') {
+      const { questionNumber, page } = this.session.state()!;
+      return `page ${questionNumber} ${page!.number} ${!!this.views()}`;
+    }
+    const question = view === 'answer' || view === 'result';
+    // Also when what the question needs has arrived: its heading is there only then.
+    return question ? `${view} ${this.session.state()!.questionNumber} ${!!this.views()}` : view;
+  });
 
   constructor() {
     const sender = inject(AnswerSender);
@@ -284,15 +317,9 @@ export class Player implements OnInit {
     });
     // What was pressed or read is gone when the view or the question changes: on to the new
     // heading.
-    const screen = computed(() => {
-      const view = this.view();
-      const question = view === 'answer' || view === 'result';
-      // Also when what the question needs has arrived: its heading is there only then.
-      return question ? `${view} ${this.session.state()!.questionNumber} ${!!this.views()}` : view;
-    });
     let last: string | null = null;
     effect(() => {
-      const current = screen();
+      const current = this.screen();
       const moved = last !== null && last !== current;
       last = current;
       // A frame of a trial must not take the focus from the one that is being used.

@@ -37,6 +37,7 @@ import { keyDistance } from '../ui/scroll';
 import { joinAddress } from './address';
 import { HostEntry } from './host-entry';
 import { HostFinal } from './host-final';
+import { HostInfo } from './host-info';
 import { HostLeaderboard } from './host-leaderboard';
 import { FailedRemoval, HostPlayers } from './host-players';
 import { LockButton } from './lock-button';
@@ -53,6 +54,7 @@ type View =
   | 'gone'
   | 'connecting'
   | 'lobby'
+  | 'page'
   | 'reading'
   | 'question'
   | 'closed'
@@ -83,6 +85,7 @@ interface Held {
     Dialog,
     HelpDialog,
     HostFinal,
+    HostInfo,
     HostLeaderboard,
     HostPlayers,
     LockButton,
@@ -134,6 +137,8 @@ export class HostGame implements OnInit {
     switch (state.state) {
       case 'LOBBY':
         return 'lobby';
+      case 'PAGE':
+        return 'page';
       case 'QUESTION_READING':
         return 'reading';
       case 'QUESTION_OPEN':
@@ -146,10 +151,11 @@ export class HostGame implements OnInit {
         return 'finished';
     }
   });
-  /** Which screen it is: a view of one question. */
+  /** Which screen it is: a view of one question, or one page. */
   private readonly screen = computed(() => {
     const state = this.session.state();
-    return `${this.view()} ${state?.questionNumber ?? 0} ${state?.question?.step ?? 1}`;
+    const part = state?.page?.number ?? state?.question?.step ?? 1;
+    return `${this.view()} ${state?.questionNumber ?? 0} ${part}`;
   });
   private readonly settled = signal<string | null>(null);
   protected readonly settling = computed(
@@ -198,14 +204,18 @@ export class HostGame implements OnInit {
         const more = !!stepCount && step! < stepCount;
         return { key: more ? 'host.nextClue' : 'host.closeNow', primary: false };
       }
-      case 'closed':
-        return {
-          key:
-            state!.questionNumber === state!.questionCount ? 'host.toFinal' : 'host.toLeaderboard',
-          primary: true,
-        };
+      // With a page to come, the last two of these would not be true.
+      case 'closed': {
+        const last = state!.questionNumber === state!.questionCount;
+        const key = !last ? 'host.toLeaderboard' : state!.nextPage ? 'host.next' : 'host.toFinal';
+        return { key, primary: true };
+      }
       case 'leaderboard':
-        return { key: 'host.nextQuestion', primary: true };
+        return { key: state!.nextPage ? 'host.next' : 'host.nextQuestion', primary: true };
+      case 'page': {
+        const last = !state!.nextPage && state!.questionNumber === state!.questionCount;
+        return { key: last ? 'host.toFinal' : 'host.next', primary: true };
+      }
       default:
         return null;
     }
@@ -307,7 +317,9 @@ export class HostGame implements OnInit {
             this.host.nativeElement.querySelector('main')?.scrollTo?.({ top: 0 });
           }
           const active = this.window.document.activeElement;
-          if (!this.dialog() && (!active || active === this.window.document.body)) {
+          // A page is read from its heading, also when the button that brought it stays.
+          const gone = !active || active === this.window.document.body;
+          if (!this.dialog() && (view === 'page' || gone)) {
             this.focus('h1');
           }
         });
@@ -381,6 +393,7 @@ export class HostGame implements OnInit {
         state.state,
         state.questionNumber,
         state.state === 'QUESTION_OPEN' ? state.question?.step : undefined,
+        state.page?.number,
       ),
       () => {
         if (this.asked() === screen) {
