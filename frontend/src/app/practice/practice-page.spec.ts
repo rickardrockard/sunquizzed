@@ -28,6 +28,7 @@ const options = (id: string, ...texts: string[]) => ({
 const quiz = {
   version: 3,
   title: 'Huvudstäder',
+  pages: [],
   questions: [
     {
       design: { rows: [[options('a1', 'Oslo', 'Bergen')]], asks: [ask('k1', 'oslo', 'bergen')] },
@@ -330,6 +331,7 @@ describe('practising a quiz alone', () => {
     const places = {
       version: 1,
       title: 'Cities',
+      pages: [],
       questions: [{ design: standIns, timing: 'none', maxPoints: 1 }],
     };
     const got = { right: 1, parts: 2, points: 1, maxPoints: 2, at: '2026-12-30T12:00:00Z' };
@@ -594,5 +596,59 @@ describe('practising a quiz alone', () => {
     });
     expect(sent).toMatchObject({ answer: { k1: ['oslo'], k2: ['paris'] } });
     expect(sent).not.toHaveProperty('part');
+  });
+
+  it('shows the pages at their places, over a reload, and none in a round of what was wrong', async () => {
+    const page_ = (after: number, text: string) => ({
+      after,
+      design: { rows: [[{ id: 'p', blocks: [{ id: text, block: 'text', text }] }]], asks: [] },
+    });
+    const paged = { ...quiz, pages: [page_(0, 'Start'), page_(0, 'Rules'), page_(2, 'Bye')] };
+    const opened = async () => {
+      signedIn({ kind: 'user', username: 'asa' });
+      await open('/quizzes/q1/practice');
+      await until(() => request('GET', QUIZ).flush(paged));
+      await until(() => expect(page.querySelector('app-design-view')).not.toBeNull());
+      later();
+    };
+    const goOn = async (name: string, shows: string) => {
+      await press(name);
+      await until(() => expect(words()).toContain(shows));
+      later();
+    };
+
+    await opened();
+    expect(words()).toContain('Start');
+    expect(page.querySelector('h1')!.textContent).toBe('Info page');
+    await press('Next');
+    await until(() => expect(words()).toContain('Rules'));
+    // A press just after the page appeared takes no step.
+    await press('Next');
+    expect(words()).toContain('Rules');
+
+    close();
+    await opened();
+    expect(words()).toContain('Rules');
+    await goOn('Next', 'Question 1 of 2');
+    await confirm('Oslo', first);
+    await goOn('Next question', 'Question 2 of 2');
+    await until(() => expect(inputs()).toHaveLength(2));
+    await type('#field-f1', 'Rom');
+    await type('#field-f2', 'London');
+    await pressAndCheck('Send answer (2 of 2)', second(1));
+    // The last page comes before the result, which is kept after it.
+    await goOn('Next', 'Bye');
+    http.expectNone(`${URL}/results`);
+    await press('See the result');
+    await answer('POST', `${URL}/results`, {
+      latest: result(2),
+      best: result(2),
+      better: true,
+    });
+
+    later();
+    await press('Practise what was wrong');
+    await until(() => expect(words()).toContain('Only what was wrong'));
+    expect(words()).not.toContain('Start');
   });
 });

@@ -212,7 +212,15 @@
         <p class="visually-hidden" role="status">
           <!-- Nothing while the question is read. -->
           @if (view() !== 'reading') {
-            {{ 'host.screen.' + view() | translate: { number: state.questionNumber } }}
+            <!-- Pages after each other are told apart, or the second would not be said. -->
+            {{
+              ((state.page?.count ?? 1) > 1 ? 'host.screen.pages' : 'host.screen.' + view())
+                | translate
+                  : {
+                      number: state.page?.number ?? state.questionNumber,
+                      count: state.page?.count,
+                    }
+            }}
           }
         </p>
         @switch (view()) {

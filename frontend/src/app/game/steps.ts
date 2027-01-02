@@ -13,7 +13,8 @@ const SEGMENTS = 20;
       <b><i class="done" [style.width.%]="(current() / count()) * 100"></i></b>
     }
   `,
-  host: { 'aria-hidden': 'true' },
+  // Before the first question, as on a page there, nothing is filled: the room stays.
+  host: { 'aria-hidden': 'true', '[class.unseen]': 'current() === 0' },
   styles: `
     :host {
       display: flex;

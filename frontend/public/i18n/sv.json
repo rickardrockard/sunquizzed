@@ -548,7 +548,8 @@
       "closed": "Frågan är stängd",
       "leaderboard": "Ställningen",
       "finished": "Slutresultat",
-      "page": "Infosida"
+      "page": "Infosida",
+      "pages": "Infosida {{number}} av {{count}}"
     },
     "waiting": "Frågan är öppen tills alla har svarat, eller tills du avslutar den.",
     "waitingShort": "Väntar på svar",
@@ -1702,6 +1703,7 @@
     "clue": "Nästa ledtråd",
     "checking": "Rättar…",
     "next": "Nästa fråga",
+    "goOn": "Nästa",
     "result": "Se resultatet",
     "point": "+1 poäng",
     "points": "+{{points}} poäng",
@@ -1731,6 +1733,7 @@
     "nobody": "Ingen har spelat klart än.",
     "loading": "Hämtar…",
     "next": "Nästa fråga",
+    "goOn": "Nästa",
     "result": "Se resultatet",
     "clue": "Nästa ledtråd",
     "gone": "Ditt resultat finns inte kvar här."
