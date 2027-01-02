@@ -160,8 +160,8 @@ export { Drafts } from './drafts';
 
 /**
  * A question's design, on the host's screen, a player's phone and as the studio's preview. It takes
- * its size from its box. The page around it sends the answer, and with `pick` `many` it has the
- * button that does.
+ * its size from its box. The page around it has the button that sends the answer, and this view says
+ * what it says.
  */
 @Component({
   selector: 'app-design-view',
@@ -432,6 +432,8 @@ export { Drafts } from './drafts';
                         }
                         @if (item.chosen && (sent() || solution())) {
                           <span>&ngsp;{{ 'answer.yours' | translate }}</span>
+                        } @else if (item.chosen && item.right === null) {
+                          <span>&ngsp;{{ 'answer.notSent' | translate }}</span>
                         }
                         @if (item.count !== null) {
                           <span>
@@ -499,11 +501,11 @@ export class DesignView {
 
   /** The ask whose written answer is done. */
   readonly written = output<string>();
-  /** The whole answer as it is after a press; without a button, send it at once. */
+  /** The whole answer as it is after a press. Nothing is sent by it. */
   readonly choose = output<DesignAnswer>();
   /** Enter asks to send: the question is one written part, and nothing else. */
   readonly entered = output<void>();
-  /** What the button to send says; null when a press on an answer sends it. */
+  /** What the button to send says; null where nothing can be sent. */
   readonly button = output<DesignButton | null>();
 
   /** Asked whether to send with parts missing, for this many filled in. */
@@ -632,7 +634,7 @@ export class DesignView {
             chosen,
             right,
             count,
-            badge: right || count !== null || (chosen && (this.sent() || !!told || !!solution)),
+            badge: right || count !== null || chosen,
             // A clue that is to come: its room, and when.
             kind: block.hidden && block.step ? ('soon' as const) : kind,
             map: kind === 'map' && block.view ? this.mapOf(block, answered) : null,
@@ -1114,29 +1116,34 @@ export class DesignView {
       return null;
     }
     const { count, done } = partsOf(design, this.answer());
+    const ask = design.asks[0];
     if (count > 1) {
       const missing = count - done;
       return {
-        key: missing && this.sure()?.done === done ? 'parts.sendAnyway' : 'parts.done',
+        key: !done
+          ? 'parts.sendFirst'
+          : missing && this.sure()?.done === done
+            ? 'parts.sendAnyway'
+            : 'parts.done',
         params: { done, count, missing },
         ready: done > 0,
-        draft: true,
         press: () => !missing || this.confirmed(done),
       };
     }
-    const act = design.asks[0]?.do;
+    // What to do before there is anything to send.
     const first: Record<string, string> = {
+      click: ask?.pick === 'many' ? 'answer.pickFirst' : 'answer.pickOne',
       pin: 'map.placeFirst',
       type: 'parts.typeFirst',
       name: 'parts.nameFirst',
       place: 'parts.placeFirst',
+      drag: 'parts.dragFirst',
     };
-    return act && Object.hasOwn(first, act)
+    return ask && Object.hasOwn(first, ask.do)
       ? {
-          key: done ? 'answer.send' : first[act],
-          params: { count: 1 },
+          key: done ? 'answer.send' : first[ask.do],
+          params: { count },
           ready: !!done,
-          draft: false,
           press: () => true,
         }
       : null;

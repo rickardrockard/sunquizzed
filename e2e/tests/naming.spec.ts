@@ -66,7 +66,7 @@ async function name(phone: Page, country: string) {
 
 /** Sends what is filled in. What has just appeared takes no press for a moment. */
 async function send({ phone, seen }: { phone: Page; seen: State[] }) {
-  const button = phone.getByRole('button', { name: /^(Done, \d|Send)/ });
+  const button = phone.getByRole('button', { name: /^Send / });
   await expect(async () => {
     if (await button.isVisible()) await button.tap({ timeout: 1000 });
     await expect.poll(() => seen.some((s) => s.answer), { timeout: 1000 }).toBe(true);
@@ -107,11 +107,11 @@ test('a ready-made quiz is played as it is, with a reload', async ({ browser, pa
   await name(anna.phone, 'Luxembourg');
   await name(anna.phone, 'Spain');
   await anna.phone.reload();
-  await expect(anna.phone.getByRole('button', { name: /^Done, 3 of/ })).toBeVisible();
+  await expect(anna.phone.getByRole('button', { name: /^Send answer \(3 of/ })).toBeVisible();
   await name(bo.phone, 'Germany');
   await expect(async () => {
     // With names still missing, the first press asks.
-    await anna.phone.getByRole('button', { name: /^Done, 3 of/ }).tap({ timeout: 1000 });
+    await anna.phone.getByRole('button', { name: /^Send answer \(3 of/ }).tap({ timeout: 1000 });
     await anna.phone.getByRole('button', { name: /^Send with \d+ missing/ }).tap({ timeout: 2000 });
   }).toPass({ timeout: 15_000 });
   await send(anna);
@@ -173,7 +173,7 @@ test('a copy without a country and with a minus is played to the end of the time
   await name(anna.phone, 'Germany');
   await name(anna.phone, 'Spain');
   await expect(async () => {
-    await anna.phone.getByRole('button', { name: /^Done, 2 of/ }).tap({ timeout: 1000 });
+    await anna.phone.getByRole('button', { name: /^Send answer \(2 of/ }).tap({ timeout: 1000 });
     await anna.phone.getByRole('button', { name: /^Send with \d+ missing/ }).tap({ timeout: 2000 });
   }).toPass({ timeout: 10_000 });
   await send(anna);

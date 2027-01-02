@@ -351,8 +351,6 @@
       "wrong": "Not this time. The right answer is marked.",
       "again": "Try again",
       "sent": "The answer has arrived.",
-      "send": "Send the answer",
-      "press": "Click an answer",
       "near": "Close!",
       "distance": "{{distance}} km from {{name}}.",
       "pinIn": "The pin is in {{name}}.",

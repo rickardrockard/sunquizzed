@@ -5,6 +5,8 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { DRAFT_PAUSE, Drafts } from './drafts';
 
+const HURRIED = 600;
+
 const URL = '/api/games/482913/draft';
 const draft = (answer: string) => ({ pin: '482913', token: 't', questionNumber: 2, answer });
 
@@ -88,5 +90,38 @@ describe('drafts', () => {
     drafts.cancel();
     vi.advanceTimersByTime(DRAFT_PAUSE * 2);
     http.expectNone(URL);
+  });
+
+  it('do not wait for the pause past the end of the clock, and come closer near it', () => {
+    drafts = new Drafts(TestBed.inject(HttpClient), undefined, 5000);
+    drafts.closes(Date.now() + 10_000);
+    drafts.keep(draft('a'));
+    sent();
+    vi.advanceTimersByTime(6000);
+    drafts.keep(draft('b'));
+    sent();
+    // 3 s before the end, within the pause: it goes 1.5 s before.
+    vi.advanceTimersByTime(1000);
+    drafts.keep(draft('c'));
+    vi.advanceTimersByTime(1499);
+    http.expectNone(URL);
+    vi.advanceTimersByTime(1);
+    expect(sent().answer).toBe('c');
+    drafts.keep(draft('d'));
+    vi.advanceTimersByTime(HURRIED - 1);
+    http.expectNone(URL);
+    vi.advanceTimersByTime(1);
+    expect(sent().answer).toBe('d');
+  });
+
+  it('wait as before where there is no clock', () => {
+    drafts.closes(null);
+    drafts.keep(draft('a'));
+    sent();
+    drafts.keep(draft('b'));
+    vi.advanceTimersByTime(DRAFT_PAUSE - 1);
+    http.expectNone(URL);
+    vi.advanceTimersByTime(1);
+    expect(sent().answer).toBe('b');
   });
 });

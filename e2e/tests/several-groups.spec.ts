@@ -93,7 +93,7 @@ test('a question with three groups is made in the studio and answered', async ({
     await option(/Oslo/).click();
     await option(/Glomma/).click();
     // One button sends all the groups.
-    await phone.getByRole('button', { name: 'Done, 3 of 3' }).click();
+    await phone.getByRole('button', { name: 'Send answer (3 of 3)' }).click();
     await expect(phone.getByText('Your answer has arrived.')).toBeVisible();
     await context.close();
   });

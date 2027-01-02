@@ -137,17 +137,6 @@
             >
               {{ button.key | translate: button.params }}
             </button>
-          } @else if (many()) {
-            <button
-              type="button"
-              class="button primary wide big send"
-              [attr.aria-disabled]="!answered()"
-              (click)="send()"
-            >
-              {{ 'studio.preview.send' | translate }}
-            </button>
-          } @else {
-            <p class="center soft small">{{ 'studio.preview.press' | translate }}</p>
           }
         }
       </div>

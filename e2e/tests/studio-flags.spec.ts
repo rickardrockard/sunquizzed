@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import { join } from '../live-game';
 import { test } from '../host';
 import { brokenWords } from '../words';
+import { send, sendButton } from '../answer';
 
 // A host makes a question with flags in the studio, looked at and answered with, and plays it:
 // live, by a shared link and in practice. Until the question is closed nothing that a player's page
@@ -164,6 +165,10 @@ test('flags are added in the studio, played, and tell no country early', async (
 
     await phone.waitForTimeout(500);
     await answers.first().click();
+    // What says that it is not sent lies over no flag either.
+    await expect(phone.getByText('Not sent')).toBeVisible();
+    expect(await covered(phone)).toEqual([]);
+    await send(phone);
     await expect(phone.getByText('Your answer has arrived.')).toBeVisible();
     await screen.getByRole('button', { name: 'End question now' }).click({ delay: 900 });
     for (const shown of [phone, screen]) {
@@ -360,7 +365,7 @@ test('nothing lies over a flag to answer with, and nothing moves', async ({
       const open = await places(screen);
       for (const phone of phones) {
         const answers = phone.locator('app-design-view').getByRole('button');
-        const send = phone.getByRole('button', { name: /^(Done|Send)/ });
+        const button = sendButton(phone);
         const press = async (at: number) => {
           if ((await answers.nth(at).getAttribute('aria-pressed')) !== 'true') {
             await answers.nth(at).click({ timeout: 1000 });
@@ -372,14 +377,11 @@ test('nothing lies over a flag to answer with, and nothing moves', async ({
           if (design.asks.length > 1) {
             await press(0);
             await press(3);
-            await send.click({ timeout: 1000 });
-          } else if (design.asks[0].pick === 'many') {
-            await press(0);
-            expect(await covered(phone)).toEqual([]);
-            await send.click({ timeout: 1000 });
           } else {
-            await press(1);
+            await press(design.asks[0].pick === 'many' ? 0 : 1);
           }
+          expect(await covered(phone)).toEqual([]);
+          await button.click({ timeout: 1000 });
           await expect(phone.locator('.banner.good').or(closed).first()).toBeVisible({
             timeout: 1000,
           });

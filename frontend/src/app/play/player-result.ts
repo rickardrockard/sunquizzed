@@ -62,6 +62,11 @@ const ICONS = {
         </p>
       }
     </div>
+    @if (state.fromDraft) {
+      <p class="banner">
+        <app-icon name="clock" /><span>{{ 'result.fromDraft' | translate }}</span>
+      </p>
+    }
     @if (sender.missed()) {
       <p class="banner error" role="alert">
         <app-icon name="alert" /><span>{{ 'result.tooLate' | translate }}</span>

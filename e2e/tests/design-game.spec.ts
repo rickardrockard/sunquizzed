@@ -130,15 +130,7 @@ function states(page: Page) {
   return seen;
 }
 
-/** Presses until it shows: what has just appeared takes no press for a moment. */
-async function press(page: Page, name: RegExp, shows: () => Promise<void>) {
-  await expect(async () => {
-    await page.locator('app-design-view').getByRole('button', { name }).click({ timeout: 1000 });
-    await shows();
-  }).toPass({ timeout: 15_000 });
-}
-
-/** Picks one of several, without pressing it off again. */
+/** Chooses an answer, without pressing it off again: what has just appeared takes no press. */
 async function pick(page: Page, name: RegExp) {
   const button = page.locator('app-design-view').getByRole('button', { name });
   await expect(async () => {
@@ -189,7 +181,6 @@ test('a game of questions with a design is played to the end', async ({ browser,
   await page.getByRole('button', { name: 'Start the game' }).click();
   for (const [index, question] of questions().entries()) {
     await test.step(`question ${index + 1}`, async () => {
-      const many = question.asks[0].pick === 'many';
       const answer = async (player: (typeof players)[number], names: RegExp[]) => {
         // The game has the answer. The last one closes the question, so the phone says no more
         // than that.
@@ -199,8 +190,6 @@ test('a game of questions with a design is played to the end', async ({ browser,
               timeout: 3000,
             })
             .toBe(true);
-        // With "pick one", the press itself sends.
-        if (!many) return press(player.phone, names[0], has);
         for (const name of names) await pick(player.phone, name);
         await player.phone.getByRole('button', { name: player.send }).click();
         await has();

@@ -178,6 +178,8 @@ export function close(): void {
   practised = [];
   version = '1.2.0';
   page.remove();
+  // What is chosen is kept on the server in the background: a test of that looks at it itself.
+  http.match((r) => r.method === 'PUT' && r.url.endsWith('/draft'));
   // Reset even when a check below fails, so that one failure does not fail the tests after it.
   try {
     http.verify({ ignoreCancelled: true });

@@ -74,12 +74,13 @@ test('a host tries a whole quiz alone, and nothing of it stays', async ({ page, 
 
   await press(phone.getByRole('button', { name: /Oslo/ }));
   await expect(page.locator('iframe[data-side="phone"]')).toBeInViewport({ ratio: 1 });
-  const send = phone.getByRole('button', { name: 'Send 1 answer' });
+  const send = phone.getByRole('button', { name: 'Send answer' });
   await expect(send).toBeInViewport({ ratio: 1 });
   await press(send);
   await press(screen.getByRole('button', { name: 'Show the leaderboard' }));
   await press(screen.getByRole('button', { name: 'Next question' }));
   await press(phone.getByRole('button', { name: /Norway/ }));
+  await press(send);
   await press(screen.getByRole('button', { name: 'Show the final result' }));
 
   await expect(page.getByText('That was the last question.')).toBeVisible();

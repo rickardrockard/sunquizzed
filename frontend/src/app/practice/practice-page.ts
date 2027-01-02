@@ -124,7 +124,8 @@ export class PracticePage {
   } | null>(null);
   /** How the current question went. */
   private readonly answered = signal<{ number: number; check: Check } | null>(null);
-  protected readonly designButton = signal<DesignButton | null>(null);
+  /** What the button that sends says, as the design has it. */
+  protected readonly submit = signal<DesignButton | null>(null);
 
   /** Right or wrong at once, as chosen in this browser. */
   protected readonly instant = signal(readInstant());
@@ -196,28 +197,6 @@ export class PracticePage {
     const result = this.check()?.result;
     // Answered, the question is that of the first clue again.
     return result?.maxPoints ?? this.entry()?.points ?? this.question()?.maxPoints ?? 0;
-  });
-  private readonly many = computed(() => {
-    const asks = this.question()?.design.asks;
-    return asks?.length === 1 && asks[0].pick === 'many';
-  });
-  /** The button that sends; none when a press on an answer does. */
-  protected readonly submit = computed<{
-    key: string;
-    ready: boolean;
-    params: Record<string, number>;
-  } | null>(() => {
-    const button = this.designButton();
-    if (button) {
-      return button;
-    }
-    if (!this.many()) {
-      return null;
-    }
-    const id = this.question()!.design.asks[0].id;
-    const count = (this.entry()?.answer?.[id] as string[] | undefined)?.length ?? 0;
-    const key = count === 0 ? 'answer.send' : count === 1 ? 'answer.sendOne' : 'answer.sendMany';
-    return { key, ready: count > 0, params: { count } };
   });
   /** A typed text that is not listed, which whoever practises rules on. */
   protected readonly unruled = computed(() => {
@@ -412,17 +391,11 @@ export class PracticePage {
   }
 
   protected pick(answer: DesignAnswer): void {
-    const send = !this.designButton() && !this.many();
-    // What is typed is kept at once; only a press that answers may have been meant for something else.
-    if (this.busy() || this.entry()?.sent || (send && this.tooSoon())) {
+    if (this.busy() || this.entry()?.sent) {
       return;
     }
     this.change({ answer });
-    if (send) {
-      this.judge();
-    } else {
-      this.answerParts();
-    }
+    this.answerParts();
   }
 
   protected setInstant(instant: boolean): void {
@@ -497,7 +470,7 @@ export class PracticePage {
 
   protected send(): void {
     const button = this.submit();
-    if (!button?.ready || this.busy() || this.tooSoon() || this.designButton()?.press() === false) {
+    if (!button?.ready || this.busy() || this.tooSoon() || button.press() === false) {
       return;
     }
     this.judge();
@@ -557,7 +530,7 @@ export class PracticePage {
     this.leaveParts();
     this.answered.set(null);
     this.clued.set(null);
-    this.designButton.set(null);
+    this.submit.set(null);
     this.changed.set(false);
     this.set({ ...progress, at: progress.at + 1 });
     this.shownAt = performance.now();
@@ -594,7 +567,7 @@ export class PracticePage {
     const progress = this.progress()!;
     this.answered.set(null);
     this.clued.set(null);
-    this.designButton.set(null);
+    this.submit.set(null);
     this.set(onlyWrong ? beginWrong(quiz, progress) : { ...begin(quiz), kept: progress.kept });
     this.shownAt = performance.now();
     this.enter();

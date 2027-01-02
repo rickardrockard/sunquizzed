@@ -3,6 +3,7 @@ import { test } from '../host';
 import { createGame, subscribe, type TestGame } from '../live-game';
 import { account, deleteUsers, logOut, newUser, register } from '../login';
 import { expectJoined } from '../joined';
+import { send } from '../answer';
 
 // How a player with an account gets into a game: the pages and the backend together.
 const base = new URL(process.env.BASE_URL!).origin;
@@ -104,7 +105,7 @@ test('a player with an account has one place, whatever is lost and from every br
     await option.click();
     await expect(option).toHaveAttribute('aria-pressed', 'true', { timeout: 100 });
   }).toPass();
-  await first.getByRole('button', { name: /^Send/ }).click();
+  await send(first);
   await expect
     .poll(async () => (await subscribe(host, game.host)).state.state)
     .toBe('QUESTION_CLOSED');
@@ -215,7 +216,7 @@ test('logging in gives back the game, the nickname and the history', async ({
     await option.click();
     await expect(option).toHaveAttribute('aria-pressed', 'true', { timeout: 100 });
   }).toPass();
-  await phonePage.getByRole('button', { name: /^Send/ }).click();
+  await send(phonePage);
   await expect
     .poll(async () => (await subscribe(host, game.host)).state.state)
     .toBe('QUESTION_CLOSED');

@@ -3,6 +3,7 @@ import { expect, type Browser, type Page } from '@playwright/test';
 import { test } from '../host';
 import { choice } from '../questions';
 import { expectJoined } from '../joined';
+import { send } from '../answer';
 
 /** The end of a game on the phones, and the nickname for the next one. */
 
@@ -33,6 +34,7 @@ async function pick(phone: Page, name: string) {
     if (await unpressed.count()) await unpressed.tap({ timeout: 500 });
     await expect(unpressed).toHaveCount(0, { timeout: 500 });
   }).toPass();
+  await send(phone);
 }
 
 const fits = (phone: Page) =>
