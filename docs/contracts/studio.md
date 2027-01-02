@@ -65,7 +65,7 @@ GET /media/{file}    the picture, for anyone, kept for a day
 - **The name is random,** made once for a country and never given to another. Live games, shared quizzes, practice, history and copies hold it as it is. A flag that changes keeps its name.
 - **`kind`** is set by the server from the file, as for a sound. **In a type** `file` is left out, as always, and `kind` may stand without it: the empty place is for a flag. It can be filled with anything.
 - **Its size tells nothing early:** while a flag to answer with is hidden, its `width` and `height` are 3 and 2, whatever it is. Clients give a flag in an ask, or in `to`, a box of 3:2 at all times, with the whole flag in it. Elsewhere it has its own proportions. It is never cut or stretched, and is seen against a page of its own colour.
-- **Clients fetch a flag only when it is shown,** and never say or write which it is, except to the host in the studio.
+- **Clients fetch a flag only when it is shown,** and never say or write which it is, except to the host in the studio and on the quiz's page.
 - **Once closed,** and in the history and what practice answers, the server adds `"country":"NO"` to the block, never before. It is not stored, and is `unknown` in a request.
 
 **For a screen reader** it is "Flagga" / "Flag", after its letter if it has one. Once closed it is "Flagga: Norge", by [`Intl.DisplayNames`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DisplayNames). Someone who cannot see cannot answer by the flag alone; the help says so to hosts.

@@ -104,6 +104,10 @@
     "playbackSaved": "Where sound and video play is saved.",
     "playbackFirst": "Save or cancel where sound and video play to change the questions.",
     "pinArea": "An area on the map",
+    "pair": {
+      "sound": "Sound",
+      "video": "Video"
+    },
     "toName": "{{count}} marked places to name",
     "videoSize": "The videos of this quiz take {{size}}. Each player’s phone fetches them for itself, over its own connection."
   },
