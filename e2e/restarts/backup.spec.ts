@@ -72,6 +72,9 @@ test('after the restore the user logs in and plays it @restored', async ({ brows
     const picture = shown.getByRole('img', { name: 'Picture for the question' });
     await expect(picture).toHaveJSProperty('naturalWidth', 800);
   }
+  // What has just appeared takes no press for a moment.
+  await expect(phone.getByRole('button', { name: 'Oslo' })).toBeVisible();
+  await phone.waitForTimeout(500);
   await answer(phone, 'Oslo');
   await advance('QUESTION_OPEN', 1);
   await advance('QUESTION_CLOSED', 1);
