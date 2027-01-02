@@ -26,7 +26,9 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * The quizzes that come with the app, see "Quizzes that come with the app" in
  * {@code docs/contracts/studio.md}: the files {@code ready-quizzes/<id>.json}, where the title and
- * each {@code text} hold both languages. An id is never used for another quiz.
+ * each {@code text} hold both languages. An id is never used for another quiz. A file may say its
+ * {@code timing}, otherwise it is {@code limit}, and a question that it is of a
+ * {@code smallIsland} country. The flag quizzes are made by {@code scripts/flags/quizzes.mjs}.
  */
 @Component
 class ReadyQuizzes {
@@ -34,7 +36,8 @@ class ReadyQuizzes {
 	/** In the order that they are listed. */
 	private static final List<String> IDS = List.of("africa-countries", "asia-countries", "europe-countries",
 			"north-america-countries", "south-america-countries", "oceania-countries", "world-countries",
-			"europe-capitals", "sweden-regions");
+			"europe-capitals", "sweden-regions", "africa-flags", "asia-flags", "europe-flags", "north-america-flags",
+			"south-america-flags", "oceania-flags");
 	private static final List<String> LANGUAGES = List.of("sv", "en");
 
 	private final Map<String, JsonNode> files = new LinkedHashMap<>();
@@ -70,7 +73,8 @@ class ReadyQuizzes {
 	}
 
 	/**
-	 * @param smallIslands whether a set of countries, or of their capitals, has the small island countries
+	 * @param smallIslands whether a set of countries, or of their capitals, has the small island countries,
+	 * and whether their own questions are there
 	 * @throws ValidationFailedException for no language, or another one
 	 * @throws ApiException {@code quiz_not_found}
 	 */
@@ -82,6 +86,9 @@ class ReadyQuizzes {
 		}
 		var questions = new ArrayList<Question>();
 		for (JsonNode question : file.path("questions")) {
+			if (!smallIslands && question.path("smallIsland").asBoolean(false)) {
+				continue;
+			}
 			JsonNode design = question.path("design").deepCopy();
 			translate(design, language);
 			choose(design, smallIslands);
@@ -89,8 +96,9 @@ class ReadyQuizzes {
 					question.path("readingTimeSeconds").asInt(), question.path("maxPoints").asInt(),
 					types.asks().withFlags(design)));
 		}
-		// Speed gives nothing in a question with several parts.
-		return new ReadyQuiz(id, file.path("title").path(language).asString(), Timing.LIMIT,
+		// Not speed unless the file says so: it gives nothing in a question with several parts.
+		Timing timing = file.path("timing").asString("limit").equals("speed") ? Timing.SPEED : Timing.LIMIT;
+		return new ReadyQuiz(id, file.path("title").path(language).asString(), timing,
 				QuizCopy.Playback.HOST, questions);
 	}
 
