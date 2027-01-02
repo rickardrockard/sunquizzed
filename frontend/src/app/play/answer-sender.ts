@@ -230,7 +230,8 @@ export class AnswerSender {
     );
     this.drafts.then(
       (drafts) => {
-        if (!this.locked()) {
+        // Also while the answer is on its way: only the server's having it makes a draft needless.
+        if (!this.sent()) {
           const { question, answer } = draft;
           drafts.keep({ pin: this.pin, token, questionNumber: question, answer });
           drafts.closes(this.session.deadline());
@@ -253,11 +254,7 @@ export class AnswerSender {
       return;
     }
     this.draft.set({ question, answer });
-    this.fetchAgain?.unsubscribe();
-    void this.drafts?.then(
-      (drafts) => drafts.cancel(),
-      () => undefined,
-    );
+    // A draft that waits for its turn goes on: if the answer never arrives, it counts.
     this.deliver(question, answer);
   }
 
@@ -352,6 +349,11 @@ export class AnswerSender {
       next: () => {
         this.attempt.set({ question, answer, status: 'sent' });
         drop(keptKey(this.pin));
+        this.fetchAgain?.unsubscribe();
+        void this.drafts?.then(
+          (drafts) => drafts.cancel(),
+          () => undefined,
+        );
       },
       error: (error: unknown) => this.failed(question, answer, toProblem(error)),
     });

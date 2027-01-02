@@ -563,6 +563,32 @@ describe('What is chosen and not confirmed', () => {
     http.expectNone(ANSWERS);
   });
 
+  it('is still given to the server when the answer that followed a change is lost', async () => {
+    await playing({ question: question(true) });
+    await pick('Oslo');
+    await draft();
+
+    // Changed within the pause between drafts, and sent at once.
+    await pick('Oslo');
+    await submit('Bergen');
+    await loseConnection('POST', ANSWERS);
+
+    expect(await draft()).toEqual({ questionNumber: 1, answer: { k1: ['b'] } });
+  });
+
+  it('is not given to the server once that has the answer', async () => {
+    await playing({ question: question(true) });
+    await pick('Oslo');
+    await draft();
+    await pick('Oslo');
+    await submit('Bergen');
+
+    await answer('POST', ANSWERS, null, 204);
+
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    http.expectNone(DRAFT);
+  });
+
   it('is still chosen after a reload', async () => {
     await playing();
     await pick('Bergen');

@@ -8,6 +8,7 @@ import { ScaleThing } from './scale';
 @Component({
   selector: 'app-thing-name',
   imports: [MediaImage, TranslatePipe],
+  host: { '[class.named]': '!!picture().country' },
   template: `
     @if (thing().file; as file) {
       <app-media-image
@@ -18,6 +19,9 @@ import { ScaleThing } from './scale';
         [boxed]="true"
         [silent]="true"
       />
+      @if (picture().country; as country) {
+        <span class="country" aria-hidden="true">{{ country }}</span>
+      }
       <span class="visually-hidden">{{ picture().key | translate: picture() }}</span>
     } @else {
       <span class="words">{{ thing().text }}</span>
@@ -35,6 +39,22 @@ import { ScaleThing } from './scale';
     /* 3:2 */
     app-media-image.flag {
       width: 3.375em;
+    }
+    /* A flag's country, once closed, beside it: no higher, where there is room. */
+    :host(.named) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 0.4em;
+    }
+    :host(.named) app-media-image {
+      flex: none;
+    }
+    .country {
+      flex: 1 1 6em;
+      min-width: 0;
+      overflow-wrap: break-word;
+      hyphens: auto;
     }
     .words {
       display: -webkit-box;

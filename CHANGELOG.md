@@ -10,6 +10,13 @@ New:
 
 - Every answer is confirmed with the button “Send answer”, also pick one and true or false, which were sent by one press before. Until it is pressed, the choice can be changed. What is chosen but not sent still counts when the question closes, with the speed of that moment, and the player is told so. In practice with “Show right or wrong at once”, a choice among answers is judged with the button.
 - On a quiz's page, the right pairs, and what is sorted where, are shown with their pictures and flags, and a flag with its country's name. Sound and video are named as such. Before, each said only that it was the question's picture.
+- Once a question with flags is closed, each flag has its country's name: on the big screen, on phones, in practice, in a shared quiz and in the history, so that the host can read out which was which. Nothing says which country it is before that. In the history on a phone, a question with flags to drag or sort now shows two places beside each other at most.
+
+Mended:
+
+- On a narrow phone, a word in a group of short answers is no longer broken over two lines when it lacks less than a pixel of room, as “Stockholm” could be.
+- In practice's round of what was wrong, a choice that was already right no longer also says “Not sent”.
+- A choice that was changed just before it was sent counts as changed also when the answer itself never reaches the server.
 
 ## 1.10.0
 

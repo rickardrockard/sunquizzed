@@ -72,7 +72,7 @@ export interface GameState {
   me?: { nickname: string; points: number; rank: number };
   playing?: boolean;
   answer?: unknown;
-  /** With several parts: what is filled in and not sent, as the server has it. */
+  /** Open: what is chosen or filled in and not sent, as the server has it, in any question. */
   draft?: unknown;
   /** Closed, and the draft became the answer. */
   fromDraft?: boolean;

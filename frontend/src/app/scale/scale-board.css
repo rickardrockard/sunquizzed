@@ -156,3 +156,22 @@ ul {
 .sum {
   text-align: center;
 }
+/* Narrow, as in the history on a phone: a flag's country needs a line, over the flag's own. */
+@container (max-width: 30rem) {
+  .board:has(app-thing-name.named) {
+    --value: 3.5em;
+  }
+  .board:has(app-thing-name.named) .row,
+  .board:has(app-thing-name.named) .foot.under {
+    grid-template-columns: 1fr var(--value);
+  }
+  .board:has(app-thing-name.named) .row {
+    flex: none;
+  }
+  .board:has(app-thing-name.named) .name {
+    grid-column: 1 / -1;
+  }
+  .board:has(app-thing-name.named) .foot.under .axis {
+    grid-column: 1;
+  }
+}

@@ -1,0 +1,71 @@
+/* The big screen reads from far away, and all of it follows the size of the text. */
+:host(.stage) {
+  gap: 0.5em;
+}
+:host(.stage) .thing,
+:host(.stage) .name {
+  font-size: 1.3em;
+}
+:host(.stage) .thing {
+  min-height: 0;
+}
+:host(.stage) .slot {
+  min-height: 2.5em;
+}
+:host(.stage) app-media-image {
+  --media-height: 3em;
+}
+:host(.stage) .pool {
+  justify-content: center;
+}
+/*
+ * All that follows is for boards with flags: one without looks the same, whatever is done for them.
+ * With its country a flag is higher. On the big screen, which does not scroll, the name stands
+ * beside it where a place has room, so that six pairs fit.
+ */
+:host(.stage.flags) {
+  container: board / inline-size;
+}
+:host(.stage.flags) .goal {
+  container: goal / inline-size;
+}
+@container goal (min-width: 12em) {
+  :host(.stage.flags) .slot .thing:has(.country) {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: var(--space-2);
+  }
+  :host(.stage.flags) .slot .thing:has(.country) img {
+    grid-row: span 2;
+  }
+  :host(.stage.flags) .name:has(.country) {
+    flex-direction: row;
+  }
+  :host(.stage.flags) .name:has(.country) app-media-image {
+    flex: none;
+    width: 4.5em;
+  }
+}
+:host(.stage.flags) .slot.one .thing:has(.country) {
+  padding-inline: var(--space-1);
+}
+:host(.stage.flags) .name .country {
+  min-width: 0;
+}
+:host(.stage.flags) .country {
+  max-width: 100%;
+  font-size: 0.7em;
+}
+/*
+ * The big screen's look in a narrow box, as in the history on a phone: two places beside each other
+ * at most, and text of the page's size, or a flag's country has no room.
+ */
+@container board (max-width: 28rem) {
+  :host(.stage.flags) .goals {
+    --cols: 2;
+  }
+  :host(.stage.flags) .thing,
+  :host(.stage.flags) .name {
+    font-size: 1em;
+  }
+}
