@@ -110,8 +110,15 @@ app-media-image {
 .dp.d-page .di .d-words {
   text-align: center;
 }
-.dp.d-page .d-length-0 .di .d-words {
+.dp.d-page .dr:first-child .d-length-0 .di .d-words {
   font-size: var(--text-title);
+}
+/* Longer words, as instructions, are read as text rather than as a heading. */
+.d.d-page .d-length-2 .di .d-words {
+  font-family: var(--font-body);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.4;
+  text-wrap: pretty;
 }
 /* Lower on a low phone, which leaves the answers the room of the button that sends them. */
 .dp .d-picture {
