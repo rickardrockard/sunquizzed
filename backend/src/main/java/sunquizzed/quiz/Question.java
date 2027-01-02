@@ -1,14 +1,21 @@
 package sunquizzed.quiz;
 
+import java.util.Optional;
 import java.util.UUID;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import sunquizzed.questiontype.Timing;
 import tools.jackson.databind.JsonNode;
 
 /**
- * A stored question. Its design is passed on as stored, without being interpreted.
+ * A stored question, or an info page, whose design asks nothing. The design is passed on as stored,
+ * without being interpreted. A page has nothing but {@code id} and {@code design}: the rest is null,
+ * and missing in an answer.
  *
- * @param timing or null while the question follows the quiz
+ * @param timing empty, and null in an answer, while the question follows the quiz
  */
-record Question(UUID id, Timing timing, int timeLimitSeconds, int readingTimeSeconds, int maxPoints, JsonNode design) {
+@JsonInclude(JsonInclude.Include.NON_NULL)
+record Question(UUID id, Optional<Timing> timing, Integer timeLimitSeconds, Integer readingTimeSeconds,
+		Integer maxPoints, JsonNode design) {
 }

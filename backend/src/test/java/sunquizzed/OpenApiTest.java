@@ -45,6 +45,14 @@ class OpenApiTest extends PostgresTest {
 		assertThat(paths.at("/~1api~1quizzes/post/responses").propertyNames()).contains("201", "default");
 		assertThat(paths.at("/~1api~1quizzes~1{quizId}/delete/responses").propertyNames())
 				.contains("204", "default");
+		// Where a new question or info page is put.
+		assertThat(paths.at("/~1api~1quizzes~1{quizId}~1questions/post/parameters").valueStream()
+				.filter(parameter -> parameter.path("name").asString().equals("before")))
+				.singleElement()
+				.satisfies(parameter -> {
+					assertThat(parameter.path("required").asBoolean(false)).isFalse();
+					assertThat(parameter.at("/schema/format").asString()).isEqualTo("uuid");
+				});
 	}
 
 	@Test

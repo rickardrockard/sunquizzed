@@ -116,8 +116,8 @@ class DesignTest {
 		assertThat(faults(built(List.of(3, 3, 3), 2))).containsExactly(FieldError.tooMany("/design/rows", 8));
 		assertThat(faults(built(List.of(3, 3, 2), 24))).containsExactly(FieldError.tooMany("/design/rows", 30));
 		assertThat(faults(built(List.of(4), 2))).containsExactly(FieldError.tooMany("/design/rows/0", 3));
-		assertThat(faults("{\"rows\":[],\"asks\":[]}")).containsExactly(FieldError.tooFew("/design/rows", 1),
-				FieldError.tooFew("/design/asks", 1));
+		// Asking nothing is an info page, see PageTest.
+		assertThat(faults("{\"rows\":[],\"asks\":[]}")).containsExactly(FieldError.tooFew("/design/rows", 1));
 		assertThat(faults("{}")).containsExactly(FieldError.required("/design/rows"),
 				FieldError.required("/design/asks"));
 		assertThat(faults(built(List.of(1), 13).replace("[\"b0-0\",\"b0-1\"]",

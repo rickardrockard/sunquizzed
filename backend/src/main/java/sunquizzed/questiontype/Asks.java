@@ -34,7 +34,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Everything about a question's design, see {@code docs/contracts/studio.md}: rows of areas of
- * blocks, and what the player is asked to do with them. It keeps no state, and changes no value
+ * blocks, and what the player is asked to do with them. A design that asks nothing is an info page,
+ * see {@code docs/contracts/pages.md}. It keeps no state, and changes no value
  * that it is given. Pointers are into a request that holds the design in {@code design}.
  */
 public final class Asks {
@@ -122,6 +123,12 @@ public final class Asks {
 	/** The flag that a block holds, or null. */
 	private Flags.Flag flagOf(JsonNode block) {
 		return block.path("block").asString("").equals("media") ? flags.of(block.path("file").asString("")) : null;
+	}
+
+	/** Whether a design, as sent or as stored, is that of an info page: it asks nothing. */
+	public static boolean isPage(JsonNode design) {
+		JsonNode asks = design == null ? null : design.get("asks");
+		return asks != null && asks.isArray() && asks.isEmpty();
 	}
 
 	/** A field that is null counts as left out, so it is not stored. */
@@ -674,10 +681,22 @@ public final class Asks {
 		}
 		refuseOthers(design, Set.of("rows", "asks", "minus", "pointsByCount", "stepPoints",
 				"replaceClues"), "/design", errors);
-		checkMinus(object(design.get("minus")), errors);
-		checkPointsByCount(array(design.get("pointsByCount")), type, errors);
+		// A type always asks something.
+		boolean page = !type && isPage(design);
+		if (page) {
+			// Only of points and clues, which a page has none of.
+			for (String field : List.of("minus", "pointsByCount", "stepPoints", "replaceClues")) {
+				if (design.hasNonNull(field)) {
+					errors.add(FieldError.invalid("/design/" + field));
+				}
+			}
+		}
+		else {
+			checkMinus(object(design.get("minus")), errors);
+			checkPointsByCount(array(design.get("pointsByCount")), type, errors);
+		}
 		var ids = new LinkedHashSet<String>();
-		checkRows(array(design.get("rows")), type, ids, errors);
+		checkRows(array(design.get("rows")), type, page, ids, errors);
 		// Every block as sent, so that a fault in the rows does not make those of an ask unknown.
 		var content = new LinkedHashMap<String, JsonNode>();
 		design.path("rows").valueStream()
@@ -688,7 +707,7 @@ public final class Asks {
 		if (asks == null) {
 			errors.add(FieldError.required("/design/asks"));
 		}
-		else if (asks.isEmpty()) {
+		else if (asks.isEmpty() && !page) {
 			errors.add(FieldError.tooFew("/design/asks", 1));
 		}
 		else if (asks.size() > MAX_ASKS) {
@@ -734,7 +753,9 @@ public final class Asks {
 			}
 			checkAsked(design, used, errors);
 			checkPlayable(design, errors);
-			checkSteps(design, type, errors);
+			if (!page) {
+				checkSteps(design, type, errors);
+			}
 			// How many parts an ask has can only be told of one without faults.
 			if (errors.isEmpty() && parts(design) > MAX_PARTS) {
 				errors.add(FieldError.tooMany("/design/asks", MAX_PARTS));
@@ -742,7 +763,7 @@ public final class Asks {
 			if (errors.isEmpty() && marks(design) > MAX_MARKS) {
 				errors.add(FieldError.tooMany("/design/rows", MAX_MARKS));
 			}
-			if (!type) {
+			if (!type && !page) {
 				checkOwnPoints(design, errors);
 			}
 		}
@@ -1038,7 +1059,7 @@ public final class Asks {
 		}
 	}
 
-	private void checkRows(ArrayNode rows, boolean type, Set<String> ids, List<FieldError> errors) {
+	private void checkRows(ArrayNode rows, boolean type, boolean page, Set<String> ids, List<FieldError> errors) {
 		if (rows == null) {
 			errors.add(FieldError.required("/design/rows"));
 			return;
@@ -1078,13 +1099,13 @@ public final class Asks {
 			}
 			else {
 				for (int a = 0; a < row.size(); a++) {
-					checkArea(row.get(a), rowPointer + "/" + a, type, ids, errors);
+					checkArea(row.get(a), rowPointer + "/" + a, type, page, ids, errors);
 				}
 			}
 		}
 	}
 
-	private void checkArea(JsonNode sent, String pointer, boolean type, Set<String> ids,
+	private void checkArea(JsonNode sent, String pointer, boolean type, boolean page, Set<String> ids,
 			List<FieldError> errors) {
 		ObjectNode area = object(sent);
 		if (area == null) {
@@ -1102,12 +1123,12 @@ public final class Asks {
 		}
 		else {
 			for (int i = 0; i < content.size(); i++) {
-				checkBlock(content.get(i), pointer + "/blocks/" + i, type, ids, errors);
+				checkBlock(content.get(i), pointer + "/blocks/" + i, type, page, ids, errors);
 			}
 		}
 	}
 
-	private void checkBlock(JsonNode sent, String pointer, boolean type, Set<String> ids,
+	private void checkBlock(JsonNode sent, String pointer, boolean type, boolean page, Set<String> ids,
 			List<FieldError> errors) {
 		ObjectNode block = object(sent);
 		if (block == null) {
@@ -1130,18 +1151,42 @@ public final class Asks {
 		fields.add("block");
 		if (kind.canBeLater()) {
 			fields.add("step");
-			if (block.hasNonNull("step")) {
+			if (!page && block.hasNonNull("step")) {
 				checkStep(block, "step", pointer + "/step", errors);
 			}
 			// Stays when a new clue takes the place of the one before: not one that comes itself.
 			fields.add("stays");
 			JsonNode stays = block.get("stays");
-			if (stays != null && (!stays.isBoolean() || !stays.asBoolean() || type || block.hasNonNull("step"))) {
+			if (!page && stays != null && (!stays.isBoolean() || !stays.asBoolean() || type || block.hasNonNull("step"))) {
 				errors.add(FieldError.invalid(pointer + "/stays"));
 			}
 		}
 		refuseOthers(block, fields, pointer, errors);
-		kind.checkDesign(block, pointer, type, reader, errors);
+		kind.checkDesign(page ? withoutLater(block, fields, pointer, errors) : block, pointer, type, reader, errors);
+	}
+
+	/**
+	 * Nothing of a page comes later. A copy of a block without what one of its kind could say of that,
+	 * each such field being refused: so that it has no other faults.
+	 */
+	private static ObjectNode withoutLater(ObjectNode block, Set<String> fields, String pointer,
+			List<FieldError> errors) {
+		ObjectNode without = block.deepCopy();
+		for (String field : List.of("step", "stays", "layerSteps")) {
+			if (fields.contains(field) && without.hasNonNull(field)) {
+				errors.add(FieldError.invalid(pointer + "/" + field));
+				without.remove(field);
+			}
+		}
+		JsonNode parts = without.path("parts");
+		// Too many are not looked at.
+		for (int i = 0; fields.contains("parts") && parts.size() <= MediaParts.MAX_PARTS && i < parts.size(); i++) {
+			if (parts.get(i) instanceof ObjectNode part && part.hasNonNull("step")) {
+				errors.add(FieldError.invalid(pointer + "/parts/" + i + "/step"));
+				part.remove("step");
+			}
+		}
+		return without;
 	}
 
 	private static void checkId(ObjectNode value, String pointer, Set<String> ids, List<FieldError> errors) {

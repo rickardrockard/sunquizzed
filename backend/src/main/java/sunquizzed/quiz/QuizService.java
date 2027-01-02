@@ -19,6 +19,7 @@ import sunquizzed.error.ErrorCode;
 import sunquizzed.error.FieldError;
 import sunquizzed.error.ValidationFailedException;
 import sunquizzed.media.MediaLibrary;
+import sunquizzed.questiontype.Asks;
 import sunquizzed.questiontype.QuestionTypes;
 import sunquizzed.questiontype.Timing;
 import tools.jackson.databind.JsonNode;
@@ -39,6 +40,7 @@ import tools.jackson.databind.JsonNode;
 @Service
 class QuizService {
 
+	/** Of questions and info pages together. */
 	static final int MAX_QUESTIONS = 100;
 	/** Quizzes that one account may make (ADR 0020). One that has more keeps them. */
 	static final int MAX_QUIZZES_PER_ACCOUNT = 200;
@@ -116,7 +118,7 @@ class QuizService {
 			var errors = new ArrayList<FieldError>();
 			JsonNode design = types.asks().check(question.design(), errors);
 			ValidationFailedException.throwIfAny(errors);
-			repository.insertQuestion(id, UUID.randomUUID(), new NewQuestion(null, question.timeLimitSeconds(),
+			repository.insertQuestion(id, UUID.randomUUID(), null, new NewQuestion(null, question.timeLimitSeconds(),
 					question.readingTimeSeconds(), question.maxPoints(), design, Map.of()));
 		}
 		SizeLimits.checkPlayable(repository.sizes(id));
@@ -162,8 +164,9 @@ class QuizService {
 		repository.delete(quizId);
 	}
 
+	/** @param before the question or info page that the new one is put before, or null to put it last */
 	@Transactional
-	Quiz addQuestion(UUID quizId, int version, QuestionRequest request, UUID owner) {
+	Quiz addQuestion(UUID quizId, int version, UUID before, QuestionRequest request, UUID owner) {
 		var errors = new ArrayList<FieldError>();
 		UUID id = RequestChecks.id(request.id());
 		if (id == null) {
@@ -171,7 +174,9 @@ class QuizService {
 		}
 		NewQuestion question = check(request, errors);
 		claim(quizId, version, owner);
-		if (repository.questionCount(quizId) >= MAX_QUESTIONS) {
+		Integer position = before == null ? null : repository.makeRoomBefore(quizId, before)
+				.orElseThrow(() -> new ApiException(ErrorCode.QUESTION_NOT_FOUND));
+		if (repository.entryCount(quizId) >= MAX_QUESTIONS) {
 			errors.add(FieldError.tooMany("", MAX_QUESTIONS));
 		}
 		int faults = errors.size();
@@ -180,14 +185,14 @@ class QuizService {
 			// Before anything is stored: a name that is no file's may not even fit in the database.
 			throw new ValidationFailedException(errors);
 		}
-		long before = repository.sizes(quizId).total();
+		long sizeBefore = repository.sizes(quizId).total();
 		// The database decides whether the id is free: another quiz may be adding it right now.
-		if (!repository.insertQuestion(quizId, id, question)) {
+		if (!repository.insertQuestion(quizId, id, position, question)) {
 			errors.add(FieldError.duplicate("/id"));
 		}
 		ValidationFailedException.throwIfAny(errors);
 		// Measured as stored; a refusal takes the question back, with the rest of the change.
-		SizeLimits.checkStored(repository.size(id), before, repository.sizes(quizId).total());
+		SizeLimits.checkStored(repository.size(id), sizeBefore, repository.sizes(quizId).total());
 		media.setUses(id, question.files());
 		return get(quizId, owner);
 	}
@@ -237,6 +242,12 @@ class QuizService {
 
 	/** Checks everything that needs no stored question, and throws if there is any fault. */
 	private NewQuestion check(QuestionRequest request, List<FieldError> errors) {
+		// An info page has no time and no points: whatever is sent for them is ignored.
+		if (Asks.isPage(request.design())) {
+			JsonNode design = types.asks().check(request.design(), errors);
+			ValidationFailedException.throwIfAny(errors);
+			return new NewQuestion(null, 0, 0, 0, design, types.asks().files(design));
+		}
 		// First: a value that is no timing at all makes the request malformed.
 		Timing timing = RequestChecks.timing(request.timing());
 		RequestChecks.timeAndPoints(request, errors);
