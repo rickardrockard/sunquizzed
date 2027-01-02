@@ -60,10 +60,25 @@ test("a locked game takes nobody new, and keeps those who are in", async ({
 
   // The host's page remembers, also after a reload.
   await host.reload();
+  // The unlocking is held back: until the server has it, the button must not say that the game is
+  // open, or a player who is told to join would still be refused.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await host.route(`**/api/games/${game.pin}/lock`, async (route) => {
+    await held;
+    await route.continue();
+  });
+  const unlocking = host.waitForRequest(`**/api/games/${game.pin}/lock`);
   await host.getByRole("button", { name: "Unlock the game" }).click();
-  await expect(
-    host.getByRole("button", { name: "Lock the game" }),
-  ).toBeVisible();
+  await unlocking;
+  // Exact, as "Unlock the game" contains "Lock the game".
+  const lockAgain = host.getByRole("button", {
+    name: "Lock the game",
+    exact: true,
+  });
+  await expect(lockAgain).toBeHidden();
+  release();
+  await expect(lockAgain).toBeVisible();
 
   await bo.getByRole("button", { name: "Join" }).click();
   await expectJoined(bo, "Bo");
