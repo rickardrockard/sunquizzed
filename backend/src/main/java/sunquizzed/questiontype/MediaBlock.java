@@ -11,8 +11,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * An uploaded image, sound or video. Only its name is the client's to choose; that the file is the
- * quiz owner's, and the size of an image, are filled in by whoever stores the question.
+ * An uploaded image, sound or video, or a flag that comes with the app (ADR 0037). Only its name is
+ * the client's to choose; that the file is the quiz owner's or a flag, and the size of an image, are
+ * filled in by whoever stores the question.
  */
 @Component
 class MediaBlock implements ContentBlock {
@@ -46,7 +47,11 @@ class MediaBlock implements ContentBlock {
 			return false;
 		}
 		String file = block.path("file").asString("");
-		return file.isEmpty() ? !block.path("kind").asString("").isEmpty() : kindOf(file) != null;
+		if (!file.isEmpty()) {
+			return kindOf(file) != null;
+		}
+		String kind = block.path("kind").asString("");
+		return kind.equals("sound") || kind.equals("video");
 	}
 
 	@Override
@@ -69,7 +74,7 @@ class MediaBlock implements ContentBlock {
 			}
 			return;
 		}
-		if (kind != null && !kind.equals("sound") && !kind.equals("video")) {
+		if (kind != null && !kind.equals("sound") && !kind.equals("video") && !kind.equals("flag")) {
 			errors.add(FieldError.invalid(pointer + "/kind"));
 		}
 		for (String field : List.of("file", "width", "height", "parts")) {

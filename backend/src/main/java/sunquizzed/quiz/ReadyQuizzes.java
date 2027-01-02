@@ -86,7 +86,8 @@ class ReadyQuizzes {
 			translate(design, language);
 			choose(design, smallIslands);
 			questions.add(new Question(question.path("timeLimitSeconds").asInt(),
-					question.path("readingTimeSeconds").asInt(), question.path("maxPoints").asInt(), design));
+					question.path("readingTimeSeconds").asInt(), question.path("maxPoints").asInt(),
+					types.asks().withFlags(design)));
 		}
 		// Speed gives nothing in a question with several parts.
 		return new ReadyQuiz(id, file.path("title").path(language).asString(), Timing.LIMIT,

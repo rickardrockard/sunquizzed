@@ -15,6 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import sunquizzed.error.FieldError;
+import sunquizzed.flag.Flags;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -217,7 +218,7 @@ class PartsTest {
 				return 126;
 			}
 		};
-		var two = new Asks(JSON, Map.of("text", new TextBlock()), List.of(many));
+		var two = new Asks(JSON, Map.of("text", new TextBlock()), List.of(many), new Flags(JSON));
 		String blocks = IntStream.range(0, 2).mapToObj(i -> "{\"id\":\"b" + i + "\",\"block\":\"text\",\"text\":\"T\"}")
 				.collect(Collectors.joining(","));
 		String design = "{\"rows\":[[{\"id\":\"a\",\"blocks\":[" + blocks + "]}]],\"asks\":["

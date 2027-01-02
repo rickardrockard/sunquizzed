@@ -16,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import sunquizzed.flag.Flags;
+
 /** The module's public service: the files that questions use. */
 @Service
 public class MediaLibrary {
@@ -26,13 +28,15 @@ public class MediaLibrary {
 
 	private final MediaRepository repository;
 	private final List<MediaHolders> holders;
+	private final Flags flags;
 	/**
 	 * Read while something takes hold of files, and written while files are removed, so that none is
 	 * removed between being read and being held.
 	 */
 	private final ReentrantReadWriteLock removal = new ReentrantReadWriteLock(true);
 
-	MediaLibrary(MediaRepository repository, List<MediaHolders> holders) {
+	MediaLibrary(MediaRepository repository, List<MediaHolders> holders, Flags flags) {
+		this.flags = flags;
 		this.repository = repository;
 		this.holders = holders;
 	}
@@ -95,24 +99,30 @@ public class MediaLibrary {
 	}
 
 	/**
-	 * The file of this name, if it is the owner's. It cannot be deleted before the transaction ends.
+	 * The file of this name, if it is the owner's, or a flag's, which is anyone's to use and never
+	 * deleted. An owner's file cannot be deleted before the transaction ends.
 	 *
 	 * @param owner the account that asks, or null for a guest, who has no files
 	 * @param name as a client sent it
 	 */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public Optional<Size> find(String name, UUID owner) {
+		Flags.Flag flag = flags.of(name);
+		if (flag != null) {
+			return Optional.of(new Size(flag.width(), flag.height()));
+		}
 		return owner == null || !isName(name) ? Optional.empty() : repository.lockForUse(name, owner);
 	}
 
 	/**
-	 * Records that a question uses these files and no others.
+	 * Records that a question uses these files and no others. A flag is nobody's file, so its use is
+	 * not recorded.
 	 *
 	 * @param names of files that {@link #find} has found in this transaction
 	 */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void setUses(UUID questionId, Collection<String> names) {
-		repository.setUses(questionId, names);
+		repository.setUses(questionId, names.stream().filter(name -> flags.of(name) == null).toList());
 	}
 
 	/**

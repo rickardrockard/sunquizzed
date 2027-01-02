@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
+import sunquizzed.flag.Flags;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -19,9 +20,10 @@ public class QuestionTypes {
 
 	private final Asks asks;
 
-	QuestionTypes(JsonMapper json, List<ContentBlock> contentBlocks, List<AskKind> askKinds) {
+	QuestionTypes(JsonMapper json, List<ContentBlock> contentBlocks, List<AskKind> askKinds, Flags flags) {
 		this.asks = new Asks(json,
-				contentBlocks.stream().collect(Collectors.toMap(ContentBlock::name, Function.identity())), askKinds);
+				contentBlocks.stream().collect(Collectors.toMap(ContentBlock::name, Function.identity())), askKinds,
+				flags);
 	}
 
 	/** What there is to know about questions with a design. */
