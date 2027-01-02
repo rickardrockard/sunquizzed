@@ -124,6 +124,11 @@ Approved by the user on 2027-01-01, all five, for the version after 1.9.0. Tasks
 - All accepted spellings are shown on the big screen once closed, and long lists make the texts small. Showing the first few would help.
 - With clues and several fields, the texts change a step as a clue comes. A right answer that wraps puts its tick on a line of its own.
 - In a practice round of only what was wrong, the points of each answer are listed, though the round gives none.
+- **Several groups.** Points, and "one or several", can still follow the wrong group in the studio when a joined group is left by joining a third, when the area it joined is removed, or when a stored column joins another group and is split again. What is right never moves, and the points list shows it.
+- Four groups of long answers fit the big screen at 1280x720, but in small text. A group's name in the same area as its answers stands nearer the group above; the studio gives it an area of its own.
+- On a small phone, "Correct answer" touches the last line of a right answer of two lines that was not chosen.
+- A question that names one single mark on a map, with a minus, made through the API, shows the minus only while it is read (`worth.ts`).
+- Two changes to an answer within one frame keep only the last. Only a script managed it.
 
 ## A design studio for question types
 
