@@ -106,7 +106,7 @@ Notes for planned milestones, and ideas that are not planned. The user decides w
 
 ## M18: flags, and several choices
 
-Approved by the user on 2027-01-01, all five, for the version after 1.9.0. Tasks: M18-02 to M18-10.
+Approved by the user on 2027-01-01, all five, for the version after 1.9.0. Tasks: M18-02 to M18-11.
 
 1. **Flags of all countries.** The flags of the map's 197 countries come with the app.
    - **A flag is a building block of its own** in the studio, as text, picture and map are (the user, 2027-01-02). It is found by the country's name, in any question: to look at, click on, drag or place. No upload, and no space used.
@@ -129,6 +129,8 @@ Approved by the user on 2027-01-01, all five, for the version after 1.9.0. Tasks
 - On a small phone, "Correct answer" touches the last line of a right answer of two lines that was not chosen.
 - A question that names one single mark on a map, with a minus, made through the API, shows the minus only while it is read (`worth.ts`).
 - Two changes to an answer within one frame keep only the last. Only a script managed it.
+- **Flags.** If the list cannot be fetched, each flag block needs its own "Try again". Sorting into a flag, the studio says "belongs to: row 2", not which flag. A screen reader hears a place as "Flag" but its button as "Put in Flag 4", and once closed the browser's name for a country, which may differ from the map's ("Côte d'Ivoire"). After a suggestion is chosen with Enter, focus is on nothing until the next Tab.
+- The map on a phone is built again when a question closes, which can be seen as a brief redraw.
 
 ## A design studio for question types
 
