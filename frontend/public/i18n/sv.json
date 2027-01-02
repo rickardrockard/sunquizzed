@@ -528,6 +528,7 @@
     "removedName": "{{name}} är borttagen",
     "scrollForAll": "Scrolla för att se alla.",
     "lostDetail": "Spelet finns kvar. Spelarnas svar räknas så länge frågan är öppen.",
+    "lostPage": "Spelet finns kvar.",
     "closeNow": "Avsluta frågan nu",
     "toLeaderboard": "Visa ställningen",
     "toFinal": "Visa slutresultatet",

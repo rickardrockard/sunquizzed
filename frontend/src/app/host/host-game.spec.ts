@@ -649,6 +649,18 @@ describe('An info page on the host’s screen', () => {
     expect(page.querySelector('dialog p[role=status]')!.textContent!.trim()).toBe(en.game.infoPage);
   });
 
+  it('says of a lost connection nothing about an open question', async () => {
+    await hosting(info());
+    await until(() => expect(asked()).toBe('Part 1'));
+
+    socket().close();
+    await render();
+
+    expect(text()).toContain(en.game.lost);
+    expect(text()).toContain(hostTexts.host.lostPage);
+    expect(text()).not.toContain(hostTexts.host.lostDetail);
+  });
+
   it('names the page in a press, and gives a second press no page to skip', async () => {
     await hosting(info({}, 1, 2));
     await until(() => expect(asked()).toBe('Part 1'));
