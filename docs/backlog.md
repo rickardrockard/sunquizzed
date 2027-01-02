@@ -171,6 +171,21 @@ From a tester. Ask the user after they have played.
 - Practice on a phone, 360 wide: the second line of a long wrong answer under "Fel:" is cut off ("Sveriges län").
 - The browser test "a whole room registers at once" failed once in CI (2026-12-31), as a slow machine gave no database connection in time. If it comes back, find out whether the app should wait longer.
 
+## Info pages between questions
+
+The user, 2027-01-02:
+
+> An "question" without a question, that can serve as an info page between questions. It could mark the beginning of a section/category, but it could also be used to give instructions about the coming question(s). If a question is added which options differ from the defaults set for the quiz, the game could ask/suggest that such a page is added.
+
+**Today:** not possible, as a question needs something to answer (`Asks`, `/design/asks`). The only default that a quiz has and a question can differ from is the timing; points and seconds are each question's own.
+
+**The lead's suggestion, not yet decided by the user:**
+
+- A page made in the studio of the same blocks, without answers, points or clock. On the big screen and on phones; the host goes on with a button. No leaderboard after it, and it is not counted in "Question 3 of 10" or in the results.
+- In a shared quiz and in practice, the player goes on with a button, and no time runs.
+- Two starts in the studio: a new section, and instructions.
+- The suggestion is a line on the quiz's page, not a question that stops the host: where the rules change from the question before (timing, minus points), a button adds a page with the text written. Once for a run of questions alike, and it can be dismissed.
+
 ## Admin page
 
 Sending an invite link by email from the app.
