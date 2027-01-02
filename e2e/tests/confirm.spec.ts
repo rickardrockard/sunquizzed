@@ -45,6 +45,8 @@ interface Kind {
   asks: object[];
   choose: (phone: Page) => Promise<unknown>;
   change: (phone: Page) => Promise<unknown>;
+  /** How it is sent, if not by a press on the button. */
+  send?: (phone: Page) => Promise<unknown>;
 }
 
 const kinds: Kind[] = [
@@ -60,7 +62,10 @@ const kinds: Kind[] = [
     rows: [[area('a', text('t', 'True'), text('f', 'False'))]],
     asks: [click('k', ['t', 'f'])],
     choose: (phone) => press(phone, 'False'),
-    change: (phone) => press(phone, 'True'),
+    // With the keyboard alone.
+    change: (phone) =>
+      phone.locator('app-design-view').getByRole('button', { name: 'True' }).press('Enter'),
+    send: (phone) => sendButton(phone).press('Enter'),
   },
   {
     kind: 'pick many',
@@ -88,6 +93,8 @@ const kinds: Kind[] = [
     asks: [{ id: 'k', do: 'type', blocks: ['f'], right: { texts: ['Oslo'] } }],
     choose: (phone) => field(phone).fill('Bergen'),
     change: (phone) => field(phone).fill('Oslo'),
+    // Enter in a single field sends, as the button does.
+    send: (phone) => field(phone).press('Enter'),
   },
   {
     kind: 'number',
@@ -262,7 +269,7 @@ test('each kind of answer is chosen, changed and sent with the button, and count
   await expectJoined(phone, 'Anna');
   await advance('LOBBY', 0);
 
-  for (const [index, { kind, choose, change }] of kinds.entries()) {
+  for (const [index, { kind, choose, change, send }] of kinds.entries()) {
     await test.step(kind, async () => {
       await expect(phone.getByText(`The question: ${kind}`).first()).toBeVisible();
       // What has just appeared takes no press for a moment.
@@ -279,7 +286,7 @@ test('each kind of answer is chosen, changed and sent with the button, and count
       // Nothing has moved under the finger that is about to send.
       expect(await button.boundingBox()).toEqual(place);
       // The only player's answer closes the question.
-      await sendButton(phone).click();
+      await (send ? send(phone) : sendButton(phone).click());
       await expect.poll(() => sent.length).toBe(index + 1);
       expect(sent[index]).not.toEqual(before);
       await expect(button).toBeHidden();
