@@ -3,7 +3,9 @@
     "name": "Map with what is marked. Press one to name it, or use the button Next. The arrow keys move the map, plus and minus zoom, Enter picks the middle."
   },
   "parts": {
-    "done": "Done, {{done}} of {{count}}",
+    "done": "Send answer ({{done}} of {{count}})",
+    "sendFirst": "Answer first (0 of {{count}})",
+    "dragFirst": "Drag it to its place",
     "sendAnyway": "Send with {{missing}} missing?",
     "tally": "{{right}} right, {{wrong}} wrong, {{missed}} missed",
     "nameFirst": "Name what is marked",

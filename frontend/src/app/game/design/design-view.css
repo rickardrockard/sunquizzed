@@ -94,8 +94,9 @@ app-media-image {
   min-height: 4.5rem;
   padding: var(--space-3) var(--space-3) var(--space-5);
 }
+/* Lower on a low phone, which leaves the answers the room of the button that sends them. */
 .dp .d-picture {
-  --media-height: 12rem;
+  --media-height: clamp(6rem, 20dvh, 12rem);
 }
 .dp .dc .d-picture {
   --media-height: 6rem;

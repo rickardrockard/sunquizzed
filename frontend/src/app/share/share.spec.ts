@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GLANCE } from '../game/settle';
-import { close, open, page, render, request, type, until } from '../testing/harness';
+import { close, http, open, page, render, request, type, until } from '../testing/harness';
 
 const ID = '5f0c2a3e-0000-4000-8000-000000000001';
 const URL = `/api/shares/${ID}`;
@@ -95,6 +95,7 @@ describe('a shared quiz', () => {
 
     skipped += GLANCE;
     await press('Oslo');
+    await press('Send answer');
     const answered = request('POST', `${URL}/run/answers`);
     expect(answered.request.headers.get('Game-Token')).toBe('secret');
     expect(answered.request.body).toEqual({ questionNumber: 1, answer: { k1: ['oslo'] } });
@@ -160,5 +161,38 @@ describe('a shared quiz', () => {
       ),
     );
     expect(words()).toContain('There is no such shared quiz.');
+  });
+
+  // Drafts of a run go every 5 s, and the question closes in 3.
+  it('keeps a change made 3 seconds before the end, which is not confirmed', async () => {
+    localStorage.setItem(`sunquizzed.token.player.${ID}`, 'secret');
+    await open(`/q/${ID}`);
+    await fetched(
+      state({
+        question: {
+          design,
+          timing: 'limit',
+          maxPoints: 1,
+          timeLimitMillis: 20_000,
+          timeLeftMillis: 3000,
+        },
+      }),
+    );
+    await until(() => expect(page.querySelector('app-design-view')).not.toBeNull());
+    skipped += GLANCE;
+    const end = Date.now() + 3000;
+    const draft = () => http.expectOne(`${URL}/run/draft`);
+    await press('Oslo');
+    const first = await vi.waitFor(draft);
+    expect(first.request.body.answer).toEqual({ k1: ['oslo'] });
+    first.flush(null, { status: 204, statusText: 'No Content' });
+
+    await press('Bergen');
+    const second = await vi.waitFor(draft, { timeout: 2500 });
+
+    expect(Date.now()).toBeLessThan(end);
+    expect(second.request.body.answer).toEqual({ k1: ['bergen'] });
+    second.flush(null, { status: 204, statusText: 'No Content' });
+    http.expectNone(`${URL}/run/answers`);
   });
 });

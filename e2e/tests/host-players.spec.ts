@@ -4,6 +4,7 @@ import { test } from '../host';
 import { subscribe } from '../live-game';
 import { choice } from '../questions';
 import { expectJoined } from '../joined';
+import { answer } from '../answer';
 
 /** The host's list of players during a game, and what it is for: a phone that dies. */
 
@@ -446,7 +447,7 @@ test('a phone dies, the host removes the player, who joins on another', async ({
   await dialog.getByRole('button', { name: 'Close' }).tap();
 
   // Anna's answer closes the question, since the new player plays from the next one.
-  await anna.page.getByRole('button', { name: 'True' }).tap();
+  await answer(anna.page, 'True');
   await expect(anna.page.getByRole('heading', { level: 1 })).toHaveText('Correct!');
   await host.getByRole('button', { name: 'Show the leaderboard' }).tap();
   await host.getByRole('button', { name: 'Next question' }).tap();
@@ -454,7 +455,7 @@ test('a phone dies, the host removes the player, who joins on another', async ({
   // Options that have just appeared take no press.
   await expect(spare.page.getByRole('button', { name: 'True' })).toBeVisible();
   await spare.page.waitForTimeout(500);
-  await spare.page.getByRole('button', { name: 'True' }).tap();
+  await answer(spare.page, 'True');
   await expect(spare.page.getByText('Your answer has arrived.')).toBeVisible();
 
   for (const context of [hostContext, anna.context, spare.context]) {

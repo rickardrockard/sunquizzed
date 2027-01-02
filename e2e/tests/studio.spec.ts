@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { join } from '../live-game';
 import { test } from '../host';
+import { send } from '../answer';
 
 // A host makes a question in the studio, saves it, opens it again and plays it.
 
@@ -79,6 +80,7 @@ test('a question is made, saved, opened again and played', async ({ browser, pag
     // What has just appeared takes no press for a moment.
     await phone.waitForTimeout(500);
     await yes.click();
+    await send(phone);
     await expect(phone.getByText('Your answer has arrived.')).toBeVisible();
     await phone.context().close();
   });

@@ -96,7 +96,7 @@ test('what a wrong and a missed part cost is told before the answer', async ({
   await fields.nth(0).press('Enter');
   await fields.nth(1).fill('1900');
   await fields.nth(1).press('Enter');
-  await phone.getByRole('button', { name: /^Done, 2 of 3/ }).tap();
+  await phone.getByRole('button', { name: /^Send answer \(2 of 3/ }).tap();
   const anyway = phone.getByRole('button', { name: /^Send with 1 missing/ });
   await expect(anyway).toBeVisible();
   // The second press counts first after a moment (SETTLE in frontend/src/app/game/settle.ts).

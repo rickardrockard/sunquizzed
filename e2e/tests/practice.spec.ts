@@ -33,7 +33,7 @@ test('each country is told right or wrong as it is named, and keeps its first na
   await expect(page.getByText(/✗ .+ \(you wrote Bolivia\)/).first()).toBeVisible();
   await page.reload();
   await expect(page.getByText(/✗ .+ \(you wrote Bolivia\)/).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Done, 2 of \d+/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Send answer \(2 of \d+/ })).toBeVisible();
 });
 
 test('some countries are named wrong, only those are practised, and the best is shown', async ({
@@ -49,7 +49,7 @@ test('some countries are named wrong, only those are practised, and the best is 
   await name(page, 'Bolivia');
   // Nothing is lost by a reload.
   await page.reload();
-  const done = page.getByRole('button', { name: /^Done, 2 of \d+/ });
+  const done = page.getByRole('button', { name: /^Send answer \(2 of \d+/ });
   const count = Number((await done.textContent())!.match(/of (\d+)/)![1]);
   await done.click();
   await page.getByRole('button', { name: /^Send with \d+ missing/ }).click({ delay: 900 });
@@ -65,7 +65,9 @@ test('some countries are named wrong, only those are practised, and the best is 
   await settle(page);
   await page.getByRole('button', { name: 'Practise what was wrong' }).click();
   await expect(page.getByText('Only what was wrong')).toBeVisible();
-  await expect(page.getByRole('button', { name: `Done, ${right} of ${count}` })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: new RegExp(`\\(${right} of ${count}\\)`) }),
+  ).toBeVisible();
   if (right) {
     await expect(page.getByText(`${right} already right`)).toBeVisible();
   }

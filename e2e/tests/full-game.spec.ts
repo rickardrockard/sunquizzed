@@ -3,6 +3,7 @@ import { expect, type Browser, type BrowserContext, type Page } from '@playwrigh
 import { test } from '../host';
 import { choice } from '../questions';
 import { expectJoined } from '../joined';
+import { answer, send } from '../answer';
 
 const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true };
 
@@ -186,7 +187,7 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
     await read(...phones);
     await anna.getByRole('button', { name: /Oslo/ }).click();
     await anna.getByRole('button', { name: /Stockholm/ }).click();
-    await anna.getByRole('button', { name: 'Send 2 answers' }).click();
+    await send(anna);
     await expect(anna.getByText('Your answer has arrived.')).toBeVisible();
     await expect(host.getByText('1 of 5', { exact: true })).toBeVisible();
 
@@ -195,7 +196,7 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
 
     // Not all of the right ones, which is as wrong as a wrong one.
     await cissi.getByRole('button', { name: /Oslo/ }).click();
-    await cissi.getByRole('button', { name: 'Send 1 answer' }).click();
+    await send(cissi);
     await expect(host.getByText('2 of 5', { exact: true })).toBeVisible();
 
     // A reload before answering, by the player and by the host, loses nothing.
@@ -210,7 +211,7 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
     await read(bo);
     await bo.getByRole('button', { name: /Oslo/ }).click();
     await bo.getByRole('button', { name: /Stockholm/ }).click();
-    await bo.getByRole('button', { name: 'Send 2 answers' }).click();
+    await send(bo);
     await expect(host.getByText('3 of 5', { exact: true })).toBeVisible();
   });
 
@@ -241,16 +242,21 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
     await expectBoard(host, first);
   });
 
-  await test.step('true or false takes one press, and closes when all have answered', async () => {
+  await test.step('true or false is chosen and sent, and closes when all have answered', async () => {
     await host.getByRole('button', { name: 'Next question' }).click();
     await read(...phones);
+    // A press, and a second one, only choose.
+    await anna.getByRole('button', { name: /False/ }).dblclick();
     await anna.getByRole('button', { name: /True/ }).click();
+    await expect(anna.getByText('Not sent')).toBeVisible();
+    await expect(host.getByText('0 of 5', { exact: true })).toBeVisible();
+    await send(anna);
     await expect(anna.getByText('Your answer has arrived.')).toBeVisible();
     for (const phone of [bo, cissi, eva]) {
-      await phone.getByRole('button', { name: /False/ }).click();
+      await answer(phone, /False/);
     }
     await expect(host.getByText('4 of 5', { exact: true })).toBeVisible();
-    await dan.getByRole('button', { name: /False/ }).click();
+    await answer(dan, /False/);
 
     // No one presses anything more.
     await expect(host.getByText('Correct answer').filter({ visible: true })).toHaveCount(1);
@@ -272,19 +278,25 @@ test('a host and five players play a whole quiz', async ({ browser, page: host }
     await expectBoard(host, second);
   });
 
-  await test.step('pick one takes one press, and two who score the same share a place', async () => {
+  await test.step('pick one is chosen, changed and sent, one counts unsent, and two who score the same share a place', async () => {
     await host.getByRole('button', { name: 'Next question' }).click();
     for (const phone of phones) {
       await expect(phone.locator('.d-words').first()).toHaveText('Where is Oslo?');
     }
     await read(...phones);
-    await cissi.getByRole('button', { name: /Norway/ }).click();
+    await cissi.getByRole('button', { name: /Sweden/ }).click();
+    await answer(cissi, /Norway/);
     await expect(cissi.getByText('Your answer has arrived.')).toBeVisible();
+    // Dan does not confirm: what is chosen counts when the question closes.
+    const kept = dan.waitForResponse('**/draft');
     await dan.getByRole('button', { name: /Norway/ }).click();
-    await expect(host.getByText('2 of 5', { exact: true })).toBeVisible();
+    await kept;
+    await expect(host.getByText('1 of 5', { exact: true })).toBeVisible();
     await host.getByRole('button', { name: 'End question now' }).click();
     await expect(heading(cissi)).toHaveText('Correct!');
     await expect(heading(dan)).toHaveText('Rätt!');
+    await expect(dan.getByText('Svaret skickades inte i tid.')).toBeVisible();
+    await expect(cissi.getByText('Your answer was not sent in time.')).toHaveCount(0);
     for (const phone of [anna, bo, eva]) {
       await expect(heading(phone)).toHaveText('Time’s up');
     }
@@ -354,7 +366,7 @@ test('an answer survives a reload, and no press counts for a question that was n
     await read(anna);
     await anna.getByRole('button', { name: /Oslo/ }).click();
     const sent = anna.waitForRequest('**/answers');
-    await anna.getByRole('button', { name: 'Send 1 answer' }).click();
+    await send(anna);
     await sent;
     await anna.unrouteAll({ behavior: 'ignoreErrors' });
     await anna.reload();
@@ -395,6 +407,7 @@ test('an answer survives a reload, and no press counts for a question that was n
     await expect(host.getByText('0 of 2', { exact: true })).toBeVisible();
     await read(anna);
     await option.click();
+    await send(anna);
     await expect(anna.getByText('Your answer has arrived.')).toBeVisible();
   });
 

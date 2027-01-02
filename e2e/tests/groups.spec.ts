@@ -77,8 +77,8 @@ test('each group has its letters and name, and one button sends them all', async
   const capital = phone.getByRole('group', { name: 'Which capital?' });
   // No text of its own, and the one before belongs to the group above.
   const third = phone.getByRole('group', { name: 'Choice 3' });
-  const send = phone.getByRole('button', { name: /^(Done|Send with)/ });
-  await expect(send).toHaveText('Done, 0 of 3');
+  const send = phone.getByRole('button', { name: /^(Send|Answer first)/ });
+  await expect(send).toHaveText('Answer first (0 of 3)');
   await expect(country.getByRole('button')).toHaveText([/^A\s*Norway/, /^B\s*Sweden/]);
   await expect(capital.getByRole('button')).toHaveText([/^A\s*Oslo/, /^B\s*Bergen/]);
 
@@ -100,7 +100,7 @@ test('each group has its letters and name, and one button sends them all', async
   }).toPass({ timeout: 15_000 });
   await third.getByRole('button', { name: /Norwegian/ }).click();
   await third.getByRole('button', { name: /Sami/ }).click();
-  await expect(send).toHaveText('Done, 3 of 3');
+  await expect(send).toHaveText('Send answer (3 of 3)');
   // A second press right after the question must not answer it.
   await expect(async () => {
     await send.click();
@@ -213,7 +213,7 @@ test('a group whose words have no room two by two stands one below the other', a
     await phone.getByRole('button', { name: /Norway/ }).click();
     // The button may take no press for a moment.
     await expect(async () => {
-      await phone.getByRole('button', { name: 'Done, 2 of 2' }).click({ timeout: 500 });
+      await phone.getByRole('button', { name: 'Send answer (2 of 2)' }).click({ timeout: 500 });
       await expect(phone.getByText('Your answer has arrived.')).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15_000 });
     await shown(phone);

@@ -63,12 +63,14 @@ Drafts: whoever builds may improve them, keeping what they say. "Värden" and "s
 **`start-play`** Spela med / Playing
 
 > - Skanna QR-koden på värdens skärm, eller öppna adressen och skriv PIN-koden. Välj ett smeknamn och tryck på ”Gå med”.
-> - Det första svaret gäller. Det går inte att ändra när det är skickat.
+> - Välj eller skriv ditt svar och tryck på ”Skicka svar”. Fram till dess går det att ändra, men inte efteråt.
+> - Det som är valt men inte skickat räknas ändå när frågan stängs. Det räknas då som skickat i den stunden, så ger snabbare svar mer poäng lönar det sig att skicka.
 > - Tappar telefonen kontakten ansluter den igen av sig själv, och poängen är kvar.
 > - Den som är inloggad när den går med hittar spelet efteråt under ”Mina spel”.
 
 > - Scan the QR code on the host’s screen, or open the address and type the PIN. Choose a nickname and press “Join”.
-> - The first answer counts. It cannot be changed once sent.
+> - Choose or write your answer and press “Send answer”. Until then it can be changed, but not afterwards.
+> - What is chosen but not sent still counts when the question closes. It then counts as sent at that moment, so where faster answers score more, sending pays.
 > - If the phone loses the connection it connects again by itself, and the points remain.
 > - Whoever is logged in when joining finds the game afterwards under “Your games”.
 
@@ -116,19 +118,23 @@ Drafts: whoever builds may improve them, keeping what they say. "Värden" and "s
 > - Alla som får länken kan spela, utan konto. Namnen i ställningen syns för alla som har den.
 > - Fri text rättas mot de svar som står i frågan, eftersom ingen värd är med.
 > - En stängd länk släpper inte in nya spelare, men de som har börjat kan spela klart.
+> - Varje svar skickas med ”Skicka svar”. Det som är valt men inte skickat räknas när tiden är slut, som skickat i den stunden.
 
 > - The link plays the quiz as it was when the link was made. After a change a new link is needed, with a scoreboard of its own.
 > - Everyone who gets the link can play, without an account. The names on the scoreboard are seen by all who have it.
 > - Free text is judged by the answers in the question, as no host is there.
 > - A closed link lets no new players in, but those who have begun can finish.
+> - Every answer is sent with “Send answer”. What is chosen but not sent counts when time is up, as sent at that moment.
 
 **`practice`** Öva / Practising. Opened on the practice page.
 
 > - Det rätta svaret visas efter varje fråga. Ingen klocka går.
+> - Svaret skickas med ”Skicka svar”. Med ”Visa rätt eller fel direkt” rättas det som skrivs, namnges eller dras redan när det fylls i, och då räknas det första svaret. Val bland svar rättas först med knappen.
 > - ”Öva på det som blev fel” frågar bara om det som inte satt, tills allt är rätt.
 > - Det bästa resultatet sparas, och bara från en omgång med alla frågor. Ingen annan ser det.
 
 > - The right answer is shown after each question. No clock runs.
+> - An answer is sent with “Send answer”. With “Show right or wrong at once”, what is typed, named or dragged is told as soon as it is filled in, and the first answer counts. A choice among answers is judged only with the button.
 > - “Practise what was wrong” asks only about what was missed, until all of it is right.
 > - The best result is saved, and only from a round with all the questions. Nobody else sees it.
 

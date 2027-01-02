@@ -155,7 +155,7 @@ export class StudioPreview {
     source: this.version,
     computation: () => null,
   });
-  /** What the phone's view asks of its button to send; null when it asks for none. */
+  /** What the phone's view has its button to send say. */
   protected readonly button = signal<DesignButton | null>(null);
   protected readonly sent = linkedSignal({ source: this.version, computation: () => false });
   protected readonly shown = linkedSignal({ source: this.version, computation: () => false });
@@ -175,11 +175,6 @@ export class StudioPreview {
     source: () => ({ sent: this.sent(), now: this.now() }),
     computation: ({ sent, now }, before) => (sent && before ? before.value : now),
   });
-  /** Several may be picked, which a button sends. */
-  protected readonly many = computed(() =>
-    this.design().asks.some((ask) => ask.do === 'click' && ask.pick === 'many'),
-  );
-  protected readonly answered = computed(() => Object.keys(this.answer() ?? {}).length > 0);
   protected readonly solution = computed((): DesignSolution | undefined =>
     this.shown() ? this.right() : undefined,
   );
@@ -389,13 +384,10 @@ export class StudioPreview {
     }
     // What is moved or picked stays also in a question that is not finished; only sending waits.
     this.answer.set(answer);
-    if (!this.todo() && !this.many() && !this.button()) {
-      this.sent.set(true);
-    }
   }
 
   protected send(): void {
-    if (!this.answered() || this.button()?.press() === false) {
+    if (!this.button()?.ready || this.button()!.press() === false) {
       return;
     }
     // A pin in a region is judged by the outlines of its country's regions, which the map may not

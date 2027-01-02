@@ -74,6 +74,8 @@ export interface GameState {
   answer?: unknown;
   /** With several parts: what is filled in and not sent, as the server has it. */
   draft?: unknown;
+  /** Closed, and the draft became the answer. */
+  fromDraft?: boolean;
   result?: {
     share: number;
     points: number;

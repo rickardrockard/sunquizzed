@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { test } from '../host';
+import { answer } from '../answer';
 
 // A song in three clues: played by the big screen as each comes, or by each phone at a press.
 
@@ -141,7 +142,7 @@ test('the big screen plays each clue as it comes', async ({ browser, page }) => 
   await page.waitForTimeout(1000);
   expect(await playingAt(page)).toBeNull();
 
-  await phone.getByRole('button', { name: /This one/ }).click();
+  await answer(phone, /This one/);
   await expect(phone.locator('app-design-clip button')).toHaveCount(3);
   await shot(phone, 'closed-phone-host-390');
   await phone.context().close();

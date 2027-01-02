@@ -33,8 +33,6 @@ interface Kept {
   token: string;
   question: number;
   answer: unknown;
-  /** A draft that the server is to have too. */
-  server?: boolean;
 }
 
 /** The code that keeps a draft on the server, which is not in the player page's own download. */
@@ -68,7 +66,7 @@ export class AnswerSender {
   private readonly draftsAt = inject(DRAFTS_AT);
 
   private pin = '';
-  /** For a question with several parts; fetched when there is something to keep. */
+  /** Fetched when there is something to keep. */
   private drafts: Promise<Drafts> | null = null;
   private fetchAgain: Subscription | null = null;
   private readonly draft = signal<{ question: number; answer: unknown } | null>(null);
@@ -78,6 +76,8 @@ export class AnswerSender {
   private pause: Subscription | null = null;
   /** The connection has been away, and no state has come since. */
   private lost = false;
+  /** The connection has been away, and the draft has not been given to the server since. */
+  private unsure = false;
   /** The question whose options were last on the screen, and when they left it. */
   private shown: { question: number; until: number } | null = null;
   private readonly pausing = signal(false);
@@ -158,7 +158,16 @@ export class AnswerSender {
     effect(() => {
       if (this.session.status() === 'lost') {
         this.lost = true;
+        this.unsure = true;
       }
+    });
+    // A change just before the clock ends must not wait for its turn.
+    effect(() => {
+      const end = this.session.deadline();
+      void this.drafts?.then(
+        (drafts) => drafts.closes(end),
+        () => undefined,
+      );
     });
     // With the answer stored, or the question over, there is nothing more to try.
     effect(() => {
@@ -171,6 +180,11 @@ export class AnswerSender {
         this.follow(state);
         this.takeUpDraft(state);
         this.forgetWhatTheServerLost(state);
+        // A restarted server has lost the draft with the question.
+        if (this.unsure && state.state === 'QUESTION_OPEN') {
+          this.unsure = false;
+          this.keepOnServer();
+        }
         const attempt = this.attempt();
         if (!attempt) {
           this.takeUpKept();
@@ -191,19 +205,15 @@ export class AnswerSender {
     this.pin = pin;
   }
 
-  /**
-   * Keeps a draft for the question that the press was made on: here, and with `server` there too.
-   */
-  choose(question: number, answer: unknown, server = false): void {
+  /** Keeps what is chosen for the question that the press was made on: here and on the server. */
+  choose(question: number, answer: unknown): void {
     if (this.takes(question)) {
       this.draft.set({ question, answer });
       const token = this.session.token();
       if (token) {
-        store(draftKey(this.pin), { token, question, answer, server });
+        store(draftKey(this.pin), { token, question, answer });
       }
-      if (server) {
-        this.keepOnServer();
-      }
+      this.keepOnServer();
     }
   }
 
@@ -223,6 +233,7 @@ export class AnswerSender {
         if (!this.locked()) {
           const { question, answer } = draft;
           drafts.keep({ pin: this.pin, token, questionNumber: question, answer });
+          drafts.closes(this.session.deadline());
         }
       },
       () => {
@@ -299,7 +310,7 @@ export class AnswerSender {
     } else if (this.draft()?.question !== kept.question) {
       this.draft.set({ question: kept.question, answer: kept.answer });
       // A change just before the reload may not have reached the server.
-      if (kept.server && !stored(keptKey(this.pin))) {
+      if (!stored(keptKey(this.pin))) {
         this.keepOnServer();
       }
     }

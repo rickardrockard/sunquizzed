@@ -97,7 +97,7 @@ for (const [width, height] of [
     await request.post(`/api/games/${pin}/advance`, { data, headers });
 
     await test.step('the button that sends the answer', async () => {
-      await keepsOff(phone.page, '.scroll', phone.page.getByRole('button', { name: /^Send/ }));
+      await keepsOff(phone.page, '.scroll', phone.page.locator('.bar .button.big'));
     });
 
     await test.step('the host’s button', async () => {

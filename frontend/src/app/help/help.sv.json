@@ -27,7 +27,8 @@
     "text": [
       [
         "Skanna QR-koden på värdens skärm, eller öppna adressen och skriv PIN-koden. Välj ett smeknamn och tryck på ”Gå med”.",
-        "Det första svaret gäller. Det går inte att ändra när det är skickat.",
+        "Välj eller skriv ditt svar och tryck på ”Skicka svar”. Fram till dess går det att ändra, men inte efteråt.",
+        "Det som är valt men inte skickat räknas ändå när frågan stängs. Det räknas då som skickat i den stunden, så ger snabbare svar mer poäng lönar det sig att skicka.",
         "Tappar telefonen kontakten ansluter den igen av sig själv, och poängen är kvar.",
         "Den som är inloggad när den går med hittar spelet efteråt under ”Mina spel”."
       ]
@@ -71,7 +72,8 @@
         "Länken spelar quizet som det var när länken skapades. Ändras quizet behövs en ny länk, och den får en egen ställning.",
         "Alla som får länken kan spela, utan konto. Namnen i ställningen syns för alla som har den.",
         "Fri text rättas mot de svar som står i frågan, eftersom ingen värd är med. Ett quiz med en fri text-fråga utan något svar i listan kan inte delas.",
-        "En stängd länk släpper inte in nya spelare, men de som har börjat kan spela klart."
+        "En stängd länk släpper inte in nya spelare, men de som har börjat kan spela klart.",
+        "Varje svar skickas med ”Skicka svar”. Det som är valt men inte skickat räknas när tiden är slut, som skickat i den stunden."
       ]
     ]
   },
@@ -80,7 +82,7 @@
     "text": [
       [
         "Det rätta svaret visas efter varje fråga. Ingen klocka går.",
-        "Med ”Visa rätt eller fel direkt” visas det redan för varje del när den fylls i. Det första svaret räknas.",
+        "Svaret skickas med ”Skicka svar”. Med ”Visa rätt eller fel direkt” rättas det som skrivs, namnges eller dras redan när det fylls i, och då räknas det första svaret. Val bland svar rättas först med knappen.",
         "”Öva på det som blev fel” frågar bara om det som inte satt, tills allt är rätt.",
         "Det bästa resultatet sparas, och bara från en omgång med alla frågor. Ingen annan ser det."
       ]

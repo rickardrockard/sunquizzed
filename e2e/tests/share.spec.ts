@@ -118,7 +118,7 @@ test('a guest plays a shared quiz from its link and is on the leaderboard', asyn
   await expect(guest.locator('app-design-view input').first()).toHaveValue('Oslo');
   await guest.locator('app-design-view input').last().fill('Rome');
   await settle();
-  await guest.getByRole('button', { name: 'Done, 2 of 2' }).click();
+  await guest.getByRole('button', { name: 'Send answer (2 of 2)' }).click();
   await expect(guest.getByText('+2,000')).toBeVisible();
   await settle();
   // The total is on the screen before the run is finished, so wait for the server.

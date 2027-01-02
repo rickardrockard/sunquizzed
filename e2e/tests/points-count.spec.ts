@@ -131,7 +131,7 @@ test('two right of three give 3 of 1, 3 and 5 points', async ({
     const answered = phone.waitForResponse((response) => response.url().endsWith('/answers'), {
       timeout: 5000,
     });
-    await phone.getByRole('button', { name: /^Done, 3 of 3/ }).tap();
+    await phone.getByRole('button', { name: /^Send answer \(3 of 3/ }).tap();
     expect((await answered).ok()).toBe(true);
 
     await expect(phone.getByText('2 right, 1 wrong, 0 missed')).toBeVisible({ timeout: 40_000 });

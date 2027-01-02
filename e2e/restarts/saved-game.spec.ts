@@ -6,6 +6,7 @@ import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
 import { choice } from '../questions';
 import { expectJoined } from '../joined';
+import { send } from '../answer';
 
 async function killBackend() {
   writeFileSync('/state/restart', '');
@@ -20,6 +21,7 @@ async function answer(page: Page, option: 'True' | 'False') {
   await expect(page.getByRole('button', { name: option })).toBeVisible();
   await page.waitForTimeout(500);
   await page.getByRole('button', { name: option }).click();
+  await send(page);
 }
 
 test('a game goes on after the backend was killed @saved-game', async ({

@@ -27,7 +27,8 @@
     "text": [
       [
         "Scan the QR code on the host’s screen, or open the address and type the PIN. Choose a nickname and press “Join”.",
-        "The first answer counts. It cannot be changed once sent.",
+        "Choose or write your answer and press “Send answer”. Until then it can be changed, but not afterwards.",
+        "What is chosen but not sent still counts when the question closes. It then counts as sent at that moment, so where faster answers score more, sending pays.",
         "If the phone loses the connection it connects again by itself, and the points remain.",
         "Whoever is logged in when joining finds the game afterwards under “Your games”."
       ]
@@ -71,7 +72,8 @@
         "The link plays the quiz as it was when the link was made. After a change a new link is needed, with a leaderboard of its own.",
         "Everyone who gets the link can play, without an account. The names on the leaderboard are seen by all who have it.",
         "Free text is judged by the answers in the question, as no host is there. A quiz with a free text question that lists no answer cannot be shared.",
-        "A closed link lets no new players in, but those who have begun can finish."
+        "A closed link lets no new players in, but those who have begun can finish.",
+        "Every answer is sent with “Send answer”. What is chosen but not sent counts when time is up, as sent at that moment."
       ]
     ]
   },
@@ -80,7 +82,7 @@
     "text": [
       [
         "The right answer is shown after each question. No clock runs.",
-        "With “Show right or wrong at once”, each part is told as soon as it is filled in. The first answer counts.",
+        "An answer is sent with “Send answer”. With “Show right or wrong at once”, what is typed, named or dragged is told as soon as it is filled in, and the first answer counts. A choice among answers is judged only with the button.",
         "“Practise what was wrong” asks only about what was missed, until all of it is right.",
         "The best result is saved, and only from a round with all the questions. Nobody else sees it."
       ]

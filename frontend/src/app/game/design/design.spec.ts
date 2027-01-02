@@ -94,11 +94,25 @@ afterEach(() => {
 describe('A design on a phone', () => {
   afterEach(() => close());
 
-  it('sends one answer with one press', async () => {
+  it('chooses at a press, changes at another, and sends one answer with the button', async () => {
     await taking('player');
     expect(answers().map(words)).toEqual(['A Oslo', 'B Bergen', 'C Riga']);
+    const button = () => page.querySelector<HTMLButtonElement>('.bar .button.big')!;
+    expect(button().textContent!.trim()).toBe(en.answer.pickOne);
+    expect(button().getAttribute('aria-disabled')).toBe('true');
 
+    await press(2);
     await press(1);
+    expect(answers().map((b) => b.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'true',
+      'false',
+    ]);
+    expect(words(cards()[1])).toContain(en.answer.notSent);
+    http.expectNone(ANSWERS);
+    expect(button().textContent!.trim()).toBe(en.answer.send);
+    button().click();
+    await render();
 
     const sent = request('POST', ANSWERS);
     expect(sent.request.body).toMatchObject({ answer: { k1: ['b2'] } });
@@ -106,6 +120,7 @@ describe('A design on a phone', () => {
     await render();
     expect(answers()[1].getAttribute('aria-pressed')).toBe('true');
     expect(words(cards()[1])).toContain(en.answer.yours);
+    expect(words(cards()[1])).not.toContain(en.answer.notSent);
     expect(answers()[0].getAttribute('aria-disabled')).toBe('true');
   });
 
