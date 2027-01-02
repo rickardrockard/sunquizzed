@@ -146,6 +146,9 @@ Approved by the user on 2027-01-01, all five, for the version after 1.9.0. Built
 - The quiz's page names flags in pairs and sorting, not among choices or on scales; for an administrator it names none, as `/api/flags` needs a user's login.
 - A page left open over an upgrade can lose what is filled in and not sent, as its later files are gone. A reload mends it. The app could say that there is a new version.
 - CI does not check the formatting of `e2e/`.
+- In practice with right or wrong told at once, on a phone: a name typed in full for one mark is dropped if the map is tapped where it selects another; and putting the keyboard away with "niger" typed may judge Niger though the player was on the way to Nigeria (`namer.ts`, `suggest-field.ts`).
+- What is typed in the first second after a question appears did not count in one scripted run. Not explained.
+- `studio-flags.spec.ts` leaves the script with all countries' names out of its check; it could still look there for the files of the flags shown.
 
 ## A design studio for question types
 
