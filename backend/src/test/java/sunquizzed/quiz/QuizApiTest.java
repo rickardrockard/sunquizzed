@@ -573,11 +573,11 @@ class QuizApiTest extends PostgresTest {
 		String nulls = "[" + "null,".repeat(3_000) + "null]";
 
 		var response = add(quiz, 1, """
-				{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1,"design":{"rows":%s,"asks":[]}}"""
-				.formatted(UUID.randomUUID(), nulls));
+				{"id":"%s","timeLimitSeconds":20,"readingTimeSeconds":3,"maxPoints":1,"design":{"rows":%s,"asks":%s}}"""
+				.formatted(UUID.randomUUID(), nulls, nulls));
 		assertThat(response.statusCode()).isEqualTo(400);
 		assertThat(json(response).path("errors").valueStream().map(e -> e.path("code").asString()))
-				.containsExactly("too_many", "too_few");
+				.containsExactly("too_many", "too_many");
 		assertFaults(call("PUT", "/api/quizzes/" + quiz + "/question-order?version=1",
 				"{\"questionIds\":" + nulls + "}"),
 				"{\"pointer\":\"/questionIds\",\"code\":\"too_many\",\"params\":{\"max\":100}}");

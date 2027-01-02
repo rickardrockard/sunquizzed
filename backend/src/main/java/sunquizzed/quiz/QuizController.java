@@ -85,8 +85,9 @@ class QuizController {
 
 	@PostMapping("/{quizId}/questions")
 	@ResponseStatus(HttpStatus.CREATED)
-	Quiz addQuestion(@PathVariable UUID quizId, @RequestParam int version, @RequestBody QuestionRequest request) {
-		return quizzes.addQuestion(quizId, version, request, accounts.current());
+	Quiz addQuestion(@PathVariable UUID quizId, @RequestParam int version,
+			@RequestParam(required = false) UUID before, @RequestBody QuestionRequest request) {
+		return quizzes.addQuestion(quizId, version, before, request, accounts.current());
 	}
 
 	@PutMapping("/{quizId}/questions/{questionId}")

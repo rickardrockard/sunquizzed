@@ -18,7 +18,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import sunquizzed.media.MediaUsers;
+import sunquizzed.questiontype.Asks;
 import sunquizzed.questiontype.Timing;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -41,7 +43,8 @@ class QuizRepository {
 
 	List<QuizSummary> list(UUID owner) {
 		return jdbc.sql("""
-				SELECT quiz.id, title, version, updated_at, count(question.id) AS question_count
+				SELECT quiz.id, title, version, updated_at,
+						count(question.id) FILTER (WHERE design -> 'asks' IS DISTINCT FROM '[]'::jsonb) AS question_count
 				FROM quiz LEFT JOIN question ON question.quiz_id = quiz.id
 				WHERE owner_id IS NOT DISTINCT FROM ?::uuid
 				GROUP BY quiz.id
@@ -99,10 +102,19 @@ class QuizRepository {
 				SELECT id, timing, time_limit_seconds, reading_time_seconds, max_points, design
 				FROM question WHERE quiz_id = ? ORDER BY position""")
 				.param(quizId)
-				.query((row, number) -> new Question(row.getObject("id", UUID.class), timing(row),
-						row.getInt("time_limit_seconds"), row.getInt("reading_time_seconds"), row.getInt("max_points"),
-						json.readTree(row.getString("design"))))
+				.query((row, number) -> question(row))
 				.list();
+	}
+
+	private Question question(ResultSet row) throws SQLException {
+		UUID id = row.getObject("id", UUID.class);
+		JsonNode design = json.readTree(row.getString("design"));
+		// What is stored for the time and points of a page is nothing to tell of.
+		if (Asks.isPage(design)) {
+			return new Question(id, null, null, null, null, design);
+		}
+		return new Question(id, Optional.ofNullable(timing(row)), row.getInt("time_limit_seconds"),
+				row.getInt("reading_time_seconds"), row.getInt("max_points"), design);
 	}
 
 	boolean exists(UUID id, UUID owner) {
@@ -188,7 +200,8 @@ class QuizRepository {
 		jdbc.sql("DELETE FROM quiz WHERE owner_id = ?").param(owner).update();
 	}
 
-	int questionCount(UUID quizId) {
+	/** How many questions and info pages the quiz has together. */
+	int entryCount(UUID quizId) {
 		return jdbc.sql("SELECT count(*) FROM question WHERE quiz_id = ?")
 				.param(quizId)
 				.query(Integer.class)
@@ -219,17 +232,39 @@ class QuizRepository {
 				.orElse(0L);
 	}
 
-	/** Adds the question last. Returns false, and stores nothing, if the id is taken. */
-	boolean insertQuestion(UUID quizId, UUID id, QuizService.NewQuestion question) {
+	/**
+	 * Moves the question with this id, and those after it, one position on, so that one can be added
+	 * before it. Only within a transaction that has claimed the quiz. Returns the position that is
+	 * then free, or nothing, and moves nothing, if the quiz has no such question.
+	 */
+	Optional<Integer> makeRoomBefore(UUID quizId, UUID id) {
+		Optional<Integer> position = jdbc.sql("SELECT position FROM question WHERE quiz_id = ? AND id = ?")
+				.params(quizId, id)
+				.query(Integer.class)
+				.optional();
+		// Two have the same position until the new one is there, which is checked at commit.
+		position.ifPresent(free -> jdbc.sql("UPDATE question SET position = position + 1 WHERE quiz_id = ? AND position >= ?")
+				.params(quizId, free)
+				.update());
+		return position;
+	}
+
+	/**
+	 * Adds the question at a position that is free, or for a null position last. Returns false, and
+	 * stores nothing, if the id is taken.
+	 */
+	boolean insertQuestion(UUID quizId, UUID id, Integer position, QuizService.NewQuestion question) {
 		return jdbc.sql("""
 				INSERT INTO question (id, quiz_id, position, timing, time_limit_seconds, reading_time_seconds,
 						max_points, design, format)
 				VALUES (:id, :quizId,
-						(SELECT coalesce(max(position), 0) + 1 FROM question WHERE quiz_id = :quizId),
+						coalesce(:position::integer,
+								(SELECT coalesce(max(position), 0) + 1 FROM question WHERE quiz_id = :quizId)),
 						:timing, :timeLimit, :readingTime, :maxPoints, :design::jsonb, :format)
 				ON CONFLICT (id) DO NOTHING""")
 				.param("id", id)
 				.param("quizId", quizId)
+				.param("position", position)
 				.param("timing", code(question.timing()))
 				.param("timeLimit", question.timeLimitSeconds())
 				.param("readingTime", question.readingTimeSeconds())
