@@ -448,6 +448,15 @@
                   </div>
                 </div>
               }
+            } @else if (held().has(question.id)) {
+              <!-- The room of a line that went with another one, unseen and unread. -->
+              <div class="suggestion held" aria-hidden="true">
+                <p>{{ 'editor.rulesChange' | translate }}</p>
+                <div class="offers">
+                  <span class="button quiet">{{ 'editor.addSuggested' | translate }}</span>
+                  <span class="button quiet">{{ 'editor.decline' | translate }}</span>
+                </div>
+              </div>
             }
             <div class="card stack question" [class.info-page]="page">
               <app-question-summary

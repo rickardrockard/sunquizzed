@@ -297,15 +297,35 @@ describe('The suggestion to add an info page', () => {
     expect(label(named(editor.addSuggestedNamed, 2)).getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('is declined for good, until the rules would say something else', async () => {
+  // Before c and before d the same is said; before b the rules go back, which is another thing.
+  const again = { ...untimed, id: 'd' };
+
+  it('is declined for every question where the same would be said, and no other', async () => {
+    await start(first, untimed, second, again);
+    expect(page.querySelectorAll('.suggestion')).toHaveLength(3);
+
+    await click(named(editor.declineNamed, 4));
+
+    const lines = [...page.querySelectorAll('.suggestion:not(.held)')];
+    expect(lines).toHaveLength(1);
+    expect(lines[0].closest('li')!.textContent).toContain('Is it south?');
+    // The line above the press keeps its room, unseen and unread, so that nothing moves.
+    expect(cards()[1].querySelector('.held')!.getAttribute('aria-hidden')).toBe('true');
+    expect(cards()[1].querySelector('.held button')).toBeNull();
+    expect(status()).toBe(filled(editor.linesGone, { count: 2 }));
+    expect(words(document.activeElement)).toBe('Take your time?');
+    // A page can still be added there.
+    expect(label(named(editor.pageBeforeNamed, 2))).toBeTruthy();
+  });
+
+  it('stays declined, in that quiz and for that user', async () => {
     await start(first, untimed);
     await click(named(editor.declineNamed, 2));
     expect(suggestion()).toBeNull();
-    expect(words(document.activeElement)).toBe('Take your time?');
 
     close();
     signedIn(user);
-    await start(first, untimed);
+    await start(first, second, again);
     expect(suggestion()).toBeNull();
 
     close();
@@ -318,6 +338,18 @@ describe('The suggestion to add an info page', () => {
     await start(first, untimed);
     expect(suggestion()).not.toBeNull();
   });
+
+  it.each(['{"c":"x"}', 'not json', 'null', '[1, null]', '"x"'])(
+    'is shown although storage holds %s',
+    async (stored) => {
+      localStorage.setItem('sunquizzed.noPage.q1.ada', stored);
+      await start(first, untimed);
+
+      expect(suggestion()).not.toBeNull();
+      await click(named(editor.declineNamed, 2));
+      expect(suggestion()).toBeNull();
+    },
+  );
 
   it('is declined without storage until the page is left', async () => {
     const refuse = () => {

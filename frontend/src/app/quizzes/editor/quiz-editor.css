@@ -110,6 +110,9 @@
   padding-inline-start: var(--space-2);
   border-inline-start: var(--border-width) dashed var(--color-edge);
 }
+.suggestion.held {
+  visibility: hidden;
+}
 .offers {
   display: flex;
   flex-wrap: wrap;

@@ -59,7 +59,7 @@ for (const viewport of [
     test('a page is suggested, added and declined', async ({ page }) => {
       await page.goto(`/quizzes/${quiz.id}`);
       const add = button(page, 'Add an info page before question 3');
-      const decline = button(page, 'No thanks, no info page before question 5');
+      const decline = button(page, 'No thanks, no info page for the change before question 5');
       await expect(add).toBeVisible();
       await expect(page.getByText('The rules change here.')).toHaveCount(2);
 
@@ -105,6 +105,59 @@ for (const viewport of [
       await page.getByRole('button', { name: 'Save page' }).click();
       await page.getByRole('dialog').getByRole('link', { name: 'Back to the quiz' }).click();
       await expect(page.locator('.questions h2').last()).toHaveText('The end');
+    });
+  });
+}
+
+for (const viewport of [
+  { width: 320, height: 568 },
+  { width: 1280, height: 800 },
+]) {
+  test.describe(`where the rules alternate, at ${viewport.width} px`, () => {
+    test.use({ viewport });
+
+    test('one press removes the lines that say the same, and nothing lands under it', async ({
+      page,
+      request,
+    }) => {
+      // Without a limit are now questions 3 and 4, and 6: the same is said before 3 and 6.
+      let { version } = await (await request.get(`/api/quizzes/${quiz.id}`)).json();
+      for (const timing of ['none', null]) {
+        const added = await request.post(`/api/quizzes/${quiz.id}/questions?version=${version}`, {
+          data: {
+            id: randomUUID(),
+            design: choice(`Question ${timing ?? 'last'}?`, ['Yes', 'No']),
+            timing,
+            timeLimitSeconds: 20,
+            readingTimeSeconds: 0,
+            maxPoints: 1000,
+          },
+        });
+        expect(added.ok()).toBe(true);
+        ({ version } = await added.json());
+      }
+      await page.goto(`/quizzes/${quiz.id}`);
+      await expect(page.getByText('The rules change here.')).toHaveCount(4);
+      const decline = button(page, 'No thanks, no info page for the change before question 6');
+      await decline.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      const above = page.getByRole('heading', { name: 'Question number 5?' });
+      const top = (await above.boundingBox())!.y;
+      const under = await at(page, decline);
+
+      await decline.click();
+
+      await expect(page.getByRole('status')).toHaveText(
+        'The same change is not suggested again: 2 lines are gone.',
+      );
+      await expect(page.getByText('The rules change here.').filter({ visible: true })).toHaveCount(2);
+      // What is above has not moved, and no button has come under the finger.
+      await page.waitForTimeout(300);
+      expect((await above.boundingBox())!.y).toBeCloseTo(top, 0);
+      expect(await under()).toBeNull();
+
+      await page.reload();
+      await expect(button(page, 'Edit question 6')).toBeVisible();
+      await expect(page.getByText('The rules change here.')).toHaveCount(2);
     });
   });
 }

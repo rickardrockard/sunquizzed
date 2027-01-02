@@ -8,6 +8,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -208,7 +209,15 @@ export class QuizEditor {
       : null;
   });
   /** What was declined while the page is open, which holds also without storage. */
-  private readonly declinedNow = signal<Record<string, string>>({});
+  private readonly declinedNow = signal<string[]>([]);
+  /**
+   * Questions whose line went with another one's "No thanks" and keeps its room: it was above the
+   * press, which nothing may move under. Until the quiz changes.
+   */
+  protected readonly held = linkedSignal({
+    source: () => (this.quiz.hasValue() ? this.quiz.value().version : 0),
+    computation: () => new Set<string>(),
+  });
   /** Before each entry, the info page that is suggested there, or null. */
   protected readonly suggested = computed(() => {
     const key = this.declinedKey();
@@ -216,10 +225,10 @@ export class QuizEditor {
     if (key === null || !this.quiz.hasValue()) {
       return [];
     }
-    const declined = { ...declinedPages(key), ...this.declinedNow() };
+    const declined = new Set([...declinedPages(key), ...this.declinedNow()]);
     const { questions, timing } = this.quiz.value();
-    return suggestions(questions, timing).map((suggestion, i) =>
-      suggestion?.said === declined[questions[i].id] ? null : suggestion,
+    return suggestions(questions, timing).map((suggestion) =>
+      suggestion && declined.has(suggestion.said) ? null : suggestion,
     );
   });
   protected readonly full = computed(
@@ -528,10 +537,24 @@ export class QuizEditor {
     );
   }
 
+  /** No page that would say this, anywhere in the quiz. */
   protected decline(question: Question, { said }: Suggestion): void {
     const key = this.declinedKey()!;
-    this.declinedNow.update((declined) => ({ ...declined, [question.id]: said }));
-    keepDeclined(key, { ...declinedPages(key), ...this.declinedNow() });
+    const at = this.placeOf(question.id);
+    // The lines that go with this one, among them this one.
+    const gone = this.suggested().flatMap((suggestion, i) =>
+      suggestion?.said === said ? [i] : [],
+    );
+    const { questions } = this.quiz.value()!;
+    this.held.update(
+      (held) => new Set([...held, ...gone.filter((i) => i < at).map((i) => questions[i].id)]),
+    );
+    this.declinedNow.update((declined) => [...declined, said]);
+    keepDeclined(key, new Set([...declinedPages(key), ...this.declinedNow()]));
+    // Where more went than the one that was pressed, that is said.
+    if (gone.length > 1) {
+      this.notice.set({ key: 'editor.linesGone', params: { count: gone.length } });
+    }
     // The button goes with the line: on to what it stood before, which is where the eyes are.
     this.afterRender(() =>
       this.host.nativeElement

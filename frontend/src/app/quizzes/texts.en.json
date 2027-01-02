@@ -139,7 +139,7 @@
     "addSuggested": "Add an info page",
     "addSuggestedNamed": "Add an info page before question {{number}}",
     "decline": "No thanks",
-    "declineNamed": "No thanks, no info page before question {{number}}",
+    "declineNamed": "No thanks, no info page for the change before question {{number}}",
     "pageAdded": "The info page is added.",
     "rules": {
       "how": "How it works",
@@ -150,7 +150,8 @@
       "wrong": "Points lost for each wrong answer: {{points}}",
       "missed": "Points lost for each missed answer: {{points}}",
       "noMinus": "No points are lost."
-    }
+    },
+    "linesGone": "The same change is not suggested again: {{count}} lines are gone."
   },
   "files": {
     "title": "Your files",

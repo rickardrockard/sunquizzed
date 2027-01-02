@@ -307,7 +307,7 @@
     "addSuggested": "Lägg till en infosida",
     "addSuggestedNamed": "Lägg till en infosida före fråga {{number}}",
     "decline": "Nej tack",
-    "declineNamed": "Nej tack, ingen infosida före fråga {{number}}",
+    "declineNamed": "Nej tack, ingen infosida för ändringen före fråga {{number}}",
     "pageAdded": "Infosidan är tillagd.",
     "rules": {
       "how": "Så här går det till",
@@ -318,7 +318,8 @@
       "wrong": "Minuspoäng för varje fel: {{points}}",
       "missed": "Minuspoäng för varje missat svar: {{points}}",
       "noMinus": "Inga minuspoäng."
-    }
+    },
+    "linesGone": "Samma ändring föreslås inte igen: {{count}} rader togs bort."
   },
   "questionType": {
     "0d7835a3-52f2-4291-9a76-09498e903d3f": {

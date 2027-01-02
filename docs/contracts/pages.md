@@ -108,7 +108,7 @@ If either differs, and no page stands right before the question, the line is the
 | minus, `missed` above 0 | Minuspoäng för varje missat svar: 5 | Points lost for each missed answer: 5 |
 | minus, now both 0 | Inga minuspoäng. | No points are lost. |
 
-**"Nej tack"** is kept in the browser, by user name and quiz: the question's `id` with what the page would have said. So it comes back if the rules change again, and on another device.
+**"Nej tack"** covers the whole quiz: no question of it then has a line whose page would say the same. A different change still has its line, and the buttons that add a page stay. What was declined is kept in the browser, by user name and quiz, as what the page would have said, not as its words: so it holds in both languages, and another device suggests it again.
 
 ## At an upgrade
 

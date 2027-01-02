@@ -121,20 +121,21 @@ export function suggestedPage(
 }
 
 /**
- * The questions that "No thanks" was said to, each with what the page would have said, by user and
- * quiz. Without storage there is nothing here, and the editor remembers while it is open.
+ * What the pages would have said that "No thanks" was said to, by user and quiz. Without storage
+ * there is nothing here, and the editor remembers while it is open.
  */
-export function declinedPages(key: string): Record<string, string> {
+export function declinedPages(key: string): string[] {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? '{}') ?? {};
+    const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return Array.isArray(stored) ? stored.filter((said) => typeof said === 'string') : [];
   } catch {
-    return {};
+    return [];
   }
 }
 
-export function keepDeclined(key: string, declined: Record<string, string>): void {
+export function keepDeclined(key: string, declined: Iterable<string>): void {
   try {
-    localStorage.setItem(key, JSON.stringify(declined));
+    localStorage.setItem(key, JSON.stringify([...declined]));
   } catch {
     // Blocked or full.
   }
