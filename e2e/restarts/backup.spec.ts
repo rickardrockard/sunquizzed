@@ -75,8 +75,10 @@ test('after the restore the user logs in and plays it @restored', async ({ brows
   // What has just appeared takes no press for a moment.
   await expect(phone.getByRole('button', { name: 'Oslo' })).toBeVisible();
   await phone.waitForTimeout(500);
+  // The only player's answer closes the question.
+  const arrived = phone.waitForResponse((response) => response.url().endsWith('/answers'));
   await answer(phone, 'Oslo');
-  await advance('QUESTION_OPEN', 1);
+  expect((await arrived).status()).toBe(204);
   await advance('QUESTION_CLOSED', 1);
   await expect(page.getByText('Bo', { exact: true })).toBeVisible();
 });
