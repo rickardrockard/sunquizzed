@@ -81,8 +81,9 @@ async function hostGame(
     await page.goto(`/host/${pin}`);
     hosts.push({ context, page, wide: width > 800 });
   }
-  const advance = async (state: string) => {
-    const data = { state, questionNumber: state === 'LOBBY' ? 0 : 1 };
+  // With clues, `step` names the one that is shown.
+  const advance = async (state: string, step?: number) => {
+    const data = { state, questionNumber: state === 'LOBBY' ? 0 : 1, step };
     const headers = { 'Game-Token': token };
     const advanced = await request.post(`/api/games/${pin}/advance`, { data, headers });
     expect(advanced.status()).toBe(204);
@@ -382,5 +383,112 @@ test('every right answer stays in view, however long, also as the host rules mor
   }
   for (const page of pages) {
     await page.context().close();
+  }
+});
+
+test('picture answers keep their size under two flags, one of them a clue', async ({
+  browser,
+  request,
+}) => {
+  const { flags } = await (await request.get('/api/flags')).json();
+  const flag = (id: string, country: string, more = {}) => ({
+    id,
+    block: 'media',
+    kind: 'flag',
+    file: (flags as { country: string; file: string }[]).find((each) => each.country === country)!
+      .file,
+    ...more,
+  });
+  const design = {
+    rows: [
+      [
+        {
+          id: 'a1',
+          blocks: [
+            { id: 'q', block: 'text', text: QUESTION },
+            flag('f1', 'QA'),
+            flag('f2', 'NP', { step: 2 }),
+          ],
+        },
+      ],
+      [{ id: 'a2', blocks: [flag('a', 'JP'), flag('b', 'CH'), flag('c', 'AU'), flag('d', 'NZ')] }],
+    ],
+    asks: [{ id: 'k1', do: 'click', blocks: ['a', 'b', 'c', 'd'], pick: 'one', right: ['a'] }],
+    stepPoints: [500],
+  };
+  const { version } = await (await request.get(`/api/quizzes/${quiz}`)).json();
+  const added = await request.post(`/api/quizzes/${quiz}/questions?version=${version}`, {
+    data: {
+      id: randomUUID(),
+      timeLimitSeconds: 60,
+      readingTimeSeconds: 0,
+      maxPoints: 1000,
+      design,
+    },
+  });
+  expect(added.status(), await added.text()).toBe(201);
+  const { hosts, advance } = await hostGame(browser, request, [
+    { locale: 'en-US', width: 1280, height: 720 },
+    { locale: 'en-US', width: 1366, height: 625 },
+    { locale: 'en-US', width: 1920, height: 1080 },
+  ]);
+  await advance('LOBBY');
+
+  /** What is on the screen: the answers, the flags to look at, and what lies on what. */
+  const seen = (page: Page) =>
+    page.locator('app-design-view .ds').evaluate((view) => {
+      const boxes = (selector: string) =>
+        [...view.querySelectorAll(selector)].map((each) => {
+          const { x, y, width, height } = each.getBoundingClientRect();
+          return { x, y, width, height };
+        });
+      const cards = boxes('.dc');
+      const looked = boxes('.di:not(.dc) .frame');
+      const all = [...cards, ...looked, ...boxes('.di:not(.dc) .d-words')];
+      return {
+        cards,
+        looked,
+        answers: boxes('.dc .frame'),
+        text: parseFloat(getComputedStyle(view.querySelector('.d-words')!).fontSize),
+        cut: view.scrollHeight - view.clientHeight,
+        overlapping: all.filter((a, i) =>
+          all.some(
+            (b, j) =>
+              j > i &&
+              Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 &&
+              Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1,
+          ),
+        ).length,
+      };
+    });
+  const check = async (page: Page, flagsShown: number) => {
+    await expect(page.locator('app-design-view .dc img')).toHaveCount(4);
+    await expect(page.locator('app-design-view .di:not(.dc) img')).toHaveCount(flagsShown);
+    const { cards, looked, answers, text, cut, overlapping } = await seen(page);
+    expect(overlapping).toBe(0);
+    expect(cut).toBe(0);
+    expect(text).toBeGreaterThanOrEqual((40 * page.viewportSize()!.width) / 1920);
+    for (const card of cards) {
+      expect(card.width).toBeGreaterThanOrEqual((200 * page.viewportSize()!.width) / 1280);
+    }
+    for (const shown of looked) {
+      expect(answers[0].width).toBeGreaterThanOrEqual(shown.width - 1);
+    }
+    return cards;
+  };
+
+  const first: Awaited<ReturnType<typeof check>>[] = [];
+  for (const [index, { page }] of hosts.entries()) {
+    await expect(async () => {
+      first[index] = await check(page, 1);
+    }).toPass();
+  }
+  // The clue comes: no card moves.
+  await advance('QUESTION_OPEN', 1);
+  for (const [index, { context, page }] of hosts.entries()) {
+    await expect(async () => {
+      expect(await check(page, 2)).toEqual(first[index]);
+    }).toPass();
+    await context.close();
   }
 });

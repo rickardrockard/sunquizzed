@@ -29,7 +29,7 @@ Tests that write quizzes are a logged-in host's (`host.ts`): each worker registe
 | `full-game.spec.ts` | Creates a quiz, plays it through in the browser with a host and five players, one of them in Swedish, and removes the quiz |
 | `reading-bar.spec.ts` | Creates a quiz and a game with a long time to read, watches the bar that fills, also after a reload, and removes the quiz |
 | `game-accounts.spec.ts` | Creates a quiz and games of it, joins as registered users and as guests, also with lost answers and an ended login, and removes the users, their saved games and the quiz |
-| `host-screen.spec.ts` | Creates a quiz and a game, checks that nothing on the host’s screen moves when the options appear or the question closes, and that six options do not make it scroll, and removes the quiz |
+| `host-screen.spec.ts` | Creates a quiz and a game, checks that nothing on the host’s screen moves when the options appear, a clue comes or the question closes, that six options do not make it scroll, and that picture answers keep their size under two flags, and removes the quiz |
 | `leaderboard.spec.ts` | Creates a quiz and a game with 200 players who share first place, scrolls their list on the host’s screens and on a phone, and removes the quiz |
 | `timing.spec.ts` | Creates a quiz, chooses its timing and that of two questions in the browser, plays it with a host and two players, and removes the quiz |
 | `free-text.spec.ts` | Creates a quiz with a free text question in the browser, plays it with the host’s screen and two players, once with the host’s phone too, and removes the quiz |

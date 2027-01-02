@@ -95,6 +95,60 @@ const full = (block: DesignBlock) => {
   );
 };
 
+/**
+ * On the big screen, where pictures are answered with, two or more pictures to look at in one area
+ * stand abreast: above each other they took the room of the answers, which shrank to slivers. Each
+ * gets the width of an answer, also a clue that is to come, whose room is so there from the start.
+ */
+function abreast<
+  Item extends { block: DesignBlock; ask?: Ask; kind: string | null; line: number | null },
+  Shape extends { items: Item[]; asked: boolean; tracks: string | null; shape: string },
+>(area: Shape, answers: number) {
+  const looked = (item: Item) =>
+    !item.ask && (item.kind === 'picture' || item.kind === 'soon') && isPicture(item.block);
+  const count = area.items.filter(looked).length;
+  // Clues that take turns already share their room.
+  if (!answers || area.asked || area.tracks || count < 2) {
+    return { ...area, abreast: false, across: null };
+  }
+  // Two tracks to a picture, so that the pictures can stand in the middle.
+  const columns = Math.max(answers, count);
+  let column = columns - count + 1;
+  let line = 0;
+  let shared = 0;
+  const tracks: string[] = [];
+  const items = area.items.map((item) => {
+    const side = looked(item);
+    if (!side || !shared) {
+      line = tracks.push(
+        side
+          ? 'minmax(4em, 1fr)'
+          : ['picture', 'video', 'map'].includes(item.kind ?? '')
+            ? 'minmax(0, 1fr)'
+            : 'auto',
+      );
+      shared ||= side ? line : 0;
+    }
+    if (!side) {
+      return { ...item, line, column: null };
+    }
+    const at = `${column} / span 2`;
+    column += 2;
+    return { ...item, line: shared, column: at };
+  });
+  return {
+    ...area,
+    items,
+    abreast: true,
+    tracks: tracks.join(' '),
+    across: `repeat(${2 * columns}, minmax(0, 1fr))`,
+    shape: `${area.shape} d-abreast`,
+  };
+}
+
+/** Whether a `media` block is a picture or a flag, also one that is hidden. */
+const isPicture = (block: DesignBlock) => block.block === 'media' && !clipOf(block);
+
 /** Whether a `media` block is a sound or video, also one whose file the server leaves out. */
 const clipOf = ({ block, kind, file }: DesignBlock) => {
   const found = block === 'media' ? (kind ?? mediaKind(file ?? '')) : null;
@@ -160,8 +214,9 @@ export { Drafts } from './drafts';
             @for (area of row.areas; track area.id) {
               <div
                 [class]="area.shape"
-                [class.d-turning]="area.tracks"
+                [class.d-turning]="area.tracks && !area.abreast"
                 [style.grid-template-rows]="area.tracks"
+                [style.grid-template-columns]="area.across"
                 [style.max-height.em]="big && !row.pictured && area.asked ? area.lines * 5.5 : null"
                 [attr.role]="area.group ? 'group' : null"
                 [attr.aria-label]="
@@ -175,6 +230,8 @@ export { Drafts } from './drafts';
                     class="di"
                     [class.d-off]="item.off"
                     [style.grid-row]="item.line"
+                    [style.grid-column]="item.column"
+                    [class.d-side]="item.column"
                     [class.dc]="item.ask"
                     [class.d-map]="item.kind === 'map'"
                     [class.d-scale]="item.kind === 'scale'"
@@ -610,6 +667,7 @@ export class DesignView {
         ...item,
         off: !!taking[i]?.off,
         line: lines?.[i] ?? null,
+        column: null as string | null,
       }));
       // A picture takes the height that is over, on the big screen.
       const tracks = lines
@@ -668,6 +726,7 @@ export class DesignView {
         asked: !!many,
         pictured,
         lines: many ? Math.ceil(many / columns) + items.length - many : 0,
+        columns,
         shape: `da d-cols-${columns} d-length-${length}`,
       };
     };
@@ -680,8 +739,24 @@ export class DesignView {
         ),
       }))
       .filter(({ row }) => row.length);
-    const made = shown.map(({ row, at }) => {
-      const areas = row.map((area) => areaOf(area, row.length === 1));
+    const built = shown.map(({ row, at }) => ({
+      at,
+      areas: row.map((area) => areaOf(area, row.length === 1)),
+    }));
+    // How many answers that are pictures stand beside each other, also hidden ones.
+    const beside =
+      big && !this.tall()
+        ? Math.max(
+            0,
+            ...built.flatMap(({ areas }) =>
+              areas.map((area) =>
+                area.items.some((item) => item.ask && isPicture(item.block)) ? area.columns : 0,
+              ),
+            ),
+          )
+        : 0;
+    const made = built.map(({ at, areas: stacked }) => {
+      const areas = stacked.map((area) => abreast(area, beside));
       const pictured = areas.some((area) => area.pictured);
       const lines = Math.max(...areas.map((area) => area.lines));
       // On the big screen a row's height is by what it is, never by the length of its texts, so
@@ -696,7 +771,14 @@ export class DesignView {
         pictured,
         lines,
         // Several groups of answers would else be squeezed by a picture.
-        grow: big ? (pictured ? 3.5 * pictureLines : lines * (groups.size ? 2 : 1)) : null,
+        // Pictures that stand abreast above picture answers leave those the larger share.
+        grow: big
+          ? pictured
+            ? !lines && !groups.size && areas.some((area) => area.abreast)
+              ? 2.8
+              : 3.5 * pictureLines
+            : lines * (groups.size ? 2 : 1)
+          : null,
       };
     });
     // A board stands where the first of what it shows stood.

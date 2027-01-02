@@ -18,6 +18,7 @@ Mended:
 
 - A question with several named fields is shown with larger texts on the big screen, so that they can be read across a room. With a picture or a map in the same question the texts are as before.
 - On the big screen, what closing writes on a picture answer stays inside its own card, also with four side by side.
+- On the big screen, answers that are pictures or flags keep their size under two pictures or flags: those now stand side by side, also where one comes as a clue, and the question stays readable. Before, the answers shrank to slivers that lay under the pictures.
 
 ## 1.9.0
 

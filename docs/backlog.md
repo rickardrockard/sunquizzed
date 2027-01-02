@@ -198,3 +198,7 @@ Built (M14): ADR 0034 and `docs/contracts/alone.md`. **Not planned:** choosing w
 Not planned now (user, 2026-12-28), and not tested with a real screen reader. Help is welcome. What exists stays; clear labels, keyboard use and not relying on colour alone remain rules.
 
 **Known gaps:** the start of the reading time and the moment the answers appear are not announced; and saving again in a quiz that is gone may be announced only as "Saving" (`quiz-editor.ts`, message `quiz-gone`).
+
+## Two pictures above answers in words
+
+On the big screen, two pictures in one area can leave too little room for answers in words: with six of them at 1366x625, or with three groups of them, the question's text is 12-20 px and things overlap. With picture answers this is mended (M18-11) by standing the pictures side by side.
