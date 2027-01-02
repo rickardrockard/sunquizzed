@@ -15,6 +15,12 @@ For each country of the map's `facts.json` with `"state":true`, a lossless WebP 
 
 `flags.json` is `[{"country","file","width","height"}]` by `file`. It is where the names are kept: **a name is made once and never changed or removed**, as games, copies and history hold it. The build fails if a country that has one is no state any more, or if `media/` holds a file that the list does not.
 
+## The flag quizzes
+
+`node scripts/flags/quizzes.mjs` makes `ready-quizzes/<continent>-flags.json` from the map's `facts.json` and `countries.json`, `flags.json` and `alike.json` ("Quizzes that come with the app" in `docs/contracts/studio.md`). It needs only Node. Run it after a change to any of them, and commit what it made: `frontend/tools/flag-quizzes.test.mjs` fails otherwise.
+
+`alike.json` holds groups of flags that a player could mix up: no two of a group are options in one question. A change draws the options and order of every continent anew, which replaces the best results of practice.
+
 ## Change a flag
 
 - **From country-flags:** set `COMMIT` and `SVG_TREE` in `build.mjs` (`git rev-parse <commit>:svg`).
