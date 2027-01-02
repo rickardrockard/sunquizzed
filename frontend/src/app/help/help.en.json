@@ -259,7 +259,8 @@
     "text": [
       [
         "An info page shows something between the questions and asks nothing. It can open a section, or explain the questions that come.",
-        "Press “Add question” and choose “New section” or “Instructions” under “Info pages”. A page can hold texts, pictures, flags, sound, video and maps, and needs one of them.",
+        "On the quiz’s page, “Info page” beside “Add question” adds a page last, and “Info” or “Info page before” at a question adds one right before it. Choose “New section” or “Instructions”; both are also among what a question is begun from. A page can hold texts, pictures, flags, sound, video and maps, and needs one of them.",
+        "Where the time to answer or the minus points change from one question to the next, the quiz’s page says “The rules change here.” With “Add an info page” you get a page that says what is new, which you can change like any other. With “No thanks” no line in that quiz suggests a page that would say the same, in this browser. A different change still gives its line.",
         "A page has no time and no points, and is not counted among the questions. Move, change and delete it on the quiz’s page, as a question.",
         "A quiz needs at least one question to be played. Questions and pages together can be at most 100."
       ]

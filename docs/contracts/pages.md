@@ -82,15 +82,16 @@ the last question:                                 QUESTION_CLOSED → PAGE… �
 - **On the quiz's page** an entry says "Infosida" where a question says "Fråga 3", and the questions are numbered without the pages, also in "Flytta upp fråga 3" and where sharing says which question is wrong. A page is moved, changed and deleted as a question.
 
 - **Before any question** the host can add a page from the quiz's page: the studio opens with the two starts, and saves with `before`.
+- **Last,** a button beside "Lägg till fråga" / "Add question" opens the studio with the two starts only.
 
 ### The suggestion to add a page
 
 A line on the quiz's page, before a question: "Reglerna ändras här." / "The rules change here.", with the buttons "Lägg till en infosida" / "Add an info page" and "Nej tack" / "No thanks". It stops nothing, and comes from what is shown: the server knows nothing of it.
 
-A question is compared with the **question** before it, or the first with a question that follows the quiz's timing and has no minus:
+Each question is held against the rules before it. Before the first, those are the quiz's timing and no minus.
 
-- **The timing differs** if both what is set (its own, else the quiz's) and what is played differ. Played is `limit` where `speed` is set but there are several parts or clues. So a question of several parts among others gives no line by itself.
-- **The minus differs** if `wrong` or `missed` does, 0 if left out, and 0 for a question with one part, where minus does nothing.
+- **The timing:** played is `limit` where `speed` is set (its own, else the quiz's) but there are several parts or clues. Such a question, where `speed` is the rule before it, gives no line for its timing and leaves the rule as it was. Otherwise the timing differs if what is played is not the rule, and is then the rule. So a question of several parts among others gives no line by itself, and what players have been told is true of every ordinary question that follows.
+- **The minus differs** if `wrong` or `missed` is not that of the **question** before it, 0 if left out, and 0 for a question with one part, where minus does nothing.
 
 If either differs, and no page stands right before the question, the line is there. In a run of questions alike only the first differs from the one before, so there is one line. Going back to the earlier rules is a change too.
 
@@ -107,7 +108,7 @@ If either differs, and no page stands right before the question, the line is the
 | minus, `missed` above 0 | Minuspoäng för varje missat svar: 5 | Points lost for each missed answer: 5 |
 | minus, now both 0 | Inga minuspoäng. | No points are lost. |
 
-**"Nej tack"** is kept in the browser, by user name and quiz: the question's `id` with what the page would have said. So it comes back if the rules change again, and on another device.
+**"Nej tack"** covers the whole quiz: no question of it then has a line whose page would say the same. A different change still has its line, and the buttons that add a page stay. What was declined is kept in the browser, by user name and quiz, as what the page would have said, not as its words: so it holds in both languages, and another device suggests it again.
 
 ## At an upgrade
 

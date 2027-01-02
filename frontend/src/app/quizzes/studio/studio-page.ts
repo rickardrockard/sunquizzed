@@ -247,6 +247,10 @@ export class StudioPage {
   readonly quizId = input.required<string>();
   /** From the route: `new`, or the id of the question to change. */
   readonly questionId = input.required<string>();
+  /** From the query: `page` where a new info page, and nothing else, is to be made. */
+  readonly only = input<string>();
+  /** From the query: the question that the new info page is to stand before. */
+  readonly before = input<string>();
 
   private readonly api = inject(QuizApi);
   private readonly router = inject(Router);
@@ -292,6 +296,11 @@ export class StudioPage {
   });
   /** What the host has set, or what is stored: it is then not suggested any more. */
   private readonly own = { time: false, points: false };
+  protected readonly pagesOnly = linkedSignal(
+    () => this.only() === 'page' && this.questionId() === 'new',
+  );
+  /** Where the new page is put: null for last. */
+  private readonly insertBefore = linkedSignal(() => this.before() ?? null);
   /** The stored question being changed; null for a new one. */
   protected readonly target = signal<string | null>(null);
   private newId = randomUuid();
@@ -488,6 +497,11 @@ export class StudioPage {
     const at = this.entries().findIndex((question) => question.id === this.target());
     return questionNumbers(this.entries())[at] ?? questionCount(this.entries()) + 1;
   });
+  /** The number of the question that the new page is put before, if any. */
+  protected readonly beforeNumber = computed(() => {
+    const at = this.entries().findIndex((question) => question.id === this.insertBefore());
+    return questionNumbers(this.entries())[at] ?? null;
+  });
   protected readonly count = computed(() => Math.max(questionCount(this.entries()), this.number()));
 
   /** The layout that would be shared, without any texts. */
@@ -537,7 +551,8 @@ export class StudioPage {
         return;
       }
       if (this.questionId() === 'new') {
-        if (this.types.hasValue()) {
+        // An info page is begun from no type.
+        if (this.types.hasValue() || this.pagesOnly()) {
           untracked(() => {
             this.version = this.quiz.value()!.version;
             this.view.set('start');
@@ -727,15 +742,27 @@ export class StudioPage {
   }
 
   protected startOver(): void {
-    const ask = this.page() ? 'studio.page.startOverAsk' : 'studio.startOverAsk';
-    if (this.dirty() && !window.confirm(this.translate.instant(ask))) {
-      return;
+    if (this.mayDrop()) {
+      this.another();
     }
-    this.another();
   }
 
-  /** Back to the cards, for a question of its own. */
-  protected another(): void {
+  /** After a save: a question or page of its own, which goes last. */
+  protected next(): void {
+    if (this.mayDrop()) {
+      this.pagesOnly.set(false);
+      this.insertBefore.set(null);
+      this.another();
+    }
+  }
+
+  private mayDrop(): boolean {
+    const ask = this.page() ? 'studio.page.startOverAsk' : 'studio.startOverAsk';
+    return !this.dirty() || window.confirm(this.translate.instant(ask));
+  }
+
+  /** Back to the cards. */
+  private another(): void {
     this.saved.set(null);
     this.problem.set(null);
     this.faults.set([]);
@@ -747,7 +774,10 @@ export class StudioPage {
     this.newId = randomUuid();
     this.design.set(emptyModel());
     this.view.set('start');
-    this.location.replaceState(this.address('new'));
+    // Still only for an info page, where that was asked for: a reload shows the same.
+    const before = this.insertBefore();
+    const query = new URLSearchParams({ only: 'page', ...(before && { before }) });
+    this.location.replaceState(this.address('new'), this.pagesOnly() ? `${query}` : '');
     this.focus('h1');
   }
 
@@ -884,7 +914,12 @@ export class StudioPage {
     const target = this.target();
     const request = target
       ? this.api.replaceQuestion(this.quizId(), this.version, target, body)
-      : this.api.addQuestion(this.quizId(), this.version, { id: this.newId, ...body });
+      : this.api.addQuestion(
+          this.quizId(),
+          this.version,
+          { id: this.newId, ...body },
+          (this.page() && this.insertBefore()) || undefined,
+        );
     this.request(request, (quiz) => {
       this.quiz.set(quiz);
       this.version = quiz.version;
@@ -971,6 +1006,11 @@ export class StudioPage {
     const page = this.page();
     if (!current) {
       if (!this.target()) {
+        const before = this.insertBefore();
+        if (page && before && !quiz.questions.some(({ id }) => id === before)) {
+          this.insertBefore.set(null);
+          return 'studio.page.beforeGone';
+        }
         return page ? 'studio.page.stillUnsaved' : 'editor.stillUnsaved';
       }
       this.detach();

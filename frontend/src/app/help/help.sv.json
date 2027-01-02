@@ -259,7 +259,8 @@
     "text": [
       [
         "En infosida visar något mellan frågorna och frågar inget. Den inleder till exempel ett avsnitt, eller förklarar frågorna som kommer.",
-        "Tryck på ”Lägg till fråga” och välj ”Nytt avsnitt” eller ”Instruktioner” under ”Infosidor”. Sidan kan ha texter, bilder, flaggor, ljud, video och kartor, och behöver något av dem.",
+        "På quizets sida lägger ”Infosida” bredvid ”Lägg till fråga” till en sida sist, och ”Info” eller ”Infosida före” vid en fråga lägger en sida precis före den. Välj ”Nytt avsnitt” eller ”Instruktioner”; båda finns också bland det man börjar en fråga med. En sida kan ha texter, bilder, flaggor, ljud, video och kartor, och behöver något av dem.",
+        "Där svarstiden eller minuspoängen ändras från en fråga till nästa står det ”Reglerna ändras här.” på quizets sida. Med ”Lägg till en infosida” får du en sida som säger vad som är nytt, och den kan du ändra som vilken annan som helst. Med ”Nej tack” föreslår ingen rad i det quizet en sida som skulle säga samma sak, i den här webbläsaren. En annan ändring ger fortfarande sin rad.",
         "En sida har ingen tid och inga poäng, och räknas inte bland frågorna. Flytta, ändra och ta bort den på quizets sida, som en fråga.",
         "Ett quiz behöver minst en fråga för att spelas. Frågor och sidor får tillsammans vara högst 100."
       ]
