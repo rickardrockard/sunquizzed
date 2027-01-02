@@ -17,32 +17,27 @@ const names = new Map(
 const countryOf = new Map(json('flags.json').map((flag) => [flag.file, flag.country]));
 const alike = JSON.parse(readFileSync(alikeFile));
 
-const CONTINENTS = [
-  'africa',
-  'asia',
-  'europe',
-  'north-america',
-  'south-america',
-  'oceania',
-].map((continent) => {
-  const quiz = json(`ready-quizzes/${continent}-flags.json`);
-  const idOf = (language, name) =>
-    [...names].find(([id, area]) => facts[id]?.state && area[language] === name)?.[0];
-  const questions = quiz.questions.map((question) => {
-    const [[text], [flag], [answers]] = question.design.rows;
-    const ask = question.design.asks[0];
-    const options = answers.blocks.map((block) => idOf('en', block.text.en));
-    return {
-      question,
-      text: text.blocks[0].text,
-      country: countryOf.get(flag.blocks[0].file),
-      blocks: answers.blocks,
-      options,
-      letter: ask.blocks.indexOf(ask.right[0]),
-    };
-  });
-  return { continent, quiz, questions };
-});
+const CONTINENTS = ['africa', 'asia', 'europe', 'north-america', 'south-america', 'oceania'].map(
+  (continent) => {
+    const quiz = json(`ready-quizzes/${continent}-flags.json`);
+    const idOf = (language, name) =>
+      [...names].find(([id, area]) => facts[id]?.state && area[language] === name)?.[0];
+    const questions = quiz.questions.map((question) => {
+      const [[text], [flag], [answers]] = question.design.rows;
+      const ask = question.design.asks[0];
+      const options = answers.blocks.map((block) => idOf('en', block.text.en));
+      return {
+        question,
+        text: text.blocks[0].text,
+        country: countryOf.get(flag.blocks[0].file),
+        blocks: answers.blocks,
+        options,
+        letter: ask.blocks.indexOf(ask.right[0]),
+      };
+    });
+    return { continent, quiz, questions };
+  },
+);
 
 const island = (id) => Boolean(facts[id].island);
 const members = (continent) =>
