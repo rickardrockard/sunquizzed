@@ -156,6 +156,13 @@ const clipOf = ({ block, kind, file }: DesignBlock) => {
 };
 
 /**
+ * What is not to be broken: a run without spaces or hyphens. Chinese, Japanese, Thai, Lao, Khmer
+ * and Burmese are written without spaces and may break between any letters, so they are left out.
+ */
+const WORDS =
+  /[^\s\-\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Thai}\p{scx=Lao}\p{scx=Khmer}\p{scx=Myanmar}\uFF00-\uFF60]+/gu;
+
+/**
  * Whether a word stands on two lines; a hyphen is a place to break. The widths, which are whole
  * pixels, miss a word that lacks less than one.
  */
@@ -164,7 +171,7 @@ function broken(element: Element): boolean {
   return [...element.childNodes].some(
     (node) =>
       node.nodeType === Node.TEXT_NODE &&
-      [...node.textContent!.matchAll(/[^\s-]+/g)].some((word) => {
+      [...node.textContent!.matchAll(WORDS)].some((word) => {
         range.setStart(node, word.index);
         range.setEnd(node, word.index + word[0].length);
         // Where there is no layout, there are no boxes.

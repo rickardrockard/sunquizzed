@@ -172,6 +172,61 @@ test('a word that lacks less than a pixel is not broken', async ({ browser, page
   await context.close();
 });
 
+test('a language without spaces breaks between letters, and stays two by two', async ({
+  browser,
+  page,
+  request,
+}) => {
+  const { version, questions } = await (await request.get(`/api/quizzes/${quiz}`)).json();
+  const { id } = questions[0];
+  // Each on two lines of a card of a phone of 320.
+  const answers = ['東京は日本の首都であり最大の都市', '大阪は西日本で最も大きな都市です'];
+  const changed = await request.put(`/api/quizzes/${quiz}/questions/${id}?version=${version}`, {
+    data: {
+      id,
+      timeLimitSeconds: 90,
+      readingTimeSeconds: 2,
+      maxPoints: 1000,
+      design: {
+        rows: [
+          row('a1', text('q', 'どちら?')),
+          row('a2', ...answers.map((words, i) => text(`b${i}`, words))),
+          row('a3', text('c0', 'はい'), text('c1', 'いいえ')),
+        ],
+        asks: [
+          { id: 'k1', do: 'click', blocks: ['b0', 'b1'], pick: 'one', right: ['b0'] },
+          { id: 'k2', do: 'click', blocks: ['c0', 'c1'], pick: 'one', right: ['c0'] },
+        ],
+      },
+    },
+  });
+  expect(changed.status(), await changed.text()).toBe(200);
+  const game = await (await request.post('/api/games', { data: { quizId: quiz } })).json();
+  await page.goto(`/host/${game.pin}`);
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const phone = await context.newPage();
+  await phone.goto(`/play/${game.pin}`);
+  await phone.getByLabel('Nickname').fill('Anna');
+  await phone.getByRole('button', { name: 'Join', exact: true }).click();
+  await expectJoined(phone, 'Anna');
+  await page.getByRole('button', { name: 'Start the game' }).click();
+  const words = phone.locator('app-design-view .dc .d-words');
+  await expect(words.first()).toHaveText(answers[0], { timeout: 10_000 });
+  const boxes = await words.evaluateAll((all) =>
+    all.map((each) => {
+      const box = each.getBoundingClientRect();
+      return { x: box.x, lines: box.height / parseFloat(getComputedStyle(each).lineHeight) };
+    }),
+  );
+  expect(boxes[0].lines).toBeGreaterThan(1.5);
+  expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
+  await context.close();
+});
+
 test('a group whose words have no room two by two stands one below the other', async ({
   browser,
   page,

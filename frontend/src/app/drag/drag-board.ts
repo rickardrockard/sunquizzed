@@ -76,6 +76,7 @@ function scrollerAround(chip: HTMLElement): Element | null {
   styleUrls: ['./drag-board.css', './drag-board-stage.css'],
   host: {
     '[class.stage]': "screen() === 'stage'",
+    '[class.flags]': 'flagged()',
     '(pointerdown)': 'down($event)',
     '(pointermove)': 'move($event)',
     '(pointerup)': 'up($event)',
@@ -142,6 +143,11 @@ export class DragBoard {
     [...this.things(), ...this.goals().flatMap((goal) => goal.blocks)]
       .filter((block) => block.block === 'media')
       .map((block) => block.id),
+  );
+
+  /** Whether any thing or place holds a flag. */
+  protected readonly flagged = computed(() =>
+    [...this.things(), ...this.goals().flatMap((goal) => goal.blocks)].some(isFlag),
   );
 
   protected readonly chips = computed(() => {

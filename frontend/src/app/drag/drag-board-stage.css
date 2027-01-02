@@ -19,42 +19,53 @@
   justify-content: center;
 }
 /*
+ * All that follows is for boards with flags: one without looks the same, whatever is done for them.
  * With its country a flag is higher. On the big screen, which does not scroll, the name stands
- * beside it where a place for several has room, and a pair's place gives the name all its width.
+ * beside it where a place has room, so that six pairs fit.
  */
-:host(.stage) .goal {
-  container-type: inline-size;
+:host(.stage.flags) {
+  container: board / inline-size;
 }
-@container (min-width: 13em) {
-  :host(.stage) .slot:not(.one) .thing:has(.country) {
+:host(.stage.flags) .goal {
+  container: goal / inline-size;
+}
+@container goal (min-width: 12em) {
+  :host(.stage.flags) .slot .thing:has(.country) {
     display: grid;
     grid-template-columns: auto auto;
     column-gap: var(--space-2);
   }
-  :host(.stage) .slot:not(.one) .thing:has(.country) img {
+  :host(.stage.flags) .slot .thing:has(.country) img {
     grid-row: span 2;
   }
+  :host(.stage.flags) .name:has(.country) {
+    flex-direction: row;
+  }
+  :host(.stage.flags) .name:has(.country) app-media-image {
+    flex: none;
+    width: 4.5em;
+  }
 }
-:host(.stage) .slot.one .thing:has(.country) {
+:host(.stage.flags) .slot.one .thing:has(.country) {
   padding-inline: var(--space-1);
 }
-:host(.stage) .slot.one .country {
+:host(.stage.flags) .name .country {
+  min-width: 0;
+}
+:host(.stage.flags) .country {
   max-width: 100%;
-  font-size: 0.8em;
+  font-size: 0.7em;
 }
 /*
  * The big screen's look in a narrow box, as in the history on a phone: two places beside each other
  * at most, and text of the page's size, or a flag's country has no room.
  */
-:host(.stage) {
-  container-type: inline-size;
-}
-@container (max-width: 28rem) {
-  :host(.stage) .goals {
+@container board (max-width: 28rem) {
+  :host(.stage.flags) .goals {
     --cols: 2;
   }
-  :host(.stage) .thing,
-  :host(.stage) .name {
+  :host(.stage.flags) .thing,
+  :host(.stage.flags) .name {
     font-size: 1em;
   }
 }

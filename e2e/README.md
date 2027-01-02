@@ -50,6 +50,7 @@ Tests that write quizzes are a logged-in host's (`host.ts`): each worker registe
 | `studio-flags.spec.ts` | Makes a question with flags in the studio, plays it on the host’s screen and a phone, by a shared link and in practice, reads the suggestions of flags at six widths, and removes the quiz |
 | `flags.spec.ts` | Reads the files of two flags |
 | `flag-names.spec.ts` | Makes a quiz with flags in every way by request, plays it in Swedish on the host’s screen and two phones, and removes the quiz. With `-e SHOTS=<directory>` it saves pictures of each screen |
+| `flag-boards.spec.ts` | Makes a quiz of boards with six pairs by request, shows them on the host’s screen and removes the quiz |
 | `several-groups.spec.ts` | Makes a question with three groups of answers in the studio, opens it again, plays it on a phone, and removes the quiz |
 | `design-game.spec.ts` | Creates a quiz of five questions with a design and a picture, plays it through with a host and three players, one in Swedish, with a reload and a lost connection, checks that no phone is sent what is right too early, and removes the quiz and the picture |
 | `clues.spec.ts` | Creates a quiz with clues, plays it on two phones with a reload, changes it in the studio, and removes the quiz |
