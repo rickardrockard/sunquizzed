@@ -49,6 +49,19 @@
 .ds .dc app-answer-mark {
   font-size: 0.8em;
 }
+/* What closing writes stays inside a narrow card of a picture, as with four beside each other. */
+.ds .dc:has(.d-picture) {
+  container-type: inline-size;
+}
+.ds .dc:has(.d-picture) .d-badge {
+  right: 0.25em;
+  gap: 0.4em;
+  padding-inline: 0.25em;
+  font-size: min(0.75em, 10cqi);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100% - 0.5em);
+}
 .ds .di.d-map,
 .ds .di.d-scale,
 .ds .di:has(.d-picture):not(.dc) {

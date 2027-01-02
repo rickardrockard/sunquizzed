@@ -229,9 +229,11 @@ export { Drafts } from './drafts';
                             [silent]="!!item.ask && !big && !solution()"
                           />
                         } @else {
+                          @let ratio = (block.width ?? 4) / (block.height ?? 3);
                           <span
                             class="d-space"
-                            [style.aspect-ratio]="(block.width ?? 4) / (block.height ?? 3)"
+                            [style.aspect-ratio]="ratio"
+                            [style.width]="'min(100%, var(--media-height) * ' + ratio + ')'"
                           ></span>
                         }
                       </div>

@@ -18,6 +18,8 @@
 }
 .dc:has(.d-picture) app-answer-mark {
   position: absolute;
+  /* Over the picture, also one with a filter. */
+  z-index: 1;
   top: 0.35em;
   left: 0.35em;
   box-shadow: var(--shadow-card);

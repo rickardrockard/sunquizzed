@@ -146,9 +146,16 @@ test('flags are added in the studio, played, and tell no country early', async (
     await expect(screen.getByRole('img', { name: 'Flag', exact: true })).toHaveCount(1);
     expect(onPhone.flags().size).toBe(1);
     expect(onScreen.flags().size).toBe(1);
+    const cards = () =>
+      phone
+        .locator('app-design-view .dc')
+        .evaluateAll((all) => all.map((card) => JSON.stringify(card.getBoundingClientRect())));
+    const whileRead = await cards();
     const answers = phone.locator('app-design-view').getByRole('button', { name: /Flag/ });
     await expect(answers).toHaveCount(2, { timeout: 10_000 });
     await expect.poll(() => onPhone.flags().size).toBe(3);
+    // Nothing moves when they appear.
+    expect(await cards()).toEqual(whileRead);
     const box = await answers.first().boundingBox();
     expect((await answers.last().boundingBox())!.height).toBe(box!.height);
     await onPhone.tellsNothing();
@@ -162,6 +169,14 @@ test('flags are added in the studio, played, and tell no country early', async (
       for (const name of Object.values(COUNTRIES)) {
         await expect(shown.getByRole('img', { name: `Flag: ${name}` })).toBeVisible();
       }
+    }
+    // The letter of each answer is seen: no flag lies over it.
+    for (const mark of await screen.locator('app-design-view .dc app-answer-mark').all()) {
+      const onTop = await mark.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      });
+      expect(onTop).toBe(true);
     }
     await context.close();
     await screen.close();

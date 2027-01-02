@@ -67,9 +67,9 @@ app-media-image {
   position: relative;
   z-index: 1;
 }
+/* The room of a picture that is not there: as `app-media-image` takes it, also in a narrow card. */
 .d-space {
-  height: var(--media-height);
-  max-width: 100%;
+  display: block;
 }
 .dp,
 .dp .dr,

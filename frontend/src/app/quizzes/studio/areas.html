@@ -86,6 +86,7 @@
               playable(block)
             "
             [class.thing]="things && isThing(block)"
+            [class.flagged]="isFlag(block)"
             [attr.data-block]="block.id"
           >
             <ng-template #acts>

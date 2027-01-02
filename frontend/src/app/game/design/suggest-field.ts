@@ -26,6 +26,9 @@ import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/sugg
           class="d-suggestion"
           (mousedown)="$event.preventDefault()"
           (click)="choose(item.id)"
+          (keydown.arrowdown)="walk($event, 1)"
+          (keydown.arrowup)="walk($event, -1)"
+          (keydown.escape)="escape($event)"
         >
           @if (item.image; as image) {
             <img [src]="image" alt="" />
@@ -61,6 +64,7 @@ import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/sugg
         (input)="type(field.value)"
         (keydown.enter)="enter($event)"
         (keydown.escape)="escape($event)"
+        (keydown.arrowdown)="walk($event, 1)"
       />
     </div>
   `,
@@ -83,6 +87,13 @@ import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/sugg
       left: 0;
       z-index: 2;
       height: var(--suggestions, auto);
+    }
+    /* Where there is more room under the field than over it. */
+    :host(.below) .d-suggestions {
+      flex-direction: column;
+      top: 100%;
+      bottom: auto;
+      padding-top: var(--space-1);
     }
     :host-context(.d-sheet) .d-suggestions {
       position: static;
@@ -137,6 +148,7 @@ export class SuggestField {
   readonly chosen = output<string | null>();
   readonly left = output<void>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly language = inject(TranslateService).currentLang;
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
 
@@ -195,6 +207,22 @@ export class SuggestField {
     const first = this.found()[0];
     if (!repeat && !isComposing && first) {
       this.choose(first.id);
+    }
+  }
+
+  /** With the arrows between the field and what is suggested under it. */
+  protected walk(event: Event, by: number): void {
+    const host = this.host.nativeElement;
+    if (!host.classList.contains('below')) {
+      return;
+    }
+    event.preventDefault();
+    const found = [...host.querySelectorAll<HTMLElement>('.d-suggestion')];
+    const at = found.indexOf(event.target as HTMLElement) + by;
+    if (at < 0) {
+      this.focus();
+    } else {
+      found[Math.min(at, found.length - 1)]?.focus();
     }
   }
 

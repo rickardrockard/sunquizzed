@@ -97,7 +97,7 @@
   "flags": {
     "title": "Flaggor",
     "text": [
-      "Tryck på ”Lägg till” i ett område, eller på ”Annat” där det redan finns något, välj ”Flagga” och skriv landets namn. Det går på svenska och engelska, och förslagen visar flaggorna.",
+      "Tryck på ”Lägg till” i ett område (finns det redan svar där heter knappen ”Annat”), välj ”Flagga” och skriv landets namn. Det går på svenska och engelska, och förslagen visar flaggorna.",
       [
         "En flagga att titta på: till exempel över fyra svar med namn på länder.",
         "Flaggor att svara med: lägg dem i ett område där ”Spelarna svarar här” är påslaget. ”Svar” lägger då till en flagga till.",

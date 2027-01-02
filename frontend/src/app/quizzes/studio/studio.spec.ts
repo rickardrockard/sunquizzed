@@ -1284,6 +1284,23 @@ describe('Typing and naming in the studio', () => {
     await saved(sent);
   });
 
+  it('offers one question of all the flag quizzes', async () => {
+    comesWith(
+      ['africa', 'europe', 'asia'].map((continent) => ({
+        id: `${continent}-flags`,
+        title: `Flags of ${continent}`,
+        questionCount: 40,
+        parts: 40,
+      })),
+    );
+    await start('new', [writeType]);
+
+    const offered = page.querySelector('app-studio-starts')!;
+    expect(offered.textContent).toContain(studio.readyMade.flag);
+    expect(offered.textContent).not.toContain('Flags of');
+    expect(offered.querySelector('app-ready-islands')).toBeNull();
+  });
+
   it('takes a ready-made question as it is', async () => {
     comesWith([
       {

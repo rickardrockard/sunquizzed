@@ -98,7 +98,7 @@ type What =
     YearInput,
   ],
   templateUrl: './areas.html',
-  styleUrls: ['./areas.css', './seg.css', './switch.css', './modes.css'],
+  styleUrls: ['./areas.css', './flagged.css', './seg.css', './switch.css', './modes.css'],
 })
 export class StudioAreas {
   readonly design = model.required<Model>();

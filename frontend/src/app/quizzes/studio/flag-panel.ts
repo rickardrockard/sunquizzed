@@ -1,12 +1,25 @@
-import { Component, computed, inject, input, output, resource, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  output,
+  resource,
+  signal,
+} from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SuggestField } from '../../game/design/suggest-field';
 import { useDesignTexts } from '../../game/design/texts';
 import { MediaImage } from '../../game/media/media-image';
 import { Help } from '../../help/help';
-import { titleOf } from '../../map/suggest';
+import { ListItem, titleOf } from '../../map/suggest';
 import { Icon } from '../../ui/icon';
 import { Flag, Flags } from './flags';
+
+/** The room that four suggestions and the bar under them take, and a phone's height. */
+const ROOM = 360;
+const SHORT = 720;
 
 /**
  * A flag block in the studio: the flag, and the field where its country is typed. Both are there
@@ -23,7 +36,7 @@ import { Flag, Flags } from './flags';
         <span class="none"><app-icon name="flag" /></span>
       }
     </div>
-    <div class="find">
+    <div class="search">
       @if (list.error()) {
         <p class="banner error" role="alert">
           <app-icon name="alert" /><span>{{ 'studio.flag.failed' | translate }}</span>
@@ -31,21 +44,24 @@ import { Flag, Flags } from './flags';
         <button type="button" class="button" (click)="list.reload()">
           {{ 'errors.retry' | translate }}
         </button>
-      } @else if (list.hasValue()) {
-        <div (focusin)="select($event)" (focusout)="left($event)">
+      } @else {
+        <!-- There while the flags are fetched too, so that it can be written in at once. -->
+        <div (focusin)="select($event)" (focusout)="left($event)" (input)="makeRoom()">
           <app-suggest-field
+            class="below"
+            [shownLabel]="false"
             [id]="'flag-' + blockId()"
             [label]="label()"
-            [placeholder]="'studio.flag.find' | translate"
-            [items]="list.value().items"
+            [placeholder]="
+              (list.hasValue() ? 'studio.flag.find' : 'studio.flag.loading') | translate
+            "
+            [items]="list.hasValue() ? list.value().items : none"
             [value]="country()"
             [subject]="'' + restored()"
             (chosen)="choose($event)"
             (left)="restored.set(restored() + 1)"
           />
         </div>
-      } @else {
-        <p class="soft" role="status">{{ 'studio.flag.loading' | translate }}</p>
       }
       <!-- For those who do not see the field change. -->
       <p class="visually-hidden" aria-live="polite">
@@ -61,10 +77,11 @@ import { Flag, Flags } from './flags';
   styles: `
     :host {
       display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
+      align-items: center;
       gap: var(--space-2);
       min-width: 0;
+      /* Clear of the bar at the top, when the page is scrolled to it. */
+      scroll-margin-top: 5rem;
     }
     /* The same room with and without a flag, and for every shape of it. */
     .shown {
@@ -72,12 +89,12 @@ import { Flag, Flags } from './flags';
       flex: none;
       align-items: center;
       justify-content: center;
-      width: 6rem;
-      height: 4rem;
+      width: 4.5rem;
+      height: 3rem;
     }
     app-media-image {
       width: 100%;
-      --media-height: 4rem;
+      --media-height: 3rem;
     }
     .none {
       display: grid;
@@ -89,11 +106,11 @@ import { Flag, Flags } from './flags';
       border-radius: var(--radius-medium);
       color: var(--color-ink-soft);
     }
-    .find {
-      flex: 1 1 10rem;
+    .search {
+      flex: 1 1 0;
       min-width: 0;
     }
-    .find p {
+    .search p {
       margin: 0;
     }
     app-suggest-field {
@@ -111,6 +128,8 @@ export class StudioFlag {
   readonly help = input(false);
   readonly chosen = output<Flag>();
 
+  protected readonly none: ListItem[] = [];
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly flags = inject(Flags);
   private readonly language = inject(TranslateService).currentLang;
   protected readonly list = resource({
@@ -146,6 +165,18 @@ export class StudioFlag {
   protected select(event: FocusEvent): void {
     if (event.target instanceof HTMLInputElement) {
       event.target.select();
+    }
+  }
+
+  /**
+   * Typing begins: where the suggestions would not be seen under the field, as over a phone's
+   * keyboard, the block is brought to the top. Nothing is being pressed then.
+   */
+  protected makeRoom(): void {
+    const host = this.host.nativeElement;
+    const below = window.innerHeight - host.getBoundingClientRect().bottom;
+    if (window.innerHeight < SHORT || below < ROOM) {
+      host.scrollIntoView?.({ block: 'start' });
     }
   }
 
