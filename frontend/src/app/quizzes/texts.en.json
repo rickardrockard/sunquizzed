@@ -271,7 +271,13 @@
       "pointsChoice": "Choose “the same for each right one” under Points: your choice does not work with this question.",
       "points": "Write the points as whole numbers from 0 to 2000.",
       "countFalls": "The points cannot be fewer when more are right.",
-      "countZero": "All right must give more than 0 points."
+      "countZero": "All right must give more than 0 points.",
+      "group": {
+        "answers": "Area {{number}}: write at least two answers to choose from.",
+        "pictures": "Area {{number}}: add at least two answers or pictures to choose from.",
+        "tooMany": "Area {{number}}: remove answers until its group has at most 12.",
+        "right": "Area {{number}}: mark what is right."
+      }
     },
     "share": "Share as a question type",
     "shareHelp": "You and other hosts can then begin from this layout. Pictures and what is right are never shared.",
@@ -446,7 +452,8 @@
         "type": "Field, area {{area}}",
         "place": "Scale, area {{area}}",
         "pairs": "Pairs, area {{area}}",
-        "sort": "Groups, area {{area}}"
+        "sort": "Groups, area {{area}}",
+        "group": "{{name}}, area {{area}}"
       },
       "noMinus": "By how many are right there is no minus: what is written for it is not saved."
     },
@@ -617,6 +624,18 @@
         "other": "The fetch failed."
       },
       "percent": "{{percent}} %"
+    },
+    "group": {
+      "add": "Add a group of answers",
+      "belongs": "Belongs with",
+      "own": "A group of its own",
+      "with": "Belongs with, area {{number}}",
+      "option": "{{name}} (area {{area}})",
+      "choice": "Choice {{number}}",
+      "rightNamed": "Right: answer {{letter}}, area {{number}}",
+      "answerUp": "Move answer {{letter}} in area {{number}} up",
+      "answerRemove": "Remove answer {{letter}} in area {{number}}",
+      "sayOne": "One click chooses; one button sends all the answers."
     }
   },
   "trial": {

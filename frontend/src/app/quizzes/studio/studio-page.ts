@@ -54,6 +54,7 @@ import {
   emptyModel,
   fields,
   fromDesign,
+  groupFault,
   grows,
   lines,
   playable,
@@ -334,7 +335,9 @@ export class StudioPage {
       : todo(this.design(), this.points(), this.expand, this.read());
   });
   /** What the message about what is left names. */
-  protected readonly leftAt = computed(() => orphanAt(this.design(), this.read()));
+  protected readonly leftAt = computed(
+    () => groupFault(this.design()) ?? orphanAt(this.design(), this.read()),
+  );
   protected readonly preview = computed(() =>
     previewDesign(this.design(), this.points(), this.expand, this.read()),
   );

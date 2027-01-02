@@ -11,9 +11,22 @@ import { MediaPreview } from '../media/media-preview';
 import { Question } from '../quiz-api';
 import { MapSet, MapSettings } from '../studio/model';
 import { Sets } from '../studio/sets';
-import { askParts, mostPoints, ownPoints } from '../../game/design/parts';
+import { Group, askParts, groupsOf, mostPoints, ownPoints } from '../../game/design/parts';
 
 type SummaryBlock = DesignBlock & { set?: MapSet };
+interface Listed {
+  id: string;
+  text: string;
+  file?: string;
+  correct: boolean;
+}
+interface List {
+  id: string;
+  group?: Group;
+  /** Its name is the question's heading. */
+  titled?: boolean;
+  answers: Listed[];
+}
 
 /** A question as it is stored, with the correct answers named in words. */
 @Component({
@@ -61,27 +74,36 @@ type SummaryBlock = DesignBlock & { set?: MapSet };
         <div class="media"><app-media-preview [file]="file" preload="none" /></div>
       }
     </div>
-    <ul>
-      @for (answer of answers(); track answer.id; let i = $index) {
-        <li [class.right]="answer.correct">
-          @if (marked()) {
-            <app-answer-mark [index]="i" />
-          }
-          @if (answer.file) {
-            <span class="picture"><app-media-preview [file]="answer.file" preload="none" /></span>
-          }
-          <!-- Beside a picture on a scale: its value, or its place in the order. -->
-          @if (answer.text || !answer.file) {
-            <span class="verbatim">{{ answer.text }}</span>
-          }
-          @if (answer.correct) {
-            &ngsp;<span class="tag"
-              ><app-icon name="check" />{{ 'editor.correct' | translate }}</span
-            >
-          }
-        </li>
+    <!-- With several groups of choices each is a list of its own, with its letters from A. -->
+    @for (list of lists(); track list.id) {
+      @let name =
+        list.group ? (list.group.name ?? ('studio.group.choice' | translate: list.group)) : null;
+      <!-- The first text is said above already. -->
+      @if (name && !list.titled) {
+        <p class="group verbatim" aria-hidden="true">{{ name }}</p>
       }
-    </ul>
+      <ul [attr.aria-label]="name">
+        @for (answer of list.answers; track answer.id; let i = $index) {
+          <li [class.right]="answer.correct">
+            @if (marked()) {
+              <app-answer-mark [index]="i" />
+            }
+            @if (answer.file) {
+              <span class="picture"><app-media-preview [file]="answer.file" preload="none" /></span>
+            }
+            <!-- Beside a picture on a scale: its value, or its place in the order. -->
+            @if (answer.text || !answer.file) {
+              <span class="verbatim">{{ answer.text }}</span>
+            }
+            @if (answer.correct) {
+              &ngsp;<span class="tag"
+                ><app-icon name="check" />{{ 'editor.correct' | translate }}</span
+              >
+            }
+          </li>
+        }
+      </ul>
+    }
   `,
   styles: `
     :host {
@@ -113,6 +135,9 @@ type SummaryBlock = DesignBlock & { set?: MapSet };
     li > span:not(.tag) {
       flex: 1 1 3rem;
       min-width: 0;
+    }
+    .group {
+      font-weight: var(--font-weight-strong);
     }
     li.right {
       border: 2px solid var(--color-correct);
@@ -162,7 +187,7 @@ export class QuestionSummary {
   private readonly parts = computed(() => {
     const { design } = this.question();
     const all = design.rows.flat().flatMap((area) => area.blocks as SummaryBlock[]);
-    const click = design.asks.find((ask) => ask.do === 'click');
+    const clicks = design.asks.filter((ask) => ask.do === 'click');
     // What is answered on a map or typed is not a list of blocks.
     const answered = new Set(design.asks.flatMap((ask) => ask.blocks));
     // Where things are dragged to, which is told with what belongs there.
@@ -174,8 +199,9 @@ export class QuestionSummary {
     }
     return {
       shown: all.filter((block) => !answered.has(block.id)),
-      chosen: all.filter((block) => click?.blocks.includes(block.id)),
-      right: (click?.right ?? []) as string[],
+      chosen: all.filter((block) => clicks.some((ask) => ask.blocks.includes(block.id))),
+      clicks,
+      right: clicks.flatMap((ask) => (ask.right ?? []) as string[]),
       // Asked on a map, a scale or in a field, each with its block.
       others: design.asks
         .filter((ask) => ask.do !== 'click')
@@ -205,9 +231,39 @@ export class QuestionSummary {
     });
   }
 
-  protected readonly texts = computed(() =>
-    this.parts().shown.flatMap((block) => block.text ?? []),
-  );
+  /** With several groups of choices, what each is called on the screens, by its ask. */
+  private readonly groups = computed(() => groupsOf(this.question().design));
+
+  /** The answers as they are listed: together, or with several groups of choices by group. */
+  protected readonly lists = computed((): List[] => {
+    const all = this.answers();
+    const groups = this.groups();
+    if (!groups.size) {
+      return [{ id: '', answers: all }];
+    }
+    const title = this.parts().shown.find((block) => block.text)?.id;
+    const { clicks } = this.parts();
+    const grouped = clicks.map((ask) => {
+      const group = groups.get(ask.id)!;
+      return {
+        id: ask.id,
+        group,
+        titled: group.textId === title,
+        answers: all.filter((answer) => ask.blocks.includes(answer.id)),
+      };
+    });
+    const rest = all.filter((answer) => !clicks.some((ask) => ask.blocks.includes(answer.id)));
+    return rest.length ? [{ id: '', answers: rest }, ...grouped] : grouped;
+  });
+
+  protected readonly texts = computed(() => {
+    // A text that names a group stands at its group; the first is the question's heading.
+    const names = new Set([...this.groups().values()].map(({ textId }) => textId));
+    return this.parts()
+      .shown.filter((block) => block.text)
+      .filter((block, i) => !i || !names.has(block.id))
+      .map((block) => block.text!);
+  });
 
   protected readonly files = computed(() =>
     this.parts().shown.flatMap((block) => block.file ?? []),
@@ -224,24 +280,22 @@ export class QuestionSummary {
   /** A place or a field has no marks of its own, as choices have. */
   protected readonly marked = computed(() => !this.parts().others.length);
 
-  protected readonly answers = computed(
-    (): { id: string; text: string; file?: string; correct: boolean }[] => {
-      const { others, chosen, right } = this.parts();
-      return [
-        ...others.flatMap(({ ask, block }) =>
-          ask.do === 'place'
-            ? this.placed(ask)
-            : [{ id: ask.id, text: this.said(ask, block), correct: true }],
-        ),
-        ...chosen.map(({ id, text, file }) => ({
-          id,
-          text: text ?? '',
-          file,
-          correct: right.includes(id),
-        })),
-      ];
-    },
-  );
+  protected readonly answers = computed((): Listed[] => {
+    const { others, chosen, right } = this.parts();
+    return [
+      ...others.flatMap(({ ask, block }) =>
+        ask.do === 'place'
+          ? this.placed(ask)
+          : [{ id: ask.id, text: this.said(ask, block), correct: true }],
+      ),
+      ...chosen.map(({ id, text, file }) => ({
+        id,
+        text: text ?? '',
+        file,
+        correct: right.includes(id),
+      })),
+    ];
+  });
 
   /**
    * Each thing of a scale with where it belongs: its value, or for words its place in the order,

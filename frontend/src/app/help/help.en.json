@@ -94,6 +94,15 @@
       "Example: the question at the top, a picture to the left and four answers to the right are three areas."
     ]
   },
+  "groups": {
+    "title": "Several groups of answers",
+    "text": [
+      "A question can have several groups of answers to choose from, for example which country, which capital and which flag. Each group is a part of its own and gives points by itself.",
+      "“Add a group of answers” adds a text, for the group’s name, and two answers below it. Turning on “Players answer here” in one more area also makes a group of its own.",
+      "“Belongs with” joins an area to another group, for example when the answers stand in two columns. One or several answers, and what is right, are set for each group. A question asks for at most 4 things.",
+      "The letters begin at A again in each group, and the group is called what the text above it says. Example: the text Which capital? above the answers Oslo, Bergen and Rome."
+    ]
+  },
   "answers": {
     "title": "Pick, match pairs or sort",
     "text": [

@@ -94,6 +94,15 @@
       "Exempel: frågan överst, en bild till vänster och fyra svar till höger är tre områden."
     ]
   },
+  "groups": {
+    "title": "Flera grupper med svar",
+    "text": [
+      "En fråga kan ha flera grupper med svar att välja bland, till exempel vilket land, vilken huvudstad och vilken flagga. Varje grupp är en egen del och ger poäng för sig.",
+      "”Lägg till en grupp svar” lägger till en text, för gruppens namn, och två svar under den. Slås ”Spelarna svarar här” på i ett område till blir det också en egen grupp.",
+      "”Hör ihop med” fogar ett område till en annan grupp, till exempel när svaren står i två spalter. Ett eller flera svar, och vad som är rätt, väljs för varje grupp. En fråga kan fråga efter högst 4 saker.",
+      "Bokstäverna börjar om på A i varje grupp, och gruppen heter det som står i texten ovanför. Exempel: texten Vilken huvudstad? över svaren Oslo, Bergen och Rom."
+    ]
+  },
   "answers": {
     "title": "Väljer, parar ihop eller sorterar",
     "text": [
