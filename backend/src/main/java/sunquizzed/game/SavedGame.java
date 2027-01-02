@@ -21,8 +21,8 @@ import sunquizzed.quiz.QuizCopy;
 
 /**
  * A game as it is saved (ADR 0021): always at rest, so that a question that is being read or open is
- * as if it had not been shown: the game is then at the step before it. A field added here needs a default for rows that lack it, or
- * {@link #FORMAT} must be raised.
+ * as if it had not been shown: the game is then at the step before it. A field added here needs a
+ * default for rows that lack it, or {@link #FORMAT} must be raised.
  */
 record SavedGame(UUID id, Instant createdAt, QuizCopy quiz, Progress progress) {
 

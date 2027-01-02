@@ -379,7 +379,6 @@ class PageApiTest extends AccountTest {
 		}
 	}
 
-	/** Until they are shown, see M20-03 and M20-04. */
 	@Test
 	void aQuizWithPagesIsPlayedSharedAndPractisedByItsQuestions() {
 		String quiz = quiz();
