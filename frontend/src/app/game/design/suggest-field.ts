@@ -9,7 +9,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/suggest';
+import {
+  ListItem,
+  MOST,
+  lettersNeeded,
+  plain,
+  suggest,
+  titleOf,
+  typedInFull,
+} from '../../map/suggest';
 
 /**
  * A field where only what is in the list can be chosen. The suggestions stand above it, the best
@@ -43,6 +51,10 @@ import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/sugg
           <p class="soft small">{{ hint | translate }}</p>
         }
       }
+      <!-- Only where there is room: as many as fit say it themselves. -->
+      @if (answers() && value() === null && found().length && found().length < most) {
+        <p class="soft small">{{ 'parts.chooseFirst' | translate }}</p>
+      }
     </div>
     <div class="field">
       <label [class.visually-hidden]="!shownLabel()" [for]="id()">{{
@@ -61,6 +73,7 @@ import { ListItem, lettersNeeded, plain, suggest, titleOf } from '../../map/sugg
         [placeholder]="placeholder() || ('parts.pick' | translate)"
         [value]="query()"
         [readOnly]="locked()"
+        (focusout)="leftBy($event)"
         (input)="type(field.value)"
         (keydown.enter)="enter($event)"
         (keydown.escape)="escape($event)"
@@ -144,6 +157,10 @@ export class SuggestField {
   readonly shownLabel = input(true);
   readonly placeholder = input('');
   readonly locked = input(false);
+  /** What is chosen here is an answer: a name typed in full is then chosen, without a press. */
+  readonly answers = input(false);
+  /** Typed in full, it is chosen first on Enter or on leaving: a choice that is judged at once. */
+  readonly waits = input(false);
   /** The id chosen; null when what was chosen is written over. */
   readonly chosen = output<string | null>();
   readonly left = output<void>();
@@ -152,22 +169,37 @@ export class SuggestField {
   private readonly language = inject(TranslateService).currentLang;
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
 
+  protected readonly most = MOST;
+  /** Typed since the last choice, and so perhaps to go on with: "Niger" before "Nigeria". */
+  private readonly typing = linkedSignal({
+    source: () => this.subject(),
+    computation: () => false,
+  });
+  /** The choice as it was last told, which the one who listens may not have given back yet. */
+  private readonly told = linkedSignal({
+    source: () => ({ value: this.value(), subject: this.subject() }),
+    computation: ({ value }) => value,
+  });
   private readonly name = computed(() => titleOf(this.items(), this.value() ?? '') ?? '');
   /** What is in the field: the chosen name, until something else is typed. */
   protected readonly query = linkedSignal<{ name: string; subject: string }, string>({
     source: () => ({ name: this.name(), subject: this.subject() }),
-    computation: ({ name, subject }, previous) =>
+    computation: ({ name, subject }, previous) => {
+      if (previous?.source.subject !== subject) {
+        return name;
+      }
+      const { value: typed, source } = previous;
       // Typing over a choice takes it away, and must not take the letters with it.
-      !name &&
-      previous?.source.subject === subject &&
-      previous.source.name &&
-      previous.value !== previous.source.name
-        ? previous.value
-        : name,
+      if (!name) {
+        return source.name && typed !== source.name ? typed : name;
+      }
+      // Nor does a name typed in full change under the hand that types it.
+      return !source.name && typedInFull(this.items(), typed) === this.value() ? typed : name;
+    },
   });
   protected readonly listId = computed(() => `${this.id()}-list`);
   protected readonly found = computed(() =>
-    this.query() === this.name() || this.locked()
+    this.locked() || (this.query() === this.name() && !this.typing())
       ? []
       : suggest(this.items(), this.query(), this.language() ?? 'en'),
   );
@@ -183,30 +215,61 @@ export class SuggestField {
     this.field().nativeElement.focus({ preventScroll: true });
   }
 
+  /** Takes a name that stands there in full, and writes it as the list does. */
+  settle(): void {
+    const id = this.answers() && !this.locked() ? this.full(this.query()) : undefined;
+    if (id) {
+      this.take(id);
+    }
+  }
+
+  protected leftBy(event: FocusEvent): void {
+    // Not to one of the suggestions.
+    if (!this.host.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.settle();
+    }
+  }
+
+  private full(text: string): string | undefined {
+    return typedInFull(this.items(), text);
+  }
+
+  private take(id: string): void {
+    this.query.set(titleOf(this.items(), id)!);
+    this.typing.set(false);
+    this.tell(id);
+  }
+
+  private tell(id: string | null): void {
+    if (id !== this.told()) {
+      this.told.set(id);
+      this.chosen.emit(id);
+    }
+  }
+
   /** What tells an item from others of its name, or the other name that was found. */
   protected other(item: ListItem & { matched: string }): string {
     return item.where ?? (item.matched === item.name ? '' : item.matched);
   }
 
   protected type(text: string): void {
+    this.typing.set(true);
     this.query.set(text);
-    if (this.value() !== null) {
-      this.chosen.emit(null);
-    }
+    this.tell((this.answers() && !this.waits() && this.full(text)) || null);
   }
 
   protected choose(id: string): void {
-    this.query.set(titleOf(this.items(), id)!);
-    this.chosen.emit(id);
+    this.take(id);
     this.left.emit();
   }
 
   protected enter(event: Event): void {
     event.preventDefault();
     const { repeat, isComposing } = event as KeyboardEvent;
-    const first = this.found()[0];
-    if (!repeat && !isComposing && first) {
-      this.choose(first.id);
+    // A name typed in full, before one that only begins so.
+    const id = (this.answers() && this.full(this.query())) || this.found()[0]?.id;
+    if (!repeat && !isComposing && id) {
+      this.choose(id);
     }
   }
 

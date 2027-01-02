@@ -25,8 +25,3 @@ export function mediaUrl(file: string): string {
 /** Whether a block holds a flag. One that is hidden says neither, and needs not. */
 export const isFlag = ({ kind, file }: { kind?: string; file?: string }) =>
   kind === 'flag' || mediaKind(file ?? '') === 'flag';
-
-/** A country's name by its code, as the server gives it once a question is closed. */
-export function countryName(country: string, language: string): string {
-  return new Intl.DisplayNames([language], { type: 'region' }).of(country) ?? country;
-}

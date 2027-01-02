@@ -10,10 +10,12 @@ New:
 
 - Every answer is confirmed with the button “Send answer”, also pick one and true or false, which were sent by one press before. Until it is pressed, the choice can be changed. What is chosen but not sent still counts when the question closes, with the speed of that moment, and the player is told so. In practice with “Show right or wrong at once”, a choice among answers is judged with the button.
 - On a quiz's page, the right pairs, and what is sorted where, are shown with their pictures and flags, and a flag with its country's name. Sound and video are named as such. Before, each said only that it was the question's picture.
-- Once a question with flags is closed, each flag has its country's name: on the big screen, on phones, in practice, in a shared quiz and in the history, so that the host can read out which was which. Nothing says which country it is before that. In the history on a phone, a question with flags to drag or sort now shows two places beside each other at most.
+- Once a question with flags is closed, each flag has its country's name: on the big screen, on phones, in practice, in a shared quiz and in the history, so that the host can read out which was which. Nothing says which country it is before that. The names are the map's, as in the studio, and with seven or eight pairs the big screen makes the flags smaller, so that all is in view. In the history on a phone, a question with flags to drag or sort now shows two places beside each other at most.
 
 Mended:
 
+- A name from a list that is typed in full, as “norway” for Norway, counts without a press on the suggestion, also when naming on a map. Before, it was no answer. Where only what is in the list counts, the button and the field say “Choose from the list”.
+- After an answer that was not sent, the message no longer says that what was chosen counted, which was wrong for a change that never reached the server: the last choice that arrived counted.
 - On a narrow phone, a word in a group of short answers is no longer broken over two lines when it lacks less than a pixel of room, as “Stockholm” could be.
 - In practice's round of what was wrong, a choice that was already right no longer also says “Not sent”.
 - A choice that was changed just before it was sent counts as changed also when the answer itself never reaches the server.

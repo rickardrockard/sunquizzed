@@ -13,6 +13,9 @@ import { send, sendButton } from '../answer';
 const COUNTRIES = { shown: 'Bhutan', right: 'Cyprus', other: 'Kiribati' };
 const NAMES = /Bhutan|Cyprus|Cypern|Kiribati/;
 const CODES = /"(BT|CY|KI)"|"country"\s*:/;
+// The app's own code has the names of all countries, which says nothing of any flag. The one script
+// with that list may therefore name them: it is told by a country that no quiz here has.
+const ALL_COUNTRIES = 'Saint Vincent och Grenadinerna';
 
 let quiz: { id: string; title: string };
 
@@ -36,10 +39,16 @@ test.afterEach(async ({ request }) => {
 /** Everything that a page is sent from now on, and what it asks for. */
 function watch(page: Page) {
   const seen = { urls: [] as string[], bodies: [] as Promise<string>[] };
+  const lists: Promise<string>[] = [];
   page.on('request', (request) => seen.urls.push(new URL(request.url()).pathname));
   page.on('response', (response) => {
-    if (!/^(image|font)\//.test(response.headers()['content-type'] ?? '')) {
-      seen.bodies.push(response.text().catch(() => ''));
+    const type = response.headers()['content-type'] ?? '';
+    if (!/^(image|font)\//.test(type)) {
+      const body = response.text().catch(() => '');
+      seen.bodies.push(body);
+      if (type.includes('javascript')) {
+        lists.push(body.then((text) => (text.includes(ALL_COUNTRIES) ? text : '')));
+      }
     }
   });
   page.on('websocket', (socket) =>
@@ -50,8 +59,11 @@ function watch(page: Page) {
     async tellsNothing() {
       const all = [await page.content(), ...(await Promise.all(seen.bodies))];
       expect(all.length).toBeGreaterThan(1);
+      const appsList = new Set(await Promise.all(lists));
       for (const text of all) {
-        expect(text).not.toMatch(NAMES);
+        if (!appsList.has(text) || !text) {
+          expect(text).not.toMatch(NAMES);
+        }
         expect(text).not.toMatch(CODES);
       }
       expect(seen.urls.filter((url) => /\/api\/(flags|map)/.test(url))).toEqual([]);

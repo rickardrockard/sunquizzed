@@ -303,7 +303,7 @@ test('each kind of answer is chosen, changed and sent with the button, and count
     await kept;
     await expect(phone.getByText('Not sent')).toBeVisible();
     await advance('QUESTION_OPEN', questions.length);
-    await expect(phone.getByText('Your answer was not sent in time.')).toBeVisible();
+    await expect(phone.getByText('Not sent in time. The last choice that arrived counted')).toBeVisible();
     await expect(phone.getByRole('heading', { level: 1 })).toHaveText('Correct!');
     expect(sent).toHaveLength(kinds.length);
   });

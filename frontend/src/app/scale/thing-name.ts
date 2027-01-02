@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { countryName, isFlag } from '../game/media/media';
+import { countryName } from '../game/media/country-name';
+import { isFlag } from '../game/media/media';
 import { MediaImage } from '../game/media/media-image';
 import { ScaleThing } from './scale';
 

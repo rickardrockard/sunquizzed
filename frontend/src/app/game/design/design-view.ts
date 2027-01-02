@@ -20,7 +20,8 @@ import { MapView } from '../../map/map-view';
 import { ListItem } from '../../map/suggest';
 import { AnswerMark } from '../../ui/answer-mark';
 import { Icon } from '../../ui/icon';
-import { countryName, isFlag, mediaKind } from '../media/media';
+import { countryName } from '../media/country-name';
+import { isFlag, mediaKind } from '../media/media';
 import { MediaImage } from '../media/media-image';
 import type { Places } from '../../scale/scale';
 import { ScaleBoard } from '../../scale/scale-board';
@@ -1185,6 +1186,11 @@ export class DesignView {
       place: 'parts.placeFirst',
       drag: 'parts.dragFirst',
     };
+    // Where only what is in a list counts, writing is not enough.
+    const field = blocksOf(design).find((block) => block.id === ask?.blocks[0]);
+    if (ask?.do === 'type' && field?.list) {
+      first['type'] = 'parts.chooseFirst';
+    }
     return ask && Object.hasOwn(first, ask.do)
       ? {
           key: done ? 'answer.send' : first[ask.do],

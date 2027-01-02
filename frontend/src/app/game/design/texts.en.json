@@ -10,6 +10,7 @@
     "tally": "{{right}} right, {{wrong}} wrong, {{missed}} missed",
     "nameFirst": "Name what is marked",
     "typeFirst": "Write your answer",
+    "chooseFirst": "Choose from the list",
     "placeFirst": "Place it on the line",
     "answer": "Your answer",
     "pick": "Write and choose",

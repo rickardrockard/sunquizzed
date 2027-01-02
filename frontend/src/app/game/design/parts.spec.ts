@@ -2,11 +2,13 @@ import { vi } from 'vitest';
 import { http, open, page, render, request, until } from '../../testing/harness';
 import { accept, send, useFakeSockets } from '../../testing/live-server';
 import { square, topology, useFakeCanvas } from '../../testing/map';
+import en from '../../../../public/i18n/en.json';
 import { MapData } from '../../map/map-data';
-import { plain, suggest } from '../../map/suggest';
+import { plain, suggest, typedInFull } from '../../map/suggest';
 import { GameState } from '../game-state';
 import { GLANCE, SETTLE } from '../settle';
 import { Design, DesignBlock } from './design';
+import design from './texts.en.json';
 import { apart, groupsOf } from './parts';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslations } from '../../i18n/provide-translations';
@@ -290,6 +292,20 @@ describe('naming what is marked', () => {
     expect(request('POST', ANSWERS).request.body.answer).toEqual({ k1: { BF: 'BF' } });
   });
 
+  it('takes a name typed in full, also with the way back to the map', async () => {
+    await playing(naming);
+    await serve(() => expect(button('Next')).toBeTruthy());
+    button('Next').click();
+    await serve(() => expect(inputs()).toHaveLength(1));
+    // The mark in the middle comes first.
+    await write(inputs()[0], 'myanmar');
+    button(design.parts.back).click();
+    await render();
+
+    expect(sendButton().textContent).toContain('Send answer (1 of 2)');
+    await until(() => expect(drafts()).toEqual([{ k1: { BF: 'MM' } }]));
+  });
+
   it('keeps what was filled in through a reload, as the server has it', async () => {
     await playing(naming, { draft: { k1: { BF: 'MM' } } });
     await serve(() => expect(sendButton().textContent).toContain('Send answer (1 of 2)'));
@@ -402,6 +418,71 @@ describe('typing', () => {
     };
     expect(await ids([])).toEqual(['p1', 'p2', 'p3']);
     expect(await ids(['p4'])).toEqual(['p2', 'p3', 'p4']);
+  });
+
+  const oneOf = (list: string | string[]): Design => ({
+    rows: [[{ id: 'a', blocks: [{ id: 'f', block: 'field', list }] }]],
+    asks: [{ id: 'k', do: 'type', blocks: ['f'] }],
+  });
+  const choose = design.parts.chooseFirst;
+
+  it('takes a name of the list that is typed in full, whatever the case', async () => {
+    await playing(oneOf('countries'));
+    await serve(() => expect(inputs()).toHaveLength(1));
+    expect(sendButton().textContent!.trim()).toBe(choose);
+
+    // Part of a name is no answer, and it says what is to be done.
+    await write(inputs()[0], 'burkina');
+    expect(suggestions()).toEqual(['Burkina Faso']);
+    expect(page.querySelector('.d-suggestions p')!.textContent).toBe(choose);
+    expect(sendButton().getAttribute('aria-disabled')).toBe('true');
+
+    await write(inputs()[0], 'BURKINA faso');
+    expect(sendButton().textContent!.trim()).toBe(en.answer.send);
+    expect(sendButton().getAttribute('aria-disabled')).toBe('false');
+    expect(page.querySelector('.d-suggestions p')).toBeNull();
+    // Not rewritten under the hand that types.
+    expect(inputs()[0].value).toBe('BURKINA faso');
+    // Kept on the server as if chosen, so that it counts when time runs out.
+    await until(() => expect(drafts()).toEqual([{ k: 'BF' }]));
+
+    inputs()[0].blur();
+    await render();
+    expect(inputs()[0].value).toBe('Burkina Faso');
+    expect(suggestions()).toEqual([]);
+
+    // Written over, it is no answer again.
+    await write(inputs()[0], 'Burkina Fas');
+    expect(sendButton().getAttribute('aria-disabled')).toBe('true');
+    expect(inputs()[0].value).toBe('Burkina Fas');
+  });
+
+  it('goes on from a name to a longer one that begins with it', async () => {
+    await playing(oneOf(['Niger', 'Nigeria']));
+    await write(inputs()[0], 'Niger');
+    expect(sendButton().getAttribute('aria-disabled')).toBe('false');
+    expect(suggestions()).toEqual(['Niger', 'Nigeria']);
+    await write(inputs()[0], 'Nigeri');
+    expect(sendButton().getAttribute('aria-disabled')).toBe('true');
+    await write(inputs()[0], 'nigeria');
+    await enter(inputs()[0]);
+    expect(inputs()[0].value).toBe('Nigeria');
+    sendButton().click();
+    expect(request('POST', ANSWERS).request.body.answer).toEqual({ k: 'Nigeria' });
+  });
+
+  it('chooses on Enter what is typed in full, before one that only sorts first', () => {
+    const list = [
+      { id: 'a', name: 'Oslo' },
+      { id: 'b', name: 'Springfield', where: 'Burkina Faso' },
+      { id: 'c', name: 'Springfield', where: 'Myanmar', also: ['Oslo'] },
+    ];
+    // Another name that finds an entry is not its name.
+    expect(typedInFull(list, ' oslo ')).toBe('a');
+    expect(typedInFull(list, 'Springfield')).toBeUndefined();
+    expect(typedInFull(list, 'springfield, myanmar')).toBe('c');
+    expect(typedInFull(list, 'Spring')).toBeUndefined();
+    expect(typedInFull(list, '')).toBeUndefined();
   });
 
   it('tells two places of the same name apart', async () => {

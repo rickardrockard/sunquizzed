@@ -80,6 +80,20 @@ export function suggest(
     .map(({ item }) => item);
 }
 
+const whole = (text: string) => text.normalize().trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * The one entry that has what is typed as its whole name, as it is shown, whatever the case. None
+ * where several have it.
+ */
+export function typedInFull(items: ListItem[], typed: string): string | undefined {
+  const sought = whole(typed);
+  const found = items.filter(({ name, where }) =>
+    [name, where ? `${name}, ${where}` : name].some((each) => whole(each) === sought),
+  );
+  return sought && found.length === 1 ? found[0].id : undefined;
+}
+
 /** The name of the chosen one, with what tells it from others of that name. */
 export function titleOf(items: ListItem[], id: string): string | undefined {
   const item = items.find((each) => each.id === id);

@@ -136,6 +136,17 @@ Approved by the user on 2027-01-01, all five, for the version after 1.9.0. Built
 - In the studio at 1024 wide, long places beside the flags break inside words.
 - **From the trial of M18:** once closed, the big screen does not name the flags, so a host cannot read out which was which (planned: M19-03). Flags on a closed scale are tiny at 720p. Years are written "1 974". "Dela som frågetyp" turns itself on with a new layout, so most new questions leave a type behind. The quiz's page says "300 poäng" for a question of three parts at 300 each. The suggested points fall from 1000 to 500 to 300 for each right as groups are added, without a word.
 
+**From M19** (2027-01-02), small, not planned:
+
+- A change made in the last second before the host ends a question is lost, and the choice before it counts (drafts go out once a second).
+- "Not sent" is shown only on choices. What is typed, placed or dragged says it only through the button.
+- With clues, a choice made at the first clue and never sent gets the points of the last, and the message does not say so.
+- When the host ends a question early, a player without an answer reads "Tiden tog slut".
+- A number that cannot be read, such as "abc9e99", gets only an orange border.
+- The quiz's page names flags in pairs and sorting, not among choices or on scales; for an administrator it names none, as `/api/flags` needs a user's login.
+- A page left open over an upgrade can lose what is filled in and not sent, as its later files are gone. A reload mends it. The app could say that there is a new version.
+- CI does not check the formatting of `e2e/`.
+
 ## A design studio for question types
 
 **The user's vision for the end product** (2026-12-30, this description confirmed), to be split into milestones. What M6 built works, but is not this.

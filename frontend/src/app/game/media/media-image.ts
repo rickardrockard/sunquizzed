@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { countryName, mediaKind, mediaUrl } from './media';
+import { countryName } from './country-name';
+import { mediaKind, mediaUrl } from './media';
 import { onRecovery } from './media-recovery';
 
 /**
