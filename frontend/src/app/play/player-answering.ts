@@ -214,6 +214,17 @@ import { Worth } from '../game/design/worth';
         min-height: 5.5rem;
       }
     }
+    /* Whatever the button says fits on one line, so that a choice never makes it grow or shrink. */
+    .bar .button.big {
+      padding-inline: var(--space-2);
+      font-size: min(var(--text-large), 5.4vw);
+    }
+    /* A low phone: the answers get what the button does not need. */
+    @media (max-height: 40em) {
+      .bar .button.big {
+        min-height: var(--size-target);
+      }
+    }
     /* A low, wide window, as a small phone held sideways: the options come into view. */
     @media (max-height: 30em) and (min-width: 30em) {
       .phone.with-bar > .scroll {

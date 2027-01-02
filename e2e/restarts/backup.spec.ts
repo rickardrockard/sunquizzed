@@ -6,6 +6,7 @@ import { fillLogin, logIn } from '../login';
 import { png, upload } from '../media';
 import { choice } from '../questions';
 import { expectJoined } from '../joined';
+import { answer } from '../answer';
 
 const base = new URL(process.env.BASE_URL!).origin;
 const username = process.env.TEST_USER!;
@@ -71,7 +72,7 @@ test('after the restore the user logs in and plays it @restored', async ({ brows
     const picture = shown.getByRole('img', { name: 'Picture for the question' });
     await expect(picture).toHaveJSProperty('naturalWidth', 800);
   }
-  await phone.getByRole('button', { name: 'Oslo' }).click();
+  await answer(phone, 'Oslo');
   await advance('QUESTION_OPEN', 1);
   await advance('QUESTION_CLOSED', 1);
   await expect(page.getByText('Bo', { exact: true })).toBeVisible();

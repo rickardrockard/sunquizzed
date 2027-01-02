@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { deleteUsers, fillRegistration, newUser, refuseToTakeQuizzes } from '../login';
 import { expectJoined } from '../joined';
+import { send } from '../answer';
 
 // Milestone 4 as people use it, from the first visit to the histories: through the pages only.
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true };
@@ -36,6 +37,7 @@ async function press(phone: Page, option: RegExp) {
   await expect(button).toBeVisible();
   await phone.waitForTimeout(500);
   await button.click();
+  await send(phone);
 }
 
 async function addQuestion(page: Page, text: string, answers: [string, string]) {

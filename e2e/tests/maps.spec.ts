@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { test } from '../host';
 import { expectJoined } from '../joined';
+import { sendButton } from '../answer';
 
 // Questions with maps, on two phones that are pressed with a finger: made in the studio and played,
 // with nothing about what is right sent too early, and countries too small to see that are hit.
@@ -278,6 +279,8 @@ test('maps made in the studio are played by two phones', async ({ browser, page 
       // What has just appeared takes no press for a moment.
       await expect(async () => {
         if (await button.isEnabled()) await button.tap({ timeout: 1000 });
+        const confirm = sendButton(player.phone);
+        if (await confirm.isVisible()) await confirm.tap({ timeout: 1000 });
         await expect
           .poll(() => player.seen.some((s) => s.questionNumber === 3 && s.answer), { timeout: 1000 })
           .toBe(true);

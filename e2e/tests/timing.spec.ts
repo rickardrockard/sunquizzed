@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import { test } from '../host';
 import { choice } from '../questions';
 import { expectJoined } from '../joined';
+import { send } from '../answer';
 
 const PHONE = { viewport: { width: 320, height: 568 }, hasTouch: true };
 const BONUS = 'Speed gives no extra points';
@@ -59,6 +60,7 @@ async function answer(phone: Page, option: 'Yes' | 'No') {
   await expect(button).toBeVisible();
   await phone.waitForTimeout(500);
   await button.click();
+  await send(phone);
 }
 
 test('a quiz is played with all three timings', async ({ browser, page: host }) => {
