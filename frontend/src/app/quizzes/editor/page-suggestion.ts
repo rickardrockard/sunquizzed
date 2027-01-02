@@ -28,6 +28,13 @@ interface Rules {
   missed: number;
 }
 
+/** The rules that players have been told, if the host's pages say what the lines would. */
+interface Told {
+  timing: Timing;
+  wrong: number;
+  missed: number;
+}
+
 function several({ rows, asks }: Design): boolean {
   const blocks: (DesignBlock & { set?: unknown })[] = rows.flat().flatMap((area) => area.blocks);
   // The marks of a set are not in the design: a set is always of several.
@@ -52,20 +59,26 @@ function rulesOf({ design, timing }: Question, quizTiming: Timing): Rules {
   };
 }
 
-function linesOf(now: Rules, before: Rules, first: boolean): Line[] {
-  const timing = now.set !== before.set && now.played !== before.played;
-  const minus = now.wrong !== before.wrong || now.missed !== before.missed;
-  if (!timing && !minus) {
-    return [];
+/**
+ * The lines about what differs between what players were told last and what a question does, and
+ * what they have then been told.
+ */
+function linesOf(now: Rules, told: Told, first: boolean): { lines: Line[]; told: Told } {
+  // Speed that gives nothing for several parts or clues, where speed was the rule: the question is
+  // an exception, and the rule still holds for those that follow.
+  const exception = now.set === 'speed' && now.played === 'limit' && told.timing === 'speed';
+  const timing = exception ? told.timing : now.played;
+  const minus = now.wrong !== told.wrong || now.missed !== told.missed;
+  const next = { timing, wrong: now.wrong, missed: now.missed };
+  if (timing === told.timing && !minus) {
+    return { lines: [], told: next };
   }
   const lines: Line[] = [{ key: first ? 'editor.rules.how' : 'editor.rules.new' }];
-  if (timing) {
+  if (timing !== told.timing) {
     lines.push({
-      key: {
-        speed: 'editor.rules.speed',
-        limit: 'editor.rules.limit',
-        none: 'editor.rules.none',
-      }[now.played],
+      key: { speed: 'editor.rules.speed', limit: 'editor.rules.limit', none: 'editor.rules.none' }[
+        timing
+      ],
     });
   }
   if (minus) {
@@ -79,21 +92,21 @@ function linesOf(now: Rules, before: Rules, first: boolean): Line[] {
       lines.push({ key: 'editor.rules.noMinus' });
     }
   }
-  return lines;
+  return { lines, told: next };
 }
 
 /** For each entry of the quiz, what is suggested before it, or null. */
 export function suggestions(entries: Question[], quizTiming: Timing): (Suggestion | null)[] {
   // What the first question is compared with.
-  let before: Rules = { set: quizTiming, played: quizTiming, wrong: 0, missed: 0 };
+  let told: Told = { timing: quizTiming, wrong: 0, missed: 0 };
   let first = true;
   return entries.map((entry, i) => {
     if (isPage(entry)) {
       return null;
     }
-    const now = rulesOf(entry, quizTiming);
-    const lines = linesOf(now, before, first);
-    before = now;
+    const made = linesOf(rulesOf(entry, quizTiming), told, first);
+    const { lines } = made;
+    told = made.told;
     first = false;
     return lines.length && !(i && isPage(entries[i - 1]))
       ? { lines, said: JSON.stringify(lines) }

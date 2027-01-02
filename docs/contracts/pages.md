@@ -88,10 +88,10 @@ the last question:                                 QUESTION_CLOSED → PAGE… �
 
 A line on the quiz's page, before a question: "Reglerna ändras här." / "The rules change here.", with the buttons "Lägg till en infosida" / "Add an info page" and "Nej tack" / "No thanks". It stops nothing, and comes from what is shown: the server knows nothing of it.
 
-A question is compared with the **question** before it, or the first with a question that follows the quiz's timing and has no minus:
+Each question is held against the rules before it. Before the first, those are the quiz's timing and no minus.
 
-- **The timing differs** if both what is set (its own, else the quiz's) and what is played differ. Played is `limit` where `speed` is set but there are several parts or clues. So a question of several parts among others gives no line by itself.
-- **The minus differs** if `wrong` or `missed` does, 0 if left out, and 0 for a question with one part, where minus does nothing.
+- **The timing:** played is `limit` where `speed` is set (its own, else the quiz's) but there are several parts or clues. Such a question, where `speed` is the rule before it, gives no line for its timing and leaves the rule as it was. Otherwise the timing differs if what is played is not the rule, and is then the rule. So a question of several parts among others gives no line by itself, and what players have been told is true of every ordinary question that follows.
+- **The minus differs** if `wrong` or `missed` is not that of the **question** before it, 0 if left out, and 0 for a question with one part, where minus does nothing.
 
 If either differs, and no page stands right before the question, the line is there. In a run of questions alike only the first differs from the one before, so there is one line. Going back to the earlier rules is a change too.
 

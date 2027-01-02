@@ -78,9 +78,9 @@ describe('Where an info page is suggested', () => {
       ['how limit', null],
     ],
     [
-      'set that differs, and is played as the question of several parts before it',
+      'a limit of its own after a question of several parts, which was the exception',
       [plain(), question({ parts: 2 }), question({ timing: 'limit' })],
-      [null, null, null],
+      [null, null, 'new limit'],
     ],
     ['set and played that differ', [plain(), question({ timing: 'limit' })], [null, 'new limit']],
     [
@@ -125,6 +125,42 @@ describe('Where an info page is suggested', () => {
       [question({ timing: 'none' }), page(), question({ timing: 'none' })],
       ['how none', null, null],
     ],
+    // A question of several parts or with clues must not hide the way back to speed.
+    ...[{ parts: 2 }, { clues: true }].flatMap(
+      (several): [string, Question[], (string | null)[], Timing?][] => {
+        const what = several.parts ? 'several parts' : 'clues';
+        return [
+          [
+            `back to speed past a question of ${what}, from a limit`,
+            [plain(), question({ timing: 'limit' }), question(several), plain()],
+            [null, 'new limit', null, 'new speed'],
+          ],
+          [
+            `back to speed past a question of ${what}, from no limit`,
+            [plain(), question({ timing: 'none' }), question(several), plain()],
+            [null, 'new none', 'new limit', 'new speed'],
+          ],
+          [
+            `${what} in a quiz with a limit`,
+            [plain(), question({ timing: 'none' }), question(several), plain()],
+            [null, 'new none', 'new limit', null],
+            'limit',
+          ],
+          [
+            `${what} with speed of its own in a quiz with a limit`,
+            [plain(), question({ ...several, timing: 'speed' }), plain()],
+            [null, null, null],
+            'limit',
+          ],
+          [
+            `${what} in a quiz without a time limit`,
+            [plain(), question({ ...several, timing: 'speed' }), plain()],
+            [null, 'new limit', 'new none'],
+            'none',
+          ],
+        ];
+      },
+    ),
     [
       'a quiz without a time limit',
       [question({ timing: 'none' }), question({ timing: 'limit' })],
@@ -135,6 +171,43 @@ describe('Where an info page is suggested', () => {
 
   it.each(cases)('%s', (_, entries, expected, timing) => {
     expect(said(entries, timing)).toEqual(expected);
+  });
+
+  it('never leaves an ordinary question played by another rule than the last one told', () => {
+    const kinds = ([undefined, 'speed', 'limit', 'none'] as const).flatMap((timing) =>
+      [{}, { parts: 2 }, { clues: true }].map((more) => ({
+        ordinary: !('parts' in more) && !('clues' in more),
+        question: question({ ...more, timing }),
+      })),
+    );
+    // Every run of four of them, in a quiz of each timing.
+    let runs = [[] as typeof kinds];
+    for (let length = 0; length < 4; length++) {
+      runs = runs.flatMap((run) => kinds.map((kind) => [...run, kind]));
+    }
+    const wrong: string[] = [];
+    for (const quizTiming of ['speed', 'limit', 'none'] as const) {
+      for (const run of runs) {
+        let told: string = quizTiming;
+        suggestions(
+          run.map((kind) => kind.question),
+          quizTiming,
+        ).forEach((suggestion, i) => {
+          for (const { key } of suggestion?.lines ?? []) {
+            const timing = /\.(speed|limit|none)$/.exec(key)?.[1];
+            told = timing ?? told;
+          }
+          const { ordinary, question } = run[i];
+          const played = question.timing ?? quizTiming;
+          if (ordinary && played !== told) {
+            const all = run.map((kind) => kind.question.timing ?? '-').join(' ');
+            wrong.push(`${quizTiming}: ${all}, at ${i + 1} told ${told}`);
+          }
+        });
+      }
+    }
+
+    expect(wrong.slice(0, 5)).toEqual([]);
   });
 
   it('says other things in other words, whatever the language', () => {

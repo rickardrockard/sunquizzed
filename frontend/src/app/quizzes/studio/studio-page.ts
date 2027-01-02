@@ -774,7 +774,10 @@ export class StudioPage {
     this.newId = randomUuid();
     this.design.set(emptyModel());
     this.view.set('start');
-    this.location.replaceState(this.address('new'));
+    // Still only for an info page, where that was asked for: a reload shows the same.
+    const before = this.insertBefore();
+    const query = new URLSearchParams({ only: 'page', ...(before && { before }) });
+    this.location.replaceState(this.address('new'), this.pagesOnly() ? `${query}` : '');
     this.focus('h1');
   }
 

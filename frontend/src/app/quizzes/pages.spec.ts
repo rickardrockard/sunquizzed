@@ -1,3 +1,5 @@
+import { Location } from '@angular/common';
+import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import en from '../../../public/i18n/en.json';
 import { DesignView } from '../game/design/design-view';
@@ -405,6 +407,18 @@ describe('Adding an info page from a quiz’s page', () => {
     await press(studio.page.save);
     request('POST', `${QUESTIONS}?version=7`).flush(quiz(8, first, second));
     await render();
+  });
+
+  it('is still asked for after "Start over", also by a reload', async () => {
+    const address = '/quizzes/q1/studio/new?only=page&before=b';
+    await open(address);
+    await inStudio();
+    await card(studio.page.instructions);
+
+    await press(studio.startOver);
+
+    expect(starts()).toEqual([studio.page.section, studio.page.instructions]);
+    expect(TestBed.inject(Location).path()).toBe(address);
   });
 
   it('says that the question is gone, and then saves the page last', async () => {
