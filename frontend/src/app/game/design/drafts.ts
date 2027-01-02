@@ -3,6 +3,12 @@ import { REQUEST_TIMEOUT, toProblem } from '../../api/problem';
 
 /** At most this often is what is filled in sent to the server. */
 export const DRAFT_PAUSE = 1000;
+/**
+ * A change that the pause still holds when the clock ends is lost, so the last one goes this long
+ * before, and from then on they come closer together: a shared run takes three at once.
+ */
+export const HURRY = 1500;
+const HURRIED_PAUSE = 600;
 
 interface Draft {
   pin: string;
@@ -25,6 +31,8 @@ export class Drafts {
   /** Counts the answers that were sent: a draft from before one is over. */
   private round = 0;
   private sentAt = -Infinity;
+  /** When the clock ends, by `Date.now()`. */
+  private end = Infinity;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly hidden = () => {
     if (document.visibilityState === 'hidden') {
@@ -45,6 +53,14 @@ export class Drafts {
     this.schedule();
   }
 
+  /** The clock of the question ends then, or never. */
+  closes(at: number | null): void {
+    this.end = at ?? Infinity;
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.schedule();
+  }
+
   /** The answer is sent: there is no more to keep. */
   cancel(): void {
     this.waiting = null;
@@ -62,7 +78,14 @@ export class Drafts {
 
   private schedule(): void {
     if (!this.timer && !this.sending && this.waiting) {
-      const wait = this.sentAt + this.pause - Date.now();
+      const now = Date.now();
+      // Past the end, what is left belongs to a clock that is not known yet.
+      const hurried = now < this.end ? this.end - HURRY : Infinity;
+      const due = Math.min(
+        this.sentAt + this.pause,
+        Math.max(hurried, this.sentAt + HURRIED_PAUSE),
+      );
+      const wait = due - now;
       if (wait <= 0) {
         this.post();
       } else {

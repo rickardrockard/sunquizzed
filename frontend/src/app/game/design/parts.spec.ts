@@ -261,7 +261,7 @@ describe('naming what is marked', () => {
   it('names with the keyboard alone, and asks before sending with some missing', async () => {
     await playing(naming);
     await serve(() => expect(button('Next')).toBeTruthy());
-    expect(sendButton().textContent).toContain('Done, 0 of 2');
+    expect(sendButton().textContent).toContain('Answer first (0 of 2)');
     expect(sendButton().getAttribute('aria-disabled')).toBe('true');
 
     button('Next').click();
@@ -276,7 +276,7 @@ describe('naming what is marked', () => {
 
     expect(inputs()).toHaveLength(0);
     expect(document.activeElement).toBe(button('Next'));
-    expect(sendButton().textContent).toContain('Done, 1 of 2');
+    expect(sendButton().textContent).toContain('Send answer (1 of 2)');
     await until(() => expect(drafts()).toEqual([{ k1: { BF: 'BF' } }]));
 
     sendButton().click();
@@ -292,7 +292,7 @@ describe('naming what is marked', () => {
 
   it('keeps what was filled in through a reload, as the server has it', async () => {
     await playing(naming, { draft: { k1: { BF: 'MM' } } });
-    await serve(() => expect(sendButton().textContent).toContain('Done, 1 of 2'));
+    await serve(() => expect(sendButton().textContent).toContain('Send answer (1 of 2)'));
   });
 
   it('shows what was wrong and missed once time has run out', async () => {
@@ -434,7 +434,7 @@ describe('typing', () => {
     await write(list, 'å');
     await enter(list);
     expect(list.value).toBe('Åland');
-    expect(sendButton().textContent).toContain('Done, 2 of 2');
+    expect(sendButton().textContent).toContain('Send answer (2 of 2)');
     sendButton().click();
     expect(request('POST', ANSWERS).request.body.answer).toEqual({ k1: 2097.5, k2: 'AX' });
   });

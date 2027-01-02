@@ -62,6 +62,12 @@ async function playing(next: Partial<GameState> = {}): Promise<void> {
 }
 
 const sendButton = () => page.querySelector<HTMLButtonElement>('.bar button')!;
+/** Chooses an option and presses the button that sends. */
+async function submit(text: string): Promise<void> {
+  await pick(text);
+  page.querySelector<HTMLButtonElement>('.bar button')?.click();
+  await render();
+}
 const pause = async () => {
   await new Promise((resolve) => setTimeout(resolve, SETTLE + 50));
   await render();
@@ -133,15 +139,19 @@ describe('Answering a question', () => {
     );
   });
 
-  it('sends on one press, and says that the answer has arrived', async () => {
+  it('sends with the button, and says that the answer has arrived', async () => {
     await playing({ question: trueOrFalse });
 
     await pick(en.questionType['aa69e2f4-b35f-41c8-ab8b-4b4d17367812'].options.true);
+    // Nothing is sent by the press on the answer.
+    http.expectNone(ANSWERS);
+    sendButton().click();
+    await render();
     const sent = request('POST', ANSWERS);
     expect(sent.request.body).toEqual({ questionNumber: 1, answer: { k1: ['a'] } });
     expect(sent.request.headers.get('Game-Token')).toBe('secret');
     // A second press sends nothing: close() checks that.
-    await pick('False');
+    await submit('False');
     sent.flush(null, { status: 204, statusText: 'No Content' });
     await render();
 
@@ -159,7 +169,7 @@ describe('Answering a question', () => {
 
     await pick('Oslo');
     await pick('Umeå');
-    expect(send().textContent!.trim()).toBe(filled(en.answer.sendMany, { count: 2 }));
+    expect(send().textContent!.trim()).toBe(en.answer.send);
     send().click();
     await render();
 
@@ -174,7 +184,7 @@ describe('Answering a question', () => {
   it('sends an answer again when the response is lost, until it gets through', async () => {
     await playing();
 
-    await pick('Oslo');
+    await submit('Oslo');
     await loseConnection('POST', ANSWERS);
     expect(page.textContent).toContain(en.answer.retrying);
     expect(option('Bergen').getAttribute('aria-disabled')).toBe('true');
@@ -212,7 +222,7 @@ describe('Answering a question', () => {
   it('says so when the question closed before the answer arrived', async () => {
     await playing();
 
-    await pick('Oslo');
+    await submit('Oslo');
     await answer('POST', ANSWERS, { code: 'question_closed' }, 409);
     expect(page.querySelector('[role=alert]')!.textContent).toContain(en.errors.question_closed);
     await state({
@@ -231,7 +241,7 @@ describe('Answering a question', () => {
     socket().close();
     await render();
     expect(page.textContent).toContain(en.game.lost);
-    await pick('Oslo');
+    await submit('Oslo');
 
     await answer('POST', ANSWERS, null, 204);
     expect(page.textContent).toContain(en.answer.arrived);
@@ -240,7 +250,7 @@ describe('Answering a question', () => {
   it('forgets the game when the server says it is gone', async () => {
     await playing();
 
-    await pick('Oslo');
+    await submit('Oslo');
     await answer('POST', ANSWERS, { code: 'game_not_found' }, 404);
 
     expect(heading()).toBe(en.player.gone.title);
@@ -253,13 +263,13 @@ describe('A press that was meant for something else', () => {
     await playing();
 
     await state({ questionNumber: 2 });
-    await pick('Oslo');
+    await submit('Oslo');
 
     // Nothing is sent: close() checks that.
     expect(option('Oslo').getAttribute('aria-disabled')).toBe('true');
     await pause();
     expect(option('Oslo').getAttribute('aria-disabled')).toBe('false');
-    await pick('Oslo');
+    await submit('Oslo');
     const sent = request('POST', ANSWERS);
     expect(sent.request.body.questionNumber).toBe(2);
     sent.flush(null, { status: 204, statusText: 'No Content' });
@@ -281,12 +291,10 @@ describe('A press that was meant for something else', () => {
     'never answers a question that is not yet on the screen (several: %s)',
     async (multiple) => {
       await playing({ question: question(multiple) });
-      if (multiple) {
-        await pick('Oslo');
-      }
+      await pick('Oslo');
 
       arrive({ questionNumber: 2, question: question(multiple) });
-      (multiple ? sendButton() : option('Oslo')).click();
+      sendButton().click();
       await render();
 
       // Nothing is sent: close() checks that.
@@ -300,7 +308,7 @@ describe('A press that was meant for something else', () => {
     await state({ state: 'QUESTION_CLOSED', result: { share: 0, points: 0 } });
     await pause();
     await state({ questionNumber: 2 });
-    await pick('Oslo');
+    await submit('Oslo');
 
     await answer('POST', ANSWERS, null, 204);
   });
@@ -311,7 +319,7 @@ describe('A press that was meant for something else', () => {
     await state({ state: 'QUESTION_CLOSED', result: { share: 0, points: 0 } });
     await state({ state: 'LEADERBOARD', result: { share: 0, points: 0 } });
     await state({ questionNumber: 2 });
-    await pick('Oslo');
+    await submit('Oslo');
 
     // Nothing is sent: close() checks that.
     expect(option('Oslo').getAttribute('aria-disabled')).toBe('true');
@@ -325,7 +333,7 @@ describe('A press that was meant for something else', () => {
     await state({ questionNumber: 2 });
 
     expect(option('Oslo').getAttribute('aria-disabled')).toBe('false');
-    await pick('Oslo');
+    await submit('Oslo');
     await answer('POST', ANSWERS, null, 204);
   });
 });
@@ -333,7 +341,7 @@ describe('A press that was meant for something else', () => {
 describe('An answer that may not get through', () => {
   it('is kept through a reload, and sent again', async () => {
     await playing();
-    await pick('Bergen');
+    await submit('Bergen');
     await loseConnection('POST', ANSWERS);
     close();
 
@@ -360,7 +368,7 @@ describe('An answer that may not get through', () => {
 
   it('is sent again at once when the network is back', async () => {
     await playing();
-    await pick('Oslo');
+    await submit('Oslo');
     await loseConnection('POST', ANSWERS);
 
     window.dispatchEvent(new Event('online'));
@@ -373,7 +381,7 @@ describe('An answer that may not get through', () => {
   it('waits only a few seconds for a response before it tries again', async () => {
     await playing();
 
-    await pick('Oslo');
+    await submit('Oslo');
 
     // The time itself is kept by the browser's backend, which a test does not have.
     const sent = request('POST', ANSWERS);
@@ -387,10 +395,10 @@ describe('An answer that may not get through', () => {
     'leaves nothing to press once refused with %s',
     async (code) => {
       await playing();
-      await pick('Oslo');
+      await submit('Oslo');
       await answer('POST', ANSWERS, { code }, 409);
 
-      await pick('Bergen');
+      await submit('Bergen');
 
       // Nothing is sent: close() checks that.
       expect(option('Bergen').getAttribute('aria-disabled')).toBe('true');
@@ -425,7 +433,7 @@ describe('A restart of the backend', () => {
 
   const answered = async () => {
     await playing(second);
-    await pick('Oslo');
+    await submit('Oslo');
     await answer('POST', ANSWERS, null, 204);
     expect(page.textContent).toContain(en.answer.arrived);
   };
@@ -435,7 +443,7 @@ describe('A restart of the backend', () => {
     expect(page.textContent).not.toContain(en.answer.arrived);
     expect(page.textContent).not.toContain(en.answer.retrying);
     expect(option('Bergen').getAttribute('aria-disabled')).not.toBe('true');
-    await pick('Bergen');
+    await submit('Bergen');
     const sent = request('POST', ANSWERS);
     expect(sent.request.body).toEqual({ questionNumber: 2, answer: { k1: ['b'] } });
     sent.flush(null, { status: 204, statusText: 'No Content' });
@@ -462,7 +470,7 @@ describe('A restart of the backend', () => {
 
   it('forgets an answer under way when the game has gone back', async () => {
     await playing(second);
-    await pick('Oslo');
+    await submit('Oslo');
     await loseConnection('POST', ANSWERS);
 
     await reconnect();
@@ -475,7 +483,7 @@ describe('A restart of the backend', () => {
 
   it('forgets an answer under way when the question is being read again', async () => {
     await playing(second);
-    await pick('Oslo');
+    await submit('Oslo');
     await loseConnection('POST', ANSWERS);
 
     await reconnect();
@@ -487,7 +495,7 @@ describe('A restart of the backend', () => {
 
   it('forgets a refusal, also one that came before the state did', async () => {
     await playing(second);
-    await pick('Oslo');
+    await submit('Oslo');
     await answer('POST', ANSWERS, { code: 'question_closed' }, 409);
 
     await reconnect();
@@ -499,7 +507,7 @@ describe('A restart of the backend', () => {
 
   it('forgets a refusal when the question number has fallen', async () => {
     await playing(second);
-    await pick('Oslo');
+    await submit('Oslo');
     await answer('POST', ANSWERS, { code: 'question_closed' }, 409);
 
     await state(rest);
@@ -510,7 +518,7 @@ describe('A restart of the backend', () => {
 
   it('keeps sending through a lost connection that was nothing more', async () => {
     await playing(second);
-    await pick('Oslo');
+    await submit('Oslo');
     await loseConnection('POST', ANSWERS);
 
     await reconnect();
@@ -525,13 +533,66 @@ describe('A restart of the backend', () => {
 
   it('still tells of a refusal when the question has closed meanwhile', async () => {
     await playing(second);
-    await pick('Oslo');
+    await submit('Oslo');
     await answer('POST', ANSWERS, { code: 'question_closed' }, 409);
 
     await reconnect();
     await state({ ...second, state: 'QUESTION_CLOSED', result: { share: 0, points: 0 } });
 
     expect(page.textContent).toContain(en.result.tooLate);
+  });
+});
+
+describe('What is chosen and not confirmed', () => {
+  const DRAFT = `/api/games/${PIN}/draft`;
+  const draft = async () => {
+    const sent = await vi.waitFor(() => http.expectOne(DRAFT), { timeout: 3000 });
+    sent.flush(null, { status: 204, statusText: 'No Content' });
+    return sent.request.body;
+  };
+
+  it('is kept on the server, also when it is taken back', async () => {
+    await playing({ question: question(true) });
+
+    await pick('Oslo');
+    expect(await draft()).toEqual({ questionNumber: 1, answer: { k1: ['a'] } });
+    await pick('Oslo');
+    expect(await draft()).toEqual({ questionNumber: 1, answer: {} });
+
+    expect(sendButton().getAttribute('aria-disabled')).toBe('true');
+    http.expectNone(ANSWERS);
+  });
+
+  it('is still chosen after a reload', async () => {
+    await playing();
+    await pick('Bergen');
+    await draft();
+    close();
+
+    useFakeSockets();
+    await playing();
+
+    expect(option('Bergen').getAttribute('aria-pressed')).toBe('true');
+    expect(card('Bergen').textContent).toContain(en.answer.notSent);
+    http.expectNone(ANSWERS);
+  });
+
+  it.each([
+    [true, true],
+    [undefined, false],
+  ])('is told to have counted when the question closed (%s)', async (fromDraft, told) => {
+    await playing({
+      state: 'QUESTION_CLOSED',
+      answer: { k1: ['b'] },
+      fromDraft,
+      result: { share: 0, points: 0 },
+      solution: { k1: ['a'] },
+    });
+
+    const bergen = () =>
+      [...page.querySelectorAll('.dc')].find((each) => each.textContent!.includes('Bergen'))!;
+    await until(() => expect(bergen().textContent).toContain(en.answer.yours));
+    expect(page.textContent!.includes(en.result.fromDraft)).toBe(told);
   });
 });
 
@@ -544,7 +605,8 @@ describe('The options of a question', () => {
     await state({ questionNumber: 2, question: question(true) });
     expect(page.querySelectorAll('.dc .d-box').length).toBe(3);
     const described = sendButton().getAttribute('aria-describedby')!;
-    expect(page.querySelector(`#${described}`)!.textContent).toContain(en.answer.pickFirst);
+    expect(page.querySelector(`#${described}`)!.textContent).toContain(en.answer.final);
+    expect(sendButton().textContent!.trim()).toBe(en.answer.pickFirst);
   });
 });
 
@@ -785,7 +847,8 @@ describe('The time to read', () => {
     expect(page.querySelector('[role=timer]')!.closest('.unseen')).not.toBeNull();
     // Nothing that the options would push away.
     expect(page.querySelector('app-language-choice')).toBeNull();
-    expect(page.querySelector('.bar button')).toBeNull();
+    // The button has its room, unseen, so that nothing moves when the options appear.
+    expect(sendButton().classList).toContain('unseen');
   });
 
   /** How much of a bar is filled, in percent. */
@@ -830,11 +893,11 @@ describe('The time to read', () => {
     expect(page.textContent).not.toContain(en.game.answersComing);
   });
 
-  it('sends a pick one answer on one press, as soon as the options are there', async () => {
+  it('sends a pick one answer with the button, as soon as the options are there', async () => {
     await playing(reading);
     await state({ question: question(false) });
 
-    await pick('Bergen');
+    await submit('Bergen');
 
     const sent = request('POST', ANSWERS);
     expect(sent.request.body).toEqual({ questionNumber: 1, answer: { k1: ['b'] } });
@@ -848,7 +911,7 @@ describe('The time to read', () => {
     await state({ ...reading, questionNumber: 2 });
     await state({ questionNumber: 2 });
 
-    await pick('Oslo');
+    await submit('Oslo');
 
     // Nothing is sent: close() checks that.
     expect(options()[0].getAttribute('aria-disabled')).toBe('true');
@@ -872,7 +935,7 @@ describe('Options that have just appeared', () => {
   it.each([
     ['pick one', question(false), 'Oslo'],
     ['true or false', trueOrFalse, 'True'],
-  ])('send nothing on a press at once, and look ready (%s)', async (_, shown, text) => {
+  ])('choose nothing on a press at once, and look ready (%s)', async (_, shown, text) => {
     await playing(reading);
     await appear({ question: shown });
 
@@ -883,6 +946,8 @@ describe('Options that have just appeared', () => {
     expect(option(text).getAttribute('aria-pressed')).toBe('false');
     glance();
     await tap(option(text));
+    expect(option(text).getAttribute('aria-pressed')).toBe('true');
+    await tap(sendButton());
     request('POST', ANSWERS).flush(null, { status: 204, statusText: 'No Content' });
     await render();
   });
@@ -894,12 +959,11 @@ describe('Options that have just appeared', () => {
     await appear({});
     glance();
 
-    await pick('Oslo');
+    await submit('Oslo');
 
     expect(option('Oslo').getAttribute('aria-pressed')).toBe('false');
     await tap(option('Oslo'));
-    request('POST', ANSWERS).flush(null, { status: 204, statusText: 'No Content' });
-    await render();
+    expect(option('Oslo').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('take nothing from a finger that drums, until it has paused', async () => {
@@ -913,12 +977,11 @@ describe('Options that have just appeared', () => {
       skipped += GLANCE / 2;
       await tap(option('Oslo'));
     }
-    http.expectNone(ANSWERS);
+    expect(option('Oslo').getAttribute('aria-pressed')).toBe('false');
 
     skipped += GLANCE;
     await tap(option('Oslo'));
-    request('POST', ANSWERS).flush(null, { status: 204, statusText: 'No Content' });
-    await render();
+    expect(option('Oslo').getAttribute('aria-pressed')).toBe('true');
   });
 
   it.each(['click', 'pointercancel'])(
@@ -934,8 +997,7 @@ describe('Options that have just appeared', () => {
 
       await pick('Oslo');
 
-      request('POST', ANSWERS).flush(null, { status: 204, statusText: 'No Content' });
-      await render();
+      expect(option('Oslo').getAttribute('aria-pressed')).toBe('true');
     },
   );
 

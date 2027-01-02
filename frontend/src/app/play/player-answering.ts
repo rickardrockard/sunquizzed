@@ -109,7 +109,7 @@ import { Worth } from '../game/design/worth';
           [locked]="locked()"
           [sent]="sender.sent()"
           (choose)="pick($event)"
-          (button)="designButton.set($event)"
+          (button)="submit.set($event)"
           (entered)="send()"
           [playback]="question.playback"
           [step]="question.step"
@@ -119,12 +119,7 @@ import { Worth } from '../game/design/worth';
           @if (reading) {
             <app-answers-coming [time]="question.readingTimeMillis!" />
           } @else if (!sender.sent()) {
-            <p class="center soft small" id="choice-final">
-              {{
-                (submit()?.ready === false && many() ? 'answer.pickFirst' : 'answer.final')
-                  | translate
-              }}
-            </p>
+            <p class="center soft small" id="choice-final">{{ 'answer.final' | translate }}</p>
           }
         </div>
         <!--
@@ -150,8 +145,6 @@ import { Worth } from '../game/design/worth';
             <p class="banner">
               <app-icon name="offline" /><span>{{ 'answer.retrying' | translate }}</span>
             </p>
-          } @else if (sender.sending() && !submit()) {
-            <p class="center soft">{{ 'answer.sending' | translate }}</p>
           }
         </div>
         @if (sender.problem(); as problem) {
@@ -174,10 +167,12 @@ import { Worth } from '../game/design/worth';
         }
         @if (submit(); as button) {
           @if (!sender.sent() && !sender.retrying()) {
+            <!-- Its room is there while the question is read, so that it moves nothing. -->
             <button
               type="button"
               class="button primary wide big"
-              [attr.aria-describedby]="button.describedBy"
+              [class.unseen]="reading"
+              aria-describedby="choice-final"
               [attr.aria-disabled]="!button.ready || locked()"
               (click)="send()"
             >
@@ -272,29 +267,8 @@ export class PlayerAnswering {
   protected readonly many = computed(
     () => this.session.state()!.question!.design.asks.length === 1 && this.ask()?.pick === 'many',
   );
-  /** From the design, when a press on an answer does not send it. */
-  protected readonly designButton = signal<DesignButton | null>(null);
-  /** The button that sends what has been chosen; null when a press on an answer sends it. */
-  protected readonly submit = computed<{
-    key: string;
-    params: Record<string, number>;
-    ready: boolean;
-    describedBy?: string;
-  } | null>(() => {
-    if (this.session.state()!.state === 'QUESTION_READING') {
-      return null;
-    }
-    const button = this.designButton();
-    if (button) {
-      return button;
-    }
-    if (!this.many()) {
-      return null;
-    }
-    const count = (this.chosen()?.[this.ask().id] as string[] | undefined)?.length ?? 0;
-    const key = count === 0 ? 'answer.send' : count === 1 ? 'answer.sendOne' : 'answer.sendMany';
-    return { key, params: { count }, ready: count > 0, describedBy: 'choice-final' };
-  });
+  /** What the button that sends says, as the design has it. */
+  protected readonly submit = signal<DesignButton | null>(null);
   protected readonly locked = computed(() => this.sender.locked() || this.sender.paused());
   /** When the options came onto the screen, by `performance.now()`. */
   private shownAt: number | null = null;
@@ -328,28 +302,17 @@ export class PlayerAnswering {
   }
 
   protected pick(answer: DesignAnswer): void {
-    // With a button, all can be changed until it is pressed.
-    const button = this.designButton();
-    if (button) {
-      this.sender.choose(this.number(), answer, button.draft);
-      return;
-    }
-    if (!this.tooEarly()) {
-      if (this.many()) {
-        this.sender.choose(this.number(), answer);
-      } else {
-        this.sender.send(this.number(), answer);
-      }
+    // A card pressed just as the options came may not have been meant. What is typed was.
+    const cards = this.session.state()!.question!.design.asks.every((ask) => ask.do === 'click');
+    if (!cards || !this.tooEarly()) {
+      this.sender.choose(this.number(), answer);
     }
   }
 
   protected send(): void {
     // Asked again here: a quick press can come before the button shows what was just chosen.
     const button = this.submit();
-    if (!button?.ready || this.sender.paused() || this.tooEarly()) {
-      return;
-    }
-    if (this.designButton()?.press() === false) {
+    if (!button?.ready || this.sender.paused() || this.tooEarly() || button.press() === false) {
       return;
     }
     this.sender.sendChosen(this.number());

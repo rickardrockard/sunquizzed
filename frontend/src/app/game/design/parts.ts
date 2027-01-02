@@ -134,7 +134,6 @@ export function judgedByPart(design: Design): Ask[] {
     (ask) =>
       ask.do === 'type' ||
       ask.do === 'name' ||
-      (ask.do === 'click' && ask.pick !== 'many') ||
       (ask.do === 'drag' && !!ask.to?.some((id) => areas.has(id))),
   );
 }

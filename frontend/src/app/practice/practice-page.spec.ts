@@ -110,8 +110,16 @@ async function pressAndCheck(name: string, check: object): Promise<unknown> {
   return sent.request.body;
 }
 
+/** Chooses an answer, which is judged only with the button. */
+async function confirm(name: string, check: object): Promise<unknown> {
+  [...page.querySelectorAll('button')].find((each) => each.textContent!.includes(name))!.click();
+  await render();
+  http.expectNone(`${URL}/check`);
+  return pressAndCheck('Send answer', check);
+}
+
 async function toSecond(): Promise<void> {
-  await pressAndCheck('Oslo', first);
+  await confirm('Oslo', first);
   await press('Next question');
   await until(() => expect(inputs()).toHaveLength(2));
   later();
@@ -153,7 +161,7 @@ describe('practising a quiz alone', () => {
 
   it('judges each answer, keeps the result, and takes only what was wrong again', async () => {
     await practising();
-    expect(await pressAndCheck('Oslo', first)).toEqual({
+    expect(await confirm('Oslo', first)).toEqual({
       quizId: 'q1',
       version: 3,
       number: 1,
@@ -168,7 +176,7 @@ describe('practising a quiz alone', () => {
     later();
     await type('#field-f1', 'Rom');
     await type('#field-f2', 'London');
-    await pressAndCheck('Done, 2 of 2', second(1));
+    await pressAndCheck('Send answer (2 of 2)', second(1));
     await press('See the result');
     const kept = request('POST', `${URL}/results`);
     expect(kept.request.body.answers).toEqual([
@@ -185,7 +193,7 @@ describe('practising a quiz alone', () => {
     await toSecond();
     await type('#field-f1', 'Rom');
     await type('#field-f2', 'London');
-    await pressAndCheck('Done, 2 of 2', second(1));
+    await pressAndCheck('Send answer (2 of 2)', second(1));
     await press('See the result');
     await answer('POST', `${URL}/results`, {
       latest: result(2),
@@ -203,7 +211,7 @@ describe('practising a quiz alone', () => {
     expect(words()).toMatch(/Rom ?Already right/);
 
     await type('#field-f2', 'Paris');
-    const sent = await pressAndCheck('Done, 2 of 2', second(2));
+    const sent = await pressAndCheck('Send answer (2 of 2)', second(2));
     expect(sent).toMatchObject({ number: 2, answer: { k2: 'Rom', k3: 'Paris' } });
     await press('See the result');
     // Such a round is not kept.
@@ -217,7 +225,7 @@ describe('practising a quiz alone', () => {
     await type('#field-f1', 'Roma');
     await type('#field-f2', 'Paris');
     const open = { ...second(2), result: undefined };
-    await pressAndCheck('Done, 2 of 2', { ...open, unruled: ['k2'] });
+    await pressAndCheck('Send answer (2 of 2)', { ...open, unruled: ['k2'] });
     expect(words()).toContain('You wrote “Roma”. Should it count as right?');
     expect(words()).toContain('Right answer: Rom');
     expect(words()).not.toContain('Next question');
@@ -248,7 +256,7 @@ describe('practising a quiz alone', () => {
     await type('#field-f1', 'Roma');
     await type('#field-f2', 'Paris');
     const unruled = { ...second(2), result: undefined };
-    await pressAndCheck('Done, 2 of 2', { ...unruled, unruled: ['k2'] });
+    await pressAndCheck('Send answer (2 of 2)', { ...unruled, unruled: ['k2'] });
 
     expect(words()).toContain('Clue 2 of 2, 500 points');
   });
@@ -506,7 +514,7 @@ describe('practising a quiz alone', () => {
     });
   });
 
-  it('judges each group of choices when it is pressed', async () => {
+  it('judges groups of choices with the button, not at a press', async () => {
     const groups = {
       ...quiz.questions[0],
       design: {
@@ -518,26 +526,32 @@ describe('practising a quiz alone', () => {
     await open('/quizzes/q1/practice');
     await until(() => request('GET', QUIZ).flush({ ...quiz, questions: [groups] }));
     await until(() => expect(page.querySelector('app-design-view')).not.toBeNull());
-    // The button that sends them all is there: a press on an answer does not.
-    await until(() => expect(words()).toContain('Done, 0 of 2'));
+    await until(() => expect(words()).toContain('Answer first (0 of 2)'));
+    // Nothing here can be told at once, so there is nothing to switch.
+    expect(page.querySelector('.instant')).toBeNull();
     later();
 
     const pressed = [...page.querySelectorAll<HTMLButtonElement>('.d-press')];
     pressed[1].click();
     await render();
-
-    const sent = request('POST', `${URL}/check`);
-    // Only the group that was pressed is asked about.
-    expect(sent.request.body).toMatchObject({ part: true, answer: { k1: ['bergen'] } });
-    sent.flush({ solution: { k1: ['oslo'] }, shares: { k1: 0 } });
+    pressed[0].click();
     await render();
-    expect(words()).toContain('Wrong answer');
-    // The other group is still open.
+    pressed[3].click();
+    await render();
+    http.expectNone(`${URL}/check`);
     expect(pressed.map((each) => each.getAttribute('aria-disabled'))).toEqual([
-      'true',
-      'true',
+      'false',
+      'false',
       'false',
       'false',
     ]);
+
+    const sent = await pressAndCheck('Send answer (2 of 2)', {
+      design: groups.design,
+      solution: { k1: ['oslo'], k2: ['paris'] },
+      result: { share: 2, points: 2, right: 2, wrong: 0, missed: 0, maxPoints: 1, shares: {} },
+    });
+    expect(sent).toMatchObject({ answer: { k1: ['oslo'], k2: ['paris'] } });
+    expect(sent).not.toHaveProperty('part');
   });
 });

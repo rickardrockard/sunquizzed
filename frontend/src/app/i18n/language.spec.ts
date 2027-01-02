@@ -220,7 +220,7 @@ describe('The language of a page', () => {
     expect(asked()).toBe('Capitals?');
     expect(options()[0].textContent).toContain('Oslo');
     expect(options()[0].getAttribute('aria-pressed')).toBe('true');
-    expect(page.querySelector('.bar button')!.textContent!.trim()).toBe(sv.answer.sendOne);
+    expect(page.querySelector('.bar button')!.textContent!.trim()).toBe(sv.answer.send);
     // And numbers as Swedish writes them, with a space.
     expect(page.textContent).toMatch(/3\s010 poäng/);
   });

@@ -456,6 +456,8 @@ describe('The studio', () => {
     await markRight('A');
     const ask = phone().design().asks[0];
     phone().choose.emit({ [ask.id]: [ask.blocks[0]] });
+    await render();
+    await press(en.answer.send);
     await new Promise((resolve) => setTimeout(resolve, CLOSES_AFTER + 50));
     await render();
     expect(page.textContent).toContain(studio.preview.awardOne);
@@ -513,6 +515,8 @@ describe('The studio', () => {
     await markRight('A');
     phone().choose.emit({ [ask.id]: [yes] });
     await render();
+    expect(phone().sent()).toBe(false);
+    await press(en.answer.send);
     expect(phone().sent()).toBe(true);
     await new Promise((resolve) => setTimeout(resolve, CLOSES_AFTER + 50));
     await render();
