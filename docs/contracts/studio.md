@@ -314,7 +314,7 @@ POST /api/games {"readyId":"europe-countries","language":"sv","smallIslands":fal
 | `oceania-flags` | Oceaniens flaggor | Flags of Oceania |
 
 - One question for each country whose `continents` holds it: "Vilket lands flagga är det här?" / "Which country has this flag?", the flag, and four names to pick one from. `speed`, 1000 points, 20 s, 3 s to read.
-- The other three are of the same continent. No two of the four have flags that look alike, by the groups in `scripts/flags/alike.json`. Only a small island country has small island countries among the others.
+- The other three are of the same continent. No two of the four have flags that look alike, by the groups in `scripts/flags/alike.json`. Only a small island country has small island countries among the others, and as many as its continent allows.
 - A script draws options and order once, and the files are committed: practice needs them to stay the same. The right answer is as often at each letter, as far as the number allows.
 - Without small islands their questions are left out. None for the whole world: a quiz has at most 100 questions.
 

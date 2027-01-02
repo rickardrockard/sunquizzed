@@ -5,11 +5,13 @@ Angular application. All commands run in a container, from this directory:
 ```sh
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/app -w /app \
   -v "$PWD/../backend/src/main/resources":/backend/src/main/resources:ro \
+  -v "$PWD/../scripts/flags":/scripts/flags:ro \
   node:26.15.1-trixie-slim sh -c 'npm ci && npm run build && npm run lint && npm test'
 ```
 
 `npx prettier --write .` in the same image fixes formatting. The second mount is for the test that opens
-every start of the studio, which reads the server's built-in types and ready-made quizzes.
+every start of the studio, which reads the server's built-in types and ready-made quizzes; the third
+for the test of the flag quizzes (`scripts/flags/README.md`).
 
 ## Image
 

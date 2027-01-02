@@ -21,7 +21,8 @@ class NameApiTest extends AccountTest {
 
 	private static final List<String> READY = List.of("africa-countries", "asia-countries", "europe-countries",
 			"north-america-countries", "south-america-countries", "oceania-countries", "world-countries",
-			"europe-capitals", "sweden-regions");
+			"europe-capitals", "sweden-regions", "africa-flags", "asia-flags", "europe-flags", "north-america-flags",
+			"south-america-flags", "oceania-flags");
 
 	private Browser anna;
 
@@ -39,10 +40,11 @@ class NameApiTest extends AccountTest {
 		for (String language : List.of("sv", "en")) {
 			var listed = json(anna.get("/api/ready-quizzes?language=" + language), 200).path("quizzes");
 			assertThat(listed).extracting(quiz -> quiz.path("id").asString()).containsExactlyElementsOf(READY);
-			String quiz = json(anna.change("POST", "/api/quizzes", "{\"title\":\"Own " + language + "\"}"), 201)
-					.path("id").asString();
-			int version = 1;
 			for (JsonNode summary : listed) {
+				// A quiz of its own for each: together they have more questions than one holds.
+				String quiz = json(anna.change("POST", "/api/quizzes", "{\"title\":\"Own\"}"), 201).path("id")
+						.asString();
+				int version = 1;
 				assertThat(summary.path("title").asString()).isNotBlank();
 				var ready = json(anna.get("/api/ready-quizzes/" + summary.path("id").asString() + "?language="
 						+ language), 200);
@@ -108,7 +110,10 @@ class NameApiTest extends AccountTest {
 				.toList();
 		assertThat(withIslands).contains("europe-countries", "europe-capitals", "world-countries")
 				.doesNotContain("sweden-regions");
-		for (JsonNode summary : listed) {
+		// Those of flags have no map, and are FlagQuizApiTest's.
+		for (JsonNode summary : listed.valueStream()
+				.filter(quiz -> !quiz.path("id").asString().endsWith("-flags"))
+				.toList()) {
 			String id = summary.path("id").asString();
 			for (boolean islands : new boolean[] { true, false }) {
 				int expected = summary.path(!islands && summary.has("partsWithoutSmallIslands")
