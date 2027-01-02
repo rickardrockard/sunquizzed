@@ -1093,7 +1093,13 @@
       "pointsChoice": "Välj ”lika för varje rätt” under Poäng: det du valde går inte med den här frågan.",
       "points": "Skriv poängen som hela tal från 0 till 2000.",
       "countFalls": "Poängen får inte bli färre när fler är rätt.",
-      "countZero": "Alla rätt måste ge mer än 0 poäng."
+      "countZero": "Alla rätt måste ge mer än 0 poäng.",
+      "group": {
+        "answers": "Område {{number}}: skriv minst två svar att välja mellan.",
+        "pictures": "Område {{number}}: lägg till minst två svar eller bilder att välja mellan.",
+        "tooMany": "Område {{number}}: ta bort svar tills gruppen har högst 12.",
+        "right": "Område {{number}}: markera vad som är rätt."
+      }
     },
     "share": "Dela som frågetyp",
     "shareHelp": "Då kan du och andra värdar börja från den här uppställningen. Bilder och vad som är rätt delas aldrig.",
@@ -1268,7 +1274,8 @@
         "type": "Skrivruta, område {{area}}",
         "place": "Skala, område {{area}}",
         "pairs": "Para ihop, område {{area}}",
-        "sort": "Sortera, område {{area}}"
+        "sort": "Sortera, område {{area}}",
+        "group": "{{name}}, område {{area}}"
       },
       "noMinus": "Efter antal rätt finns inget minus: det som står där sparas inte."
     },
@@ -1439,6 +1446,18 @@
         "other": "Hämtningen misslyckades."
       },
       "percent": "{{percent}} %"
+    },
+    "group": {
+      "add": "Lägg till en grupp svar",
+      "belongs": "Hör ihop med",
+      "own": "En egen grupp",
+      "with": "Hör ihop med, område {{number}}",
+      "option": "{{name}} (område {{area}})",
+      "choice": "Val {{number}}",
+      "rightNamed": "Rätt: svar {{letter}}, område {{number}}",
+      "answerUp": "Flytta upp svar {{letter}} i område {{number}}",
+      "answerRemove": "Ta bort svar {{letter}} i område {{number}}",
+      "sayOne": "Ett klick väljer; en knapp skickar alla svar."
     }
   },
   "trial": {

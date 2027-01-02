@@ -1,4 +1,5 @@
 import { Ask, Design, DesignBlock, DesignSolution, TypedRight } from '../../game/design/design';
+import { groupsOf } from '../../game/design/parts';
 import { numberOf } from '../../game/design/values';
 import { MapBlock, Target, markId } from '../../map/map';
 import { randomUuid } from '../../uuid';
@@ -142,23 +143,35 @@ export interface StudioArea {
   id: string;
   /** Players answer here: every block in it can be picked, or its map is answered on. */
   answers: boolean;
+  /** The id of the ask that picking here is part of: areas with the same one are one group. */
+  group: string;
+  /** The group it had before it was joined to another, to go back to. */
+  own?: string;
   /** Its things are dragged, and not picked. */
   drag?: Drag;
   blocks: Block[];
 }
 
-export interface ClickAsk {
-  id: string;
+export interface PickSettings {
   pick: 'one' | 'many';
   /** The host has chosen `pick`: it no longer follows what is marked right. */
   touched: boolean;
-  right: string[];
+}
+
+/** What is picked among together: one ask, over the blocks of one area or more. */
+export interface Group extends PickSettings {
+  id: string;
+  areas: StudioArea[];
+  /** In the order of their letters. */
+  blocks: Block[];
 }
 
 export interface Model {
   rows: StudioArea[][];
-  /** Picking among the blocks of the areas where players answer: one ask for all of them. */
-  click: ClickAsk;
+  /** The blocks that are marked right, of all groups. */
+  right: string[];
+  /** One or several answers, by group; a group without is one that picks one. */
+  picks: Record<string, PickSettings>;
   /** Texts, pictures and layers of maps come in steps, for fewer and fewer points. */
   clues?: boolean;
   /** With clues: a new one takes the place of the one before. */
@@ -218,19 +231,14 @@ export function newBlock(block: Block['block'], text = ''): Block {
 }
 
 export function newArea(blocks: Block[] = [], answers = false): StudioArea {
-  return { id: randomUuid(), answers, blocks };
+  return { id: randomUuid(), answers, group: randomUuid(), blocks };
 }
-
-const newClick = (id: string = randomUuid()): ClickAsk => ({
-  id,
-  pick: 'one',
-  touched: false,
-  right: [],
-});
 
 export function emptyModel(): Model {
-  return { rows: [[newArea()]], click: newClick() };
+  return { rows: [[newArea()]], right: [], picks: {} };
 }
+
+const UNTOUCHED: PickSettings = { pick: 'one', touched: false };
 
 const holdsMap = (area: StudioArea) => area.blocks.some((block) => block.block === 'map');
 
@@ -266,22 +274,152 @@ export const askedMaps = (model: Model) =>
     area.answers && !scaleIn(area) && !area.drag ? (firstMap(area) ?? []) : [],
   );
 export const fields = (model: Model) => blocks(model).filter((block) => block.block === 'field');
-/** The blocks to pick among, in the order of their letters. */
+const pickable = (block: Block) => block.block !== 'field' && !playable(block);
+/** The blocks to pick among, in the order of the areas. */
 export const clicks = (model: Model) =>
   areas(model)
     .filter(picksIn)
     .flatMap((area) => area.blocks)
-    .filter((block) => block.block !== 'field' && !playable(block));
-/** Whether there is picking to do: an area with only a field has none. */
-export const picking = (model: Model) =>
-  areas(model).some((area) => picksIn(area) && !area.blocks.some((b) => b.block === 'field')) ||
-  clicks(model).length > 0;
+    .filter(pickable);
+/**
+ * The groups that are picked among, in the order of the design: an area with only a field is
+ * answered by typing, and makes none.
+ */
+export function groups(model: Model): Group[] {
+  const found = new Map<string, Group>();
+  for (const area of areas(model).filter(picksIn)) {
+    const blocks = area.blocks.filter(pickable);
+    if (!blocks.length && area.blocks.some((block) => block.block === 'field')) {
+      continue;
+    }
+    const group = found.get(area.group) ?? {
+      id: area.group,
+      ...(model.picks[area.group] ?? UNTOUCHED),
+      areas: [],
+      blocks: [],
+    };
+    group.areas.push(area);
+    group.blocks.push(...blocks);
+    found.set(area.group, group);
+  }
+  return [...found.values()];
+}
+/** Whether there is picking to do. */
+export const picking = (model: Model) => groups(model).length > 0;
 /** The answers there are, and those of them that are right. */
 export const answers = (model: Model) => clicks(model).filter(full);
 export const right = (model: Model) =>
   answers(model)
-    .filter((block) => model.click.right.includes(block.id))
+    .filter((block) => model.right.includes(block.id))
     .map((block) => block.id);
+export const rightOf = (model: Model, { blocks }: Group) =>
+  blocks.filter((block) => full(block) && model.right.includes(block.id)).map((block) => block.id);
+
+/** Two right answers: most often both are to be found. The host's own choice stays. */
+export function follow(model: Model, id: string): void {
+  const group = groups(model).find((other) => other.id === id);
+  if (group && !group.touched) {
+    const pick = rightOf(model, group).length > 1 ? 'many' : 'one';
+    model.picks[id] = { pick, touched: false };
+  }
+}
+
+/**
+ * Joins an area to the group `to`, or without one makes a group of its own of it again: a join
+ * that is undone gives each group back what it had, from whichever end it is split.
+ */
+export function belongsWith(model: Model, areaId: string, to: string): void {
+  const area = areas(model).find((other) => other.id === areaId)!;
+  const from = area.group;
+  const others = areas(model).filter((other) => other !== area && picksIn(other));
+  const rest = others.filter((other) => other.group === from);
+  if (to) {
+    if (!rest.length) {
+      area.own = from;
+    }
+    area.group = to;
+  } else if (rest.length) {
+    const free = (id: string | undefined) => !!id && !others.some((other) => other.group === id);
+    const theirs = rest[0].own;
+    if (free(area.own)) {
+      // The area that was joined goes back.
+      area.group = area.own!;
+    } else if (free(theirs) && rest.every((other) => other.own === theirs)) {
+      // Split from the other end: those that were joined go back, and this one keeps the group.
+      for (const other of rest) {
+        other.group = theirs!;
+        delete other.own;
+      }
+      follow(model, theirs!);
+    } else {
+      // They were always one: both go on with what was written for it.
+      area.group = randomUuid();
+      model.picks[area.group] = { ...(model.picks[from] ?? UNTOUCHED) };
+      const points = model.askPoints?.[from];
+      if (points !== undefined) {
+        model.askPoints = { ...model.askPoints, [area.group]: points };
+      }
+    }
+    delete area.own;
+  }
+  follow(model, from);
+  follow(model, area.group);
+}
+
+/**
+ * What the groups are called on the screens, by the id of each: with one group, none. Of the model
+ * as it will be saved, which leaves out the empty texts that name nothing.
+ */
+export function groupNames(model: Model) {
+  const answered = new Set(clicks(model));
+  return groupsOf(
+    design(
+      model,
+      (block) => block.block !== 'text' || !!block.text.trim() || answered.has(block),
+      (block) => stored(block, 'en'),
+    ),
+  );
+}
+
+/** How many things the question asks for. */
+export const askCount = (model: Model) =>
+  groups(model).length +
+  askedMaps(model).length +
+  fields(model).length +
+  scales(model).length +
+  drags(model).length;
+
+/** What is left to do with a group: alone, and among several, where the message says which. */
+const GROUP_TODO = {
+  answers: ['studio.todo.answers', 'studio.todo.group.answers'],
+  pictures: ['studio.todo.pictures', 'studio.todo.group.pictures'],
+  tooMany: ['studio.todo.tooMany', 'studio.todo.group.tooMany'],
+  right: ['studio.todo.right', 'studio.todo.group.right'],
+} as const;
+
+/** Why a group cannot be saved as it is, and the number of its first area. */
+export function groupFault(model: Model): { key: string; number: number } | null {
+  const all = groups(model);
+  for (const group of all) {
+    const given = group.blocks.filter(full).length;
+    const left: keyof typeof GROUP_TODO | null =
+      given < 2
+        ? group.blocks.some((block) => block.block === 'media')
+          ? 'pictures'
+          : 'answers'
+        : given > MAX.answers
+          ? 'tooMany'
+          : rightOf(model, group).length
+            ? null
+            : 'right';
+    if (left) {
+      const key = GROUP_TODO[left][all.length > 1 ? 1 : 0];
+      // By the first of its areas.
+      return { key, number: areas(model).indexOf(group.areas[0]) + 1 };
+    }
+  }
+  return null;
+}
 
 /** A place to drag to: a block to pair with, or an area to sort into, with what names it. */
 export interface Place {
@@ -479,7 +617,7 @@ function dragTodo(dragging: Dragging): string | null {
 
 /** How many things are judged by themselves. */
 export const parts = (model: Model, expand: Expand) =>
-  (picking(model) ? 1 : 0) +
+  groups(model).length +
   askedMaps(model).reduce(
     (sum, { map, ask }) => sum + (ask!.do === 'name' ? expand(map!).length : 1),
     0,
@@ -490,11 +628,39 @@ export const parts = (model: Model, expand: Expand) =>
 
 /** Blocks that are gone, or no longer picked among, are no longer right. */
 export function removeFrom(model: Model, gone: Block[]): void {
-  model.click.right = model.click.right.filter((id) => !gone.some((block) => block.id === id));
+  model.right = model.right.filter((id) => !gone.some((block) => block.id === id));
 }
 
 /** The kinds of blocks that the studio can show. */
 const KNOWN = ['text', 'media', 'map', 'field', 'scale'];
+
+/**
+ * With several groups, each area where one is picked among holds answers of that group only, and
+ * nothing that would keep it from being picked in: one area is one group.
+ */
+function groupsFit(all: Design['rows'][number], asks: Ask[]): boolean {
+  const picked = asks.filter((ask) => ask.do === 'click');
+  if (picked.length < 2) {
+    return true;
+  }
+  const others = new Set(
+    asks.filter((ask) => ask.do !== 'click' && ask.do !== 'type').flatMap((ask) => ask.blocks),
+  );
+  return all.every((area) => {
+    const own = picked.filter((ask) => area.blocks.some((block) => ask.blocks.includes(block.id)));
+    return (
+      !own.length ||
+      (own.length === 1 &&
+        area.blocks.every(
+          (block) =>
+            block.block !== 'map' &&
+            block.block !== 'scale' &&
+            !others.has(block.id) &&
+            (!isThing(block as StoredBlock) || own[0].blocks.includes(block.id)),
+        ))
+    );
+  });
+}
 
 /** Whether the studio can show everything in the design, so that saving drops nothing unseen. */
 export function canOpen({ rows, asks }: Design): boolean {
@@ -504,7 +670,7 @@ export function canOpen({ rows, asks }: Design): boolean {
   );
   const unknown = [...found.values()].some((block) => !KNOWN.includes(block.block));
   const asked = new Set(asks.flatMap((ask) => ask.blocks));
-  if (unknown || asks.filter((ask) => ask.do === 'click').length > 1) {
+  if (unknown || !groupsFit(all, asks)) {
     return false;
   }
   if ([...found.values()].some((block) => block.block === 'field' && !asked.has(block.id))) {
@@ -599,9 +765,24 @@ export function fromDesign(
     // A type and a stored design hold the places, which are areas when sorting.
     kind: design.rows.flat().some((area) => ask.to?.includes(area.id)) ? 'sort' : 'pairs',
   });
+  // Each click ask is a group, whose id its areas share.
+  const groupOf = new Map<string, string>();
+  const picks: Model['picks'] = {};
+  for (const ask of design.asks.filter((ask) => ask.do === 'click')) {
+    const group = askId(ask);
+    for (const block of ask.blocks) {
+      groupOf.set(block, group);
+    }
+    picks[group] = {
+      pick: ask.pick ?? 'one',
+      // A stored choice is the host's, and so is a type's "several": marking must not change it.
+      touched: ask.pick === 'many' || (!copy && !!(ask.right as string[] | undefined)?.length),
+    };
+  }
   const rows: StudioArea[][] = design.rows.map((row) =>
     row.map((area) => ({
       id: id(area.id),
+      group: area.blocks.flatMap((block) => groupOf.get(block.id) ?? [])[0] ?? randomUuid(),
       ...(dragOf(area) ? { drag: drag(dragOf(area)!) } : {}),
       // A field is answered wherever it is: it makes no answers of its neighbours. What is placed
       // on a scale is no answer to pick.
@@ -674,24 +855,11 @@ export function fromDesign(
       : Object.keys(own).length
         ? { scoring: 'asks', askPoints: own }
         : {};
-  const click = design.asks.find((ask) => ask.do === 'click');
-  if (!click) {
-    return { rows, click: newClick(), ...clues, ...scored() };
-  }
-  const right = ((click.right ?? []) as string[]).map((old) => ids.get(old)!);
-  const clickId = askId(click);
-  return {
-    rows,
-    ...clues,
-    ...scored(),
-    click: {
-      id: clickId,
-      pick: click.pick ?? 'one',
-      // A stored choice is the host's, and so is a type's "several": marking must not change it.
-      touched: click.pick === 'many' || (!copy && right.length > 0),
-      right,
-    },
-  };
+  const right = design.asks
+    .filter((ask) => ask.do === 'click')
+    .flatMap((ask) => (ask.right ?? []) as string[])
+    .map((old) => ids.get(old)!);
+  return { rows, right, picks, ...clues, ...scored() };
 }
 
 /** The scale first, and with words its things in the order that is right. */
@@ -1066,31 +1234,20 @@ export function todo(
 ): string | null {
   model = named(model, language);
   const worth = worthAt(model, expand, points);
-  const picks = picking(model);
   const maps = askedMaps(model);
   const typed = fields(model);
   const placed = scales(model);
   const dragged = drags(model);
-  const asks = (picks ? 1 : 0) + maps.length + typed.length + placed.length + dragged.length;
+  const asks = askCount(model);
   if (!asks) {
     return 'studio.todo.area';
   }
   if (asks > MAX_ASKS) {
     return 'studio.todo.asks';
   }
-  if (picks) {
-    const given = answers(model).length;
-    if (given < 2) {
-      return clicks(model).some((block) => block.block === 'media')
-        ? 'studio.todo.pictures'
-        : 'studio.todo.answers';
-    }
-    if (given > MAX.answers) {
-      return 'studio.todo.tooMany';
-    }
-    if (!right(model).length) {
-      return 'studio.todo.right';
-    }
+  const fault = groupFault(model);
+  if (fault) {
+    return fault.key;
   }
   for (const { map, ask } of maps) {
     if (ask!.do === 'name') {
@@ -1162,15 +1319,23 @@ function design(
         .filter((area) => area.blocks.length),
     )
     .filter((row) => row.length);
-  const picked = picking(model)
-    ? clicks(model)
-        .filter(keep)
-        .map((block) => block.id)
-    : [];
+  // Each group's ask, by the first of its blocks that is kept.
+  const picked = new Map(
+    groups(model).flatMap((group) => {
+      const kept = group.blocks.filter(keep);
+      const ask: Ask = {
+        id: group.id,
+        do: 'click',
+        blocks: kept.map((block) => block.id),
+        pick: group.pick,
+      };
+      return kept.length ? [[kept[0].id, ask] as const] : [];
+    }),
+  );
   const maps = new Set(askedMaps(model).map((block) => block.id));
   const asks: Ask[] = [];
   const dragged = drags(model);
-  // In the order of the blocks, with all that is picked in one.
+  // In the order of the blocks, with all that is picked in a group in one.
   for (const block of blocks(model)) {
     if (maps.has(block.id)) {
       asks.push({ id: block.ask!.id, do: block.ask!.do, blocks: [block.id] });
@@ -1196,13 +1361,14 @@ function design(
         blocks: area.blocks.filter((each) => things.includes(each) && keep(each)).map((b) => b.id),
         to: goals.map((goal) => goal.id).filter((id) => there.has(id)),
       });
-    } else if (block.id === picked[0]) {
-      asks.push({ id: model.click.id, do: 'click', blocks: picked, pick: model.click.pick });
+    } else if (picked.has(block.id)) {
+      asks.push(picked.get(block.id)!);
     }
   }
   // While there is nothing to pick yet, so that there is always one.
   if (!asks.length) {
-    asks.push({ id: model.click.id, do: 'click', blocks: picked, pick: model.click.pick });
+    const [{ group }] = areas(model);
+    asks.push({ id: group, do: 'click', blocks: [], pick: model.picks[group]?.pick ?? 'one' });
   }
   return withClues(model, { rows, asks });
 }
@@ -1288,8 +1454,11 @@ export function solutionOf(
   model = named(model, language);
   const worth = worthAt(model, expand, points);
   const solution: DesignSolution = {};
-  if (right(model).length) {
-    solution[model.click.id] = right(model);
+  for (const group of groups(model)) {
+    const marked = rightOf(model, group);
+    if (marked.length) {
+      solution[group.id] = marked;
+    }
   }
   for (const { map, ask } of askedMaps(model)) {
     if (ask!.do === 'name') {
@@ -1458,6 +1627,17 @@ export function typeDesign(model: Model, ticked: ReadonlySet<string>, language: 
  */
 export function shape({ rows, asks }: Design): string {
   const asked = (id: string) => asks.find((ask) => ask.blocks.includes(id));
+  // Which group a block is in, counted in the order of the blocks: two groups of one kind are not
+  // one group over two areas.
+  const order = [
+    ...new Set(
+      rows
+        .flat()
+        .flatMap((area) => area.blocks)
+        .flatMap((block) => asked(block.id) ?? [])
+        .filter((ask) => ask.do === 'click'),
+    ),
+  ];
   return JSON.stringify(
     rows.map((row) =>
       row.map((area) =>
@@ -1484,7 +1664,9 @@ export function shape({ rows, asks }: Design): string {
                       ]
                     : null;
             const later = [block.step, block.layerSteps, block.kind];
-            return JSON.stringify([block.block, ask?.do, ask?.pick, ask?.rule, settings, later]);
+            const group = ask && order.indexOf(ask);
+            const how = [ask?.do, ask?.pick, ask?.rule, group];
+            return JSON.stringify([block.block, how, settings, later]);
           })
           .filter((kind, i, all) => kind !== all[i - 1]),
       ),

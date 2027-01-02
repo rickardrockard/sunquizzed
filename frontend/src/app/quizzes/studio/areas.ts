@@ -23,15 +23,21 @@ import { StudioMap } from './map-panel';
 import {
   Block,
   MAX,
+  MAX_ASKS,
   MAX_PLAYABLE,
   MAX_THINGS,
   Model,
   StudioArea,
-  answers,
   areas,
   askedMaps,
+  askCount,
+  belongsWith,
   blocks,
-  clicks,
+  follow,
+  Group,
+  groupNames,
+  groups,
+  rightOf,
   Dragging,
   drags,
   fitsGroups,
@@ -45,7 +51,6 @@ import {
   newBlock,
   picksIn,
   removeFrom,
-  right,
   scaleIn,
   switchDrag,
   yourAnswer,
@@ -58,7 +63,8 @@ import { YearInput } from './year-input';
 import { Help } from '../../help/help';
 
 /** What a block is called in the buttons that move and remove it. */
-type What = 'answer' | 'text' | 'picture' | 'playable' | 'map' | 'field' | 'scale' | 'thing';
+type What =
+  'answer' | 'group.answer' | 'text' | 'picture' | 'playable' | 'map' | 'field' | 'scale' | 'thing';
 
 /** The areas of the question as the host builds them. */
 @Component({
@@ -108,8 +114,50 @@ export class StudioAreas {
   protected readonly url = mediaUrl;
 
   protected readonly all = computed(() => areas(this.design()));
-  private readonly picked = computed(() => clicks(this.design()));
-  protected readonly lastClick = computed(() => this.all().filter(picksIn).at(-1)?.id);
+  private readonly grouped = computed(() => groups(this.design()));
+  /** The group that an area's blocks are picked in, by the area. */
+  private readonly groupsByArea = computed(
+    () => new Map(this.grouped().flatMap((group) => group.areas.map((area) => [area.id, group]))),
+  );
+  protected groupOf(area: StudioArea): Group | undefined {
+    return this.groupsByArea().get(area.id);
+  }
+  /** Nothing else is asked for: then a press on the one answer sends it. */
+  protected readonly alone = computed(() => askCount(this.design()) < 2);
+  /** With several, letters say nothing without their area. */
+  protected readonly several = computed(() => this.grouped().length > 1);
+  /** How many areas are picked in: with one there is nothing to join it to. */
+  protected readonly picking = computed(() => this.groupsByArea().size);
+  /** Whether a group ends with this area, where its settings are. */
+  protected lastOf(area: StudioArea): boolean {
+    return this.groupOf(area)?.areas.at(-1)?.id === area.id;
+  }
+  private readonly names = computed(() => groupNames(this.design()));
+  /**
+   * The other areas' groups that an area can be joined to, and the one it is joined to. With one
+   * group there is no name to call it by, only where it is.
+   */
+  protected joinable(area: StudioArea): { id: string; name: string | null; area: number }[] {
+    return this.grouped().flatMap((group) => {
+      const other = group.areas.find((each) => each.id !== area.id);
+      if (!other) {
+        return [];
+      }
+      const called = this.names().get(group.id);
+      const name = called
+        ? (called.name ?? this.translate.instant('studio.group.choice', called))
+        : null;
+      return [{ id: group.id, name, area: this.areaNumber(other) }];
+    });
+  }
+  protected joined(area: StudioArea): string {
+    const group = this.groupOf(area);
+    return group && group.areas.length > 1 ? group.id : '';
+  }
+  protected join(area: StudioArea, to: string): void {
+    this.change((design) => belongsWith(design, area.id, to));
+    this.focus(`[data-area="${area.id}"] .group-with`);
+  }
   private readonly dragged = computed(
     () => new Map(drags(this.design()).map((each) => [each.area.id, each])),
   );
@@ -202,12 +250,21 @@ export class StudioAreas {
   protected readonly fullAreas = computed(() => this.all().length >= MAX.areas);
   protected readonly fullBlocks = computed(() => blocks(this.design()).length >= MAX.blocks);
   /** Nothing is marked although there is something to mark: the buttons are pointed out. */
-  protected readonly nudge = computed(
-    () => answers(this.design()).length > 1 && !right(this.design()).length,
-  );
-  protected readonly click = computed(() => this.design().click);
-  protected readonly rightCount = computed(
-    () => right(this.design()).length || this.click().right.length,
+  protected nudge(area: StudioArea): boolean {
+    const group = this.groupOf(area);
+    return !!group && group.blocks.filter(full).length > 1 && !rightOf(this.design(), group).length;
+  }
+  protected readonly marked = (id: string) => this.design().right.includes(id);
+  protected rightCount(group: Group): number {
+    const marked = group.blocks.filter((block) => this.marked(block.id));
+    return rightOf(this.design(), group).length || marked.length;
+  }
+  /** Room for two answers, and one more thing to ask for. */
+  protected readonly noGroup = computed(
+    () =>
+      askCount(this.design()) >= MAX_ASKS ||
+      (this.all().length >= MAX.areas && !spare(this.design())) ||
+      blocks(this.design()).length > MAX.blocks - 2,
   );
   private readonly mapsAsked = computed(
     () => new Set(askedMaps(this.design()).map((block) => block.id)),
@@ -296,8 +353,8 @@ export class StudioAreas {
     this.focus(`[data-block="${block.id}"] textarea`);
   }
 
-  protected letter(block: Block): number {
-    return this.picked().indexOf(block);
+  protected letter(area: StudioArea, block: Block): number {
+    return this.groupOf(area)?.blocks.indexOf(block) ?? -1;
   }
 
   protected areaNumber(area: StudioArea): number {
@@ -307,7 +364,7 @@ export class StudioAreas {
   protected noMoreAnswers(area: StudioArea): boolean {
     return (
       this.fullBlocks() ||
-      (picksIn(area) && this.picked().length >= MAX.answers) ||
+      (this.groupOf(area)?.blocks.length ?? 0) >= MAX.answers ||
       (!!(scaleIn(area) || area.drag) && area.blocks.filter(isThing).length >= MAX_THINGS)
     );
   }
@@ -320,21 +377,17 @@ export class StudioAreas {
     this.change((design) => (find(design, id).block.value = value));
   }
 
-  protected mark(id: string): void {
+  protected mark(area: StudioArea, id: string): void {
     this.change((design) => {
-      const { click } = design;
-      click.right = click.right.includes(id)
-        ? click.right.filter((other) => other !== id)
-        : [...click.right, id];
-      // Two right answers: most often both are to be found. The host's own choice stays.
-      if (!click.touched) {
-        click.pick = right(design).length > 1 ? 'many' : 'one';
-      }
+      design.right = design.right.includes(id)
+        ? design.right.filter((other) => other !== id)
+        : [...design.right, id];
+      follow(design, area.group);
     });
   }
 
-  protected setPick(pick: 'one' | 'many'): void {
-    this.change((design) => Object.assign(design.click, { pick, touched: true }));
+  protected setPick(group: string, pick: 'one' | 'many'): void {
+    this.change((design) => (design.picks[group] = { pick, touched: true }));
   }
 
   protected toggle(area: StudioArea): void {
@@ -475,6 +528,38 @@ export class StudioAreas {
     this.focus(`[data-area="${area.id}"] .add`);
   }
 
+  /**
+   * A name and two answers to choose from below what is there. An empty last area takes the name;
+   * where there is room for one area only, the group goes without.
+   */
+  protected newGroup(): void {
+    if (this.noGroup()) {
+      return;
+    }
+    const name = newBlock('text');
+    const answers = [newBlock('text'), newBlock('text')];
+    const empty = spare(this.design());
+    const free = MAX.areas - this.all().length + (empty ? 1 : 0);
+    const named = free > 1 && blocks(this.design()).length <= MAX.blocks - 3;
+    this.change((design) => {
+      const last = empty && areas(design).find((area) => area.id === empty.id)!;
+      if (named) {
+        if (last) {
+          last.blocks.push(name);
+        } else {
+          design.rows.push([newArea([name])]);
+        }
+        design.rows.push([newArea(answers, true)]);
+      } else if (last) {
+        last.answers = true;
+        last.blocks.push(...answers);
+      } else {
+        design.rows.push([newArea(answers, true)]);
+      }
+    });
+    this.focus(`[data-block="${(named ? name : answers[0]).id}"] textarea`);
+  }
+
   protected allowed(event: DragEvent): void {
     event.preventDefault();
     (event.currentTarget as Element).classList.toggle('over', event.type === 'dragover');
@@ -499,6 +584,13 @@ export class StudioAreas {
       injector: this.injector,
     });
   }
+}
+
+/** The last area, if it is on a row of its own with nothing in it: nothing of it is saved. */
+function spare(design: Model): StudioArea | undefined {
+  const row = design.rows.at(-1)!;
+  const [area] = row;
+  return row.length === 1 && !area.blocks.length && !area.answers ? area : undefined;
 }
 
 function find(design: Model, id: string) {

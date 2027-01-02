@@ -68,7 +68,7 @@
         @let dragging = draggingOf(area);
         @let things = !!scale || !!dragging;
         @for (block of area.blocks; track block.id; let i = $index) {
-          @let k = picks(area) ? letter(block) : -1;
+          @let k = picks(area) ? letter(area, block) : -1;
           @let params =
             {
               letter: 'ABCDEFGHIJKL'.charAt(k),
@@ -94,7 +94,12 @@
                   <button
                     type="button"
                     class="tool up"
-                    [attr.aria-label]="'studio.' + what + 'Up' | translate: params"
+                    [attr.aria-label]="
+                      (what === 'answer' && several()
+                        ? 'studio.group.answerUp'
+                        : 'studio.' + what + 'Up'
+                      ) | translate: params
+                    "
                     [attr.aria-disabled]="i === 0 || (!!scale && i === 1)"
                     (click)="blockUp(block)"
                   >
@@ -104,7 +109,12 @@
                 <button
                   type="button"
                   class="tool remove"
-                  [attr.aria-label]="'studio.' + what + 'Remove' | translate: params"
+                  [attr.aria-label]="
+                    (what === 'answer' && several()
+                      ? 'studio.group.answerRemove'
+                      : 'studio.' + what + 'Remove'
+                    ) | translate: params
+                  "
                   (click)="removeBlock(area, block)"
                 >
                   <app-icon name="cross" />
@@ -262,10 +272,12 @@
               <button
                 type="button"
                 class="rightb"
-                [class.nudge]="nudge() && !click().right.includes(block.id)"
-                [attr.aria-pressed]="click().right.includes(block.id)"
-                [attr.aria-label]="'studio.rightNamed' | translate: params"
-                (click)="mark(block.id)"
+                [class.nudge]="nudge(area) && !marked(block.id)"
+                [attr.aria-pressed]="marked(block.id)"
+                [attr.aria-label]="
+                  (several() ? 'studio.group.rightNamed' : 'studio.rightNamed') | translate: params
+                "
+                (click)="mark(area, block.id)"
               >
                 <span class="ring"><app-icon name="check" /></span>{{ 'studio.right' | translate }}
               </button>
@@ -349,8 +361,32 @@
           }
         </div>
 
-        @if (area.id === lastClick() || dragging) {
-          @let ask = click();
+        @let group = groupOf(area);
+        @let joins = !!group && picking() > 1;
+        @if (joins) {
+          <label class="joins">
+            <span class="strong">{{ 'studio.group.belongs' | translate }}</span>
+            <select
+              class="input group-with"
+              [attr.aria-label]="'studio.group.with' | translate: { number: n }"
+              (change)="join(area, $any($event.target).value)"
+            >
+              <option value="" [selected]="!joined(area)">
+                {{ 'studio.group.own' | translate }}
+              </option>
+              @for (other of joinable(area); track other.id) {
+                <option [value]="other.id" [selected]="joined(area) === other.id">
+                  {{
+                    other.name
+                      ? ('studio.group.option' | translate: other)
+                      : ('studio.area' | translate: { number: other.area })
+                  }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+        @if (lastOf(area) || dragging) {
           @let mode = dragging?.drag?.kind ?? 'pick';
           <div class="pick" role="group" [attr.aria-label]="'studio.pick' | translate">
             <span class="strong">{{ 'studio.pick' | translate }}</span>
@@ -378,29 +414,31 @@
                 </button>
               }
             </span>
-            @if (!dragging) {
+            @if (!dragging && group) {
               <span class="seg">
                 <button
                   type="button"
-                  [attr.aria-pressed]="ask.pick === 'one'"
-                  (click)="setPick('one')"
+                  [attr.aria-pressed]="group.pick === 'one'"
+                  (click)="setPick(group.id, 'one')"
                 >
                   {{ 'studio.pickOne' | translate }}
                 </button>
                 <button
                   type="button"
-                  [attr.aria-pressed]="ask.pick === 'many'"
-                  (click)="setPick('many')"
+                  [attr.aria-pressed]="group.pick === 'many'"
+                  (click)="setPick(group.id, 'many')"
                 >
                   {{ 'studio.pickMany' | translate }}
                 </button>
               </span>
               <span class="small">{{
-                (ask.pick === 'many'
+                (group.pick === 'many'
                   ? 'studio.sayMany'
-                  : rightCount() > 1
+                  : rightCount(group) > 1
                     ? 'studio.sayAny'
-                    : 'studio.sayOne'
+                    : alone()
+                      ? 'studio.sayOne'
+                      : 'studio.group.sayOne'
                 ) | translate
               }}</span>
             }
@@ -417,4 +455,8 @@
   <button type="button" class="button" [attr.aria-disabled]="fullAreas()" (click)="newArea(true)">
     <app-icon name="plus" />{{ 'studio.areaBeside' | translate }}
   </button>
+  <button type="button" class="button group" [attr.aria-disabled]="noGroup()" (click)="newGroup()">
+    <app-icon name="plus" />{{ 'studio.group.add' | translate }}
+  </button>
+  <app-help topic="groups" />
 </div>
