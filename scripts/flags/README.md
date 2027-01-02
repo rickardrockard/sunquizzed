@@ -19,7 +19,7 @@ For each country of the map's `facts.json` with `"state":true`, a lossless WebP 
 
 `node scripts/flags/quizzes.mjs` makes `ready-quizzes/<continent>-flags.json` from the map's `facts.json` and `countries.json`, `flags.json` and `alike.json` ("Quizzes that come with the app" in `docs/contracts/studio.md`). It needs only Node. Run it after a change to any of them, and commit what it made: `frontend/tools/flag-quizzes.test.mjs` fails otherwise.
 
-`alike.json` holds groups of flags that a player could mix up: no two of a group are options in one question. A change draws the options and order of every continent anew, which replaces the best results of practice.
+`alike.json` holds groups of flags that a player could mix up: no two of a group are options in one question. A change draws anew the options of the questions that it touches, which replaces the best results of practice of those quizzes.
 
 ## Change a flag
 
