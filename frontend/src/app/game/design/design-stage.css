@@ -138,6 +138,26 @@
     height: 9rem;
   }
 }
+/* Not where a narrow window makes one column of all, as above. */
+@container design (width > 40rem) {
+  /* Pictures above picture answers, each about as wide as one of those. */
+  .ds .da.d-abreast {
+    display: grid;
+  }
+  .ds .da.d-abreast > .di.d-side {
+    min-height: 0;
+    padding-inline: 1em;
+  }
+  /* A clue that is to come waits in the middle of its room. */
+  .ds .da.d-abreast > .di.d-side:not(:has(.d-picture)) {
+    display: grid;
+    align-content: center;
+  }
+  /* Cards of pictures have no width of their own: sized by what is in them, they would be slivers. */
+  .ds.d-loose .da:has(.dc .d-picture) {
+    flex: 1 1 0;
+  }
+}
 /*
  * In a page that scrolls, as in the history: as high as its content, with nothing to scroll inside
  * it. What has no height of its own, as a map and a picture, is given one.
