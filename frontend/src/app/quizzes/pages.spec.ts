@@ -112,6 +112,21 @@ describe('Info pages on a quiz’s page', () => {
     expect(button(editor.pageMoveUpNamed)).toBeTruthy();
   });
 
+  it('that are first or last say so as pages, beside what moves them', async () => {
+    const end = info('z', 'The end');
+    await start(part, first, end);
+
+    const said = (name: string) =>
+      label(name)
+        .getAttribute('aria-describedby')!
+        .split(' ')
+        .map((id) => words(page.querySelector(`#${id}`)));
+    expect(said(editor.pageMoveUpNamed)).toContain(editor.pageIsFirst);
+    expect(words(cards()[2])).toContain(editor.pageIsLast);
+    expect(words(cards()[2])).not.toContain(editor.isLast);
+    expect(words(cards()[0])).not.toContain(editor.isFirst);
+  });
+
   it('say by what they stand after a move, as does a question that passes one', async () => {
     await start(first, part, second);
 
@@ -385,6 +400,7 @@ describe('Adding an info page from a quiz’s page', () => {
     expect(words(page.querySelector('h1'))).toBe(named(studio.page.newBefore, 2));
     expect(starts()).toEqual([studio.page.section, studio.page.instructions]);
     await card(studio.page.instructions);
+    expect(words(page.querySelector('h1'))).toBe(named(studio.page.newBefore, 2));
     await press(studio.page.save);
     const sent = request('POST', `${QUESTIONS}?version=7&before=b`);
     const saved = { id: sent.request.body.id, design: sent.request.body.design };

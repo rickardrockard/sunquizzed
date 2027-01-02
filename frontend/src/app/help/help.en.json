@@ -17,7 +17,7 @@
       [
         "“Start game” opens the host’s screen with a PIN and a QR code. Show it on a TV or projector for everyone to see.",
         "The players join on their phones. They need no account.",
-        "“Start the game” shows the first question. The host then goes on at any pace.",
+        "“Start the game” shows the first question, or the info page that stands before it. The host then goes on at any pace.",
         "If the host’s page is reloaded, the game goes on where it was."
       ]
     ]

@@ -598,12 +598,12 @@
                 <!-- Read with the button they explain; the button's look says the same. -->
                 @if (first) {
                   <p class="visually-hidden" [id]="'first-' + question.id">
-                    {{ 'editor.isFirst' | translate }}
+                    {{ (page ? 'editor.pageIsFirst' : 'editor.isFirst') | translate }}
                   </p>
                 }
                 @if (last) {
                   <p class="visually-hidden" [id]="'last-' + question.id">
-                    {{ 'editor.isLast' | translate }}
+                    {{ (page ? 'editor.pageIsLast' : 'editor.isLast') | translate }}
                   </p>
                 }
               }

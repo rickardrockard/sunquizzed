@@ -143,7 +143,15 @@
         <div class="build">
           <h1 tabindex="-1">
             @if (page()) {
-              {{ (target() ? 'studio.page.heading' : 'studio.page.new') | translate }}
+              @let before = target() ? null : beforeNumber();
+              {{
+                (target()
+                  ? 'studio.page.heading'
+                  : before
+                    ? 'studio.page.newBefore'
+                    : 'studio.page.new'
+                ) | translate: { number: before }
+              }}
             } @else if (target()) {
               {{ 'editor.question' | translate: { number: number() } }}
             } @else {

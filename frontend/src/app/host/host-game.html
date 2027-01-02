@@ -106,7 +106,13 @@
     <ng-template #messages>
       <app-connection-status
         [lost]="session.status() === 'lost' && !session.ended() && view() !== 'finished'"
-        [detail]="view() === 'lobby' ? 'lobby.lostHost' : 'host.lostDetail'"
+        [detail]="
+          view() === 'lobby'
+            ? 'lobby.lostHost'
+            : view() === 'page'
+              ? 'host.lostPage'
+              : 'host.lostDetail'
+        "
       />
       @if (problem(); as problem) {
         <div class="banner error" role="alert">

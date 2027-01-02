@@ -74,6 +74,7 @@
     "removedName": "{{name}} is removed",
     "scrollForAll": "Scroll to see everyone.",
     "lostDetail": "The game is still there. Players’ answers count while the question is open.",
+    "lostPage": "The game is still there.",
     "closeNow": "End question now",
     "toLeaderboard": "Show the leaderboard",
     "toFinal": "Show the final result",

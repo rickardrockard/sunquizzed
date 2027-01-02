@@ -4,7 +4,7 @@ What someone who runs the app should know, and what to do at an upgrade. The upg
 
 ## 1.12.0
 
-Nothing new to do at the upgrade.
+At the upgrade, load pages of the app that are open anew: an old one shows nothing where there is an info page.
 
 New:
 
