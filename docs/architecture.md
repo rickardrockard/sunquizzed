@@ -8,6 +8,7 @@ Read only your task's contracts:
 | [`accounts.md`](contracts/accounts.md) | Login, sessions, history |
 | [`admin.md`](contracts/admin.md) | Registration, administrator |
 | [`studio.md`](contracts/studio.md) | Questions with a design, ready-made quizzes |
+| [`pages.md`](contracts/pages.md) | Info pages between questions |
 | [`links.md`](contracts/links.md) | Sound and video by MeTube |
 | [`alone.md`](contracts/alone.md) | Playing alone |
 | [`help.md`](contracts/help.md) | Help, manual |

@@ -40,7 +40,8 @@ WebSocket `/api/live`, ignoring sessions, STOMP 1.2, token as `passcode` in `CON
 
 Sent whole on subscribing and changes; ignore a lower `revision`. Inapplicable fields are left out:
 
-- `question`: all, until the next opens or the game finishes. In it:
+- `page`, `nextPage`: [info pages](pages.md#live)
+- `question`: all, until the next opens, a page or `FINISHED`. In it:
   - `playback`: always, also without media; the quiz's setting
   - `timeLimitMillis`: unless the timing is `none`; `timeLeftMillis` then only while open
   - while reading: what is asked about is hidden, and there are `readingTimeMillis` and `readingTimeLeftMillis`
@@ -54,7 +55,7 @@ Sent whole on subscribing and changes; ignore a lower `revision`. Inapplicable f
 
 ## Steps
 
-`LOBBY → QUESTION_READING → QUESTION_OPEN → QUESTION_CLOSED → LEADERBOARD → QUESTION_READING`; the last question goes from closed to `FINISHED`. `advance` takes the step after the state it names, or gives `game_moved_on`. `finish` works in any state; an open question then gives no points.
+`LOBBY → QUESTION_READING → QUESTION_OPEN → QUESTION_CLOSED → LEADERBOARD → QUESTION_READING`; the last question goes from closed to `FINISHED`. A `PAGE` may come before a question or `FINISHED`. `advance` takes the step after the state it names, or gives `game_moved_on`. `finish` works in any state; an open question then gives no points.
 
 **Reading** lasts `readingTimeSeconds`, skipped at 0 and with `none`. Only time ends it: `advance` naming it gives `game_moved_on`.
 
@@ -81,7 +82,7 @@ Nicknames lose needless invisible characters, then: trimmed, spaces single, NFC,
 
 ## Restart of the backend
 
-ADR 0021. A question that was being read or open is asked again: the game is back in `LOBBY` or in the `LEADERBOARD` before it, with a lower `questionNumber`, a higher `revision`, and no `answer` to that question. Points, places and rulings stay, and tokens still work. Forget what was sent for that question. The host goes on with `advance`.
+ADR 0021. A question being read or open is asked again: the game returns to the `LOBBY`, `LEADERBOARD` or `PAGE` before it, with a lower `questionNumber`, a higher `revision`, and no `answer` to that question. Points, rulings and tokens stay. Forget what was sent for it.
 
 ## Endings
 

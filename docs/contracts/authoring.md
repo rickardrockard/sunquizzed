@@ -12,11 +12,13 @@ A question:
 
 `design` is what it shows and asks, and what is right: [studio](studio.md#a-design).
 
+A [page](pages.md) has only `id` and `design`.
+
 Clients choose new questions' `id` (random UUID). Changes name the quiz's `version`, else `quiz_changed`.
 
 | Value | Limits |
 |---|---|
-| Quiz | title 1-100 characters, at most 100 questions and 2 MB |
+| Quiz | title 1-100 characters, at most 100 questions and [pages](pages.md), 2 MB |
 | Question, or a type's layout | 128 kB |
 | `timeLimitSeconds` | 5-600; always required, but unused with `none` |
 | `readingTimeSeconds` | 0-300 |
