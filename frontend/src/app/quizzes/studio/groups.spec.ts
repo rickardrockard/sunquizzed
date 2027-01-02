@@ -205,6 +205,63 @@ describe('Several groups of choices in the studio', () => {
     ]);
   });
 
+  it.each([
+    ['the area that was joined', 3],
+    ['the other end', 2],
+  ])('gives each group back what it had, split from %s', async (_, split) => {
+    const design = {
+      rows: TWO.rows.map((row, i) => (i === 1 ? [row[0]] : row)),
+      asks: [
+        { ...click('k1', ['no', 'se'], ['no']), points: 300 },
+        { ...click('k2', ['os', 'be'], ['os']), pick: 'many', points: 700 },
+      ],
+    };
+    await start('one', question(design));
+
+    // The capitals, in area 3, join the countries, in area 2.
+    await choose(3, 1);
+    await choose(split, 0);
+
+    const saved = (await save()).design;
+    const asked = saved.asks.map((ask: { blocks: string[]; pick: string; points: number }) => [
+      ask.blocks,
+      ask.pick,
+      ask.points,
+    ]);
+    expect(asked).toEqual([
+      [['no', 'se'], 'one', 300],
+      [['os', 'be'], 'many', 700],
+    ]);
+  });
+
+  it.each([2, 3])(
+    'lets both of two stored columns keep the points and the choice, split from area %i',
+    async (split) => {
+      const design = {
+        rows: TWO.rows,
+        asks: [
+          // One right answer in each column, so that each can stand alone.
+          { ...TWO.asks[0], right: ['no', 'fi'], pick: 'many', points: 300 },
+          { ...TWO.asks[1], points: 700 },
+        ],
+      };
+      await start('one', question(design));
+
+      await choose(split, 0);
+
+      const saved = (await save()).design;
+      const asked = saved.asks.map((ask: { pick: string; points: number }) => [
+        ask.pick,
+        ask.points,
+      ]);
+      expect(asked).toEqual([
+        ['many', 300],
+        ['many', 300],
+        ['one', 700],
+      ]);
+    },
+  );
+
   it('gives a second area with the switch a group of its own, and drops a removed one', async () => {
     await start('one', question(TWO));
     await toggleAnswers(1);

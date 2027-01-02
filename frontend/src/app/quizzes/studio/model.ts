@@ -324,23 +324,43 @@ export function follow(model: Model, id: string): void {
   }
 }
 
-/** Joins an area to the group `to`, or without one makes a group of its own of it again. */
+/**
+ * Joins an area to the group `to`, or without one makes a group of its own of it again: a join
+ * that is undone gives each group back what it had, from whichever end it is split.
+ */
 export function belongsWith(model: Model, areaId: string, to: string): void {
   const area = areas(model).find((other) => other.id === areaId)!;
   const from = area.group;
   const others = areas(model).filter((other) => other !== area && picksIn(other));
-  const shared = others.some((other) => other.group === from);
+  const rest = others.filter((other) => other.group === from);
   if (to) {
-    if (!shared) {
+    if (!rest.length) {
       area.own = from;
     }
     area.group = to;
-  } else if (shared) {
-    // What was written for the group it had comes back with it.
-    const free = !!area.own && !others.some((other) => other.group === area.own);
-    area.group = free ? area.own! : randomUuid();
+  } else if (rest.length) {
+    const free = (id: string | undefined) => !!id && !others.some((other) => other.group === id);
+    const theirs = rest[0].own;
+    if (free(area.own)) {
+      // The area that was joined goes back.
+      area.group = area.own!;
+    } else if (free(theirs) && rest.every((other) => other.own === theirs)) {
+      // Split from the other end: those that were joined go back, and this one keeps the group.
+      for (const other of rest) {
+        other.group = theirs!;
+        delete other.own;
+      }
+      follow(model, theirs!);
+    } else {
+      // They were always one: both go on with what was written for it.
+      area.group = randomUuid();
+      model.picks[area.group] = { ...(model.picks[from] ?? UNTOUCHED) };
+      const points = model.askPoints?.[from];
+      if (points !== undefined) {
+        model.askPoints = { ...model.askPoints, [area.group]: points };
+      }
+    }
     delete area.own;
-    model.picks[area.group] ??= { ...(model.picks[from] ?? UNTOUCHED) };
   }
   follow(model, from);
   follow(model, area.group);
