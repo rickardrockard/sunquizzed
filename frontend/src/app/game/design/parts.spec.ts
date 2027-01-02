@@ -6,7 +6,8 @@ import { MapData } from '../../map/map-data';
 import { plain, suggest } from '../../map/suggest';
 import { GameState } from '../game-state';
 import { GLANCE, SETTLE } from '../settle';
-import { Design } from './design';
+import { Design, DesignBlock } from './design';
+import { apart, groupsOf } from './parts';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslations } from '../../i18n/provide-translations';
 import { FETCH_DRAFTS } from '../../play/answer-sender';
@@ -499,6 +500,47 @@ describe('The hardest to name, on the big screen', () => {
       'Burkina Faso 0',
       'Albania 1',
       'Andorra 1',
+    ]);
+  });
+});
+
+describe('Groups of choices', () => {
+  const text = (id: string, words: string, step?: number): DesignBlock => ({
+    id,
+    block: 'text',
+    text: words,
+    step,
+  });
+  const click = (id: string, ...blocks: string[]) => ({ id, do: 'click', blocks });
+  const of = (blocks: DesignBlock[], ...asks: Design['asks']) =>
+    [...groupsOf({ rows: [[{ id: 'a', blocks }]], asks }).values()].map((group) => group.name);
+
+  it('is called what the last text before it says', () => {
+    const blocks = [
+      text('t', 'Asked'),
+      text('u', ' The  country: '),
+      text('b1', 'Norway'),
+      text('c1', 'Oslo'),
+      text('v', 'A clue', 2),
+      text('d1', 'Norsk'),
+    ];
+    const asks = [click('k1', 'b1'), click('k2', 'c1'), click('k3', 'd1')];
+
+    // Not one with another group in between, nor a clue.
+    expect(of(blocks, ...asks)).toEqual(['The country', null, null]);
+    // One group has no name.
+    expect(of(blocks, asks[0])).toEqual([]);
+  });
+
+  it('stands in an area of its own, with the text before it', () => {
+    const blocks = [text('t', 'One'), text('b1', 'A'), text('u', 'Two'), text('c1', 'B')];
+    const asks = [click('k1', 'b1'), click('k2', 'c1')];
+
+    const rows = apart([[{ id: 'a', blocks }]], asks);
+
+    expect(rows.map((row) => row.map((area) => area.blocks.map(({ id }) => id)))).toEqual([
+      [['t', 'b1']],
+      [['u', 'c1']],
     ]);
   });
 });

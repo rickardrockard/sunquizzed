@@ -128,3 +128,74 @@
   top: 0.5em;
   right: 0.5em;
 }
+/*
+ * Several groups of choices. On a phone the cards are low, so that more of the groups is seen, and
+ * what marks a card takes none of the width of its words.
+ */
+.dp.d-groups .da {
+  gap: var(--space-2);
+}
+.dp.d-groups .dc {
+  min-height: var(--size-target);
+  padding: var(--space-1) var(--space-2) var(--space-4);
+}
+.dp.d-groups .dc,
+.dp.d-groups .d-press {
+  gap: var(--space-2);
+}
+/* The card, which is pressed as a whole, is what has the height. */
+.dp.d-groups .d-press {
+  min-height: 0;
+}
+.dp.d-groups .dc app-answer-mark {
+  font-size: 0.875em;
+}
+.dp.d-groups .dc:not(:has(.d-picture)) .d-box {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 1.25rem;
+  height: 1.25rem;
+  font-size: var(--text-small);
+}
+.dp.d-groups .dc:has(.d-box):not(:has(.d-picture)) {
+  padding-right: var(--space-5);
+}
+/* Where both what is right and what was chosen are said, and one line has no room for them. */
+.dp.d-groups .dc:has(.d-badge > span + span) {
+  padding-bottom: var(--space-6);
+}
+.dp.d-groups .d-badge {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 0;
+  max-width: calc(100% - 1em);
+  line-height: var(--line-tight);
+}
+/*
+ * On the big screen the groups' answers stand in narrow cards, of one size whatever their length:
+ * what says which is right must have room in them.
+ */
+.ds.d-groups .dc:not(:has(.d-picture)) {
+  font-size: calc(1.25em * var(--a, 1));
+  /* The words stand a little higher, clear of what closing writes under them. */
+  padding-block: 0 1em;
+}
+/*
+ * On the big screen a group's name is a heading over its answers, not a text as large as the
+ * question, and no smaller than what can be read across a room.
+ */
+.ds.d-groups .di.d-name .d-words {
+  font-size: max(0.9em, calc(1.3em * var(--k, 1)));
+}
+/* Several groups are several rows: they stand closer, and a picture can be lower. */
+.ds.d-groups {
+  gap: 0.4em;
+}
+.ds.d-groups .di:has(.d-picture):not(.dc) {
+  min-height: 4em;
+}
+/* In a page that scrolls, as in the history, the cards need not be read across a room. */
+:host(.tall) .ds.d-groups .dc:not(:has(.d-picture)) {
+  font-size: 1em;
+}
